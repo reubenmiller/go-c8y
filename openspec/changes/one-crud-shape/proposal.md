@@ -23,10 +23,11 @@ func (s *Service) Verb(ctx context.Context, <identity string>..., opt VerbOption
 - **BREAKING** Method names: a method which returns raw bytes is `Download...` (`binaries.Get`, `eventbinaries.Get`, `certificaterevocationlist.List`); `All` appears only as the `ListAll` prefix (`users.ListGroupsWithUserAll` -> `ListAllGroupsWithUser`, `usagestatistics.ListSummaryAllTenants` -> `ListTenantSummaries`); get-or-create and upsert are one shape `GetOrCreate(ctx, [parent,] ref string, opt CreateOptions)` / `Upsert(...)`, replacing the 33 `GetOrCreate*` and `Upsert*` methods in about 10 shapes (`GetOrCreateByName`, `GetOrCreateWith`, `UpsertByVersion`, `UpsertWith`, ...); `alarms.Subscribe` is deleted in favour of `SubscribeStream`. (api-15)
 - **BREAKING** Context helpers: every boolean switch is `WithX(ctx, enabled bool)` with an `IsX(ctx) bool` getter (`WithNoAuth`, `WithConflictAsError`, `WithNotFoundAsError`, `WithApprovalScope` gain the bool; `ShouldRedactHeaders` becomes `IsRedactHeaders`); value getters are `XFromContext(ctx) (T, bool)` like the existing `TenantFromContext`. (api-18)
 - **BREAKING** Sub-services: every nested service field is a named pointer field (`microservices.Service.BootstrapUser`, `Loggers` become pointers; `repository/firmware.Service` and `repository/software.Service` stop embedding the items service and get `Items`); the `DeviceResolver` fields of alarms, events, measurements, notification2 and operations and the 76 exported `NewService(*httpcore.Service, ...)` constructors are unexported. (api-20)
+- **BREAKING** The request methods outside the core verbs (`Assign`, `Unassign`, `Enable`, `Deploy`, `ListBy*`, `UpdateBulk`, ... 137 methods, item api-21) get the same general shape `(ctx, <identity string>..., opt <Method>Options)` in a round 3 (PR 6) before v2.0.0. They are not frozen. (api-21)
 - New test `pkg/c8y/api/service_shape_test.go` (reflection over every service reachable from `Client`) and `pkg/c8y/api/api_surface_rules_test.go` (go/ast over the source) which fail on any new method, type or field that breaks the rule.
 - Inventory: `inventory/shapes.go` (go/ast, run in go-c8y) lists every identifier that changes; `inventory/callsites.go` (go/types, run in go-c8y-cli) counts its uses in the CLI; `inventory/report.md` joins both.
 
-All of this must land before v2.0.0. The CLI keeps its output, request shape, headers and exit codes.
+All of this, including round 3, must land before v2.0.0. Decisions of 2026-11-30: typed refs are deleted (strings), the body goes in the options struct, round 3 covers the remaining request methods, `Count` for events, measurements and operations comes after v2.0.0, and the software and firmware annotations become `opt.Annotations`. The CLI keeps its output, request shape, headers and exit codes.
 
 ## Capabilities
 
@@ -38,7 +39,7 @@ All of this must land before v2.0.0. The CLI keeps its output, request shape, he
 
 ## Impact
 
-- About 650 exported identifiers in `pkg/c8y/api/...` (see inventory/report.md): 169 methods for api-04, 41 for api-06, 107 for api-07, 106 for api-08, 43 fields for api-10, 64 for api-11, 39 for api-15, 14 for api-18, 85 for api-20.
+- About 780 exported identifiers in `pkg/c8y/api/...` (see inventory/report.md): 169 methods for api-04, 41 for api-06, 107 for api-07, 106 for api-08, 43 fields for api-10, 64 for api-11, 39 for api-15, 14 for api-18, 85 for api-20, 137 methods for api-21.
 - Not generated: every service is hand-written. Only `zz_generated_options.go` (option structs of alarms, auditrecords, binaries, events, loginoptions, measurements, notification2, operations, tenants) comes from `tools/c8ygen`, so the changes there (`loginoptions` `TenantID`, the `model.AlarmStatus` filter of alarms) are made in `docs/c8y-oas.overlay.yml` or the c8ygen type map and regenerated. The CLI's code generator (`internal/codegen`) emits `r.RequestCall` and no SDK service calls, so no CLI template changes.
-- go-c8y-cli v3: 537 uses of changed identifiers, of which 333 stop compiling and are edited by hand (per item in design.md). Its offline suites are the behaviour guard.
+- go-c8y-cli v3: 611 uses of changed identifiers, of which 407 stop compiling and are edited by hand (per item in design.md). Its offline suites are the behaviour guard.
 - Docs: `docs/API_DESIGN.md` (method patterns, naming conventions, options pattern), `README.md`, `docs/V2.md`, `docs/DEVICE_RESOLVER_PATTERN.md`, `docs/IMPLEMENTATION_PATTERNS.md`, `docs/DEFERRED_EXECUTION.md`, examples; CHANGELOG migration tables per PR.

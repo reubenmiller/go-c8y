@@ -1,6 +1,6 @@
 # Inventory of the one-crud-shape change
 
-`report.md` lists every exported identifier of `pkg/c8y/api` that this change renames, retypes or deletes, with its target shape and how often go-c8y-cli v3 uses it. It is generated; do not edit it.
+`report.md` lists every exported identifier of `pkg/c8y/api` that this change renames, retypes or deletes (item api-21: every request method outside the core verbs which does not have the general shape), with its target shape and how often go-c8y-cli v3 uses it. It is generated; do not edit it.
 
 | File | What |
 |---|---|

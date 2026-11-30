@@ -2,7 +2,7 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 0. Drift tests and the rule
 
-- [ ] 0.1 Add `pkg/c8y/api/service_shape_test.go` `TestServiceShape` (reflection over every service reachable from `Client`) as described in design.md, with `shapeExceptions` holding every current violation (reason `round 2: PR <n>`) and the 133 request methods outside the core verbs (reason `beyond core verbs`)
+- [ ] 0.1 Add `pkg/c8y/api/service_shape_test.go` `TestServiceShape` (reflection over every service reachable from `Client`) as described in design.md, with `shapeExceptions` holding every current violation (reason `round 2: PR <n>`) and the 137 request methods outside the core verbs (reason `round 3`, temporary)
 - [ ] 0.2 Add `pkg/c8y/api/api_surface_rules_test.go` `TestAPISurfaceRules` (go/ast) with its exception table
 - [ ] 0.3 Both tests fail on an exception entry which matches nothing (unit test with a fake entry)
 - [ ] 0.4 docs/API_DESIGN.md: replace "Method Patterns", "Naming conventions" and "Options Pattern" with rules R1 to R9, marked "target, being applied in round 2"
@@ -44,7 +44,7 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 - [ ] 4b.1 alarms, events, measurements, operations, binaries, eventbinaries, bulkoperations, auditrecords: R1 signatures; `CreateOptions.Body` replaces `CreateRaw`; `alarms.Upsert(ctx, ref, opt)`
 - [ ] 4b.2 Offline tests as 4a.3 for the typed time-series options
-- [ ] 4b.3 Decide and, if yes, add `Count` to events, measurements, operations (additive)
+- [ ] 4b.3 `Count` for events, measurements and operations is not part of this change (after v2.0.0, additive)
 - [ ] 4b.4 CLI: 29 edits
 
 ## 4c. CRUD shape, the rest (api-04)
@@ -54,9 +54,20 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 - [ ] 4c.3 Offline tests for each moved identity (path built from positional parameters, tenant from options)
 - [ ] 4c.4 CLI: 69 edits
 
+## 6. Round 3: remaining request methods (api-21)
+
+- [ ] 6.1 Regenerate `inventory/report.md` and work from the api-21 rows (137 methods); the CLI edit count is 75 (upper bound)
+- [ ] 6.2 Identity out of options for the 21 `identity-in-options` methods (for example `applications.DeployHosted`); identity stays positional `string` in path order
+- [ ] 6.3 Add `<Method>Options` to the 80 `no-options` methods (empty struct allowed) and rename the 25 `options-name` types (`UploadFileOptions` -> `UploadOptions`, ...); move the options parameter last in the 14 `options-not-last` methods
+- [ ] 6.4 Body parameters (21 `body-param`) move into `opt.Body`; typed fields are applied over it as in R1
+- [ ] 6.5 Delete the `round 3` entries of `shapeExceptions`; the test now covers every request method (only `ResolveID`, `Subscribe*` and the entries with a permanent reason stay out)
+- [ ] 6.6 Offline tests: one request-equality test per changed family (path, query, body before and after); CHANGELOG migration table (old -> new); docs and examples
+- [ ] 6.7 CLI: about 75 edits; the offline suites pass with no expectation changes
+- [ ] 6.8 Merge before v2.0.0 is tagged
+
 ## 5. Close
 
-- [ ] 5.1 `shapeExceptions` and the go/ast exception table hold only permanent entries, each with a reason
+- [ ] 5.1 `shapeExceptions` and the go/ast exception table hold only permanent entries, each with a reason; no entry has the reason `round 3` (PR 6 is merged first)
 - [ ] 5.2 docs/API_DESIGN.md states R1 to R9 as the rule; README, docs/V2.md, docs/DEVICE_RESOLVER_PATTERN.md, docs/IMPLEMENTATION_PATTERNS.md, docs/DEFERRED_EXECUTION.md and examples use the new shapes
 - [ ] 5.3 CHANGELOG: one "Service shape" section that links the per-PR migration tables
 - [ ] 5.4 Regenerate `inventory/report.md`: every row is done or listed as a permanent exception; archive this change

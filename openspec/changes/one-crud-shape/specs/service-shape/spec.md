@@ -11,6 +11,17 @@ Every exported method named `Get`, `Create`, `Update`, `Delete`, `List`, `ListAl
 - **WHEN** a caller uses `client.Alarms.Get(ctx, "123", alarms.GetOptions{})` against a fake server
 - **THEN** the request is `GET /alarm/alarms/123` and the result holds the alarm
 
+### Requirement: Other request methods have the general shape
+Every other exported method on a service reachable from `api.Client` that sends a request (it returns `op.Result[T]` or `*pagination.Iterator[T]`), for example `Assign`, `Unassign`, `Enable`, `Deploy`, `ListByTag` or `UpdateBulk`, SHALL have the parameters `(ctx context.Context, <identity string>..., opt <Method>Options)` under the same rules as the core verbs. `ResolveID` and `Subscribe*` are not request methods in this sense. A request method SHALL NOT be exempt from the rule because its name is not a core verb.
+
+#### Scenario: Method outside the core verbs
+- **WHEN** `TestServiceShape` walks a service with `func (s *Service) Assign(ctx context.Context, group string, device string) op.Result[T]`
+- **THEN** the test fails and names the method, unless its exception entry has the reason `round 3` before PR 6 lands
+
+#### Scenario: Round 3 is not permanent
+- **WHEN** the change is closed
+- **THEN** no entry of `shapeExceptions` has the reason `round 3`
+
 ### Requirement: Identity is positional
 The parameters that name the addressed resource in the request path SHALL be positional `string` parameters, ordered from the outermost resource to the addressed one. No exported options struct of `Get`, `Update` or `Delete` SHALL have a field that holds the identity of the addressed resource. The tenant is not identity and SHALL stay an options field `Tenant` that defaults to the client tenant.
 

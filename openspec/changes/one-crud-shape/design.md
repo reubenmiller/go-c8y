@@ -16,7 +16,8 @@
 | api-15 method names | 39 | 4 | 4 |
 | api-18 context helpers | 14 | 8 | 8 |
 | api-20 sub-services and constructors | 85 | 31 | 25 |
-| All (each identifier once) | 651 | 537 | 333 |
+| api-21 request methods outside the core verbs (round 3) | 137 | 75 | 75 |
+| All (each identifier once) | 777 | 611 | 407 |
 
 ## Goals / Non-Goals
 
@@ -27,11 +28,19 @@
 - go-c8y-cli v3 builds after every PR pair and its output does not change.
 
 **Non-Goals:**
-- Request methods outside the core verbs (`Assign`, `Enable`, `Deploy`, `ListByTag`, ... 133 methods which do not follow the general shape today). They are frozen by the test's exception list and reviewed in a later round (see Open Questions).
+- `Count` for events, measurements and operations (additive, after v2.0.0; see Decisions).
 - Behaviour changes. Every rename keeps the request (method, path, query, headers, body) byte for byte; the only additions are new getters, `core.AmbiguousError` and name resolution of `ManagedObjectID` (opt-in through a resolver form).
 - Generic bulk methods (`CreateBulk([]T)`, V2_STABILIZATION_REVIEW item 7).
 
 ## Decisions
+
+Decided by the user and the maintainers on 2026-11-30 (these were the open questions of the review):
+
+1. **References are plain strings (R2), accepted.** The typed `Ref` types are deleted.
+2. **The body goes in the options struct (R1), accepted:** `Create(ctx, CreateOptions{Body: ...})`, no `...Raw` methods, with typed `Name`, `Type` and `Fragments` fields on the managed-object family.
+3. **The request methods outside the core verbs get the same general shape in a round 3 before v2.0.0 (PR 6).** `Assign`, `Unassign`, `Enable`, `Deploy`, `ListBy*`, `UpdateBulk`, ... become `(ctx, <identity string>..., opt <Method>Options)`. They are not frozen; in the drift test their exception reason is `round 3`, not permanent.
+4. **`Count` for events, measurements and operations comes after v2.0.0** (additive; no PR of this change adds it).
+5. **The software and firmware annotation variadics become `opt.Annotations`**, as designed in R7.
 
 ### R1 Shape of Get, Create, Update, Delete (api-04)
 
@@ -107,7 +116,7 @@ ResolveID(ctx context.Context, <parent string>..., ref string, meta map[string]a
 
   `ref` is the lookup (R2 forms, e.g. `managedobjects.ByName("dev01")`, `firmwareversions.ByVersion("1.0", fw)`), `opt` is what `Create` would send; `Upsert` updates the match with the same body. This replaces the 33 `GetOrCreate*`/`Upsert*` methods (`GetOrCreateByName`, `ByFragment`, `ByExternalID`, `With`, `Version`, `Patch`, `UpsertByName`, `ByVersion`, `ByVersionAndDependency`, `With`, and the annotation variadics). `devices` keeps its own two methods (they add the device fragment) and drops the four copies. CLI uses: 0.
 - `alarms.Subscribe(ctx, id, chan)` is deleted (0 CLI uses); `SubscribeStream` is the realtime method of alarms, events, measurements and operations.
-- `Count(ctx, [parent,] opt)` for events, measurements and operations is additive and can come after v2.0.0; it is in the last PR only if time allows.
+- `Count(ctx, [parent,] opt)` for events, measurements and operations is additive and comes after v2.0.0 (decision 4); no PR of this change adds it.
 
 ### R8 Context helpers (api-18)
 
@@ -132,7 +141,7 @@ Two tests in package `api`, both offline and without a server:
    - Method names: no `Raw` suffix; a result of `op.Result[core.BinaryResponse]` only on `Download*` and `Export`; `All` only as the `ListAll` prefix; `GetOrCreate*`/`Upsert*` only as the two exact names.
    - Fields: every exported field of a service struct is a pointer to a struct with methods (a sub-service); no anonymous (embedded) exported fields; no exported field of type `*managedobjects.DeviceResolver` or `*Resolver`.
 
-   A table `shapeExceptions map[string]string` (key `pkg.Type.Method` -> reason) lists what may differ. It starts with the inventory's violations, each with the reason `round 2: PR <n>`, and every PR of this change deletes its entries; the test also fails on an entry which no longer matches anything, so the table cannot grow stale. When the change is done only permanent entries remain (e.g. `SubscribeStream`, `CreateBulk`, realtime `Client` methods), each with a reason.
+   A table `shapeExceptions map[string]string` (key `pkg.Type.Method` -> reason) lists what may differ. It starts with the inventory's violations, each with the reason `round 2: PR <n>`, and every PR of this change deletes its entries; the test also fails on an entry which no longer matches anything, so the table cannot grow stale. When the change is done only permanent entries remain (e.g. `SubscribeStream`, `CreateBulk`, realtime `Client` methods), each with a reason. The reason `round 3` is not permanent.
 
 2. `api_surface_rules_test.go`, by go/ast over `pkg/c8y/api/...` (non-test files; reflection cannot see aliases, unexported constructors or field names of unused types):
    - no `type X = pagination.Iterator[...]`;
@@ -144,7 +153,7 @@ Two tests in package `api`, both offline and without a server:
 
    It has the same exception table and stale-entry check.
 
-The 133 request methods outside the core verbs are listed in the reflection test as permanent exceptions with the reason `beyond core verbs, review before v2.0.0`; a new method outside the core verbs must follow the general shape `(ctx, <identity string>..., opt XOptions)` or add an entry, which a reviewer sees.
+The request methods outside the core verbs (137 in `inventory/report.md`, item api-21) are checked by the same reflection test against the general shape `(ctx, <identity string>..., opt <Method>Options)`: every method which returns `op.Result[T]` or `*pagination.Iterator[T]` has `ctx`, `string` identity parameters and a last options struct, except `ResolveID` and `Subscribe*`. Until PR 6 lands they are listed in `shapeExceptions` with the reason `round 3` (a temporary reason, like `round 2: PR <n>`); PR 6 deletes those entries. A new method outside the core verbs must follow the general shape or add an entry, which a reviewer sees.
 
 ### Order of PRs and estimate
 
@@ -159,9 +168,12 @@ Every step is an SDK PR into `v2` plus a CLI PR into `v3` pinned to the SDK PR h
 | 4a | CRUD shape, inventory family: managedobjects, devices, agents, devicegroups, deviceprofiles, smartgroups, child services, repository/*, `GetOrCreate`/`Upsert` | api-04, api-15 | 69 methods | 42 | 1.5 d |
 | 4b | CRUD shape, time series and files: alarms, events, measurements, operations, binaries, eventbinaries, bulkoperations, auditrecords | api-04 | 30 methods | 29 | 1 d |
 | 4c | CRUD shape, the rest: tenants/*, users/*, usergroups, userroles/*, trustedcertificates/*, identity, loginoptions/*, applications/*, microservices/*, ui/*, remoteaccess, notification2, features, retentionrules, smartresttemplates, databroker, datahub, dataprep, dtm | api-04 | 103 methods | 69 | 2 d |
+| 6 | Round 3, remaining request methods: general shape for the api-21 methods, in the families of 4a to 4c | api-21 | 137 methods | 75 | 2.5 d |
 | 5 | Close: exception table holds only permanent entries; API_DESIGN.md says "rule" not "target"; README and examples; CHANGELOG grouped | docs | 0 | 0 | 0.5 d |
 
-Total about 9.5 agent days. 1 to 3 can run one after the other quickly because their CLI edits are mechanical; 4a to 4c touch different packages and can be prepared in parallel, but must merge one by one (CHANGELOG, `service_shape_test.go` exceptions and the CLI go.mod pin conflict otherwise). Steps 2 and 4a both touch the repository packages, so 4a starts after 2 is merged.
+Total about 12 agent days (PR 6 is about 2.5). 1 to 3 can run one after the other quickly because their CLI edits are mechanical; 4a to 4c touch different packages and can be prepared in parallel, but must merge one by one (CHANGELOG, `service_shape_test.go` exceptions and the CLI go.mod pin conflict otherwise). Steps 2 and 4a both touch the repository packages, so 4a starts after 2 is merged.
+
+PR 6 (round 3) follows the same pairing (SDK PR into `v2`, CLI PR into `v3`). It applies the rule to the request methods which are not core verbs, with the same options pattern: the identity moves out of options (21 methods, reason `identity-in-options`) or stays positional, the 80 methods without options get `<Method>Options` (empty struct allowed), 25 options types are renamed to `<Method>Options` (`options-name`, e.g. `Upload(ctx, id, UploadFileOptions)` -> `UploadOptions`), 14 options-not-last and 21 `body-param` cases move the body into `opt.Body`, and 12 typed-ref cases are already removed by PR 2. By package (methods): dtm 14, applications 8, inventory/managedobjects 7 (`ListSupportedMeasurements`, ...), users/devicepermissions 7, features/tenantoverrides 7, users 6, trustedcertificates 6, microservices 6, applications/versions 5, users/currentuser/totp 4, devices 4, and 1 to 3 in 34 more packages. The CLI edit count (75) is from `inventory/callsites.go` run over origin/v3 at 416c911f1 (the existing `cli-uses.tsv` already holds the uses of every SDK identifier; no new run was needed) and is an upper bound; 11 of the 137 are also counted under api-07 and api-06, so the total of all items is 777 identifiers and 611 uses (407 edits). PR 6 starts after PR 4c is merged because both touch the same packages, and it must merge before v2.0.0 is tagged.
 
 Why this order: the cheap, nearly compile-compatible changes first, then the type changes which 4 builds on (1 breaks about 14 CLI lines; 2 removes the typed refs which 4 would otherwise have to carry into the new signatures; 3 removes the configuration package so 4 does not convert it), and the big signature change last, split by package family so each CLI PR stays reviewable.
 
@@ -174,11 +186,8 @@ Why this order: the cheap, nearly compile-compatible changes first, then the typ
 - [The ambiguity error text is part of the CLI output] -> `AmbiguousError.Error()` returns the current strings; a test pins them.
 - [Large PRs conflict with other lanes] -> one family per PR, merged one by one; the exception table makes each PR's scope visible.
 - [A bigger `Create` call for the most common case] -> the managed-object family gains `Name`, `Type`, `Fragments` in `CreateOptions`; docs show the typed form first.
-- [Request methods outside the core verbs keep mixed shapes at v2.0.0] -> frozen by the exception table; see Open Questions.
+- [Request methods outside the core verbs keep mixed shapes at v2.0.0] -> PR 6 (round 3) applies the general shape before v2.0.0; until then the entries are marked `round 3` in the exception table, so v2.0.0 cannot be tagged with them.
 
 ## Open Questions
 
-- Should the 133 request methods outside the core verbs (`Assign`, `Unassign`, `Enable`, `Deploy`, `ListBy*`, `UpdateBulk`, ...) follow the same general shape before v2.0.0 (a round 3, roughly the size of PR 4c), or be frozen as they are?
-- Strings instead of typed refs (R2) deviates from the audit's proposal. If typed refs are preferred, the CLI cost is the 41 existing conversions plus a conversion at each of the 17 `Get`/`Update`/`Delete` calls of managedobjects, devices and the child services, and the same for every SDK user who passes `mo.ID()`.
-- `Count` for events, measurements and operations: in PR 4b, or after v2.0.0 (it is additive)?
-- Keep `Upsert` for software and firmware items only through `Upsert(ctx, ref, opt)`, or also keep the variadic annotations (`annotations ...model.Fragment`) as `opt.Annotations`? This design moves them into the options.
+None. The four questions of the review are decided (see Decisions). Remaining detail for PR 6: whether a method which today takes a few scalar arguments (for example `Assign(ctx, deviceID, assetID)`) keeps them positional, which it does when they name resources in the path, or moves them into `opt` when they are body fields; the rule of R1 decides (path identity is positional, body fields go in options).
