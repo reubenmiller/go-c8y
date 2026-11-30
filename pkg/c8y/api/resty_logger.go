@@ -38,6 +38,8 @@ func (l restyLogger) log(level slog.Level, format string, v ...any) {
 }
 
 func (l restyLogger) Errorf(format string, v ...any) { l.log(slog.LevelError, format, v...) }
+
+// Warnf logs a warning of the HTTP layer; the same warning is logged once per client.
 func (l restyLogger) Warnf(format string, v ...any) {
 	if l.warned != nil {
 		if _, seen := l.warned.LoadOrStore(fmt.Sprintf(format, v...), struct{}{}); seen {

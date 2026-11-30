@@ -322,7 +322,7 @@ func dialContext(ctx context.Context, dialer *websocket.Dialer, rawURL string, h
 // ([Client.DialWebsocket]) but with options of its own. Give it to one
 // websocket client, e.g. realtime.Client.SetConnector or
 // notification2.Client.SetConnector, to set the TLS, proxy, handshake and dry
-// run behavior of that protocol only:
+// run behaviour of that protocol only:
 //
 //	insecure := true
 //	client.Realtime().SetConnector(client.WebsocketConnector(api.WebsocketOptions{
@@ -338,10 +338,12 @@ type websocketConnector struct {
 	opts   WebsocketOptions
 }
 
+// WebsocketHeader returns the headers of the websocket handshake of the client.
 func (w *websocketConnector) WebsocketHeader(ctx context.Context) (http.Header, error) {
 	return w.client.websocketHeader(ctx, w.opts)
 }
 
+// DialWebsocket opens the websocket with the options of the connector.
 func (w *websocketConnector) DialWebsocket(ctx context.Context, rawURL string, header http.Header) (*websocket.Conn, *http.Response, error) {
 	return w.client.DialWebsocketWith(ctx, rawURL, header, w.opts)
 }

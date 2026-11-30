@@ -101,7 +101,7 @@ func Test_ErrorsIsDoesNotMatchErrorsWithoutStatus(t *testing.T) {
 
 // errors.As finds the error whichever form (pointer or value) is asked for.
 func Test_ErrorAsPointerAndValue(t *testing.T) {
-	var err error = fmt.Errorf("wrapped: %w", error(&api.Error{Code: 409, Message: "x"}))
+	err := fmt.Errorf("wrapped: %w", error(&api.Error{Code: 409, Message: "x"}))
 
 	var p *api.Error
 	require.True(t, errors.As(err, &p))

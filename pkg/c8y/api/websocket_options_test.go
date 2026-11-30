@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -24,7 +25,10 @@ func TestWebsocketOptionsInsecureSkipVerify(t *testing.T) {
 	srv := newWSTestServer(t, true, nil)
 	ctx := context.Background()
 	dial := func(c *Client, opts WebsocketOptions) error {
-		conn, _, err := c.DialWebsocketWith(ctx, srv.URL+"/service/remoteaccess/x", nil, opts)
+		conn, resp, err := c.DialWebsocketWith(ctx, srv.URL+"/service/remoteaccess/x", nil, opts)
+		if resp != nil {
+			resp.Body.Close()
+		}
 		if err == nil {
 			conn.Close()
 		}
@@ -112,7 +116,10 @@ func TestWebsocketOptionsProxyAndHandshakeTimeout(t *testing.T) {
 		hang := wsHangingServer(t)
 		c := wsTestClient(hang.URL, wsBasicAuth(), false)
 		started := time.Now()
-		_, _, err := c.DialWebsocketWith(context.Background(), hang.URL+"/x", nil, WebsocketOptions{HandshakeTimeout: 200 * time.Millisecond})
+		_, resp, err := c.DialWebsocketWith(context.Background(), hang.URL+"/x", nil, WebsocketOptions{HandshakeTimeout: 200 * time.Millisecond})
+		if resp != nil {
+			resp.Body.Close()
+		}
 		require.Error(t, err)
 		assert.Less(t, time.Since(started), 5*time.Second)
 	})
@@ -124,7 +131,10 @@ func TestWebsocketOptionsIgnoreDryRun(t *testing.T) {
 	ctx := WithDryRun(context.Background(), true)
 	url := srv.URL + "/service/remoteaccess/x"
 
-	_, _, err := client.DialWebsocketWith(ctx, url, nil, WebsocketOptions{})
+	_, resp, err := client.DialWebsocketWith(ctx, url, nil, WebsocketOptions{})
+	if resp != nil {
+		resp.Body.Close()
+	}
 	require.True(t, errors.Is(err, wsdial.ErrDryRun))
 	assert.Zero(t, srv.hits.Load())
 
@@ -164,7 +174,10 @@ func TestWebsocketConnectorOptions(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEmpty(t, header.Get("Authorization"))
 
-		conn, _, err := connector.DialWebsocket(dryCtx, srv.URL+"/service/remoteaccess/x", nil)
+		conn, resp, err := connector.DialWebsocket(dryCtx, srv.URL+"/service/remoteaccess/x", nil)
+		if resp != nil {
+			resp.Body.Close()
+		}
 		require.NoError(t, err)
 		conn.Close()
 	})
@@ -221,7 +234,15 @@ func TestWebsocketClientsLogThroughClientLogger(t *testing.T) {
 	assert.Contains(t, logged, "component=realtime")
 	assert.Contains(t, logged, "ws (send)")
 	assert.Contains(t, logged, "Creating new notification2 token")
-	assert.NotContains(t, global.String(), "level=", "the global logger is not used: %s", global.String())
+	// clients of other tests (which have no logger and may still be
+	// reconnecting) log to the global logger: only what this client logged
+	// matters
+	host := strings.TrimPrefix(srv.URL, "http://")
+	for _, line := range strings.Split(global.String(), "\n") {
+		assert.NotContains(t, line, host, "the global logger is not used by this client")
+		assert.NotContains(t, line, "ws (send)")
+		assert.NotContains(t, line, "Creating new notification2 token")
+	}
 	assert.NotContains(t, logged, "level=INFO msg=\"ws (send)\"", "the frames are logged at debug level")
 }
 

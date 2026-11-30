@@ -168,7 +168,7 @@ func NewError(err any) *Error {
 
 // Error returns the text of the error, for people (do not match it):
 //
-//	GET /inventory/managedObjects/1: [404] inventory/notFound: No managedObject for id '1'!
+//	GET /inventory/managedObjects: [400] inventory/badRequest: Invalid query
 //
 // The request (method and path) is only part of it for the error response of a
 // request, and fields which are empty are left out. For an error without an
@@ -222,7 +222,7 @@ func (err Error) Method() string {
 }
 
 // Path returns the URL path of the request which failed, e.g.
-// "/inventory/managedObjects/1" (no host, no query: those can hold secrets), or
+// "/inventory/managedObjects" (no host, no query: those can hold secrets), or
 // "" when it is not known.
 func (err Error) Path() string {
 	if err.Response != nil && err.Response.Request != nil && err.Response.Request.URL != nil {

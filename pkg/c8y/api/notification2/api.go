@@ -416,7 +416,13 @@ func (s *Service) CreateClient(ctx context.Context, opt ClientOptions) (*notific
 	if err != nil {
 		return nil, err
 	}
-	client.SetLogger(s.log(opt))
+	// without a logger the client reads the default logger when it logs, so one
+	// installed later is used
+	if opt.Logger != nil {
+		client.SetLogger(opt.Logger)
+	} else if s.svc.Logger != nil {
+		client.SetLogger(s.svc.Logger)
+	}
 	if s.svc.Connector != nil {
 		client.SetConnector(s.svc.Connector)
 	}

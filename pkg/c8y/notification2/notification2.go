@@ -259,10 +259,12 @@ func (c *Client) connectionContext() context.Context {
 	return context.Background()
 }
 
+// Endpoint returns the url of the notification2 service, without the token.
 func (c *Client) Endpoint() string {
 	return c.url.String()
 }
 
+// URL returns the url of the websocket, with the token (hidden when hideSensitive is set).
 func (c *Client) URL(hideSensitive bool) string {
 	endpoint, err := getEndpoint(c.url.String(), c.Subscription)
 	if err != nil {
@@ -537,6 +539,7 @@ func (c *Client) writeHandler() {
 	}
 }
 
+// Register delivers the messages which match the pattern to out.
 func (c *Client) Register(pattern string, out chan<- Message) {
 	c.log().Debug(fmt.Sprintf("Subscribing to %s", pattern))
 
@@ -550,6 +553,7 @@ func (c *Client) Register(pattern string, out chan<- Message) {
 	}
 }
 
+// SendMessageAck acknowledges the message with the identifier.
 func (c *Client) SendMessageAck(messageIdentifier string) error {
 	c.log().Debug("Sending message ack", "identifier", messageIdentifier)
 	select {
