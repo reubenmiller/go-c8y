@@ -225,6 +225,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUIPlugin)
 }
 
+// ListAll returns an iterator over every UI plugin matching opts, with version support.
 func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.UIPlugin] {
 	opts.HasVersions = true
 	return pagination.Paginate(

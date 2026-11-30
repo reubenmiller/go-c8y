@@ -178,6 +178,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewNotification2Subscription)
 }
 
+// ListAll returns an iterator over every subscription matching opts.
 func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Notification2Subscription] {
 	return pagination.Paginate(
 		ctx,
