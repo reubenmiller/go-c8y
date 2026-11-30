@@ -2,14 +2,22 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"reflect"
+	"regexp"
+	"sort"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -66,4 +74,385 @@ func TestClient_DevicesShareManagedObjectsResolver(t *testing.T) {
 	assert.Equal(t, "4242", res.Data.ID())
 	require.Len(t, paths, 1)
 	assert.Equal(t, "/inventory/managedObjects/4242", paths[0])
+}
+
+// The shape rule (docs/API_DESIGN.md, R1 to R9; openspec/changes/one-crud-shape).
+//
+// TestServiceShape walks every service reachable from a new Client by
+// reflection and checks the signature of each exported method and the fields
+// of each service struct. What may differ is listed in shapeExceptions
+// (service_shape_exceptions_test.go); an entry which matches nothing fails the
+// test, so the table cannot go stale.
+
+const (
+	apiModulePath = "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	opPkgPath     = "github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	pagePkgPath   = apiModulePath + "/pagination"
+	corePkgPath   = apiModulePath + "/core"
+)
+
+// shapeKey is the key of an exception: <package below pkg/c8y/api>.<Type>.<Name>,
+// "api" for the api package itself (the same keys as inventory/report.md).
+func shapeKey(t reflect.Type, name string) string {
+	pkg := strings.TrimPrefix(strings.TrimPrefix(t.PkgPath(), apiModulePath), "/")
+	if pkg == "" {
+		pkg = "api"
+	}
+	return pkg + "." + t.Name() + "." + name
+}
+
+// shapeServices returns every service type reachable from the exported
+// pointer-to-struct fields of c, each once, sorted by key. Embedded fields are
+// walked too (the rule forbids them, and the check reports them as violations).
+func shapeServices(c *Client) []reflect.Type {
+	seen := map[reflect.Type]bool{}
+	var out []reflect.Type
+	var walk func(t reflect.Type)
+	walk = func(t reflect.Type) {
+		if t.Kind() == reflect.Struct { // a service held by value
+			t = reflect.PtrTo(t)
+		}
+		if t.Kind() != reflect.Ptr || t.Elem().Kind() != reflect.Struct {
+			return
+		}
+		st := t.Elem()
+		if seen[t] || !strings.HasPrefix(st.PkgPath(), apiModulePath) || t.NumMethod() == 0 && st.NumField() == 0 {
+			return
+		}
+		// helpers (resolvers) are reported as field violations, not services
+		if strings.HasSuffix(st.Name(), "Resolver") {
+			return
+		}
+		seen[t] = true
+		out = append(out, t)
+		for i := 0; i < st.NumField(); i++ {
+			if f := st.Field(i); f.IsExported() {
+				walk(f.Type)
+			}
+		}
+	}
+	ct := reflect.TypeOf(c).Elem()
+	for i := 0; i < ct.NumField(); i++ {
+		if f := ct.Field(i); f.IsExported() {
+			walk(f.Type)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return shapeKey(out[i].Elem(), "") < shapeKey(out[j].Elem(), "") })
+	return out
+}
+
+var (
+	ctxType     = reflect.TypeOf((*context.Context)(nil)).Elem()
+	metaMapType = reflect.TypeOf(map[string]any(nil))
+	errType     = reflect.TypeOf((*error)(nil)).Elem()
+)
+
+func isOpResult(t reflect.Type) bool {
+	return t.Kind() == reflect.Struct && t.PkgPath() == opPkgPath && strings.HasPrefix(t.Name(), "Result[")
+}
+
+func isIterator(t reflect.Type) bool {
+	return t.Kind() == reflect.Ptr && t.Elem().PkgPath() == pagePkgPath && strings.HasPrefix(t.Elem().Name(), "Iterator[")
+}
+
+func isBinaryResult(t reflect.Type) bool {
+	return isOpResult(t) && strings.Contains(t.Name(), corePkgPath+".BinaryResponse")
+}
+
+func isPlainString(t reflect.Type) bool { return t.Kind() == reflect.String && t.PkgPath() == "" }
+
+// shapeIdentityFields are the option fields which hold the identity of the
+// addressed resource (they move to positional parameters, rule R1).
+var shapeIdentityFields = []string{"ID", "ExternalID", "Fingerprint", "ConfigurationID", "ManagedObjectID", "Category", "Key", "Name"}
+
+// isCoreVerb reports whether the method is one of the core verbs (the exact
+// names, GetOrCreate*, Upsert* and Raw variants); the other request methods
+// follow the general shape of round 3. The <Verb><Noun> forms of List and
+// ListAll count as request methods outside the core verbs.
+func isCoreVerb(name string) bool {
+	switch name {
+	case "Get", "Create", "Update", "Delete", "List", "ListAll", "Count", "Download", "GetOrCreate", "Upsert":
+		return true
+	}
+	return strings.HasPrefix(name, "GetOrCreate") || strings.HasPrefix(name, "Upsert") || strings.HasSuffix(name, "Raw")
+}
+
+// shapeSingletons address one resource without an identity (the current user, ...).
+var shapeSingletons = map[string]bool{
+	"applications/currentapplication": true, "microservices/currentmicroservice": true,
+	"tenants/currenttenant": true, "users/currentuser": true, "users/currentuser/totp": true,
+	"trustedcertificates/certificateauthority": true,
+}
+
+// optionsName is the exact name the options type of a method must have, or ""
+// when any name ending in Options is accepted. The four CRUD verbs and the
+// other methods use <Method>Options; List, ListAll, Count and Download may
+// share the options of their sibling (ListAll takes ListOptions), and
+// ListAll<Noun> takes List<Noun>Options.
+func optionsName(method string) string {
+	switch method {
+	case "List", "ListAll", "Count", "Download":
+		return ""
+	}
+	if noun, ok := strings.CutPrefix(method, "ListAll"); ok {
+		return "List" + noun + "Options"
+	}
+	return method + "Options"
+}
+
+// methodViolations returns what breaks the rule in the method m of the service
+// st (a pointer type). It returns nothing for a method that is not subject to
+// the rule (a helper, a getter, a realtime subscription).
+func methodViolations(st reflect.Type, m reflect.Method) []string {
+	var v []string
+	name := m.Name
+	ft := m.Type // the receiver is In(0)
+	in := ft.NumIn() - 1
+	arg := func(i int) reflect.Type { return ft.In(i + 1) }
+
+	if strings.HasSuffix(name, "Raw") {
+		v = append(v, "no Raw suffix: use Create(ctx, ..., opt CreateOptions{Body: body})")
+	}
+	if strings.Contains(strings.TrimPrefix(name, "ListAll"), "All") {
+		v = append(v, "All is only the prefix ListAll")
+	}
+	if strings.HasPrefix(name, "GetOrCreate") && name != "GetOrCreate" || strings.HasPrefix(name, "Upsert") && name != "Upsert" {
+		v = append(v, "GetOrCreate and Upsert are the only names of these shapes")
+	}
+	for i := 0; i < ft.NumOut(); i++ {
+		if isBinaryResult(ft.Out(i)) && !strings.HasPrefix(name, "Download") && name != "Export" {
+			v = append(v, "raw bytes are returned by Download, Download<Noun> or Export")
+		}
+	}
+
+	if name == "ResolveID" {
+		ok := in >= 2 && arg(0) == ctxType && arg(in-1) == metaMapType &&
+			ft.NumOut() == 2 && ft.Out(0).Kind() == reflect.String && ft.Out(1) == errType && !ft.IsVariadic()
+		for i := 1; ok && i < in-1; i++ {
+			ok = isPlainString(arg(i))
+		}
+		if !ok {
+			v = append(v, "ResolveID(ctx, <parent string>..., ref string, meta map[string]any) (string, error)")
+		}
+		return v
+	}
+	if name == "Subscribe" && ft.NumOut() == 1 && isOpResult(ft.Out(0)) && strings.Contains(ft.Out(0).Name(), "chan error") {
+		return append(v, "realtime subscriptions are SubscribeStream")
+	}
+	if strings.HasPrefix(name, "Subscribe") {
+		return v
+	}
+
+	// The general shape applies to every method which sends a request.
+	isRequest := ft.NumOut() == 1 && (isOpResult(ft.Out(0)) || isIterator(ft.Out(0)))
+	if !isRequest {
+		return v
+	}
+	if in < 1 || arg(0) != ctxType {
+		return append(v, "first parameter is context.Context")
+	}
+	last := arg(in - 1)
+	if in < 2 || ft.IsVariadic() || last.Kind() != reflect.Struct || !strings.HasSuffix(last.Name(), "Options") {
+		v = append(v, "last parameter is one <Method>Options struct value")
+	} else if want := optionsName(name); last.Name() != want && want != "" {
+		v = append(v, "options type is named "+want)
+	}
+	for i := 1; i < in-1; i++ {
+		if !isPlainString(arg(i)) {
+			v = append(v, fmt.Sprintf("identity parameter %d is a string, not %s", i, arg(i)))
+		}
+	}
+	if in >= 2 && last.Kind() == reflect.Struct && !ft.IsVariadic() && (name == "Get" || name == "Update" || name == "Delete" || !isCoreVerb(name)) {
+		pkg := strings.TrimPrefix(strings.TrimPrefix(st.Elem().PkgPath(), apiModulePath), "/")
+		if !shapeSingletons[pkg] {
+			for _, fn := range shapeIdentityFields {
+				if _, ok := last.FieldByName(fn); !ok || fn == "Type" {
+					continue
+				}
+				v = append(v, "identity is positional, not the option field "+fn)
+			}
+		}
+	}
+	if strings.HasPrefix(name, "ListAll") {
+		if !isIterator(ft.Out(0)) {
+			v = append(v, "ListAll methods return *pagination.Iterator[T]")
+		}
+	} else if isIterator(ft.Out(0)) {
+		v = append(v, "only ListAll methods return an iterator")
+	}
+	return v
+}
+
+// serviceViolations returns every violation of the service type st (a pointer
+// to a struct): key -> list of violations.
+func serviceViolations(st reflect.Type) map[string][]string {
+	out := map[string][]string{}
+	add := func(name, msg string) {
+		k := shapeKey(st.Elem(), name)
+		out[k] = append(out[k], msg)
+	}
+	elem := st.Elem()
+	promoted := map[string]bool{} // methods of embedded services belong to them
+	for i := 0; i < elem.NumField(); i++ {
+		f := elem.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		pt := f.Type
+		switch {
+		case f.Anonymous:
+			add(f.Name, "no embedded service: use a named field")
+			if pt.Kind() == reflect.Ptr || pt.Kind() == reflect.Struct {
+				p := pt
+				if p.Kind() == reflect.Struct {
+					p = reflect.PtrTo(p)
+				}
+				for j := 0; j < p.NumMethod(); j++ {
+					promoted[p.Method(j).Name] = true
+				}
+			}
+		case strings.HasSuffix(pt.String(), "Resolver"):
+			add(f.Name, "no exported resolver helper")
+		case pt.Kind() == reflect.Struct && pt.NumMethod() > 0 || pt.Kind() == reflect.Struct && reflect.PtrTo(pt).NumMethod() > 0:
+			add(f.Name, "a nested service is a named pointer field")
+		case pt.Kind() != reflect.Ptr || pt.Elem().Kind() != reflect.Struct:
+			add(f.Name, "an exported field of a service is a pointer to a sub-service")
+		}
+	}
+	for i := 0; i < st.NumMethod(); i++ {
+		m := st.Method(i)
+		if promoted[m.Name] {
+			continue
+		}
+		for _, msg := range methodViolations(st, m) {
+			add(m.Name, msg)
+		}
+	}
+	return out
+}
+
+// checkExceptions compares the violations found with an exception table. It
+// returns the violations which have no entry, the entries which match nothing
+// and the entries with a reason that is not allowed.
+func checkExceptions(table map[string]string, found map[string][]string) (unlisted, stale, badReason []string) {
+	for k, msgs := range found {
+		if _, ok := table[k]; !ok {
+			unlisted = append(unlisted, k+": "+strings.Join(msgs, "; "))
+		}
+	}
+	for k, reason := range table {
+		if _, ok := found[k]; !ok {
+			stale = append(stale, k)
+		}
+		if !shapeReasonPattern.MatchString(reason) {
+			badReason = append(badReason, k+": "+reason)
+		}
+	}
+	sort.Strings(unlisted)
+	sort.Strings(stale)
+	sort.Strings(badReason)
+	return
+}
+
+// shapeReasonPattern is the reason of an exception: a PR of round 2, round 3
+// (both temporary) or a permanent reason.
+var shapeReasonPattern = regexp.MustCompile(`^(round 2: PR (1|2|3|4a|4b|4c)|round 3|permanent: .+)$`)
+
+func TestServiceShape(t *testing.T) {
+	c := newShapeClient(t, func(http.ResponseWriter, *http.Request) {})
+	services := shapeServices(c)
+	require.Greater(t, len(services), 60, "the walk should reach every service")
+
+	found := map[string][]string{}
+	for _, st := range services {
+		for k, v := range serviceViolations(st) {
+			found[k] = append(found[k], v...)
+		}
+	}
+	if os.Getenv("SHAPE_DUMP") != "" {
+		keys := make([]string, 0, len(found))
+		for k := range found {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		var b strings.Builder
+		for _, k := range keys {
+			b.WriteString(k + "\t" + strings.Join(found[k], "; ") + "\n")
+		}
+		require.NoError(t, os.WriteFile(os.Getenv("SHAPE_DUMP"), []byte(b.String()), 0o644))
+	}
+
+	unlisted, stale, bad := checkExceptions(shapeExceptions, found)
+	assert.Empty(t, unlisted, "methods or fields which break the shape rule (fix them or add an entry to shapeExceptions with a reason)")
+	assert.Empty(t, stale, "shapeExceptions entries which match nothing (delete them)")
+	assert.Empty(t, bad, "shapeExceptions entries with a reason which is not allowed")
+}
+
+// A new method with an old shape fails; an entry which matches nothing fails.
+func TestServiceShape_Detects(t *testing.T) {
+	found := map[string][]string{"x.Service.Get": {"last parameter is one <Method>Options struct value"}}
+	unlisted, stale, bad := checkExceptions(map[string]string{}, found)
+	assert.Equal(t, []string{"x.Service.Get: last parameter is one <Method>Options struct value"}, unlisted)
+	assert.Empty(t, stale)
+	assert.Empty(t, bad)
+
+	unlisted, stale, bad = checkExceptions(map[string]string{"x.Service.Get": "round 3", "x.Service.Gone": "round 3", "x.Service.Odd": "later"}, found)
+	assert.Empty(t, unlisted)
+	assert.Equal(t, []string{"x.Service.Gone", "x.Service.Odd"}, stale)
+	assert.Equal(t, []string{"x.Service.Odd: later"}, bad)
+}
+
+// methodViolations on small services of the test, one per rule.
+type shapeProbe struct{}
+
+type ProbeOptions struct{}
+type GetOptions struct{ ID string }
+type DeleteOptions struct{}
+type DownloadOptions struct{}
+type OtherOptions struct{}
+
+func (*shapeProbe) Get(context.Context, GetOptions) op.Result[string] { return op.Result[string]{} }
+func (*shapeProbe) Create(context.Context, any) op.Result[string]     { return op.Result[string]{} }
+func (*shapeProbe) Delete(context.Context, string, DeleteOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) Probe(context.Context, string, OtherOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) Assign(context.Context, string, string) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) ListAllThings(context.Context, ProbeOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) CreateRaw(context.Context, string, ProbeOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) ResolveID(context.Context, string) (string, error) { return "", nil }
+func (*shapeProbe) SubscribeStream(context.Context, string) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) Name() string { return "" }
+func (*shapeProbe) Download(context.Context, string, DownloadOptions) op.Result[core.BinaryResponse] {
+	return op.Result[core.BinaryResponse]{}
+}
+
+func TestServiceShape_Rules(t *testing.T) {
+	pt := reflect.TypeOf(&shapeProbe{})
+	got := map[string][]string{}
+	for i := 0; i < pt.NumMethod(); i++ {
+		m := pt.Method(i)
+		got[m.Name] = methodViolations(pt, m)
+	}
+	assert.NotEmpty(t, got["Get"], "no options struct named GetOptions with an identity field")
+	assert.NotEmpty(t, got["Create"], "body parameter")
+	assert.NotEmpty(t, got["Probe"], "options type named after the method")
+	assert.NotEmpty(t, got["Assign"], "a request method without options")
+	assert.NotEmpty(t, got["ListAllThings"], "ListAll without an iterator")
+	assert.NotEmpty(t, got["CreateRaw"], "Raw suffix")
+	assert.NotEmpty(t, got["ResolveID"], "resolver shape")
+	assert.Empty(t, got["Delete"], "the rule shape")
+	assert.Empty(t, got["SubscribeStream"], "subscriptions are not request methods")
+	assert.Empty(t, got["Name"], "getters are not request methods")
+	assert.Empty(t, got["Download"], "Download returns bytes")
 }

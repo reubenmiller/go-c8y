@@ -275,7 +275,7 @@ func api21() {
 		if !isService(f.recv) || isCoreVerb(f.name) || f.name == "ResolveID" || strings.HasPrefix(f.name, "Subscribe") {
 			continue
 		}
-		if len(f.results) != 1 || !(strings.HasPrefix(f.results[0], "op.Result[") || strings.HasPrefix(f.results[0], "*pagination.Iterator[")) {
+		if len(f.results) != 1 || !(strings.HasPrefix(f.results[0], "op.Result[") || strings.HasPrefix(f.results[0], "*pagination.Iterator[") || isIteratorAlias(f.pkg, f.results[0])) {
 			continue
 		}
 		reasons, target := requestShape(f)
@@ -283,6 +283,16 @@ func api21() {
 			add("api-21", key(f), sig(f), target+"  ["+strings.Join(reasons, ",")+"]")
 		}
 	}
+}
+
+// isIteratorAlias reports whether the result type is *<Name> and Name is an
+// alias of pagination.Iterator[T] declared in the package (api-08 removes them).
+func isIteratorAlias(pkg, result string) bool {
+	if !strings.HasPrefix(result, "*") {
+		return false
+	}
+	t := typesBy[pkg+"."+strings.TrimPrefix(result, "*")]
+	return t != nil && t.kind == "alias" && strings.HasPrefix(t.target, "pagination.Iterator[")
 }
 
 // requestShape is crudShape for a method with an arbitrary name: the options
@@ -297,6 +307,9 @@ func requestShape(f fn) ([]string, string) {
 // crudVerbs are the method names whose signature the shape rule fixes:
 // (ctx, <identity string>..., opt <X>Options) op.Result[T].
 var crudVerbs = map[string]bool{"Get": true, "Create": true, "Update": true, "Delete": true}
+
+// readVerbs are the other core verbs; they are listed only when they lack an options struct.
+var readVerbs = map[string]bool{"List": true, "ListAll": true, "Count": true, "Download": true}
 
 // singletons address one resource without an identity (the current user, ...).
 var singletons = map[string]bool{
@@ -320,6 +333,17 @@ func api04() {
 		if strings.HasSuffix(f.name, "Raw") {
 			base := strings.TrimSuffix(f.name, "Raw")
 			add("api-04", key(f), sig(f), "deleted: "+base+"(ctx, ..., opt "+base+"Options{Body: body})")
+			continue
+		}
+		if readVerbs[f.name] {
+			// List, ListAll, Count and Download have the options struct too; they
+			// are only listed when it is missing (the options type may be shared).
+			if reasons, target := crudShape(f); has(reasons, "no-options") {
+				if f.name == "ListAll" {
+					target = strings.Replace(target, "ListAllOptions", "ListOptions", 1)
+				}
+				add("api-04", key(f), sig(f), target+"  [no-options]")
+			}
 			continue
 		}
 		if !crudVerbs[f.name] {
@@ -367,6 +391,9 @@ func crudShape(f fn) ([]string, string) {
 	}
 	verb := f.name
 	want := verb + "Options"
+	if noun, ok := strings.CutPrefix(verb, "ListAll"); ok && noun != "" {
+		want = "List" + noun + "Options" // ListAll<Noun> shares the options of List<Noun>
+	}
 	if opt == "" || has(reasons, "options-not-last") {
 		if opt == "" {
 			reasons = append(reasons, "no-options")
@@ -877,7 +904,7 @@ func writeTSV(path string) {
 }
 
 var titles = map[string]string{
-	"api-04": "CRUD shape (Get, Create, Update, Delete; Raw variants)",
+	"api-04": "CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)",
 	"api-06": "ResolveID signature and ambiguity error",
 	"api-07": "References are strings",
 	"api-08": "Iterator aliases",

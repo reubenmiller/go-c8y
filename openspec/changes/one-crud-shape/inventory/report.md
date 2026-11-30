@@ -5,7 +5,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Item | Changes | CLI uses | CLI edits |
 |---|---:|---:|---:|
-| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants) | 169 | 147 | 140 |
+| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 177 | 153 | 146 |
 | api-06 ResolveID signature and ambiguity error | 41 | 114 | 13 |
 | api-07 References are strings | 107 | 113 | 88 |
 | api-08 Iterator aliases | 106 | 57 | 2 |
@@ -14,10 +14,10 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | api-15 Method names | 39 | 4 | 4 |
 | api-18 Context option helpers | 14 | 8 | 8 |
 | api-20 Sub-service shape and constructors | 85 | 31 | 25 |
-| api-21 Request methods outside the core verbs (round 3) | 137 | 75 | 75 |
-| All items (each key once) | 777 | 611 | 407 |
+| api-21 Request methods outside the core verbs (round 3) | 142 | 77 | 77 |
+| All items (each key once) | 785 | 617 | 413 |
 
-## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants)
+## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
@@ -54,6 +54,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `databroker.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `datahub/jobs.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `datahub/jobs.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DataHubJob]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
+| `dataprep.DiagnosticsService.Download` | `Download(ctx context.Context) op.Result[core.BinaryResponse]` | Download(ctx, opt DownloadOptions)  [no-options] | yes | 0 |
 | `dataprep.RuleService.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `dataprep.RuleService.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
 | `devicegroups.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -92,11 +93,14 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `events/eventbinaries.Service.Update` | `Update(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Update(ctx, eventID string, opt UpdateOptions)  [options-name] | no | 1 |
 | `features.Service.Delete` | `Delete(ctx context.Context, key string) op.Result[core.NoContent]` | Delete(ctx, key string, opt DeleteOptions)  [no-options] | yes | 1 |
 | `features.Service.Get` | `Get(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | Get(ctx, key string, opt GetOptions)  [no-options] | yes | 1 |
+| `features.Service.List` | `List(ctx context.Context) op.Result[jsonmodels.Feature]` | List(ctx, opt ListOptions)  [no-options] | yes | 2 |
 | `features.Service.Update` | `Update(ctx context.Context, key string, body any) op.Result[jsonmodels.Feature]` | Update(ctx, key string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 3 |
 | `features/tenantoverrides.Service.Delete` | `Delete(ctx context.Context, key string) op.Result[core.NoContent]` | Delete(ctx, key string, opt DeleteOptions)  [no-options] | yes | 0 |
+| `features/tenantoverrides.Service.List` | `List(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | List(ctx, key string, opt ListOptions)  [no-options] | yes | 1 |
 | `identity.Service.Create` | `Create(ctx context.Context, id string, opts IdentityOptions) op.Result[jsonmodels.Identity]` | Create(ctx, id string, opt CreateOptions)  [options-name] | no | 1 |
 | `identity.Service.Delete` | `Delete(ctx context.Context, opts IdentityOptions) op.Result[core.NoContent]` | Delete(ctx, externalType string, externalID string, opt DeleteOptions)  [identity-in-options,options-name] | yes | 1 |
 | `identity.Service.Get` | `Get(ctx context.Context, opts IdentityOptions) op.Result[jsonmodels.Identity]` | Get(ctx, externalType string, externalID string, opt GetOptions)  [identity-in-options,options-name] | yes | 1 |
+| `identity.Service.List` | `List(ctx context.Context, id string) op.Result[jsonmodels.Identity]` | List(ctx, id string, opt ListOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
 | `inventory/managedobjects/childadditions.Service.Create` | `Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
@@ -112,10 +116,12 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `loginoptions/accessmappings.Service.Create` | `Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.AccessMapping]` | Create(ctx, typeOrID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `loginoptions/accessmappings.Service.Delete` | `Delete(ctx context.Context, typeOrID string, id string) op.Result[core.NoContent]` | Delete(ctx, typeOrID string, id string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `loginoptions/accessmappings.Service.Get` | `Get(ctx context.Context, typeOrID string, id string) op.Result[jsonmodels.AccessMapping]` | Get(ctx, typeOrID string, id string, opt GetOptions)  [no-options] | yes | 0 |
+| `loginoptions/accessmappings.Service.List` | `List(ctx context.Context, typeOrID string) op.Result[jsonmodels.AccessMapping]` | List(ctx, typeOrID string, opt ListOptions)  [no-options] | yes | 0 |
 | `loginoptions/accessmappings.Service.Update` | `Update(ctx context.Context, typeOrID string, id string, body any) op.Result[jsonmodels.AccessMapping]` | Update(ctx, typeOrID string, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `loginoptions/inventoryaccessmappings.Service.Create` | `Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.InventoryAccessMapping]` | Create(ctx, typeOrID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `loginoptions/inventoryaccessmappings.Service.Delete` | `Delete(ctx context.Context, typeOrID string, id string) op.Result[core.NoContent]` | Delete(ctx, typeOrID string, id string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `loginoptions/inventoryaccessmappings.Service.Get` | `Get(ctx context.Context, typeOrID string, id string) op.Result[jsonmodels.InventoryAccessMapping]` | Get(ctx, typeOrID string, id string, opt GetOptions)  [no-options] | yes | 0 |
+| `loginoptions/inventoryaccessmappings.Service.List` | `List(ctx context.Context, typeOrID string) op.Result[jsonmodels.InventoryAccessMapping]` | List(ctx, typeOrID string, opt ListOptions)  [no-options] | yes | 0 |
 | `loginoptions/inventoryaccessmappings.Service.Update` | `Update(ctx context.Context, typeOrID string, id string, body any) op.Result[jsonmodels.InventoryAccessMapping]` | Update(ctx, typeOrID string, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `measurements.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Measurement]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `measurements.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
@@ -126,6 +132,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `microservices/bootstrapuser.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.BootstrapUser]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `microservices/currentmicroservice.Service.Get` | `Get(ctx context.Context) op.Result[jsonmodels.Microservice]` | Get(ctx, opt GetOptions)  [no-options] | yes | 0 |
 | `microservices/loggers.Service.Get` | `Get(ctx context.Context, name string, loggerName string) op.Result[jsonmodels.MicroserviceLogger]` | Get(ctx, name string, loggerName string, opt GetOptions)  [no-options] | yes | 1 |
+| `microservices/loggers.Service.List` | `List(ctx context.Context, name string) op.Result[jsonmodels.MicroserviceLogger]` | List(ctx, name string, opt ListOptions)  [no-options] | yes | 2 |
 | `notification2.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Subscription]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `notification2.Service.CreateTokenRaw` | `CreateTokenRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Token]` | deleted: CreateToken(ctx, ..., opt CreateTokenOptions{Body: body}) | yes | 1 |
 | `notification2.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
@@ -171,6 +178,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `trustedcertificates.Service.Update` | `Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | Update(ctx, fingerprint string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 1 |
 | `trustedcertificates/certificateauthority.Service.Update` | `Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | Update(ctx, opt UpdateOptions) with opt.Body  [body-param,options-not-last] | yes | 1 |
 | `ui/applicationplugins.Service.Delete` | `Delete(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins]` | Delete(ctx, applicationID string, opt DeleteOptions)  [extra-param:plugins,no-options] | yes | 0 |
+| `ui/applicationplugins.Service.List` | `List(ctx context.Context, applicationID string) op.Result[ApplicationWithPlugins]` | List(ctx, applicationID string, opt ListOptions)  [no-options] | yes | 0 |
 | `ui/plugins.Service.Create` | `Create(ctx context.Context, plugin *Plugin) op.Result[jsonmodels.UIPlugin]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `ui/plugins.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
 | `ui/plugins.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.UIPlugin]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
@@ -571,11 +579,11 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `model.User` | `type User struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.UserGroup` | `type UserGroup struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.UserReference` | `type UserReference struct (0 uses outside model)` | deleted | yes | 0 |
+| `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
+| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
 | `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
 | `model.ApplicationType` | `enum ApplicationType in model, spec` | moved: types.ApplicationType (spec keeps its generated untyped alias) | yes | 0 |
 | `model.TrustedCertificateStatus` | `enum TrustedCertificateStatus in model, spec` | moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias) | yes | 0 |
-| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
-| `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
 
 ## api-15 Method names
 
@@ -790,11 +798,13 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `features/tenantoverrides.Service.Set` | `Set(ctx context.Context, key string, active bool) op.Result[core.NoContent]` | Set(ctx, key string, opt SetOptions)  [extra-param:active,no-options] | yes | 0 |
 | `features/tenantoverrides.Service.SetForTenant` | `SetForTenant(ctx context.Context, key string, tenantID string, active bool) op.Result[core.NoContent]` | SetForTenant(ctx, key string, tenantID string, opt SetForTenantOptions)  [extra-param:active,no-options] | yes | 1 |
 | `inventory/managedobjects.Service.CreateBulk` | `CreateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]` | CreateBulk(ctx, opt CreateBulkOptions)  [extra-param:managedObjects,no-options] | yes | 0 |
+| `inventory/managedobjects.Service.CreateBulkStream` | `CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator` | CreateBulkStream(ctx, opt CreateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
 | `inventory/managedobjects.Service.GetAvailability` | `GetAvailability(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectAvailability]` | GetAvailability(ctx, id string, opt GetAvailabilityOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.GetUser` | `GetUser(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectUser]` | GetUser(ctx, id string, opt GetUserOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.ListSupportedMeasurements` | `ListSupportedMeasurements(ctx context.Context, ID string) op.Result[jsonmodels.SupportedMeasurements]` | ListSupportedMeasurements(ctx, id string, opt ListSupportedMeasurementsOptions)  [no-options] | yes | 0 |
 | `inventory/managedobjects.Service.ListSupportedSeries` | `ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries]` | ListSupportedSeries(ctx, id string, opt ListSupportedSeriesOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.UpdateBulk` | `UpdateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]` | UpdateBulk(ctx, opt UpdateBulkOptions)  [extra-param:managedObjects,no-options] | yes | 0 |
+| `inventory/managedobjects.Service.UpdateBulkStream` | `UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator` | UpdateBulkStream(ctx, opt UpdateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
 | `inventory/managedobjects.Service.UpdateUser` | `UpdateUser(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObjectUser]` | UpdateUser(ctx, id string, opt UpdateUserOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects/childadditions.Service.Assign` | `Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects/childadditions.Service.Unassign` | `Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]` | Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options] | yes | 1 |
@@ -828,6 +838,8 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `tenants.Service.UpdateTFA` | `UpdateTFA(ctx context.Context, tenantID string, body any) op.Result[core.NoContent]` | UpdateTFA(ctx, tenantID string, opt UpdateTFAOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `tenants/currenttenant.Service.GetVersion` | `GetVersion(ctx context.Context) op.Result[jsonmodels.SystemOption]` | GetVersion(ctx, opt GetVersionOptions)  [no-options] | yes | 2 |
 | `tenants/currenttenant.Service.ListApplications` | `ListApplications(ctx context.Context) op.Result[jsonmodels.Application]` | ListApplications(ctx, opt ListApplicationsOptions)  [no-options] | yes | 1 |
+| `tenants/devicestatistics.Service.ListAllDaily` | `ListAllDaily(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator` | ListAllDaily(ctx, opt ListDailyOptions)  [options-name] | yes | 1 |
+| `tenants/devicestatistics.Service.ListAllMonthly` | `ListAllMonthly(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator` | ListAllMonthly(ctx, opt ListMonthlyOptions)  [options-name] | yes | 1 |
 | `tenants/devicestatistics.Service.ListDaily` | `ListDaily(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics]` | ListDaily(ctx, opt ListDailyOptions)  [options-name] | yes | 0 |
 | `tenants/devicestatistics.Service.ListMonthly` | `ListMonthly(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics]` | ListMonthly(ctx, opt ListMonthlyOptions)  [options-name] | yes | 0 |
 | `tenants/logintokens.Service.CreateWithCertificate` | `CreateWithCertificate(ctx context.Context, opt CertificateTokenOptions) op.Result[jsonmodels.CertificateAccessToken]` | CreateWithCertificate(ctx, opt CreateWithCertificateOptions)  [options-name] | yes | 0 |
@@ -868,6 +880,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `users/devicepermissions.Service.DeleteInventoryRoleAssignment` | `DeleteInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[core.NoContent]` | DeleteInventoryRoleAssignment(ctx, id string, opt DeleteInventoryRoleAssignmentOptions)  [identity-in-options,options-name] | yes | 0 |
 | `users/devicepermissions.Service.GetDevicePermissions` | `GetDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions) op.Result[jsonmodels.DevicePermissionOwners]` | GetDevicePermissions(ctx, managedObjectID string, opt GetDevicePermissionsOptions)  [identity-in-options] | yes | 0 |
 | `users/devicepermissions.Service.GetInventoryRoleAssignment` | `GetInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment]` | GetInventoryRoleAssignment(ctx, id string, opt GetInventoryRoleAssignmentOptions)  [identity-in-options] | yes | 0 |
+| `users/devicepermissions.Service.ListAllInventoryRoleAssignments` | `ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *InventoryRoleAssignmentIterator` | ListAllInventoryRoleAssignments(ctx, opt ListInventoryRoleAssignmentsOptions)  [options-name] | yes | 0 |
 | `users/devicepermissions.Service.ListInventoryRoleAssignments` | `ListInventoryRoleAssignments(ctx context.Context, opt ListInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment]` | ListInventoryRoleAssignments(ctx, opt ListInventoryRoleAssignmentsOptions)  [options-name] | yes | 0 |
 | `users/devicepermissions.Service.UpdateDevicePermissions` | `UpdateDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions, body any) op.Result[core.NoContent]` | UpdateDevicePermissions(ctx, managedObjectID string, opt UpdateDevicePermissionsOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 0 |
 | `users/devicepermissions.Service.UpdateInventoryRoleAssignment` | `UpdateInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions, body any) op.Result[jsonmodels.InventoryRoleAssignment]` | UpdateInventoryRoleAssignment(ctx, id string, opt UpdateInventoryRoleAssignmentOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 0 |

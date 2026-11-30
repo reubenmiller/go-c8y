@@ -70,13 +70,13 @@ alarms.Service.UpdateList	1	pkg/cmd/alarms/updatecollection_updateCollection.go:
 api.BrowserFlowOptions	3	pkg/c8ylogin/loginv2.go:134 pkg/c8ylogin/loginv2.go:437 pkg/c8ylogin/loginv2.go:461
 api.BrowserFlowOptions.CallbackURL	1	pkg/c8ylogin/loginv2.go:463
 api.BrowserFlowOptions.OpenBrowser	3	pkg/c8ylogin/loginv2.go:447 pkg/c8ylogin/loginv2.go:448 pkg/c8ylogin/loginv2.go:462
-api.Client	66	pkg/completion/application.go:23 pkg/completion/application.go:31 pkg/completion/application.go:260
+api.Client	65	pkg/completion/application.go:23 pkg/completion/application.go:31 pkg/completion/application.go:260
 api.Client.Agents	6	pkg/cmd/agents/create_create.go:107 pkg/cmd/agents/delete_delete.go:97 pkg/cmd/agents/get_get.go:102
 api.Client.Alarms	9	pkg/cmd/alarms/count_count.go:121 pkg/cmd/alarms/create_create.go:128 pkg/cmd/alarms/deletecollection_deleteCollection.go:125
 api.Client.Applications	44	pkg/completion/application.go:27 pkg/completion/application.go:261 pkg/completion/uiPlugin.go:171
 api.Client.AuditRecords	3	pkg/cmd/auditrecords/create_create.go:113 pkg/cmd/auditrecords/get_get.go:81 pkg/cmd/auditrecords/list_list.go:103
 api.Client.Auth	13	pkg/completion/application.go:32 pkg/completion/application.go:36 pkg/completion/certificate.go:22
-api.Client.AuthorizeWithDeviceFlow	1	pkg/c8ylogin/legacyflow.go:426
+api.Client.AuthorizeWithDeviceFlow	1	pkg/c8ylogin/legacyflow.go:427
 api.Client.BaseURL	5	pkg/cmd/applications/open/open.manual.go:129 pkg/cmd/devices/enroll/enroll.manual.go:297 pkg/c8ylogin/loginv2.go:245
 api.Client.Binaries	6	pkg/c8ybinary/c8ybinary.go:49 pkg/cmd/binaries/create_create.go:126 pkg/cmd/binaries/delete_delete.go:78
 api.Client.BulkOperations	6	pkg/cmd/bulkoperations/create_create.go:122 pkg/cmd/bulkoperations/delete_delete.go:80 pkg/cmd/bulkoperations/get_get.go:78
@@ -86,23 +86,23 @@ api.Client.DataHub	9	pkg/cmd/datahub/configuration/list_list.go:90 pkg/cmd/datah
 api.Client.DeviceGroups	22	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:94 pkg/cmd/devicegroups/assigngroup_assignGroup.go:94
 api.Client.DeviceProfiles	6	pkg/cmd/deviceprofiles/create_create.go:102 pkg/cmd/deviceprofiles/delete_delete.go:86 pkg/cmd/deviceprofiles/get_get.go:98
 api.Client.Devices	19	pkg/completion/deviceregistration.go:21 pkg/cmd/deviceregistration/approve_approve.go:112 pkg/cmd/deviceregistration/delete_delete.go:86
-api.Client.DialWebsocket	1	pkg/cmdutil/wsconnector.go:93
 api.Client.Events	12	pkg/cmd/events/create_create.go:124 pkg/cmd/events/createbinary_createBinary.go:107 pkg/cmd/events/delete_delete.go:82
 api.Client.Features	12	pkg/completion/feature.go:19 pkg/cmd/features/delete_delete.go:85 pkg/cmd/features/disable_disable.go:104
 api.Client.Identity	5	pkg/cmd/identity/create_create.go:122 pkg/cmd/identity/delete_delete.go:87 pkg/cmd/identity/find_find.go:94
-api.Client.LoginOptions	3	pkg/c8ylogin/legacyflow.go:227 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
-api.Client.LoginWithOptions	3	pkg/c8ylogin/legacyflow.go:520 pkg/c8ylogin/loginv2.go:359 pkg/testing/mocksession/mocksession.go:116
+api.Client.Logger	1	pkg/cmd/remoteaccess/rasession/rasession.go:77
+api.Client.LoginOptions	3	pkg/c8ylogin/legacyflow.go:228 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
+api.Client.LoginWithOptions	3	pkg/c8ylogin/legacyflow.go:521 pkg/c8ylogin/loginv2.go:359 pkg/testing/mocksession/mocksession.go:116
 api.Client.ManagedObjects	110	pkg/completion/completion.go:46 pkg/completion/measurements.go:40 pkg/c8ywait/checks.go:74
 api.Client.Measurements	10	pkg/cmd/measurements/create_create.go:120 pkg/cmd/measurements/delete_delete.go:82 pkg/cmd/measurements/deletecollection_deleteCollection.go:110
 api.Client.Microservices	21	pkg/completion/application.go:238 pkg/cmdparser/reference.go:226 pkg/cmd/microservices/createbinary_createBinary.go:125
 api.Client.Notification2	9	pkg/completion/notification2.go:21 pkg/cmd/notification2/subscriptions/create_create.go:147 pkg/cmd/notification2/subscriptions/delete_delete.go:90
 api.Client.Operations	13	pkg/c8ywait/checks.go:43 pkg/cmd/configuration/send_send.go:180 pkg/cmd/firmware/versions/install_install.go:183
-api.Client.Realtime	4	pkg/cmdutil/clientv2.go:268 pkg/cmdutil/clientv2.go:276 pkg/cmd/realtime/subscribe_subscribe.manual.go:83
+api.Client.Realtime	4	pkg/cmdutil/clientv2.go:265 pkg/cmdutil/clientv2.go:273 pkg/cmd/realtime/subscribe_subscribe.manual.go:83
 api.Client.RemoteAccess	12	pkg/completion/remoteAccessConfiguration.go:67 pkg/cmdparser/reference.go:370 pkg/cmd/remoteaccess/configurations/configurations.go:24
 api.Client.Repository	45	pkg/repodetails/repodetails.go:48 pkg/repodetails/repodetails.go:60 pkg/repodetails/repodetails.go:96
 api.Client.Request	1	pkg/c8ystream/request.go:52
 api.Client.RetentionRules	5	pkg/cmd/retentionrules/create_create.go:115 pkg/cmd/retentionrules/delete_delete.go:79 pkg/cmd/retentionrules/get_get.go:78
-api.Client.SetAuth	4	pkg/c8ylogin/legacyflow.go:505 pkg/c8ylogin/loginv2.go:280 pkg/c8ylogin/loginv2.go:315
+api.Client.SetAuth	4	pkg/c8ylogin/legacyflow.go:506 pkg/c8ylogin/loginv2.go:280 pkg/c8ylogin/loginv2.go:315
 api.Client.SmartGroups	6	pkg/cmdparser/reference.go:214 pkg/cmd/smartgroups/create_create.go:104 pkg/cmd/smartgroups/delete_delete.go:87
 api.Client.Tenants	47	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62 pkg/completion/tenant.go:21
 api.Client.TrustedCertificates	14	pkg/completion/certificate.go:19 pkg/cmd/devicemanagement/certificates/create_create.go:123 pkg/cmd/devicemanagement/certificates/delete_delete.go:95
@@ -112,8 +112,7 @@ api.Client.Use	5	pkg/c8ystream/activitylog.go:26 pkg/c8ystream/outputfileraw.go:
 api.Client.UserGroups	17	pkg/completion/usergroup.go:20 pkg/cmdparser/reference.go:299 pkg/cmd/usergroups/create_create.go:115
 api.Client.UserRoles	17	pkg/completion/role.go:19 pkg/cmdparser/reference.go:345 pkg/cmdparser/reference.go:351
 api.Client.Users	21	pkg/completion/user.go:21 pkg/c8ystream/users.go:19 pkg/cmd/currentuser/get_get.go:70
-api.Client.WebsocketDialer	1	pkg/cmdutil/wsconnector.go:112
-api.Client.WebsocketHeader	2	pkg/cmdutil/wsconnector.go:53 pkg/cmdutil/wsconnector.go:100
+api.Client.WebsocketConnector	2	pkg/cmdutil/wsconnector.go:57 pkg/cmdutil/wsconnector.go:62
 api.ClientOptions	12	pkg/cmdutil/clientv2.go:91 pkg/cmdutil/clientv2.go:96 pkg/cmdutil/clientv2.go:99
 api.ClientOptions.Agent	5	pkg/cmdutil/clientv2.go:129 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:216
 api.ClientOptions.Auth	11	pkg/cmdutil/clientv2.go:124 pkg/cmdutil/clientv2.go:174 pkg/cmdutil/clientv2.go:176
@@ -123,18 +122,23 @@ api.ClientOptions.Logger	3	pkg/cmdutil/clientv2.go:259 pkg/c8ylogin/loginv2.go:2
 api.ClientOptions.Retry	1	pkg/cmdutil/clientv2.go:132
 api.ClientOptions.SkipTenantLookup	3	pkg/c8ylogin/loginv2.go:215 pkg/cmd/sessions/create/create.manual.go:218 pkg/testing/mocksession/mocksession.go:90
 api.ClientOptions.Timeout	4	pkg/cmdutil/clientv2.go:127 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:220
-api.ClientOptions.Transport	7	pkg/cmdutil/clientv2.go:126 pkg/cmdutil/clientv2.go:214 pkg/cmdutil/clientv2.go:215
+api.ClientOptions.Transport	7	pkg/cmdutil/clientv2.go:126 pkg/cmdutil/clientv2.go:211 pkg/cmdutil/clientv2.go:212
 api.DeviceFlowOptions	2	pkg/c8ylogin/loginv2.go:467 pkg/c8ylogin/loginv2.go:468
-api.DeviceFlowOptions.AuthEndpoints	2	pkg/c8ylogin/legacyflow.go:426 pkg/c8ylogin/loginv2.go:469
-api.DeviceFlowOptions.DisplayFunc	2	pkg/c8ylogin/legacyflow.go:426 pkg/c8ylogin/loginv2.go:476
+api.DeviceFlowOptions.AuthEndpoints	2	pkg/c8ylogin/legacyflow.go:427 pkg/c8ylogin/loginv2.go:469
+api.DeviceFlowOptions.DisplayFunc	2	pkg/c8ylogin/legacyflow.go:427 pkg/c8ylogin/loginv2.go:476
 api.EnvVarLoggerHideSensitive	1	pkg/cmdutil/clientv2.go:107
-api.ErrHasStatus	1	pkg/c8ylogin/legacyflow.go:566
+api.ErrHasStatus	1	pkg/c8ylogin/legacyflow.go:567
 api.ErrRequestNotApproved	1	pkg/c8ystream/adapt.go:225
-api.ErrSSOInvalidConfiguration	1	pkg/c8ylogin/legacyflow.go:429
+api.ErrSSOInvalidConfiguration	1	pkg/c8ylogin/legacyflow.go:430
 api.Error.Code	3	pkg/cmd/devices/enroll/enroll.manual.go:325 pkg/cmd/devices/enroll/enroll.manual.go:325 pkg/cmd/devices/enroll/enroll.manual.go:325
-api.Error.Message	3	pkg/c8ystream/errors.go:126 pkg/c8ystream/errors.go:437 pkg/c8ylogin/legacyflow.go:116
-api.Error.MessageRaw	6	pkg/c8ystream/errors.go:103 pkg/c8ystream/errors.go:103 pkg/c8ystream/errors.go:104
-api.Error.Response	10	pkg/c8ystream/errors.go:107 pkg/c8ystream/errors.go:107 pkg/c8ystream/errors.go:108
+api.Error.Duration	1	pkg/c8ystream/errors.go:584
+api.Error.Err	1	pkg/c8ystream/errors.go:571
+api.Error.Info	3	pkg/c8ystream/errors.go:629 pkg/c8ystream/errors.go:633 pkg/c8ystream/errors.go:635
+api.Error.Message	5	pkg/c8ystream/errors.go:127 pkg/c8ystream/errors.go:630 pkg/c8ystream/errors.go:632
+api.Error.MessageRaw	8	pkg/c8ystream/errors.go:104 pkg/c8ystream/errors.go:104 pkg/c8ystream/errors.go:105
+api.Error.ReceivedAt	1	pkg/c8ystream/errors.go:583
+api.Error.Response	10	pkg/c8ystream/errors.go:108 pkg/c8ystream/errors.go:108 pkg/c8ystream/errors.go:109
+api.Error.Type	1	pkg/c8ystream/errors.go:569
 api.ExtraHeaders	1	pkg/c8ystream/client.go:174
 api.ExtraQueryParams	1	pkg/c8ystream/client.go:157
 api.FormField	1	pkg/c8ystream/formdata.go:42
@@ -146,24 +150,25 @@ api.FormFile.Reader	1	pkg/c8ystream/formdata.go:32
 api.FormatBaseURL	5	pkg/cmdutil/clientv2.go:54 pkg/cmd/devices/enroll/enroll.manual.go:293 pkg/cmd/sessions/login/login.manual.go:829
 api.IsDryRun	4	pkg/c8ywait/checks.go:82 pkg/c8ywait/checks.go:156 pkg/c8ywait/checks.go:195
 api.IsNotFound	3	pkg/repodetails/repodetails.go:50 pkg/cmdparser/details.go:122 pkg/cmdparser/details.go:143
-api.IsUnauthorized	1	pkg/c8ylogin/legacyflow.go:229
-api.LoginOptions	3	pkg/c8ylogin/legacyflow.go:511 pkg/c8ylogin/loginv2.go:325 pkg/testing/mocksession/mocksession.go:116
+api.IsUnauthorized	1	pkg/c8ylogin/legacyflow.go:230
+api.LoginOptions	3	pkg/c8ylogin/legacyflow.go:512 pkg/c8ylogin/loginv2.go:325 pkg/testing/mocksession/mocksession.go:116
 api.LoginOptions.BrowserFlow	1	pkg/c8ylogin/loginv2.go:346
-api.LoginOptions.CredentialPrompt	2	pkg/c8ylogin/legacyflow.go:518 pkg/c8ylogin/loginv2.go:343
+api.LoginOptions.CredentialPrompt	2	pkg/c8ylogin/legacyflow.go:519 pkg/c8ylogin/loginv2.go:343
 api.LoginOptions.DeviceFlow	1	pkg/c8ylogin/loginv2.go:347
-api.LoginOptions.Method	3	pkg/c8ylogin/legacyflow.go:512 pkg/c8ylogin/loginv2.go:330 pkg/testing/mocksession/mocksession.go:117
+api.LoginOptions.Method	3	pkg/c8ylogin/legacyflow.go:513 pkg/c8ylogin/loginv2.go:330 pkg/testing/mocksession/mocksession.go:117
 api.LoginOptions.OnSuccess	1	pkg/c8ylogin/loginv2.go:350
-api.LoginOptions.PasswordChange	2	pkg/c8ylogin/legacyflow.go:517 pkg/c8ylogin/loginv2.go:342
+api.LoginOptions.PasswordChange	2	pkg/c8ylogin/legacyflow.go:518 pkg/c8ylogin/loginv2.go:342
 api.LoginOptions.Preference	1	pkg/c8ylogin/loginv2.go:331
-api.LoginOptions.QRCode	2	pkg/c8ylogin/legacyflow.go:515 pkg/c8ylogin/loginv2.go:338
-api.LoginOptions.SMSCode	2	pkg/c8ylogin/legacyflow.go:516 pkg/c8ylogin/loginv2.go:341
-api.LoginOptions.TOTPCode	2	pkg/c8ylogin/legacyflow.go:514 pkg/c8ylogin/loginv2.go:337
-api.LoginOptions.TOTPSecret	2	pkg/c8ylogin/legacyflow.go:513 pkg/c8ylogin/loginv2.go:336
-api.LookupError.Err	1	pkg/c8ystream/errors.go:243
-api.LookupError.Reference	2	pkg/c8ystream/errors.go:280 pkg/c8ystream/resolver.go:70
-api.LookupError.Resource	2	pkg/c8ystream/errors.go:247 pkg/c8ystream/errors.go:283
+api.LoginOptions.QRCode	2	pkg/c8ylogin/legacyflow.go:516 pkg/c8ylogin/loginv2.go:338
+api.LoginOptions.SMSCode	2	pkg/c8ylogin/legacyflow.go:517 pkg/c8ylogin/loginv2.go:341
+api.LoginOptions.TOTPCode	2	pkg/c8ylogin/legacyflow.go:515 pkg/c8ylogin/loginv2.go:337
+api.LoginOptions.TOTPSecret	2	pkg/c8ylogin/legacyflow.go:514 pkg/c8ylogin/loginv2.go:336
+api.LookupError.Err	1	pkg/c8ystream/errors.go:244
+api.LookupError.Reference	2	pkg/c8ystream/errors.go:281 pkg/c8ystream/resolver.go:70
+api.LookupError.Resource	2	pkg/c8ystream/errors.go:248 pkg/c8ystream/errors.go:284
 api.Middleware	1	pkg/c8ystream/observe.go:30
-api.NewClient	6	pkg/cmdutil/clientv2.go:264 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:231
+api.NewClient	6	pkg/cmdutil/clientv2.go:261 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:231
+api.NoProxy	1	pkg/cmdutil/wsconnector.go:39
 api.PasswordChangeChallenge	1	pkg/c8ylogin/loginv2.go:591
 api.PasswordChangeChallenge.Email	1	pkg/c8ylogin/loginv2.go:595
 api.RequestOptions	6	pkg/c8ystream/request.go:34 pkg/c8ystream/request.go:42 pkg/c8ystream/request.go:114
@@ -187,9 +192,14 @@ api.RetryOptions.WaitMax	1	pkg/cmdutil/clientv2.go:135
 api.RetryOptions.WaitMin	1	pkg/cmdutil/clientv2.go:134
 api.SMSChallenge	1	pkg/c8ylogin/loginv2.go:571
 api.SMSChallenge.Message	1	pkg/c8ylogin/loginv2.go:572
+api.WebsocketOptions	4	pkg/cmdutil/wsconnector.go:31 pkg/cmdutil/wsconnector.go:33 pkg/cmdutil/wsconnector.go:47
+api.WebsocketOptions.HandshakeTimeout	1	pkg/cmdutil/wsconnector.go:35
+api.WebsocketOptions.IgnoreDryRun	2	pkg/cmdutil/wsconnector.go:36 pkg/cmdutil/wsconnector.go:48
+api.WebsocketOptions.InsecureSkipVerify	2	pkg/cmdutil/wsconnector.go:34 pkg/cmdutil/wsconnector.go:50
+api.WebsocketOptions.Proxy	1	pkg/cmdutil/wsconnector.go:39
 api.WithApprovalScope	2	pkg/c8ystream/batch.go:79 pkg/c8ystream/runner.go:665
 api.WithConflictAsError	2	pkg/c8ystream/batch.go:79 pkg/c8ystream/runner.go:665
-api.WithDryRun	4	pkg/cmdutil/factory.go:509 pkg/cmdutil/wsconnector.go:53 pkg/cmdutil/wsconnector.go:58
+api.WithDryRun	2	pkg/cmdutil/factory.go:509 pkg/c8ystream/runner.go:443
 api.WithDryRunHandler	1	pkg/c8ystream/runner.go:449
 api.WithExtraHeaders	2	pkg/c8ystream/client.go:48 pkg/c8ystream/client.go:176
 api.WithExtraQueryParams	2	pkg/c8ystream/client.go:51 pkg/c8ystream/client.go:161
@@ -197,7 +207,7 @@ api.WithMockResponses	1	pkg/c8ystream/runner.go:444
 api.WithNoAccept	1	pkg/c8ystream/client.go:54
 api.WithNotFoundAsError	2	pkg/c8ystream/batch.go:79 pkg/c8ystream/runner.go:665
 api.WithProcessingMode	1	pkg/c8ystream/client.go:35
-api.WithRequestApprover	2	pkg/c8ystream/runner.go:467 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:232
+api.WithRequestApprover	2	pkg/c8ystream/runner.go:467 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:229
 api.WithRequestHook	5	pkg/c8ystream/client.go:56 pkg/c8ystream/runner.go:667 pkg/c8ystream/runner.go:670
 api.WithResponseBodyWrapper	1	pkg/c8ystream/runner.go:455
 api.WithTenant	3	pkg/cmd/usergroups/create_create.go:115 pkg/cmd/userroles/addroletouser_addRoleToUser.go:136 pkg/cmd/users/create_create.go:138
@@ -294,7 +304,7 @@ authentication.LoginMethodBasic	3	pkg/c8ylogin/loginv2.go:386 pkg/c8ylogin/login
 authentication.LoginMethodCertificate	3	pkg/c8ylogin/loginv2.go:392 pkg/c8ylogin/loginv2.go:425 pkg/c8ylogin/loginv2.go:653
 authentication.LoginMethodOAuth2BrowserFlow	3	pkg/c8ylogin/loginv2.go:394 pkg/c8ylogin/loginv2.go:427 pkg/c8ylogin/loginv2.go:455
 authentication.LoginMethodOAuth2DeviceFlow	2	pkg/c8ylogin/loginv2.go:390 pkg/c8ylogin/loginv2.go:423
-authentication.LoginMethodOAuth2Internal	5	pkg/c8ylogin/legacyflow.go:512 pkg/c8ylogin/loginv2.go:388 pkg/c8ylogin/loginv2.go:418
+authentication.LoginMethodOAuth2Internal	5	pkg/c8ylogin/legacyflow.go:513 pkg/c8ylogin/loginv2.go:388 pkg/c8ylogin/loginv2.go:418
 authentication.LoginTypeOAuth2Internal	1	pkg/testing/mocksession/mocksession.go:107
 authentication.ParseLoginType	3	pkg/config/cliConfiguration.go:1877 pkg/config/cliConfiguration.go:1920 pkg/cmd/sessions/set_set.manual.go:217
 authentication.ParseToken	2	pkg/cmdutil/clientv2.go:50 pkg/cmd/sessions/get_get.manual.go:74
@@ -360,10 +370,11 @@ core.BinaryResponse	3	pkg/c8ystream/adapt.go:49 pkg/c8ystream/adapt.go:239 pkg/c
 core.BinaryResponse.Close	1	pkg/c8ystream/adapt.go:256
 core.BinaryResponse.FileName	1	pkg/c8ystream/adapt.go:258
 core.BinaryResponse.Reader	2	pkg/c8ystream/adapt.go:259 pkg/c8ystream/adapt.go:267
-core.Error	11	pkg/c8ystream/errors.go:20 pkg/c8ystream/errors.go:64 pkg/c8ystream/errors.go:169
-core.Error.StatusCode	7	pkg/c8ystream/errors.go:21 pkg/c8ystream/errors.go:65 pkg/c8ystream/errors.go:82
-core.LookupError	3	pkg/c8ystream/errors.go:239 pkg/c8ystream/errors.go:279 pkg/c8ystream/resolver.go:68
-core.NameNotFound	4	pkg/c8ystream/errors.go:61 pkg/c8ystream/errors.go:187 pkg/c8ystream/resolver.go:65
+core.Error	17	pkg/c8ystream/errors.go:21 pkg/c8ystream/errors.go:65 pkg/c8ystream/errors.go:170
+core.Error.Error	1	pkg/c8ystream/errors.go:549
+core.Error.StatusCode	8	pkg/c8ystream/errors.go:22 pkg/c8ystream/errors.go:66 pkg/c8ystream/errors.go:83
+core.LookupError	3	pkg/c8ystream/errors.go:240 pkg/c8ystream/errors.go:280 pkg/c8ystream/resolver.go:68
+core.NameNotFound	4	pkg/c8ystream/errors.go:62 pkg/c8ystream/errors.go:188 pkg/c8ystream/resolver.go:65
 core.NewNameNotFoundError	1	pkg/cmd/devices/services/serviceref/serviceref.go:62
 core.NewProgressReader	1	pkg/c8ybinary/c8ybinary.go:96
 core.NoContent	2	pkg/cmd/devicegroups/children/childref/childref.go:37 pkg/cmd/devicegroups/children/childref/childref.go:38
@@ -595,8 +606,8 @@ inventory/managedobjects/childdevices.Service.Assign	1	pkg/cmd/devices/assignchi
 inventory/managedobjects/childdevices.Service.Get	1	pkg/cmd/devices/getchild_getChild.go:103
 inventory/managedobjects/childdevices.Service.ListAll	2	pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/listchildren_listChildren.go:107
 inventory/managedobjects/childdevices.Service.Unassign	1	pkg/cmd/devices/unassignchild_unassignChild.go:102
-loginoptions.ListOptions	3	pkg/c8ylogin/legacyflow.go:227 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
-loginoptions.Service.ListNoAuth	3	pkg/c8ylogin/legacyflow.go:227 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
+loginoptions.ListOptions	3	pkg/c8ylogin/legacyflow.go:228 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
+loginoptions.Service.ListNoAuth	3	pkg/c8ylogin/legacyflow.go:228 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
 measurements.DeleteListOptions	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:98
 measurements.DeleteListOptions.DateFrom	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:99
 measurements.DeleteListOptions.DateTo	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:100
@@ -681,9 +692,10 @@ model.InventoryQuery.ByGroupID	4	pkg/cmd/agents/list_list.go:180 pkg/cmd/deviceg
 model.InventoryQuery.HasFragment	6	pkg/cmd/agents/list_list.go:166 pkg/cmd/devicegroups/list_list.go:143 pkg/cmd/devices/list_list.go:177
 model.MeasurementAggregationType	1	pkg/cmd/measurements/getseries_getSeries.go:95
 model.NewInventoryQuery	15	pkg/cmd/agents/list_list.go:150 pkg/cmd/configuration/list_list.go:119 pkg/cmd/devicegroups/list_list.go:127
-notification2.ClientOptions	3	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:141 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:167 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:227
+notification2.ClientOptions	3	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:141 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:168 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:224
 notification2.ClientOptions.ConnectionOptions	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:150
 notification2.ClientOptions.Consumer	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:142
+notification2.ClientOptions.Logger	2	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:156 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:296
 notification2.ClientOptions.Options	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:144
 notification2.ClientOptions.Token	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:143
 notification2.DeleteBySourceOptions	1	pkg/cmd/notification2/subscriptions/deletebysource_deleteBySource.go:87
@@ -695,8 +707,8 @@ notification2.ListOptions.PaginationOptions	2	pkg/completion/notification2.go:24
 notification2.ListOptions.Source	1	pkg/cmd/notification2/subscriptions/list_list.go:107
 notification2.ListOptions.Subscription	1	pkg/cmd/notification2/subscriptions/list_list.go:103
 notification2.ListOptions.TypeFilter	1	pkg/cmd/notification2/subscriptions/list_list.go:104
-notification2.MessageStream	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:227
-notification2.Service.CreateClient	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:232
+notification2.MessageStream	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:224
+notification2.Service.CreateClient	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:229
 notification2.Service.CreateRaw	1	pkg/cmd/notification2/subscriptions/create_create.go:147
 notification2.Service.CreateTokenRaw	1	pkg/cmd/notification2/tokens/create_create.go:131
 notification2.Service.Delete	1	pkg/cmd/notification2/subscriptions/delete_delete.go:90
@@ -753,8 +765,8 @@ pagination.StrategyOffset	2	pkg/c8ystream/pagination.go:61 pkg/cmd/root/root.go:
 pagination.StrategyTimeKeyset	1	pkg/cmd/root/root.go:347
 realtime.Alarms	2	pkg/cmd/realtime/subscribe_subscribe.manual.go:51 pkg/cmd/realtime/subscribeall_subscribeall.manual.go:94
 realtime.AlarmsWithChildren	1	pkg/cmd/realtime/subscribe_subscribe.manual.go:52
-realtime.Client.SetConnector	1	pkg/cmdutil/clientv2.go:268
-realtime.Client.SetLogger	1	pkg/cmdutil/clientv2.go:276
+realtime.Client.SetConnector	1	pkg/cmdutil/clientv2.go:265
+realtime.Client.SetLogger	1	pkg/cmdutil/clientv2.go:273
 realtime.Client.SubscribeStream	2	pkg/cmd/realtime/subscribe_subscribe.manual.go:83 pkg/cmd/realtime/subscribeall_subscribeall.manual.go:93
 realtime.ConnectError	1	pkg/c8ystream/realtime.go:82
 realtime.ConnectError.Err	2	pkg/c8ystream/realtime.go:83 pkg/c8ystream/realtime.go:87
@@ -777,11 +789,11 @@ remoteaccess/remoteaccess_configurations.CreateOptions.ManagedObjectID	4	pkg/cmd
 remoteaccess/remoteaccess_configurations.DeleteOptions	1	pkg/cmd/remoteaccess/configurations/delete_delete.go:97
 remoteaccess/remoteaccess_configurations.DeleteOptions.ConfigurationID	1	pkg/cmd/remoteaccess/configurations/delete_delete.go:99
 remoteaccess/remoteaccess_configurations.DeleteOptions.ManagedObjectID	1	pkg/cmd/remoteaccess/configurations/delete_delete.go:98
-remoteaccess/remoteaccess_configurations.DetectOptions	1	pkg/cmd/remoteaccess/rasession/rasession.go:44
-remoteaccess/remoteaccess_configurations.DetectOptions.ManagedObjectID	1	pkg/cmd/remoteaccess/rasession/rasession.go:45
-remoteaccess/remoteaccess_configurations.DetectOptions.Name	1	pkg/cmd/remoteaccess/rasession/rasession.go:46
-remoteaccess/remoteaccess_configurations.ErrNoPassthrough	1	pkg/cmd/remoteaccess/rasession/rasession.go:48
-remoteaccess/remoteaccess_configurations.ErrPassthroughNotFound	1	pkg/cmd/remoteaccess/rasession/rasession.go:48
+remoteaccess/remoteaccess_configurations.DetectOptions	1	pkg/cmd/remoteaccess/rasession/rasession.go:45
+remoteaccess/remoteaccess_configurations.DetectOptions.ManagedObjectID	1	pkg/cmd/remoteaccess/rasession/rasession.go:46
+remoteaccess/remoteaccess_configurations.DetectOptions.Name	1	pkg/cmd/remoteaccess/rasession/rasession.go:47
+remoteaccess/remoteaccess_configurations.ErrNoPassthrough	1	pkg/cmd/remoteaccess/rasession/rasession.go:49
+remoteaccess/remoteaccess_configurations.ErrPassthroughNotFound	1	pkg/cmd/remoteaccess/rasession/rasession.go:49
 remoteaccess/remoteaccess_configurations.GetOptions	1	pkg/cmd/remoteaccess/configurations/get_get.go:97
 remoteaccess/remoteaccess_configurations.GetOptions.ConfigurationID	1	pkg/cmd/remoteaccess/configurations/get_get.go:99
 remoteaccess/remoteaccess_configurations.GetOptions.ManagedObjectID	1	pkg/cmd/remoteaccess/configurations/get_get.go:98
@@ -789,7 +801,7 @@ remoteaccess/remoteaccess_configurations.ListOptions	2	pkg/completion/remoteAcce
 remoteaccess/remoteaccess_configurations.ListOptions.ManagedObjectID	2	pkg/completion/remoteAccessConfiguration.go:69 pkg/cmd/remoteaccess/configurations/list_list.go:92
 remoteaccess/remoteaccess_configurations.Service.Create	4	pkg/cmd/remoteaccess/configurations/create_passthrough_createPassthrough.go:130 pkg/cmd/remoteaccess/configurations/create_telnet_createTelnet.go:124 pkg/cmd/remoteaccess/configurations/create_vnc_createVnc.go:126
 remoteaccess/remoteaccess_configurations.Service.Delete	1	pkg/cmd/remoteaccess/configurations/delete_delete.go:97
-remoteaccess/remoteaccess_configurations.Service.Detect	1	pkg/cmd/remoteaccess/rasession/rasession.go:44
+remoteaccess/remoteaccess_configurations.Service.Detect	1	pkg/cmd/remoteaccess/rasession/rasession.go:45
 remoteaccess/remoteaccess_configurations.Service.Get	1	pkg/cmd/remoteaccess/configurations/get_get.go:97
 remoteaccess/remoteaccess_configurations.Service.List	2	pkg/completion/remoteAccessConfiguration.go:67 pkg/cmd/remoteaccess/configurations/list_list.go:92
 remoteaccess/remoteaccess_configurations.Service.ResolveID	2	pkg/cmdparser/reference.go:370 pkg/cmd/remoteaccess/configurations/configurations.go:24
@@ -966,7 +978,7 @@ tenants.Service.ListAll	1	pkg/cmd/tenants/list_list.go:93
 tenants.Service.ListAllApplicationReferences	2	pkg/cmd/tenants/listreferences_listreferences.go:104 pkg/cmd/tenants/applications/list_list.go:101
 tenants.Service.Options	10	pkg/completion/tenantoption.go:21 pkg/completion/tenantoption.go:62 pkg/cmd/tenantoptions/create_create.go:101
 tenants.Service.SubscribeApplication	2	pkg/cmd/tenants/enableapplication_enableApplication.go:130 pkg/cmd/tenants/applications/enable_enable.go:127
-tenants.Service.SystemOptions	5	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62 pkg/c8ylogin/legacyflow.go:546
+tenants.Service.SystemOptions	5	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62 pkg/c8ylogin/legacyflow.go:547
 tenants.Service.UnsubscribeApplication	2	pkg/cmd/tenants/disableapplication_disableApplication.go:106 pkg/cmd/tenants/applications/disable_disable.go:102
 tenants.Service.Update	3	pkg/cmd/tenants/disable_disable.go:109 pkg/cmd/tenants/enable_enable.go:109 pkg/cmd/tenants/update_update.go:116
 tenants.Service.UpdateTFA	1	pkg/cmd/tenants/tfa/update_update.go:108
@@ -983,12 +995,12 @@ tenants/devicestatistics.ListOptions.PaginationOptions	1	pkg/cmd/devices/statist
 tenants/devicestatistics.ListOptions.TenantID	1	pkg/cmd/devices/statistics/list_list.go:123
 tenants/devicestatistics.Service.ListAllDaily	1	pkg/cmd/devices/statistics/list_list.go:129
 tenants/devicestatistics.Service.ListAllMonthly	1	pkg/cmd/devices/statistics/list_list.go:131
-tenants/systemoptions.GetOptions	2	pkg/c8ylogin/legacyflow.go:546 pkg/cmd/systemoptions/get_get.go:79
-tenants/systemoptions.GetOptions.Category	2	pkg/c8ylogin/legacyflow.go:547 pkg/cmd/systemoptions/get_get.go:80
-tenants/systemoptions.GetOptions.Key	2	pkg/c8ylogin/legacyflow.go:548 pkg/cmd/systemoptions/get_get.go:81
+tenants/systemoptions.GetOptions	2	pkg/c8ylogin/legacyflow.go:547 pkg/cmd/systemoptions/get_get.go:79
+tenants/systemoptions.GetOptions.Category	2	pkg/c8ylogin/legacyflow.go:548 pkg/cmd/systemoptions/get_get.go:80
+tenants/systemoptions.GetOptions.Key	2	pkg/c8ylogin/legacyflow.go:549 pkg/cmd/systemoptions/get_get.go:81
 tenants/systemoptions.ListOptions	3	pkg/completion/systemoption.go:23 pkg/completion/systemoption.go:64 pkg/cmd/systemoptions/list_list.go:77
 tenants/systemoptions.ListOptions.PaginationOptions	3	pkg/completion/systemoption.go:23 pkg/completion/systemoption.go:64 pkg/cmd/systemoptions/list_list.go:78
-tenants/systemoptions.Service.Get	2	pkg/c8ylogin/legacyflow.go:546 pkg/cmd/systemoptions/get_get.go:84
+tenants/systemoptions.Service.Get	2	pkg/c8ylogin/legacyflow.go:547 pkg/cmd/systemoptions/get_get.go:84
 tenants/systemoptions.Service.List	2	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62
 tenants/systemoptions.Service.ListAll	1	pkg/cmd/systemoptions/list_list.go:80
 tenants/tenantoptions.DeleteOptions	1	pkg/cmd/tenantoptions/delete_delete.go:79
@@ -1226,7 +1238,7 @@ users.RevokeTOTPSecretOptions	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.
 users.RevokeTOTPSecretOptions.ID	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:101
 users.RevokeTOTPSecretOptions.Tenant	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:100
 users.Service.Create	1	pkg/cmd/users/create_create.go:138
-users.Service.Current	3	pkg/cmd/currentuser/get_get.go:70 pkg/cmd/currentuser/update_update.go:101 pkg/c8ylogin/legacyflow.go:623
+users.Service.Current	3	pkg/cmd/currentuser/get_get.go:70 pkg/cmd/currentuser/update_update.go:101 pkg/c8ylogin/legacyflow.go:624
 users.Service.Delete	1	pkg/cmd/users/delete_delete.go:102
 users.Service.Get	1	pkg/cmd/users/get_get.go:101
 users.Service.GetByUsername	1	pkg/cmd/users/getuserbyname_getUserByName.go:95
@@ -1242,7 +1254,7 @@ users.UpdateOptions	2	pkg/cmd/users/resetuserpassword_resetUserPassword.go:116 p
 users.UpdateOptions.ID	2	pkg/cmd/users/resetuserpassword_resetUserPassword.go:118 pkg/cmd/users/update_update.go:134
 users.UpdateOptions.Tenant	2	pkg/cmd/users/resetuserpassword_resetUserPassword.go:117 pkg/cmd/users/update_update.go:133
 users.UserRef	5	pkg/cmd/users/delete_delete.go:99 pkg/cmd/users/get_get.go:98 pkg/cmd/users/resetuserpassword_resetUserPassword.go:118
-users/currentuser.Service.Get	2	pkg/cmd/currentuser/get_get.go:70 pkg/c8ylogin/legacyflow.go:623
+users/currentuser.Service.Get	2	pkg/cmd/currentuser/get_get.go:70 pkg/c8ylogin/legacyflow.go:624
 users/currentuser.Service.Update	1	pkg/cmd/currentuser/update_update.go:101
 users/currentuser/totp.TOTPChallenge	1	pkg/c8ylogin/loginv2.go:509
 users/currentuser/totp.TOTPChallenge.IsSetup	4	pkg/c8ylogin/loginv2.go:512 pkg/c8ylogin/loginv2.go:518 pkg/c8ylogin/loginv2.go:526

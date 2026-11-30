@@ -502,49 +502,58 @@ func NewService(common *httpcore.Service, moService *managedobjects.Service) *Se
 }
 ```
 
-### Method Patterns
+### The shape rule (target, being applied in round 2)
 
-Services implement standard CRUD operations:
+> Status: **target, being applied**. The rules R1 to R9 below are the shape every service has at v2.0.0. Most services do not have it yet; the change `openspec/changes/one-crud-shape` applies it in place, package family by package family, before v2.0.0 is tagged. The tests `TestServiceShape` (reflection) and `TestAPISurfaceRules` (go/ast) in `pkg/c8y/api` check the rules today: what still differs is listed in their exception tables (`service_shape_exceptions_test.go`, `api_surface_exceptions_test.go`), each entry with the PR that removes it (`round 2: PR <n>`, or `round 3` for the request methods outside the core verbs). A new method which breaks a rule fails the tests unless it adds an entry, which a reviewer sees. Until a rule is applied, the signatures in the godoc and the examples of this file are the truth.
+
+Every method which sends a request has one signature:
 
 ```go
-// Get single resource
-Get(ctx context.Context, ID string, opts ...GetOptions) op.Result[T]
-
-// List resources (paginated)
-List(ctx context.Context, opts ListOptions) op.Result[T]
-
-// List all resources (iterator)
-ListAll(ctx context.Context, opts ListOptions) *Iterator[T]
-
-// Create resource
-Create(ctx context.Context, body any) op.Result[T]
-
-// Update resource
-Update(ctx context.Context, ID string, body any) op.Result[T]
-
-// Delete resource
-Delete(ctx context.Context, ID string) op.Result[T]
+func (s *Service) Verb(ctx context.Context, <identity string>..., opt VerbOptions) op.Result[T]
 ```
 
-### Naming conventions
-
-* `Create(ctx, body any)` is the canonical create verb. There are no helpers that only wrap it: pass `jsonmodels.NewDevice(name)` or `jsonmodels.NewAgent(name)` to `Create`.
-* The software and firmware `CreateVersion` / `CreatePatch` are not duplicates of `Create`: `Create(ctx, parentID, opt)` adds a version or patch to an item that exists, while `CreateVersion` / `CreatePatch` first look up or create the item and upload the file.
-* The `Raw` suffix (`CreateRaw`, `UpdateRaw`, `UpsertRaw`, `CreateTokenRaw`) means the method takes a pre-built body (`any`, e.g. a map or `json.RawMessage`) that is sent as-is, instead of the typed options struct of the method without the suffix. Device references in the body (`source.id`, `groupId`) are still resolved. It is the escape hatch for bodies the typed options do not cover. Services whose `Create` already takes a body do not have a `Raw` variant.
-* `ResolveID(ctx, identifier string, meta map[string]any) (string, error)` is the signature for new resolvers. `meta` may be nil. Users, user roles, tenants and binaries resolve by name: a user or role name without a wildcard is its id and is returned without a request, a `*` wildcard (case-insensitive) is looked up and must match exactly one resource. Tenants are found by id, domain or company name, binaries by id or name; a not found error is a 404 `core.Error` (`core.IsNotFound`).
-
-### Options Pattern
-
-Operations accept option structs for parameters:
+**R1 Shape of Get, Create, Update, Delete.**
 
 ```go
-type ListOptions struct {
-    DeviceID          string              // Service-specific fields
-    Status            string
-    PaginationOptions pagination.PaginationOptions  // Embedded pagination
-}
+Get(ctx context.Context, <identity string>..., opt GetOptions) op.Result[T]
+Create(ctx context.Context, <parent string>..., opt CreateOptions) op.Result[T]
+Update(ctx context.Context, <identity string>..., opt UpdateOptions) op.Result[T]
+Delete(ctx context.Context, <identity string>..., opt DeleteOptions) op.Result[core.NoContent]
+List(ctx context.Context, <parent string>..., opt ListOptions) op.Result[T]
+ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.Iterator[T]
+```
 
-// Usage
+* Identity is positional. The parameters between `ctx` and `opt` name the resource in the request path, outermost first (`tenantoptions.Get(ctx, category, key, opt)`). They are never a field of the options struct. Singletons (`Users.Current`, `Tenants.Current`) have no identity. The tenant is scope, not identity: it stays `opt.Tenant` and defaults to the client tenant or `api.WithTenant`.
+* There is exactly one options struct, always last, named `<Verb>Options`, declared in the service's package (an alias is fine), passed by value, not variadic. The zero value means defaults. An empty struct is fine: a later v2.x can add a field without breaking callers.
+* The body is `opt.Body any` (any JSON value, `json.RawMessage`, a jsonmodels value, a map). Typed fields of the same struct (`Name`, `Type`, `Fragments`, `Source`, ...) are applied over `Body`. With only `Body` set the request body is the JSON encoding of `Body`. There are no `...Raw` methods.
+* The same general shape applies to every other method which sends a request (`Assign`, `Enable`, `Deploy`, `ListByTag`, `UpdateBulk`, ...): `(ctx, <identity string>..., opt <Method>Options)`. `ResolveID` and `Subscribe*` are not request methods in this sense. Path identity is positional, body fields go in `opt`.
+
+**R2 References are strings.** A reference is a `string`: an id, or a resolver form (`name:`, `ext:<type>:<id>`, `query:`, or a prefix registered with `RegisterResolver`). Package functions build them and return `string` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `ByID`, `firmwareversions.ByVersion`, `dtm.ByName`). There are no exported types whose name ends in `Ref` and no `NewRef`.
+
+**R3 One resolver signature and one ambiguity error.** `ResolveID(ctx context.Context, <parent string>..., ref string, meta map[string]any) (string, error)`; `meta` may be nil, the results are unnamed, the tenant comes from the context (`api.WithTenant`) or the client. A reference which matches more than one resource returns `*core.AmbiguousError` (`errors.Is(err, core.ErrAmbiguous)`). Users, user roles, tenants and binaries resolve by name: a user or role name without a wildcard is its id and is returned without a request, a `*` wildcard (case-insensitive) is looked up and must match exactly one resource. Tenants are found by id, domain or company name, binaries by id or name; a not found error is a 404 `core.Error` (`core.IsNotFound`).
+
+**R4 One iterator type.** Every `ListAll` and `ListAll<Noun>` returns `*pagination.Iterator[T]`. No package declares an alias of it.
+
+**R5 Same concept, same option field.** The tenant is `Tenant string`. Device filters keep the REST parameter names (`Source`, `DeviceID`, `AgentID`) and are strings. A cascade flag is named after its query parameter and `ForceCascade` is `*bool`, where nil keeps the package default. A status filter uses the typed enum of package `types`.
+
+**R6 One home per concept.** Configuration dumps are managed by `Client.Repository.Configuration` only. Typed enums are declared once, in package `types`. Package `api/model` has no copy of a `jsonmodels` struct unless it is a request type a service uses.
+
+**R7 Method names.** A method which returns raw bytes is `Download`, `Download<Noun>` or `Export`. `All` appears only as the `ListAll` prefix. Get-or-create and upsert are the two methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`; `ref` is the lookup (a reference form) and `opt` is what `Create` would send. Realtime subscriptions are `SubscribeStream`.
+
+**R8 Context helpers.** A boolean switch is `WithX(ctx, enabled bool)` with a getter `IsX(ctx) bool`. A value a wrapper needs to read back has `XFromContext(ctx) (T, bool)`, like `TenantFromContext`.
+
+**R9 Sub-services and constructors.** A nested service is an exported named field of pointer type. A service struct does not embed another service and does not export helpers such as resolvers. Constructors which take internal types (`NewService(*httpcore.Service, ...)`) are not exported; `api.NewClient` is the entry point.
+
+Until the rules are applied, two facts about the existing methods hold:
+
+* The software and firmware `CreateVersion` / `CreatePatch` are not duplicates of `Create`: `Create(ctx, parentID, opt)` adds a version or patch to an item that exists, while `CreateVersion` / `CreatePatch` first look up or create the item and upload the file.
+* The `Raw` suffix (`CreateRaw`, `UpdateRaw`, `UpsertRaw`, `CreateTokenRaw`) means the method takes a pre-built body (`any`, e.g. a map or `json.RawMessage`) that is sent as-is. Device references in the body (`source.id`, `groupId`) are still resolved. R1 replaces these methods with `opt.Body`.
+
+#### Options and filters in use
+
+Operations take an options struct for their parameters, with the pagination fields next to the service-specific ones:
+
+```go
 result := client.Operations.List(ctx, operations.ListOptions{
     DeviceID: "12345",
     Status:   "PENDING",

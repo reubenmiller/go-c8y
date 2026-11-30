@@ -7,7 +7,7 @@
 
 | Item | Changes | CLI uses | CLI edits |
 |---|---:|---:|---:|
-| api-04 CRUD shape | 169 | 147 | 140 |
+| api-04 CRUD shape | 177 | 153 | 146 |
 | api-06 ResolveID and ambiguity | 41 | 114 | 13 |
 | api-07 references are strings | 107 | 113 | 88 |
 | api-08 iterator aliases | 106 | 57 | 2 |
@@ -16,8 +16,8 @@
 | api-15 method names | 39 | 4 | 4 |
 | api-18 context helpers | 14 | 8 | 8 |
 | api-20 sub-services and constructors | 85 | 31 | 25 |
-| api-21 request methods outside the core verbs (round 3) | 137 | 75 | 75 |
-| All (each identifier once) | 777 | 611 | 407 |
+| api-21 request methods outside the core verbs (round 3) | 142 | 77 | 77 |
+| All (each identifier once) | 785 | 617 | 413 |
 
 ## Goals / Non-Goals
 
@@ -153,7 +153,7 @@ Two tests in package `api`, both offline and without a server:
 
    It has the same exception table and stale-entry check.
 
-The request methods outside the core verbs (137 in `inventory/report.md`, item api-21) are checked by the same reflection test against the general shape `(ctx, <identity string>..., opt <Method>Options)`: every method which returns `op.Result[T]` or `*pagination.Iterator[T]` has `ctx`, `string` identity parameters and a last options struct, except `ResolveID` and `Subscribe*`. Until PR 6 lands they are listed in `shapeExceptions` with the reason `round 3` (a temporary reason, like `round 2: PR <n>`); PR 6 deletes those entries. A new method outside the core verbs must follow the general shape or add an entry, which a reviewer sees.
+The request methods outside the core verbs (142 in `inventory/report.md`, item api-21) are checked by the same reflection test against the general shape `(ctx, <identity string>..., opt <Method>Options)`: every method which returns `op.Result[T]` or `*pagination.Iterator[T]` has `ctx`, `string` identity parameters and a last options struct, except `ResolveID` and `Subscribe*`. Until PR 6 lands they are listed in `shapeExceptions` with the reason `round 3` (a temporary reason, like `round 2: PR <n>`); PR 6 deletes those entries. A new method outside the core verbs must follow the general shape or add an entry, which a reviewer sees.
 
 ### Order of PRs and estimate
 
@@ -167,13 +167,13 @@ Every step is an SDK PR into `v2` plus a CLI PR into `v3` pinned to the SDK PR h
 | 3 | Option fields, one configuration service, model and enums | api-10, api-11 | about 105 | about 65 | 1.5 d |
 | 4a | CRUD shape, inventory family: managedobjects, devices, agents, devicegroups, deviceprofiles, smartgroups, child services, repository/*, `GetOrCreate`/`Upsert` | api-04, api-15 | 69 methods | 42 | 1.5 d |
 | 4b | CRUD shape, time series and files: alarms, events, measurements, operations, binaries, eventbinaries, bulkoperations, auditrecords | api-04 | 30 methods | 29 | 1 d |
-| 4c | CRUD shape, the rest: tenants/*, users/*, usergroups, userroles/*, trustedcertificates/*, identity, loginoptions/*, applications/*, microservices/*, ui/*, remoteaccess, notification2, features, retentionrules, smartresttemplates, databroker, datahub, dataprep, dtm | api-04 | 103 methods | 69 | 2 d |
-| 6 | Round 3, remaining request methods: general shape for the api-21 methods, in the families of 4a to 4c | api-21 | 137 methods | 75 | 2.5 d |
+| 4c | CRUD shape, the rest: tenants/*, users/*, usergroups, userroles/*, trustedcertificates/*, identity, loginoptions/*, applications/*, microservices/*, ui/*, remoteaccess, notification2, features, retentionrules, smartresttemplates, databroker, datahub, dataprep, dtm | api-04 | 111 methods | 75 | 2 d |
+| 6 | Round 3, remaining request methods: general shape for the api-21 methods, in the families of 4a to 4c | api-21 | 142 methods | 77 | 2.5 d |
 | 5 | Close: exception table holds only permanent entries; API_DESIGN.md says "rule" not "target"; README and examples; CHANGELOG grouped | docs | 0 | 0 | 0.5 d |
 
 Total about 12 agent days (PR 6 is about 2.5). 1 to 3 can run one after the other quickly because their CLI edits are mechanical; 4a to 4c touch different packages and can be prepared in parallel, but must merge one by one (CHANGELOG, `service_shape_test.go` exceptions and the CLI go.mod pin conflict otherwise). Steps 2 and 4a both touch the repository packages, so 4a starts after 2 is merged.
 
-PR 6 (round 3) follows the same pairing (SDK PR into `v2`, CLI PR into `v3`). It applies the rule to the request methods which are not core verbs, with the same options pattern: the identity moves out of options (21 methods, reason `identity-in-options`) or stays positional, the 80 methods without options get `<Method>Options` (empty struct allowed), 25 options types are renamed to `<Method>Options` (`options-name`, e.g. `Upload(ctx, id, UploadFileOptions)` -> `UploadOptions`), 14 options-not-last and 21 `body-param` cases move the body into `opt.Body`, and 12 typed-ref cases are already removed by PR 2. By package (methods): dtm 14, applications 8, inventory/managedobjects 7 (`ListSupportedMeasurements`, ...), users/devicepermissions 7, features/tenantoverrides 7, users 6, trustedcertificates 6, microservices 6, applications/versions 5, users/currentuser/totp 4, devices 4, and 1 to 3 in 34 more packages. The CLI edit count (75) is from `inventory/callsites.go` run over origin/v3 at 416c911f1 (the existing `cli-uses.tsv` already holds the uses of every SDK identifier; no new run was needed) and is an upper bound; 11 of the 137 are also counted under api-07 and api-06, so the total of all items is 777 identifiers and 611 uses (407 edits). PR 6 starts after PR 4c is merged because both touch the same packages, and it must merge before v2.0.0 is tagged.
+PR 6 (round 3) follows the same pairing (SDK PR into `v2`, CLI PR into `v3`). It applies the rule to the request methods which are not core verbs, with the same options pattern: the identity moves out of options (21 methods, reason `identity-in-options`) or stays positional, the 80 methods without options (counted when the inventory was first generated) get `<Method>Options` (empty struct allowed), 25 options types are renamed to `<Method>Options` (`options-name`, e.g. `Upload(ctx, id, UploadFileOptions)` -> `UploadOptions`), 14 options-not-last and 21 `body-param` cases move the body into `opt.Body`, and 12 typed-ref cases are already removed by PR 2. By package (methods): dtm 14, applications 8, inventory/managedobjects 7 (`ListSupportedMeasurements`, ...), users/devicepermissions 7, features/tenantoverrides 7, users 6, trustedcertificates 6, microservices 6, applications/versions 5, users/currentuser/totp 4, devices 4, and 1 to 3 in 34 more packages. The CLI edit count (77) is from `inventory/callsites.go` run over origin/v3 at 416c911f1 (the existing `cli-uses.tsv` already holds the uses of every SDK identifier; no new run was needed) and is an upper bound; the 142 are also counted under api-07, api-06 and api-08 where one identifier has several reasons, so the total of all items is 785 identifiers and 617 uses (413 edits). PR 6 starts after PR 4c is merged because both touch the same packages, and it must merge before v2.0.0 is tagged.
 
 Why this order: the cheap, nearly compile-compatible changes first, then the type changes which 4 builds on (1 breaks about 14 CLI lines; 2 removes the typed refs which 4 would otherwise have to carry into the new signatures; 3 removes the configuration package so 4 does not convert it), and the big signature change last, split by package family so each CLI PR stays reviewable.
 
