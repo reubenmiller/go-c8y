@@ -61,7 +61,7 @@ func (s *SubAssetService) listB(path, param, value string, opt SubAssetListOptio
 
 // ListAll returns an iterator over all sub-assets of parent. The parent is
 // resolved once, before the first page.
-func (s *SubAssetService) ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *AssetIterator {
+func (s *SubAssetService) ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *pagination.Iterator[jsonmodels.DigitalTwinAsset] {
 	parent, err := s.assets.pinRef(ctx, parent)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.DigitalTwinAsset](err)

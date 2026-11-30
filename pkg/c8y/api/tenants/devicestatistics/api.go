@@ -22,6 +22,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -46,8 +47,8 @@ const (
 // DeviceStatisticsCollection has no separate paging-statistics object).
 const resultProperty = "statistics"
 
-// NewService creates a new Service backed by the provided httpcore.Service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a new Service backed by the provided httpcore.Service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
@@ -59,10 +60,6 @@ type Service struct {
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-// DeviceStatisticsIterator is a lazy iterator over a (potentially multi-page)
-// collection of device statistics.
-type DeviceStatisticsIterator = pagination.Iterator[jsonmodels.DeviceStatistics]
 
 // ListOptions carries the common query parameters for both monthly and daily
 // device-statistics endpoints.
@@ -95,7 +92,7 @@ func (s *Service) ListMonthly(ctx context.Context, opt ListOptions) op.Result[js
 
 // ListAllMonthly returns a lazy iterator that transparently pages through all
 // monthly device statistics for the given month.
-func (s *Service) ListAllMonthly(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator {
+func (s *Service) ListAllMonthly(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceStatistics] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -131,7 +128,7 @@ func (s *Service) ListDaily(ctx context.Context, opt ListOptions) op.Result[json
 
 // ListAllDaily returns a lazy iterator that transparently pages through all
 // daily device statistics for the given day.
-func (s *Service) ListAllDaily(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator {
+func (s *Service) ListAllDaily(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceStatistics] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -154,3 +151,5 @@ func (s *Service) listDailyB(opt ListOptions) *httpcore.TryRequest {
 		SetURL(apiDeviceStatisticsDaily)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
+
+func init() { servicefactory.Register(newService) }

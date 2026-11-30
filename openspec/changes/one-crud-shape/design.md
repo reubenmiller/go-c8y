@@ -129,7 +129,7 @@ ResolveID(ctx context.Context, <parent string>..., ref string, meta map[string]a
 
 - A nested service is an exported named field of pointer type: `microservices.Service.BootstrapUser` and `Loggers` become pointers (method calls keep compiling). `repository/firmware.Service` and `repository/software.Service` stop embedding and get `Items *firmwareitems.Service` / `Items *softwareitems.Service` next to `Versions` and `Patches`; `client.Repository.Firmware.Get(...)` becomes `client.Repository.Firmware.Items.Get(...)` (25 CLI edits).
 - No exported field exposes a helper: the `DeviceResolver` fields of alarms, events, measurements, notification2 and operations are unexported (0 CLI uses).
-- The 76 exported `NewService(*httpcore.Service, ...)` are unexported (`newService`); `httpcore` is internal, so no outside code can call them. `api.NewClient` is the entry point. Tests inside each package keep using `newService`.
+- The 76 exported `NewService(*httpcore.Service, ...)` are unexported (`newService`); `httpcore` is internal, so no outside code can call them. `api.NewClient` is the entry point. Tests inside each package keep using `newService`. The `api` package and the parent services (for example `repository`, `tenants`) still build the services of other packages, which Go cannot do with an unexported function, so each service package registers its constructor with `pkg/c8y/internal/servicefactory` in an `init` function and the callers use `servicefactory.New[*pkg.Service](common)` (`New1` when the service takes another service, such as the managed objects service).
 
 ### Drift test (service_shape)
 

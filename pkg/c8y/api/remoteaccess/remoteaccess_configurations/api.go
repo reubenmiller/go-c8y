@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
@@ -26,7 +27,7 @@ var paramManagedObjectID = "managedObjectID"
 // Service provides api to managed Cloud Remote Access configurations
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
@@ -287,3 +288,5 @@ func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
 		SetURL(apiConfiguration)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

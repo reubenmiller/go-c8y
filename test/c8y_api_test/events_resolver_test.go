@@ -15,7 +15,7 @@ func Test_Events_DeviceResolver_ByName(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := events.ListOptions{
-		Source: client.Events.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 	}
 
 	result := client.Events.List(ctx, opts)
@@ -31,7 +31,7 @@ func Test_Events_DeviceResolver_ByExternalID(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := events.ListOptions{
-		Source: client.Events.DeviceResolver.ByExternalID("c8y_Serial", "ABC123"),
+		Source: managedobjects.ByExternalID("c8y_Serial", "ABC123"),
 	}
 
 	result := client.Events.List(ctx, opts)
@@ -63,7 +63,7 @@ func Test_Events_DeviceResolver_ByQuery(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := events.ListOptions{
-		Source: client.Events.DeviceResolver.ByQuery("type eq 'c8y_Device'"),
+		Source: managedobjects.ByQuery("type eq 'c8y_Device'"),
 	}
 
 	result := client.Events.List(ctx, opts)

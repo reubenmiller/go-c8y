@@ -12,9 +12,9 @@ func WithRedactHeaders(ctx context.Context, redact bool) context.Context {
 	return context.WithValue(ctx, redactHeadersKey{}, redact)
 }
 
-// ShouldRedactHeaders checks if header redaction is enabled in the context
+// IsRedactHeaders checks if header redaction is enabled in the context
 // Returns true by default (secure by default)
-func ShouldRedactHeaders(ctx context.Context) bool {
+func IsRedactHeaders(ctx context.Context) bool {
 	if v, ok := ctx.Value(redactHeadersKey{}).(bool); ok {
 		return v
 	}

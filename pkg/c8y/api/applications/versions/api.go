@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -35,7 +36,7 @@ type Service struct {
 	svc httpcore.Service
 }
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
@@ -54,8 +55,6 @@ type CreateOptions struct {
 	File UploadFileOptions `json:"-"`
 }
 
-type VersionIterator = pagination.Iterator[jsonmodels.ApplicationVersion]
-
 // List retrieves all versions for a specific application
 func (s *Service) List(ctx context.Context, applicationID string, opt ListOptions) op.Result[jsonmodels.ApplicationVersion] {
 	return httpcore.ExecuteCollection(ctx, s.listB(applicationID, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplicationVersion)
@@ -73,7 +72,7 @@ func (s *Service) listB(applicationID string, opt ListOptions) *httpcore.TryRequ
 }
 
 // ListAll returns an iterator for all versions
-func (s *Service) ListAll(ctx context.Context, applicationID string, opts ListOptions) *VersionIterator {
+func (s *Service) ListAll(ctx context.Context, applicationID string, opts ListOptions) *pagination.Iterator[jsonmodels.ApplicationVersion] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -283,3 +282,5 @@ func (s *Service) deleteByTagB(applicationID string, tag string) *httpcore.TryRe
 func isURL(s string) bool {
 	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
 }
+
+func init() { servicefactory.Register(newService) }

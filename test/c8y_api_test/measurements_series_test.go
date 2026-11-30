@@ -16,7 +16,7 @@ func Test_Measurements_ListSeries_WithResolver(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := measurements.ListSeriesOptions{
-		Source: client.Measurements.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 		Series: []string{"c8y_Temperature.T", "c8y_Humidity.H"},
 	}
 

@@ -199,7 +199,7 @@ func (t *DryRunTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			setRequestBody(req, reqBody)
 		} else {
 			headers := req.Header
-			if ctxhelpers.ShouldRedactHeaders(ctx) {
+			if ctxhelpers.IsRedactHeaders(ctx) {
 				headers = redactSensitiveHeaders(req.Header)
 			}
 			t.logger().Info("DRY RUN",
@@ -536,7 +536,7 @@ func middlewareContextAuthorization(c *Client) resty.RequestMiddleware {
 		r.SetAuthToken("")
 		authType := effectiveAuthType(auth)
 		if authType == authentication.AuthTypeNone {
-			r.SetContext(ctxhelpers.WithNoAuth(r.Context()))
+			r.SetContext(ctxhelpers.WithNoAuth(r.Context(), true))
 			return nil
 		}
 		hasBasic := auth.Username != "" && auth.Password != ""
@@ -621,7 +621,7 @@ func middlewareAuthType(c *Client) resty.RequestMiddleware {
 			r.SetContext(ctxhelpers.WithSkipTokenSource(ctx))
 		case authentication.AuthTypeNone:
 			r.SetAuthToken("")
-			r.SetContext(ctxhelpers.WithNoAuth(ctxhelpers.WithSkipTokenSource(ctx)))
+			r.SetContext(ctxhelpers.WithNoAuth(ctxhelpers.WithSkipTokenSource(ctx), true))
 		}
 		return nil
 	}

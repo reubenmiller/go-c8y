@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -21,7 +22,7 @@ const resultProperty = "usageStatistics"
 // Service
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
@@ -35,16 +36,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// TenantUsageStatisticsIterator provides iteration over tenant usage statistics
-type TenantUsageStatisticsIterator = pagination.Iterator[jsonmodels.TenantUsageStatistics]
-
 // List tenant statistics
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.TenantUsageStatistics] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTenantUsageStatistics)
 }
 
 // ListAll returns an iterator for all tenant usage statistics
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *TenantUsageStatisticsIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.TenantUsageStatistics] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -94,8 +92,9 @@ type ListSummaryAllTenantsOptions struct {
 	DateTo time.Time `url:"dateTo,omitempty,omitzero"`
 }
 
-// // List usage statistics of all tenants
-func (s *Service) ListSummaryAllTenants(ctx context.Context, opt ListSummaryAllTenantsOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary] {
+// ListTenantSummaries returns the usage statistics summary of every tenant in
+// one response. It is not an iterator, so it is not a ListAll method.
+func (s *Service) ListTenantSummaries(ctx context.Context, opt ListSummaryAllTenantsOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary] {
 	return httpcore.ExecuteCollection(ctx, s.listSummaryAllTenantsB(opt), "", "", jsonmodels.NewTenantUsageStatisticsSummary)
 }
 
@@ -106,3 +105,5 @@ func (s *Service) listSummaryAllTenantsB(opt ListSummaryAllTenantsOptions) *http
 		SetURL(apiTenantStatisticsAllTenantsSummary)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

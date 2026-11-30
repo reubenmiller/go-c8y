@@ -26,6 +26,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/sjson"
@@ -38,9 +39,6 @@ const (
 	// FragmentGlobal marks the configuration as globally available.
 	FragmentGlobal = "c8y_Global"
 )
-
-// ManagedObjectIterator iterates configuration files.
-type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]
 
 // GetOptions reuses the managed-object detail options.
 type GetOptions = managedobjects.GetOptions
@@ -60,13 +58,13 @@ type Service struct {
 	childAdditions *childadditions.Service
 }
 
-// NewService creates a configuration service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a configuration service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:            *s,
-		managedObjects: managedobjects.NewService(s),
-		binaries:       binaries.NewService(s),
-		childAdditions: childadditions.NewService(s),
+		managedObjects: servicefactory.New[*managedobjects.Service](s),
+		binaries:       servicefactory.New[*binaries.Service](s),
+		childAdditions: servicefactory.New[*childadditions.Service](s),
 	}
 }
 
@@ -104,7 +102,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // ListAll returns an iterator over every configuration file matching opts. By
 // default it uses the _id keyset optimisation; set ListOptions.Strategy to
 // override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	strategy, err := managedobjects.ResolveListStrategy(opts.Strategy, opts.Query, opts)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
@@ -357,3 +355,5 @@ func (s *Service) linkBinary(ctx context.Context, moID, binaryID string) {
 	}
 	_ = s.childAdditions.Assign(ctx, moID, binaryID)
 }
+
+func init() { servicefactory.Register(newService) }

@@ -17,7 +17,7 @@ import (
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
 }
 
 const fingerprintA = "0123456789abcdef0123456789abcdef01234567"

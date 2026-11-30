@@ -6,6 +6,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -25,8 +26,8 @@ type Service struct {
 	svc httpcore.Service
 }
 
-// NewService creates a DataHub jobs service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a DataHub jobs service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
@@ -92,3 +93,5 @@ func (s *Service) getResultsB(id string, opt ResultsOptions) *httpcore.TryReques
 		SetURL(apiJobResults)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
+
+func init() { servicefactory.Register(newService) }

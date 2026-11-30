@@ -36,7 +36,7 @@ func Test_WithConflictAsError(t *testing.T) {
 			assert.Equal(t, 409, code)
 		})
 		t.Run(name+" with option returns the 409", func(t *testing.T) {
-			status, code, err := call(api.WithConflictAsError(ctx))
+			status, code, err := call(api.WithConflictAsError(ctx, true))
 			if assert.Error(t, err) {
 				got, ok := api.StatusCode(err)
 				assert.True(t, ok)

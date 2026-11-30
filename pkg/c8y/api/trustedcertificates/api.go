@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
@@ -33,11 +34,11 @@ const paramFingerprint = "fingerprint"
 
 const resultProperty = "certificates"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:                  *s,
-		CertificateAuthority: certificateauthority.NewService(s),
-		RevocationList:       certificaterevocationlist.NewService(s),
+		CertificateAuthority: servicefactory.New[*certificateauthority.Service](s),
+		RevocationList:       servicefactory.New[*certificaterevocationlist.Service](s),
 	}
 }
 
@@ -60,16 +61,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// TrustedCertificateIterator provides iteration over trusted certificates
-type TrustedCertificateIterator = pagination.Iterator[jsonmodels.TrustedCertificate]
-
 // List trusted certificates
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.TrustedCertificate] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTrustedCertificate)
 }
 
 // ListAll returns an iterator for all trusted certificates
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *TrustedCertificateIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.TrustedCertificate] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -384,3 +382,5 @@ func (s *Service) confirmB(opt ConfirmOptions) *httpcore.TryRequest {
 		SetURL(apiProofOfPossessionConfirm)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

@@ -6,6 +6,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
 )
@@ -14,7 +15,7 @@ var apiCertificateRevocationList = "/tenant/trusted-certificates/settings/crl"
 
 const resultProperty = "crls"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -29,8 +30,8 @@ type Service struct {
 // ListOptions trusted certificates filter options
 type GetOptions struct{}
 
-// List the certificate revocation list
-func (s *Service) List(ctx context.Context, opt GetOptions) op.Result[core.BinaryResponse] {
+// Download returns the certificate revocation list as raw bytes.
+func (s *Service) Download(ctx context.Context, opt GetOptions) op.Result[core.BinaryResponse] {
 	return httpcore.ExecuteBinary(ctx, s.getB(opt))
 }
 
@@ -71,3 +72,5 @@ func (s *Service) addFileB(opt AddFileFileOptions) *httpcore.TryRequest {
 		SetURL(apiCertificateRevocationList)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

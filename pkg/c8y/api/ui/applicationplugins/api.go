@@ -26,6 +26,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refresolve"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -50,11 +51,11 @@ type Service struct {
 	plugins      *plugins.Service
 }
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:          *s,
-		applications: applications.NewService(s),
-		plugins:      plugins.NewService(s),
+		applications: servicefactory.New[*applications.Service](s),
+		plugins:      servicefactory.New[*plugins.Service](s),
 	}
 }
 
@@ -496,3 +497,5 @@ func (s *Service) catalog(ctx context.Context) (pluginCatalog, error) {
 	}
 	return c, nil
 }
+
+func init() { servicefactory.Register(newService) }

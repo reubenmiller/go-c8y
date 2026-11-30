@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -15,7 +16,7 @@ import (
 var apiOAuth = "/tenant/oauth"
 var apiOAuthToken = "/tenant/oauth/token"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -126,3 +127,5 @@ func (s *Service) createCookiesB(opt CreateTokenOptions) *httpcore.TryRequest {
 		SetURL(apiOAuth)
 	return httpcore.NewTryRequest(s.svc.Client, req).WithNoAuth()
 }
+
+func init() { servicefactory.Register(newService) }

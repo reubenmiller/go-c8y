@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,10 +24,10 @@ var apiFeatureByTenant = "/features/{key}/by-tenant"
 
 var paramKey = "key"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:     *s,
-		Tenants: tenantoverrides.NewService(s),
+		Tenants: servicefactory.New[*tenantoverrides.Service](s),
 	}
 }
 
@@ -107,3 +108,5 @@ func (s *Service) deleteB(key string) *httpcore.TryRequest {
 		SetURL(apiFeatureByTenant)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

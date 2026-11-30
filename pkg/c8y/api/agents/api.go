@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -27,9 +28,6 @@ const (
 	// FragmentIsDevice marks a managed object as a device (agents are devices).
 	FragmentIsDevice = "c8y_IsDevice"
 )
-
-// ManagedObjectIterator iterates agents.
-type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]
 
 // GetOptions and DeleteOptions reuse the managed-object options.
 type (
@@ -43,11 +41,11 @@ type Service struct {
 	managedObjects *managedobjects.Service
 }
 
-// NewService creates an agents service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates an agents service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:            *s,
-		managedObjects: managedobjects.NewService(s),
+		managedObjects: servicefactory.New[*managedobjects.Service](s),
 	}
 }
 
@@ -83,7 +81,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator over every agent matching opts. By default it uses
 // the _id keyset optimisation; set ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	strategy, err := managedobjects.ResolveListStrategy(opts.Strategy, opts.Query, opts)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
@@ -190,3 +188,5 @@ func ScopeToAgents(filter string) string {
 	fragment := fmt.Sprintf("has(%s)", FragmentIsAgent)
 	return model.NewInventoryQuery().AddFilterPart(fragment, filter).Build()
 }
+
+func init() { servicefactory.Register(newService) }

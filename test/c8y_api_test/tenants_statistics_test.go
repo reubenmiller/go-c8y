@@ -27,10 +27,10 @@ func Test_TenantsStatisticsListSummary(t *testing.T) {
 	assert.NoError(t, usage.Err)
 	assert.Greater(t, usage.Data.Length(), 0)
 }
-func Test_TenantsStatisticsListSummaryAllTenants(t *testing.T) {
+func Test_TenantsStatisticsListTenantSummaries(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	client.SetDebug(true)
-	usage := client.Tenants.UsageStatistics.ListSummaryAllTenants(context.Background(), usagestatistics.ListSummaryAllTenantsOptions{
+	usage := client.Tenants.UsageStatistics.ListTenantSummaries(context.Background(), usagestatistics.ListSummaryAllTenantsOptions{
 		DateFrom: time.Now().AddDate(-1, 0, 0),
 	})
 	// One summary per subtenant: empty is valid for a tenant without any.

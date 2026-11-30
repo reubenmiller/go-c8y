@@ -94,7 +94,7 @@ func Test_AuthorizationHeader_NoAuthContext(t *testing.T) {
 		BaseURL: "http://localhost:1",
 		Auth:    authentication.AuthOptions{Token: "static-token"},
 	})
-	got, err := client.AuthorizationHeader(ctxhelpers.WithNoAuth(context.Background()))
+	got, err := client.AuthorizationHeader(ctxhelpers.WithNoAuth(context.Background(), true))
 	require.NoError(t, err)
 	assert.Empty(t, got)
 }

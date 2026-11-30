@@ -6,7 +6,7 @@ import (
 )
 
 func TestInternalStepTurnsOptionsOff(t *testing.T) {
-	ctx := WithConflictAsError(WithNotFoundAsError(context.Background()))
+	ctx := WithConflictAsError(WithNotFoundAsError(context.Background(), true), true)
 	step := InternalStep(ctx)
 	if NotFoundAsError(step) || ConflictAsError(step) {
 		t.Errorf("InternalStep kept an option: notFound=%v conflict=%v", NotFoundAsError(step), ConflictAsError(step))

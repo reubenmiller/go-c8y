@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/notification2"
@@ -36,19 +37,19 @@ var paramID = "id"
 
 const resultProperty = "subscriptions"
 
-// NewService creates a new notification2 service with device resolution
+// newService creates a new notification2 service with device resolution
 // capabilities, so the subscription source (a managed object / device) can be
 // given as an id, name, external id or query and resolved against the inventory.
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
 	return &Service{
 		svc:            *common,
-		DeviceResolver: managedobjects.NewDeviceResolver(moService),
+		deviceResolver: managedobjects.NewDeviceResolver(moService),
 	}
 }
 
 type Service struct {
 	svc            httpcore.Service
-	DeviceResolver *managedobjects.DeviceResolver
+	deviceResolver *managedobjects.DeviceResolver
 }
 
 type TokenOptions struct {
@@ -144,8 +145,6 @@ func (s *Service) log(opt ClientOptions) *slog.Logger {
 	return s.svc.Log()
 }
 
-type SubscriptionIterator = pagination.Iterator[jsonmodels.Notification2Subscription]
-
 func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.Notification2Subscription] {
 	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewNotification2Subscription)
 }
@@ -164,10 +163,10 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 // refs. Resolution runs in a context that ignores dry-run so the resolved id is
 // reflected even when the caller is in --dry mode.
 func (s *Service) resolveSource(ctx context.Context, source string) (string, error) {
-	if source == "" || s.DeviceResolver == nil {
+	if source == "" || s.deviceResolver == nil {
 		return source, nil
 	}
-	return s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source), nil)
+	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source), nil)
 }
 
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Notification2Subscription] {
@@ -179,7 +178,8 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewNotification2Subscription)
 }
 
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *SubscriptionIterator {
+// ListAll returns an iterator over every subscription matching opts.
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Notification2Subscription] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -210,7 +210,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // "source.id" that is not an id (e.g. "dev01", "name:dev01") is resolved to
 // the device id first; this is the equivalent of Create for an untyped body.
 func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Subscription] {
-	body, err := s.DeviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
 	if err != nil {
 		return op.Failed[jsonmodels.Notification2Subscription](err, false)
 	}
@@ -496,3 +496,5 @@ func (s *Service) SubscribeStream(ctx context.Context, opt ClientOptions) op.Res
 
 	return op.OK(stream)
 }
+
+func init() { servicefactory.Register1(newService) }

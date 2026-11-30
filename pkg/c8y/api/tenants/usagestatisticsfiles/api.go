@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,7 +24,7 @@ const resultProperty = "statisticsFiles"
 // Service
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
@@ -37,16 +38,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// UsageStatisticsFileIterator provides iteration over usage statistics files
-type UsageStatisticsFileIterator = pagination.Iterator[jsonmodels.UsageStatisticsFile]
-
 // List usage statistics summary files report metadata
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.UsageStatisticsFile] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUsageStatisticsFile)
 }
 
 // ListAll returns an iterator for all usage statistics files
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *UsageStatisticsFileIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.UsageStatisticsFile] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -122,3 +120,5 @@ func (s *Service) createB(opt ListOptions) *httpcore.TryRequest {
 		SetURL(apiTenantStatisticsFiles)
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
+
+func init() { servicefactory.Register(newService) }

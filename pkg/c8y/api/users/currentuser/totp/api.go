@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -36,8 +37,8 @@ type TOTPChallenge struct {
 // and return the code as a string, or an error to abort the login.
 type TOTPCodeFunc func(ctx context.Context, challenge TOTPChallenge) (string, error)
 
-// NewService creates a new TOTP service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a new TOTP service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
@@ -99,3 +100,5 @@ func (s *Service) setActivityB(isActive bool) *httpcore.TryRequest {
 		SetURL(apiTOTPSecretActivity)
 	return httpcore.NewTryRequest(s.svc.Client, req).WithAuthType(authentication.AuthTypeBasic)
 }
+
+func init() { servicefactory.Register(newService) }

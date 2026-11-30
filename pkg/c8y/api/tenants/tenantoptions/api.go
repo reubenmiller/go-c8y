@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,7 +24,7 @@ const paramCategory = "category"
 
 const resultProperty = "options"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -41,16 +42,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// TenantOptionIterator provides iteration over tenant options
-type TenantOptionIterator = pagination.Iterator[jsonmodels.TenantOption]
-
 // List tenant options
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.TenantOption] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTenantOption)
 }
 
 // ListAll returns an iterator for all tenant options
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *TenantOptionIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.TenantOption] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -239,3 +237,5 @@ func (s *Service) updateByCategoryOptionB(opt UpdateByCategoryOptions) *httpcore
 		SetURL(apiTenantOptionByCategory)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

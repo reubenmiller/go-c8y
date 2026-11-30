@@ -143,7 +143,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 	assert.NoError(t, result.Err)
 
 	// Revocation list
-	crl := client.TrustedCertificates.RevocationList.List(context.Background(), certificaterevocationlist.GetOptions{})
+	crl := client.TrustedCertificates.RevocationList.Download(context.Background(), certificaterevocationlist.GetOptions{})
 	assert.NoError(t, crl.Err)
 	crlBinary, err := io.ReadAll(crl.Data.Reader())
 	assert.NoError(t, err)

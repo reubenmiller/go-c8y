@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/devicepermissions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -88,11 +89,11 @@ func CalculatePasswordStrength(password string) PasswordStrength {
 
 const resultProperty = "users"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:               *s,
-		Current:           currentuser.NewService(s),
-		DevicePermissions: devicepermissions.NewService(s),
+		Current:           servicefactory.New[*currentuser.Service](s),
+		DevicePermissions: servicefactory.New[*devicepermissions.Service](s),
 	}
 }
 
@@ -129,16 +130,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// UserIterator provides iteration over users
-type UserIterator = pagination.Iterator[jsonmodels.User]
-
 // Retrieve all users in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.User] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUser)
 }
 
 // ListAll returns an iterator for all users
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *UserIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.User] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -293,9 +291,9 @@ func (s *Service) ListGroupsWithUser(ctx context.Context, opt ListGroupsOptions)
 	return httpcore.ExecuteCollection(ctx, s.listGroupsWithUserB(opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }
 
-// ListGroupsWithUserAll returns an iterator that transparently pages through all
+// ListAllGroupsWithUser returns an iterator that transparently pages through all
 // groups containing the given user.
-func (s *Service) ListGroupsWithUserAll(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup] {
+func (s *Service) ListAllGroupsWithUser(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -485,3 +483,5 @@ func (s *Service) revokeTOTPSecretB(opt RevokeTOTPSecretOptions) *httpcore.TryRe
 		SetURL(apiUserTOTPRevoke)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

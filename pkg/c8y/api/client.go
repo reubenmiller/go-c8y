@@ -73,6 +73,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/zalando/go-keyring"
 	"resty.dev/v3"
@@ -604,45 +605,45 @@ func loadKeyringToken(auth *authentication.AuthOptions, targetBaseURL *url.URL, 
 
 // initServices creates all of the API services.
 func (c *Client) initServices() {
-	c.AuditRecords = auditrecords.NewService(&c.common)
-	c.TrustedCertificates = trustedcertificates.NewService(&c.common)
-	c.Binaries = binaries.NewService(&c.common)
-	c.Identity = identity.NewService(&c.common)
-	c.ManagedObjects = managedobjects.NewService(&c.common)
+	c.AuditRecords = servicefactory.New[*auditrecords.Service](&c.common)
+	c.TrustedCertificates = servicefactory.New[*trustedcertificates.Service](&c.common)
+	c.Binaries = servicefactory.New[*binaries.Service](&c.common)
+	c.Identity = servicefactory.New[*identity.Service](&c.common)
+	c.ManagedObjects = servicefactory.New[*managedobjects.Service](&c.common)
 
 	// Services that use device resolver must be initialised after ManagedObjects
-	c.Alarms = alarms.NewService(&c.common, c.ManagedObjects)
-	c.Measurements = measurements.NewService(&c.common, c.ManagedObjects)
-	c.Operations = operations.NewService(&c.common, c.ManagedObjects)
-	c.BulkOperations = bulkoperations.NewService(&c.common)
-	c.Events = events.NewService(&c.common, c.ManagedObjects)
+	c.Alarms = servicefactory.New1[*alarms.Service](&c.common, c.ManagedObjects)
+	c.Measurements = servicefactory.New1[*measurements.Service](&c.common, c.ManagedObjects)
+	c.Operations = servicefactory.New1[*operations.Service](&c.common, c.ManagedObjects)
+	c.BulkOperations = servicefactory.New[*bulkoperations.Service](&c.common)
+	c.Events = servicefactory.New1[*events.Service](&c.common, c.ManagedObjects)
 
-	c.Agents = agents.NewService(&c.common)
-	c.DataBroker = databroker.NewService(&c.common)
-	c.DataHub = datahub.NewService(&c.common)
-	c.DataPreparation = dataprep.NewService(&c.common)
-	c.DigitalTwin = dtm.NewService(&c.common, c.ManagedObjects)
-	c.Devices = devices.NewServiceWithManagedObjects(&c.common, c.ManagedObjects)
-	c.DeviceGroups = devicegroups.NewService(&c.common)
-	c.DeviceProfiles = deviceprofiles.NewService(&c.common)
-	c.Configuration = configuration.NewService(&c.common)
-	c.Applications = applications.NewService(&c.common)
-	c.Microservices = microservices.NewServiceWithApplications(&c.common, c.Applications)
-	c.Repository = repository.NewService(&c.common)
-	c.UIPlugins = plugins.NewService(&c.common)
-	c.UIApplicationPlugins = applicationplugins.NewService(&c.common)
-	c.Notification2 = notification2.NewService(&c.common, c.ManagedObjects)
+	c.Agents = servicefactory.New[*agents.Service](&c.common)
+	c.DataBroker = servicefactory.New[*databroker.Service](&c.common)
+	c.DataHub = servicefactory.New[*datahub.Service](&c.common)
+	c.DataPreparation = servicefactory.New[*dataprep.Service](&c.common)
+	c.DigitalTwin = servicefactory.New1[*dtm.Service](&c.common, c.ManagedObjects)
+	c.Devices = servicefactory.New1[*devices.Service](&c.common, c.ManagedObjects)
+	c.DeviceGroups = servicefactory.New[*devicegroups.Service](&c.common)
+	c.DeviceProfiles = servicefactory.New[*deviceprofiles.Service](&c.common)
+	c.Configuration = servicefactory.New[*configuration.Service](&c.common)
+	c.Applications = servicefactory.New[*applications.Service](&c.common)
+	c.Microservices = servicefactory.New1[*microservices.Service](&c.common, c.Applications)
+	c.Repository = servicefactory.New[*repository.Service](&c.common)
+	c.UIPlugins = servicefactory.New[*plugins.Service](&c.common)
+	c.UIApplicationPlugins = servicefactory.New[*applicationplugins.Service](&c.common)
+	c.Notification2 = servicefactory.New1[*notification2.Service](&c.common, c.ManagedObjects)
 	// c.Context = (*ContextService)(&c.common)
-	c.RemoteAccess = remoteaccess.NewService(&c.common)
-	c.RetentionRules = retentionrules.NewService(&c.common)
-	c.SmartGroups = smartgroups.NewService(&c.common)
-	c.SmartRestTemplates = smartresttemplates.NewService(&c.common)
-	c.Users = users.NewService(&c.common)
-	c.UserGroups = usergroups.NewService(&c.common)
-	c.UserRoles = userroles.NewService(&c.common)
-	c.Tenants = tenants.NewService(&c.common)
-	c.Features = features.NewService(&c.common)
-	c.LoginOptions = loginoptions.NewService(&c.common)
+	c.RemoteAccess = servicefactory.New[*remoteaccess.Service](&c.common)
+	c.RetentionRules = servicefactory.New[*retentionrules.Service](&c.common)
+	c.SmartGroups = servicefactory.New[*smartgroups.Service](&c.common)
+	c.SmartRestTemplates = servicefactory.New[*smartresttemplates.Service](&c.common)
+	c.Users = servicefactory.New[*users.Service](&c.common)
+	c.UserGroups = servicefactory.New[*usergroups.Service](&c.common)
+	c.UserRoles = servicefactory.New[*userroles.Service](&c.common)
+	c.Tenants = servicefactory.New[*tenants.Service](&c.common)
+	c.Features = servicefactory.New[*features.Service](&c.common)
+	c.LoginOptions = servicefactory.New[*loginoptions.Service](&c.common)
 }
 
 // buildTokenSource determines the token source for auth.

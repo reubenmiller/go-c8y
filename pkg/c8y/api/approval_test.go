@@ -130,14 +130,14 @@ func Test_RequestApprover_ScopeAsksOnce(t *testing.T) {
 		calls++
 		return true, nil
 	})
-	ctx = WithApprovalScope(ctx)
+	ctx = WithApprovalScope(ctx, true)
 	require.NoError(t, client.Events.Delete(ctx, "1").Err)
 	require.NoError(t, client.Events.Delete(ctx, "2").Err)
 	assert.Equal(t, 1, calls)
 	assert.Len(t, srv.sent(), 2)
 
 	// A new scope asks again.
-	require.NoError(t, client.Events.Delete(WithApprovalScope(ctx), "3").Err)
+	require.NoError(t, client.Events.Delete(WithApprovalScope(ctx, true), "3").Err)
 	assert.Equal(t, 2, calls)
 }
 
@@ -197,8 +197,11 @@ func Test_ResolutionContext_KeepsRequestOptions(t *testing.T) {
 			assert.Nil(t, ctxhelpers.GetRequestApprover(rc))
 			tenant, _ := ctxhelpers.TenantFromContext(rc)
 			assert.Equal(t, "t555", tenant, "tenant must be kept")
-			assert.Equal(t, map[string]string{"X-Test": "1"}, ExtraHeaders(rc))
-			assert.NotEmpty(t, ProcessingMode(rc))
+			headers, _ := ExtraHeadersFromContext(rc)
+			assert.Equal(t, map[string]string{"X-Test": "1"}, headers)
+			mode, ok := ProcessingModeFromContext(rc)
+			assert.True(t, ok)
+			assert.NotEmpty(t, mode)
 		})
 	}
 

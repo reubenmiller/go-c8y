@@ -480,7 +480,7 @@ Services provide high-level methods that use these patterns:
 ```go
 type Service struct {
     svc httpcore.Service
-    DeviceResolver *managedobjects.DeviceResolver
+    deviceResolver *managedobjects.DeviceResolver
 }
 
 // Standard CRUD operations return Result[T]

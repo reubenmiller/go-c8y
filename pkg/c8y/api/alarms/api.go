@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/gjson"
@@ -38,21 +39,18 @@ const resultProperty = "alarms"
 // Service provides api to get/set/delete alarms in Cumulocity
 type Service struct {
 	svc            httpcore.Service
-	DeviceResolver *managedobjects.DeviceResolver
+	deviceResolver *managedobjects.DeviceResolver
 }
 
-// NewService creates a new alarms service with device resolution capabilities
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// newService creates a new alarms service with device resolution capabilities
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
 	return &Service{
 		svc:            *common,
-		DeviceResolver: managedobjects.NewDeviceResolver(moService),
+		deviceResolver: managedobjects.NewDeviceResolver(moService),
 	}
 }
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
-
-// AlarmIterator provides iteration over alarms
-type AlarmIterator = pagination.Iterator[jsonmodels.Alarm]
 
 // List alarms
 // The Source field supports resolver strings:
@@ -62,10 +60,10 @@ type AlarmIterator = pagination.Iterator[jsonmodels.Alarm]
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Alarm] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.Alarm](err, true)
 		}
@@ -78,10 +76,10 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // ListAll returns an iterator for all alarms. By default it uses the time-window
 // keyset optimisation (newest first; the alarm API has no revert option); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *AlarmIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Alarm] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.Source != "" && s.DeviceResolver != nil {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
+	if opts.Source != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Alarm](err)
 		}
@@ -216,7 +214,7 @@ func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[json
 //
 //	result := client.Alarms.CreateRaw(ctx, map[string]any{...})
 func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm] {
-	body, err := s.DeviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
 	if err != nil {
 		return op.Failed[jsonmodels.Alarm](err, false)
 	}
@@ -252,10 +250,10 @@ func (s *Service) buildAlarmBody(ctx context.Context, opts CreateOptions) ([]byt
 	sourceID := string(opts.Source)
 	meta := make(map[string]any)
 
-	if sourceID != "" && s.DeviceResolver != nil {
+	if sourceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
 		if err != nil {
 			return nil, meta, err
 		}
@@ -499,10 +497,10 @@ type BulkUpdateOptions struct {
 // Since this operations can take a lot of time, request returns after maximum 0.5 sec of processing, and updating is continued as a background process in the platform.
 func (s *Service) UpdateList(ctx context.Context, opt BulkUpdateOptions, body any) op.Result[jsonmodels.Alarm] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.Alarm](err, true)
 		}
@@ -576,10 +574,10 @@ type DeleteListOptions struct {
 // Remove alarm collections specified by query parameters
 func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
@@ -595,19 +593,6 @@ func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiAlarms)
 	return httpcore.NewTryRequest(s.svc.Client, req)
-}
-
-// Subscribe subscribes to realtime alarms and sends raw messages to the provided channel.
-// The subscription automatically unsubscribes when the context is cancelled or times out.
-func (s *Service) Subscribe(ctx context.Context, ID string, out chan<- *realtime.Message) op.Result[chan error] {
-	err := s.svc.RealtimeClient.ConnectContext(ctx)
-	if err != nil {
-		if dry, ok := realtime.DryRunSubscribe(ctx, s.svc.RealtimeClient, err, out, realtime.Alarms(ID)); ok {
-			return dry
-		}
-		return op.Failed[chan error](err, false)
-	}
-	return op.OK(s.svc.RealtimeClient.Subscribe(ctx, realtime.Alarms(ID), out))
 }
 
 // AlarmStream provides an iterator for realtime alarm subscriptions
@@ -652,7 +637,7 @@ type AlarmStream = realtime.Stream[realtime.StreamData[jsonmodels.Alarm]]
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*AlarmStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
 		if err != nil {
 			return op.Failed[*AlarmStream](err, false)
 		}
@@ -682,3 +667,5 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Ala
 
 	return op.OK(stream)
 }
+
+func init() { servicefactory.Register1(newService) }

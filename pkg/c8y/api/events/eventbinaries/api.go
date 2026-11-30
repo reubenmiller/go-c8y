@@ -6,6 +6,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -18,12 +19,12 @@ var paramID = "id"
 // Service provides api to get/set/delete audit entries in Cumulocity
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
-// Get an event binary
-func (s *Service) Get(ctx context.Context, eventID string) op.Result[core.BinaryResponse] {
+// Download returns the content of the binary attached to an event as raw bytes.
+func (s *Service) Download(ctx context.Context, eventID string) op.Result[core.BinaryResponse] {
 	return httpcore.ExecuteBinary(ctx, s.getB(eventID))
 }
 
@@ -98,3 +99,5 @@ func (s *Service) deleteB(eventID string) *httpcore.TryRequest {
 		SetURL(apiEventBinary)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

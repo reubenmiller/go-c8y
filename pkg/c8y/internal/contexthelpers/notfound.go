@@ -5,8 +5,8 @@ import "context"
 type notFoundAsErrorKey struct{}
 
 // WithNotFoundAsError makes idempotent calls keep their 404 error.
-func WithNotFoundAsError(ctx context.Context) context.Context {
-	return context.WithValue(ctx, notFoundAsErrorKey{}, true)
+func WithNotFoundAsError(ctx context.Context, enabled bool) context.Context {
+	return context.WithValue(ctx, notFoundAsErrorKey{}, enabled)
 }
 
 // NotFoundAsError reports whether WithNotFoundAsError is set.

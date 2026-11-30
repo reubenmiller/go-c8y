@@ -503,7 +503,7 @@ func dialHeader(req *http.Request) http.Header {
 // logs it, and returns the error which stands in for the connection.
 func (c *Client) reportWebsocketDryRun(ctx context.Context, req *http.Request) error {
 	report := req.Clone(context.Background())
-	redact := ctxhelpers.ShouldRedactHeaders(ctx)
+	redact := ctxhelpers.IsRedactHeaders(ctx)
 	if redact && report.URL != nil {
 		q := report.URL.Query()
 		if q.Has("token") {

@@ -15,7 +15,7 @@ import (
 )
 
 func strictCtx() context.Context {
-	return ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background()))
+	return ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background(), true), true)
 }
 
 // TestDeployHostedAlreadyActiveWithConflictAsError verifies that the 409 of

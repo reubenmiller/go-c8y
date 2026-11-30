@@ -25,6 +25,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -44,11 +45,11 @@ const FragmentTemplates = "com_cumulocity_model_smartrest_csv_CsvSmartRestTempla
 // template collections, mirroring the external identity
 const FragmentExternalID = "__externalId"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:            *s,
-		managedObjects: managedobjects.NewService(s),
-		identity:       identity.NewService(s),
+		managedObjects: servicefactory.New[*managedobjects.Service](s),
+		identity:       servicefactory.New[*identity.Service](s),
 	}
 }
 
@@ -182,11 +183,8 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewSmartRestTemplateCollection)
 }
 
-// SmartRestTemplateCollectionIterator provides iteration over template collections
-type SmartRestTemplateCollectionIterator = pagination.Iterator[jsonmodels.SmartRestTemplateCollection]
-
 // ListAll returns an iterator for all template collections
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *SmartRestTemplateCollectionIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.SmartRestTemplateCollection] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -250,7 +248,7 @@ func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	// A 409 means the name is bound to another collection: always keep it as an
 	// error here (not ignored as a duplicate), so the new managed object is
 	// removed instead of being returned as if it was registered.
-	identityResult := s.identity.Create(ctxhelpers.WithConflictAsError(ctx), created.Data.ID(), identity.IdentityOptions{
+	identityResult := s.identity.Create(ctxhelpers.WithConflictAsError(ctx, true), created.Data.ID(), identity.IdentityOptions{
 		Type:       ExternalIDType,
 		ExternalID: opt.Name,
 	})
@@ -337,3 +335,5 @@ func (s *Service) Delete(ctx context.Context, name string) op.Result[core.NoCont
 		return s.managedObjects.Delete(execCtx, ref.Data.ManagedObjectID(), managedobjects.DeleteOptions{})
 	}), "operation", "delete"))
 }
+
+func init() { servicefactory.Register(newService) }

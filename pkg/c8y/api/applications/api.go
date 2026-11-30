@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -57,11 +58,11 @@ type Service struct {
 	resolvers    *source.Registry
 }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	service := &Service{
 		svc:      *common,
-		Current:  currentapplication.NewService(common),
-		Versions: versions.NewService(common),
+		Current:  servicefactory.New[*currentapplication.Service](common),
+		Versions: servicefactory.New[*versions.Service](common),
 	}
 	service.resolvers = service.newResolvers()
 
@@ -130,16 +131,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// ApplicationIterator provides iteration over applications
-type ApplicationIterator = pagination.Iterator[jsonmodels.Application]
-
 // List all applications on your tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Application] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplication)
 }
 
 // ListAll returns an iterator for all applications
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ApplicationIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Application] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -550,3 +548,5 @@ func (s *Service) ResolveID(ctx context.Context, id string, meta map[string]any)
 func (s *Service) RegisterResolver(scheme string, resolver source.Resolver) {
 	s.resolvers.Register(scheme, resolver)
 }
+
+func init() { servicefactory.Register(newService) }

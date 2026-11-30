@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -29,8 +30,8 @@ const resultProperty = "applications"
 type Service struct {
 	svc            httpcore.Service
 	applicationAPI *applications.Service
-	BootstrapUser  bootstrapuser.Service
-	Loggers        loggers.Service
+	BootstrapUser  *bootstrapuser.Service
+	Loggers        *loggers.Service
 
 	// Current is the current-microservice sub-resource (/application/currentApplication
 	// as seen by a microservice). It is the canonical name, matching
@@ -42,20 +43,20 @@ type Service struct {
 	resolvers           *source.Registry
 }
 
-func NewService(common *httpcore.Service) *Service {
-	return NewServiceWithApplications(common, applications.NewService(common))
+func newService(common *httpcore.Service) *Service {
+	return newServiceWithApplications(common, servicefactory.New[*applications.Service](common))
 }
 
-// NewServiceWithApplications creates the service using an existing applications
+// newServiceWithApplications creates the service using an existing applications
 // service, so that resolvers and lookups registered on it (e.g.
 // Client.Applications) are shared rather than copied.
-func NewServiceWithApplications(common *httpcore.Service, apps *applications.Service) *Service {
+func newServiceWithApplications(common *httpcore.Service, apps *applications.Service) *Service {
 	service := &Service{
 		svc:            *common,
 		applicationAPI: apps,
-		BootstrapUser:  *bootstrapuser.NewService(common),
-		Current:        currentmicroservice.NewService(common),
-		Loggers:        *loggers.NewService(common),
+		BootstrapUser:  servicefactory.New[*bootstrapuser.Service](common),
+		Current:        servicefactory.New[*currentmicroservice.Service](common),
+		Loggers:        servicefactory.New[*loggers.Service](common),
 	}
 
 	service.resolvers = service.newResolvers()
@@ -153,9 +154,6 @@ func ByName(v string) func(model.Microservice) bool {
 	}
 }
 
-// MicroserviceIterator provides iteration over microservices
-type MicroserviceIterator = pagination.Iterator[jsonmodels.Microservice]
-
 // FindFirst returns the first microservice matching opt, or [op.ErrNotFound]
 // when there is none.
 func (s *Service) FindFirst(ctx context.Context, opt ListOptions) (jsonmodels.Microservice, error) {
@@ -192,7 +190,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all microservices
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *MicroserviceIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Microservice] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -486,3 +484,7 @@ func (s *Service) uploadB(ID string, opt UploadFileOptions) *httpcore.TryRequest
 		SetURL("/application/applications/{id}/binaries")
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
+
+func init() { servicefactory.Register(newService) }
+
+func init() { servicefactory.Register1(newServiceWithApplications) }

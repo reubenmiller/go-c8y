@@ -13,8 +13,8 @@ The device resolver pattern provides a consistent, reusable way for services to 
 
 ### Core Components
 
-1. **`managedobjects.DeviceResolver`** - Reusable resolver that wraps managed objects service
-2. **Service Integration** - Services embed DeviceResolver for consistent device resolution
+1. **`managedobjects.deviceResolver`** - Reusable resolver that wraps managed objects service
+2. **Service Integration** - Services hold an unexported `deviceResolver` field for consistent device resolution
 3. **String-Based Resolution** - All services use the same resolver string formats
 
 ### Resolution Formats
@@ -46,14 +46,14 @@ All services support these resolver formats for device references:
 // Service struct
 type Service struct {
     svc httpcore.Service
-    DeviceResolver *managedobjects.DeviceResolver
+    deviceResolver *managedobjects.deviceResolver
 }
 
-// NewService with device resolver
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// newService with device resolver (the constructor is not exported)
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
     return &Service{
         svc:        *common,
-        DeviceResolver: managedobjects.NewDeviceResolver(moService),
+        deviceResolver: managedobjects.NewDeviceResolver(moService),
     }
 }
 
@@ -65,13 +65,13 @@ type ListOptions struct {
 
 // List method with resolution
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[T] {
-    if opt.Source != "" && s.DeviceResolver != nil {
+    if opt.Source != "" && s.deviceResolver != nil {
         resolutionCtx := ctx
         if ctxhelpers.IsDeferredExecution(ctx) {
             resolutionCtx = context.Background()
         }
 
-        resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+        resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
         if err != nil {
             return op.Failed[T](err, true)
         }
@@ -84,17 +84,17 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[T] {
 ### For Operations (To Be Implemented)
 
 ```go
-// Service struct - add DeviceResolver
+// Service struct - add deviceResolver
 type Service struct {
     svc httpcore.Service
-    DeviceResolver *managedobjects.DeviceResolver
+    deviceResolver *managedobjects.deviceResolver
 }
 
-// Update NewService
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// Update newService
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
     return &Service{
         svc:        *common,
-        DeviceResolver: managedobjects.NewDeviceResolver(moService),
+        deviceResolver: managedobjects.NewDeviceResolver(moService),
     }
 }
 
@@ -111,17 +111,17 @@ type ListOptions struct {
 ### For Events (To Be Implemented)
 
 ```go
-// Service struct - add DeviceResolver
+// Service struct - add deviceResolver
 type Service struct {
     svc httpcore.Service
-    DeviceResolver *managedobjects.DeviceResolver
+    deviceResolver *managedobjects.deviceResolver
 }
 
-// Update NewService
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// Update newService
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
     return &Service{
         svc:        *common,
-        DeviceResolver: managedobjects.NewDeviceResolver(moService),
+        deviceResolver: managedobjects.NewDeviceResolver(moService),
     }
 }
 
@@ -138,17 +138,17 @@ type ListOptions struct {
 ### For Alarms (To Be Implemented)
 
 ```go
-// Service struct - add DeviceResolver  
+// Service struct - add deviceResolver  
 type Service struct {
     svc httpcore.Service
-    DeviceResolver *managedobjects.DeviceResolver
+    deviceResolver *managedobjects.deviceResolver
 }
 
-// Update NewService
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// Update newService
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
     return &Service{
         svc:        *common,
-        DeviceResolver: managedobjects.NewDeviceResolver(moService),
+        deviceResolver: managedobjects.NewDeviceResolver(moService),
     }
 }
 
@@ -167,19 +167,19 @@ type ListOptions struct {
 ### Programmatic Usage
 
 ```go
-// Using helper methods
+// Using the package functions
 opts := measurements.ListOptions{
-    Source: client.Measurements.DeviceResolver.ByName("device01"),
+    Source: client.Measurements.deviceResolver.ByName("device01"),
 }
 
 // Using ByExternalID
 opts := measurements.ListOptions{
-    Source: client.Measurements.DeviceResolver.ByExternalID("c8y_Serial", "ABC123"),
+    Source: client.Measurements.deviceResolver.ByExternalID("c8y_Serial", "ABC123"),
 }
 
 // Using ByQuery
 opts := measurements.ListOptions{
-    Source: client.Measurements.DeviceResolver.ByQuery("type eq 'c8y_Device'"),
+    Source: client.Measurements.deviceResolver.ByQuery("type eq 'c8y_Device'"),
 }
 ```
 
@@ -215,14 +215,15 @@ opts := measurements.ListOptions{
 Services must be initialized in the correct order:
 
 ```go
-// In client.go initialization
-c.ManagedObjects = managedobjects.NewService(&c.common)
+// In client.go initialization (each package registers its unexported
+// constructor with internal/servicefactory in an init function)
+c.ManagedObjects = servicefactory.New[*managedobjects.Service](&c.common)
 
 // Services that use device resolver must be initialized AFTER ManagedObjects
-c.Measurements = measurements.NewService(&c.common, c.ManagedObjects)
-c.Operations = operations.NewService(&c.common, c.ManagedObjects)  // To be implemented
-c.Events = events.NewService(&c.common, c.ManagedObjects)          // To be implemented
-c.Alarms = alarms.NewService(&c.common, c.ManagedObjects)          // To be implemented
+c.Measurements = servicefactory.New1[*measurements.Service](&c.common, c.ManagedObjects)
+c.Operations = servicefactory.New1[*operations.Service](&c.common, c.ManagedObjects)
+c.Events = servicefactory.New1[*events.Service](&c.common, c.ManagedObjects)
+c.Alarms = servicefactory.New1[*alarms.Service](&c.common, c.ManagedObjects)
 ```
 
 ## Testing
@@ -233,7 +234,7 @@ Tests verify all resolution patterns work correctly:
 func Test_Service_DeviceResolver_ByName(t *testing.T) {
     // Test using device name resolver
     opts := ServiceOptions{
-        Source: client.Service.DeviceResolver.ByName("device01"),
+        Source: managedobjects.ByName("device01"),
     }
     // ... test code
 }
@@ -279,7 +280,7 @@ result := client.Repository.Software.Get(ctx, identifier, opts)
 - Easier to discover available resolver methods via IDE autocomplete
 
 **This pattern applies to all services with resolvers:**
-- Device resolvers: `managedobjects.DeviceResolver`
+- Device resolvers: `managedobjects.deviceResolver`
 - Repository resolvers: `configuration.Ref`, `software.Ref`, `firmware.Ref`
 - Identity resolvers: `identity.Ref`
 

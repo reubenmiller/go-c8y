@@ -8,14 +8,14 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 177 | 153 | 146 |
 | api-06 ResolveID signature and ambiguity error | 41 | 114 | 13 |
 | api-07 References are strings | 107 | 113 | 88 |
-| api-08 Iterator aliases | 106 | 57 | 2 |
+| api-08 Iterator aliases | 0 | 0 | 0 |
 | api-10 Same concept, same option field | 43 | 33 | 23 |
-| api-11 One Configuration service, one model type, one enum home | 64 | 44 | 44 |
-| api-15 Method names | 39 | 4 | 4 |
-| api-18 Context option helpers | 14 | 8 | 8 |
-| api-20 Sub-service shape and constructors | 85 | 31 | 25 |
-| api-21 Request methods outside the core verbs (round 3) | 142 | 77 | 77 |
-| All items (each key once) | 785 | 617 | 413 |
+| api-11 One Configuration service, one model type, one enum home | 62 | 44 | 44 |
+| api-15 Method names | 33 | 0 | 0 |
+| api-18 Context option helpers | 0 | 0 | 0 |
+| api-20 Sub-service shape and constructors | 2 | 25 | 25 |
+| api-21 Request methods outside the core verbs (round 3) | 143 | 78 | 78 |
+| All items (each key once) | 587 | 549 | 406 |
 
 ## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)
 
@@ -39,7 +39,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `auditrecords.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.AuditRecord]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `binaries.Service.Create` | `Create(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.Binary]` | Create(ctx, opt CreateOptions)  [options-name] | no | 2 |
 | `binaries.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `binaries.Service.Get` | `Get(ctx context.Context, ID string) op.Result[core.BinaryResponse]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
+| `binaries.Service.Download` | `Download(ctx context.Context, ID string) op.Result[core.BinaryResponse]` | Download(ctx, id string, opt DownloadOptions)  [no-options] | yes | 1 |
 | `binaries.Service.Update` | `Update(ctx context.Context, ID string, opt UploadFileOptions) op.Result[jsonmodels.Binary]` | Update(ctx, id string, opt UpdateOptions)  [options-name] | no | 1 |
 | `bulkoperations.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.BulkOperation]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `bulkoperations.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
@@ -89,7 +89,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `events.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Event]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `events/eventbinaries.Service.Create` | `Create(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Create(ctx, eventID string, opt CreateOptions)  [options-name] | no | 1 |
 | `events/eventbinaries.Service.Delete` | `Delete(ctx context.Context, eventID string) op.Result[core.NoContent]` | Delete(ctx, eventID string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `events/eventbinaries.Service.Get` | `Get(ctx context.Context, eventID string) op.Result[core.BinaryResponse]` | Get(ctx, eventID string, opt GetOptions)  [no-options] | yes | 1 |
+| `events/eventbinaries.Service.Download` | `Download(ctx context.Context, eventID string) op.Result[core.BinaryResponse]` | Download(ctx, eventID string, opt DownloadOptions)  [no-options] | yes | 1 |
 | `events/eventbinaries.Service.Update` | `Update(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Update(ctx, eventID string, opt UpdateOptions)  [options-name] | no | 1 |
 | `features.Service.Delete` | `Delete(ctx context.Context, key string) op.Result[core.NoContent]` | Delete(ctx, key string, opt DeleteOptions)  [no-options] | yes | 1 |
 | `features.Service.Get` | `Get(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | Get(ctx, key string, opt GetOptions)  [no-options] | yes | 1 |
@@ -293,7 +293,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `dtm.SubAssetService.Assign` | `Assign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
 | `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
 | `dtm.SubAssetService.List` | `List(ctx context.Context, parent AssetRef, opt SubAssetListOptions) op.Result[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
-| `dtm.SubAssetService.ListAll` | `ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *AssetIterator` | parameter parent becomes string | yes | 0 |
+| `dtm.SubAssetService.ListAll` | `ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *pagination.Iterator[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
 | `dtm.SubAssetService.Unassign` | `Unassign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[core.NoContent]` | parameter parent becomes string | yes | 0 |
 | `inventory/managedobjects.ByExternalID` | `ByExternalID(externalType string, externalID string) DeviceRef` | ByExternalID(...) string | yes | 0 |
 | `inventory/managedobjects.ByID` | `ByID(id string) DeviceRef` | ByID(...) string | yes | 0 |
@@ -361,112 +361,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `agents.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `alarms.AlarmIterator` | `type AlarmIterator = pagination.Iterator[jsonmodels.Alarm]` | deleted: use *pagination.Iterator[jsonmodels.Alarm] | yes | 0 |
-| `applications.ApplicationIterator` | `type ApplicationIterator = pagination.Iterator[jsonmodels.Application]` | deleted: use *pagination.Iterator[jsonmodels.Application] | yes | 0 |
-| `applications/versions.VersionIterator` | `type VersionIterator = pagination.Iterator[jsonmodels.ApplicationVersion]` | deleted: use *pagination.Iterator[jsonmodels.ApplicationVersion] | yes | 2 |
-| `auditrecords.AuditRecordIterator` | `type AuditRecordIterator = pagination.Iterator[jsonmodels.AuditRecord]` | deleted: use *pagination.Iterator[jsonmodels.AuditRecord] | yes | 0 |
-| `binaries.BinaryIterator` | `type BinaryIterator = pagination.Iterator[jsonmodels.Binary]` | deleted: use *pagination.Iterator[jsonmodels.Binary] | yes | 0 |
-| `bulkoperations.BulkOperationIterator` | `type BulkOperationIterator = pagination.Iterator[jsonmodels.BulkOperation]` | deleted: use *pagination.Iterator[jsonmodels.BulkOperation] | yes | 0 |
-| `bulkoperations.OperationIterator` | `type OperationIterator = pagination.Iterator[jsonmodels.Operation]` | deleted: use *pagination.Iterator[jsonmodels.Operation] | yes | 0 |
-| `configuration.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `databroker.ConnectorIterator` | `type ConnectorIterator = pagination.Iterator[jsonmodels.DatabrokerConnector]` | deleted: use *pagination.Iterator[jsonmodels.DatabrokerConnector] | yes | 0 |
-| `devicegroups.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `deviceprofiles.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `devices.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `devices/registration.DeviceRequestIterator` | `type DeviceRequestIterator = pagination.Iterator[jsonmodels.DeviceRequest]` | deleted: use *pagination.Iterator[jsonmodels.DeviceRequest] | yes | 0 |
-| `dtm.AssetIterator` | `type AssetIterator = pagination.Iterator[jsonmodels.DigitalTwinAsset]` | deleted: use *pagination.Iterator[jsonmodels.DigitalTwinAsset] | yes | 0 |
-| `dtm.DefinitionIterator` | `type DefinitionIterator = pagination.Iterator[jsonmodels.DigitalTwinDefinition]` | deleted: use *pagination.Iterator[jsonmodels.DigitalTwinDefinition] | yes | 0 |
-| `events.EventIterator` | `type EventIterator = pagination.Iterator[jsonmodels.Event]` | deleted: use *pagination.Iterator[jsonmodels.Event] | yes | 0 |
-| `inventory/managedobjects.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `inventory/managedobjects/childadditions.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `inventory/managedobjects/childassets.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `inventory/managedobjects/childdevices.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `loginoptions.LoginOptionIterator` | `type LoginOptionIterator = pagination.Iterator[jsonmodels.LoginOption]` | deleted: use *pagination.Iterator[jsonmodels.LoginOption] | yes | 0 |
-| `measurements.MeasurementIterator` | `type MeasurementIterator = pagination.Iterator[jsonmodels.Measurement]` | deleted: use *pagination.Iterator[jsonmodels.Measurement] | yes | 0 |
-| `microservices.MicroserviceIterator` | `type MicroserviceIterator = pagination.Iterator[jsonmodels.Microservice]` | deleted: use *pagination.Iterator[jsonmodels.Microservice] | yes | 0 |
-| `notification2.SubscriptionIterator` | `type SubscriptionIterator = pagination.Iterator[jsonmodels.Notification2Subscription]` | deleted: use *pagination.Iterator[jsonmodels.Notification2Subscription] | yes | 0 |
-| `operations.OperationIterator` | `type OperationIterator = pagination.Iterator[jsonmodels.Operation]` | deleted: use *pagination.Iterator[jsonmodels.Operation] | yes | 0 |
-| `repository/configuration.ConfigurationIterator` | `type ConfigurationIterator = pagination.Iterator[jsonmodels.Configuration]` | deleted: use *pagination.Iterator[jsonmodels.Configuration] | yes | 0 |
-| `repository/firmware/firmwareitems.FirmwareIterator` | `type FirmwareIterator = pagination.Iterator[jsonmodels.Firmware]` | deleted: use *pagination.Iterator[jsonmodels.Firmware] | yes | 0 |
-| `repository/firmware/firmwareversions.FirmwareVersionIterator` | `type FirmwareVersionIterator = pagination.Iterator[jsonmodels.FirmwareVersion]` | deleted: use *pagination.Iterator[jsonmodels.FirmwareVersion] | yes | 0 |
-| `repository/software/softwareitems.SoftwareIterator` | `type SoftwareIterator = pagination.Iterator[jsonmodels.Software]` | deleted: use *pagination.Iterator[jsonmodels.Software] | yes | 0 |
-| `repository/software/softwareversions.SoftwareVersionIterator` | `type SoftwareVersionIterator = pagination.Iterator[jsonmodels.SoftwareVersion]` | deleted: use *pagination.Iterator[jsonmodels.SoftwareVersion] | yes | 0 |
-| `retentionrules.RetentionRuleIterator` | `type RetentionRuleIterator = pagination.Iterator[jsonmodels.RetentionRule]` | deleted: use *pagination.Iterator[jsonmodels.RetentionRule] | yes | 0 |
-| `smartgroups.ManagedObjectIterator` | `type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]` | deleted: use *pagination.Iterator[jsonmodels.ManagedObject] | yes | 0 |
-| `smartresttemplates.SmartRestTemplateCollectionIterator` | `type SmartRestTemplateCollectionIterator = pagination.Iterator[jsonmodels.SmartRestTemplateCollection]` | deleted: use *pagination.Iterator[jsonmodels.SmartRestTemplateCollection] | yes | 0 |
-| `tenants.ApplicationReferenceIterator` | `type ApplicationReferenceIterator = pagination.Iterator[jsonmodels.ApplicationReference]` | deleted: use *pagination.Iterator[jsonmodels.ApplicationReference] | yes | 0 |
-| `tenants.TenantIterator` | `type TenantIterator = pagination.Iterator[jsonmodels.Tenant]` | deleted: use *pagination.Iterator[jsonmodels.Tenant] | yes | 0 |
-| `tenants/devicestatistics.DeviceStatisticsIterator` | `type DeviceStatisticsIterator = pagination.Iterator[jsonmodels.DeviceStatistics]` | deleted: use *pagination.Iterator[jsonmodels.DeviceStatistics] | yes | 0 |
-| `tenants/systemoptions.SystemOptionIterator` | `type SystemOptionIterator = pagination.Iterator[jsonmodels.SystemOption]` | deleted: use *pagination.Iterator[jsonmodels.SystemOption] | yes | 0 |
-| `tenants/tenantoptions.TenantOptionIterator` | `type TenantOptionIterator = pagination.Iterator[jsonmodels.TenantOption]` | deleted: use *pagination.Iterator[jsonmodels.TenantOption] | yes | 0 |
-| `tenants/usagestatistics.TenantUsageStatisticsIterator` | `type TenantUsageStatisticsIterator = pagination.Iterator[jsonmodels.TenantUsageStatistics]` | deleted: use *pagination.Iterator[jsonmodels.TenantUsageStatistics] | yes | 0 |
-| `tenants/usagestatisticsfiles.UsageStatisticsFileIterator` | `type UsageStatisticsFileIterator = pagination.Iterator[jsonmodels.UsageStatisticsFile]` | deleted: use *pagination.Iterator[jsonmodels.UsageStatisticsFile] | yes | 0 |
-| `trustedcertificates.TrustedCertificateIterator` | `type TrustedCertificateIterator = pagination.Iterator[jsonmodels.TrustedCertificate]` | deleted: use *pagination.Iterator[jsonmodels.TrustedCertificate] | yes | 0 |
-| `ui/plugins.PluginIterator` | `type PluginIterator = pagination.Iterator[jsonmodels.UIPlugin]` | deleted: use *pagination.Iterator[jsonmodels.UIPlugin] | yes | 0 |
-| `usergroups.UserGroupIterator` | `type UserGroupIterator = pagination.Iterator[jsonmodels.UserGroup]` | deleted: use *pagination.Iterator[jsonmodels.UserGroup] | yes | 0 |
-| `usergroups/users.UserIterator` | `type UserIterator = pagination.Iterator[jsonmodels.User]` | deleted: use *pagination.Iterator[jsonmodels.User] | yes | 0 |
-| `userroles.RoleIterator` | `type RoleIterator = pagination.Iterator[jsonmodels.Role]` | deleted: use *pagination.Iterator[jsonmodels.Role] | yes | 0 |
-| `userroles/inventory.InventoryRoleIterator` | `type InventoryRoleIterator = pagination.Iterator[jsonmodels.InventoryRole]` | deleted: use *pagination.Iterator[jsonmodels.InventoryRole] | yes | 0 |
-| `userroles/usergroups.RoleReferenceIterator` | `type RoleReferenceIterator = pagination.Iterator[jsonmodels.RoleReference]` | deleted: use *pagination.Iterator[jsonmodels.RoleReference] | yes | 0 |
-| `userroles/users.RoleReferenceIterator` | `type RoleReferenceIterator = pagination.Iterator[jsonmodels.RoleReference]` | deleted: use *pagination.Iterator[jsonmodels.RoleReference] | yes | 0 |
-| `users.UserIterator` | `type UserIterator = pagination.Iterator[jsonmodels.User]` | deleted: use *pagination.Iterator[jsonmodels.User] | yes | 0 |
-| `users/devicepermissions.InventoryRoleAssignmentIterator` | `type InventoryRoleAssignmentIterator = pagination.Iterator[jsonmodels.InventoryRoleAssignment]` | deleted: use *pagination.Iterator[jsonmodels.InventoryRoleAssignment] | yes | 0 |
-| `agents.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 1 |
-| `alarms.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *AlarmIterator` | returns *pagination.Iterator[jsonmodels.Alarm] | no | 1 |
-| `applications.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ApplicationIterator` | returns *pagination.Iterator[jsonmodels.Application] | no | 1 |
-| `applications/versions.Service.ListAll` | `ListAll(ctx context.Context, applicationID string, opts ListOptions) *VersionIterator` | returns *pagination.Iterator[jsonmodels.ApplicationVersion] | no | 2 |
-| `auditrecords.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *AuditRecordIterator` | returns *pagination.Iterator[jsonmodels.AuditRecord] | no | 1 |
-| `binaries.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *BinaryIterator` | returns *pagination.Iterator[jsonmodels.Binary] | no | 1 |
-| `bulkoperations.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *BulkOperationIterator` | returns *pagination.Iterator[jsonmodels.BulkOperation] | no | 1 |
-| `bulkoperations.Service.ListAllOperations` | `ListAllOperations(ctx context.Context, opts ListOperationsOptions) *OperationIterator` | returns *pagination.Iterator[jsonmodels.Operation] | no | 1 |
-| `configuration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 1 |
-| `databroker.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ConnectorIterator` | returns *pagination.Iterator[jsonmodels.DatabrokerConnector] | no | 1 |
-| `devicegroups.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 1 |
-| `deviceprofiles.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 1 |
-| `devices.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 1 |
-| `devices/registration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *DeviceRequestIterator` | returns *pagination.Iterator[jsonmodels.DeviceRequest] | no | 1 |
-| `dtm.AssetService.ListAll` | `ListAll(ctx context.Context, opt ListOptions) *AssetIterator` | returns *pagination.Iterator[jsonmodels.DigitalTwinAsset] | no | 0 |
-| `dtm.DefinitionService.ListAll` | `ListAll(ctx context.Context, opt ListDefinitionsOptions) *DefinitionIterator` | returns *pagination.Iterator[jsonmodels.DigitalTwinDefinition] | no | 0 |
-| `dtm.SubAssetService.ListAll` | `ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *AssetIterator` | returns *pagination.Iterator[jsonmodels.DigitalTwinAsset] | no | 0 |
-| `events.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *EventIterator` | returns *pagination.Iterator[jsonmodels.Event] | no | 1 |
-| `inventory/managedobjects.Service.CreateBulkStream` | `CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 0 |
-| `inventory/managedobjects.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 4 |
-| `inventory/managedobjects.Service.UpdateBulkStream` | `UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 0 |
-| `inventory/managedobjects/childadditions.Service.ListAll` | `ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 3 |
-| `inventory/managedobjects/childassets.Service.ListAll` | `ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 3 |
-| `inventory/managedobjects/childdevices.Service.ListAll` | `ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 2 |
-| `loginoptions.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *LoginOptionIterator` | returns *pagination.Iterator[jsonmodels.LoginOption] | no | 0 |
-| `measurements.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *MeasurementIterator` | returns *pagination.Iterator[jsonmodels.Measurement] | no | 1 |
-| `microservices.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *MicroserviceIterator` | returns *pagination.Iterator[jsonmodels.Microservice] | no | 1 |
-| `notification2.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *SubscriptionIterator` | returns *pagination.Iterator[jsonmodels.Notification2Subscription] | no | 1 |
-| `operations.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *OperationIterator` | returns *pagination.Iterator[jsonmodels.Operation] | no | 1 |
-| `repository/configuration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ConfigurationIterator` | returns *pagination.Iterator[jsonmodels.Configuration] | no | 0 |
-| `repository/firmware/firmwareitems.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *FirmwareIterator` | returns *pagination.Iterator[jsonmodels.Firmware] | no | 1 |
-| `repository/firmware/firmwareversions.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *FirmwareVersionIterator` | returns *pagination.Iterator[jsonmodels.FirmwareVersion] | no | 1 |
-| `repository/software/softwareitems.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *SoftwareIterator` | returns *pagination.Iterator[jsonmodels.Software] | no | 1 |
-| `repository/software/softwareversions.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *SoftwareVersionIterator` | returns *pagination.Iterator[jsonmodels.SoftwareVersion] | no | 1 |
-| `retentionrules.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *RetentionRuleIterator` | returns *pagination.Iterator[jsonmodels.RetentionRule] | no | 1 |
-| `smartgroups.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | returns *pagination.Iterator[jsonmodels.ManagedObject] | no | 1 |
-| `smartresttemplates.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *SmartRestTemplateCollectionIterator` | returns *pagination.Iterator[jsonmodels.SmartRestTemplateCollection] | no | 0 |
-| `tenants.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *TenantIterator` | returns *pagination.Iterator[jsonmodels.Tenant] | no | 1 |
-| `tenants.Service.ListAllApplicationReferences` | `ListAllApplicationReferences(ctx context.Context, tenantID string, opts ListApplicationReferencesOptions) *ApplicationReferenceIterator` | returns *pagination.Iterator[jsonmodels.ApplicationReference] | no | 2 |
-| `tenants/devicestatistics.Service.ListAllDaily` | `ListAllDaily(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator` | returns *pagination.Iterator[jsonmodels.DeviceStatistics] | no | 1 |
-| `tenants/devicestatistics.Service.ListAllMonthly` | `ListAllMonthly(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator` | returns *pagination.Iterator[jsonmodels.DeviceStatistics] | no | 1 |
-| `tenants/systemoptions.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *SystemOptionIterator` | returns *pagination.Iterator[jsonmodels.SystemOption] | no | 1 |
-| `tenants/tenantoptions.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *TenantOptionIterator` | returns *pagination.Iterator[jsonmodels.TenantOption] | no | 1 |
-| `tenants/usagestatistics.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *TenantUsageStatisticsIterator` | returns *pagination.Iterator[jsonmodels.TenantUsageStatistics] | no | 1 |
-| `tenants/usagestatisticsfiles.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *UsageStatisticsFileIterator` | returns *pagination.Iterator[jsonmodels.UsageStatisticsFile] | no | 0 |
-| `trustedcertificates.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *TrustedCertificateIterator` | returns *pagination.Iterator[jsonmodels.TrustedCertificate] | no | 1 |
-| `ui/plugins.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *PluginIterator` | returns *pagination.Iterator[jsonmodels.UIPlugin] | no | 1 |
-| `usergroups.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *UserGroupIterator` | returns *pagination.Iterator[jsonmodels.UserGroup] | no | 1 |
-| `usergroups/users.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *UserIterator` | returns *pagination.Iterator[jsonmodels.User] | no | 1 |
-| `userroles.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *RoleIterator` | returns *pagination.Iterator[jsonmodels.Role] | no | 1 |
-| `userroles/inventory.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *InventoryRoleIterator` | returns *pagination.Iterator[jsonmodels.InventoryRole] | no | 1 |
-| `userroles/usergroups.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *RoleReferenceIterator` | returns *pagination.Iterator[jsonmodels.RoleReference] | no | 1 |
-| `userroles/users.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *RoleReferenceIterator` | returns *pagination.Iterator[jsonmodels.RoleReference] | no | 1 |
-| `users.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *UserIterator` | returns *pagination.Iterator[jsonmodels.User] | no | 1 |
-| `users/devicepermissions.Service.ListAllInventoryRoleAssignments` | `ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *InventoryRoleAssignmentIterator` | returns *pagination.Iterator[jsonmodels.InventoryRoleAssignment] | no | 0 |
 
 ## api-10 Same concept, same option field
 
@@ -522,14 +416,13 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 |---|---|---|---|---:|
 | `configuration.ByID` | `ByID(id string) ConfigurationRef` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.ByName` | `ByName(name string) ConfigurationRef` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.NewService` | `NewService(s *httpcore.Service) *Service` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.ScopeToConfiguration` | `ScopeToConfiguration(filter string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.Service.Create` | `Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.Delete` | `Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOptions) op.Result[core.NoContent]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.Get` | `Get(ctx context.Context, ref ConfigurationRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 2 |
 | `configuration.Service.List` | `List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
+| `configuration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.ResolveID` | `ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.Service.Update` | `Update(ctx context.Context, ref ConfigurationRef, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
@@ -539,7 +432,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `configuration.DeleteOptions` | `type DeleteOptions` | deleted: package configuration | yes | 1 |
 | `configuration.GetOptions` | `type GetOptions` | deleted: package configuration | yes | 2 |
 | `configuration.ListOptions` | `type ListOptions` | deleted: package configuration | yes | 1 |
-| `configuration.ManagedObjectIterator` | `type ManagedObjectIterator` | deleted: package configuration | yes | 0 |
 | `configuration.Service` | `type Service` | deleted: package configuration | yes | 0 |
 | `configuration.UpdateOptions` | `type UpdateOptions` | deleted: package configuration | yes | 1 |
 | `configuration.UploadFileOptions` | `type UploadFileOptions` | deleted: package configuration | yes | 2 |
@@ -579,19 +471,17 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `model.User` | `type User struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.UserGroup` | `type UserGroup struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.UserReference` | `type UserReference struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
+| `model.TrustedCertificateStatus` | `enum TrustedCertificateStatus in model, spec` | moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias) | yes | 0 |
 | `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
 | `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
+| `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
 | `model.ApplicationType` | `enum ApplicationType in model, spec` | moved: types.ApplicationType (spec keeps its generated untyped alias) | yes | 0 |
-| `model.TrustedCertificateStatus` | `enum TrustedCertificateStatus in model, spec` | moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias) | yes | 0 |
 
 ## api-15 Method names
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `alarms.Service.Subscribe` | `Subscribe(ctx context.Context, ID string, out chan<- *realtime.Message) op.Result[chan error]` | deleted: use SubscribeStream (as events, measurements, operations) | yes | 0 |
 | `alarms.Service.Upsert` | `Upsert(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `binaries.Service.Get` | `Get(ctx context.Context, ID string) op.Result[core.BinaryResponse]` | Download(...) (returns raw bytes) | yes | 1 |
 | `devices.Service.GetOrCreateByExternalID` | `GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `devices.Service.GetOrCreateByFragment` | `GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `devices.Service.GetOrCreateByName` | `GetOrCreateByName(ctx context.Context, name string, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
@@ -601,7 +491,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `dtm.DefinitionService.GetOrCreate` | `GetOrCreate(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.DefinitionService.Upsert` | `Upsert(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `events/eventbinaries.Service.Get` | `Get(ctx context.Context, eventID string) op.Result[core.BinaryResponse]` | Download(...) (returns raw bytes) | yes | 1 |
 | `events/eventbinaries.Service.Upsert` | `Upsert(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `inventory/managedobjects.Service.GetOrCreateByExternalID` | `GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `inventory/managedobjects.Service.GetOrCreateByFragment` | `GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
@@ -624,119 +513,19 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `repository/software/softwareversions.Service.UpsertByVersion` | `UpsertByVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `repository/software/softwareversions.Service.UpsertWith` | `UpsertWith(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `smartresttemplates.Service.Upsert` | `Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `tenants/usagestatistics.Service.ListSummaryAllTenants` | `ListSummaryAllTenants(ctx context.Context, opt ListSummaryAllTenantsOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary]` | rename without All (All is reserved for the ListAll iterators) | yes | 1 |
 | `trustedcertificates/certificateauthority.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `trustedcertificates/certificaterevocationlist.Service.List` | `List(ctx context.Context, opt GetOptions) op.Result[core.BinaryResponse]` | Download(...) (returns raw bytes) | yes | 0 |
-| `users.Service.ListGroupsWithUserAll` | `ListGroupsWithUserAll(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup]` | ListAllGroupsWithUser | yes | 1 |
 
 ## api-18 Context option helpers
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `api.WithApprovalScope` | `WithApprovalScope(ctx context.Context) context.Context` | WithApprovalScope(ctx context.Context, enabled bool) context.Context | yes | 2 |
-| `api.IsApprovalScope` | `-` | new: IsApprovalScope(ctx) bool | no | 0 |
-| `api.WithConflictAsError` | `WithConflictAsError(ctx context.Context) context.Context` | WithConflictAsError(ctx context.Context, enabled bool) context.Context | yes | 2 |
-| `api.IsConflictAsError` | `-` | new: IsConflictAsError(ctx) bool | no | 0 |
-| `api.IsNoAccept` | `-` | new: IsNoAccept(ctx) bool | no | 0 |
-| `api.WithNoAuth` | `WithNoAuth(ctx context.Context) context.Context` | WithNoAuth(ctx context.Context, enabled bool) context.Context | yes | 0 |
-| `api.IsNoAuth` | `-` | new: IsNoAuth(ctx) bool | no | 0 |
-| `api.WithNotFoundAsError` | `WithNotFoundAsError(ctx context.Context) context.Context` | WithNotFoundAsError(ctx context.Context, enabled bool) context.Context | yes | 2 |
-| `api.IsNotFoundAsError` | `-` | new: IsNotFoundAsError(ctx) bool | no | 0 |
-| `api.IsRedactHeaders` | `-` | new: IsRedactHeaders(ctx) bool | no | 0 |
-| `api.ShouldRedactHeaders` | `ShouldRedactHeaders(ctx) bool` | IsRedactHeaders(ctx) bool | yes | 0 |
-| `api.ProcessingMode` | `ProcessingMode(ctx)` | ProcessingModeFromContext(ctx) | yes | 0 |
-| `api.ExtraHeaders` | `ExtraHeaders(ctx)` | ExtraHeadersFromContext(ctx) | yes | 1 |
-| `api.ExtraQueryParams` | `ExtraQueryParams(ctx)` | ExtraQueryParamsFromContext(ctx) | yes | 1 |
 
 ## api-20 Sub-service shape and constructors
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `alarms.Service.DeviceResolver` | `DeviceResolver *managedobjects.DeviceResolver` | unexported | yes | 0 |
-| `events.Service.DeviceResolver` | `DeviceResolver *managedobjects.DeviceResolver` | unexported | yes | 0 |
-| `measurements.Service.DeviceResolver` | `DeviceResolver *managedobjects.DeviceResolver` | unexported | yes | 0 |
-| `microservices.Service.BootstrapUser` | `BootstrapUser bootstrapuser.Service` | BootstrapUser *bootstrapuser.Service | no | 1 |
-| `microservices.Service.Loggers` | `Loggers loggers.Service` | Loggers *loggers.Service | no | 5 |
-| `notification2.Service.DeviceResolver` | `DeviceResolver *managedobjects.DeviceResolver` | unexported | yes | 0 |
-| `operations.Service.DeviceResolver` | `DeviceResolver *managedobjects.DeviceResolver` | unexported | yes | 0 |
 | `repository/firmware.Service.Service` | `embedded firmwareitems.Service` | named field Items *firmwareitems.Service | yes | 14 |
 | `repository/software.Service.Service` | `embedded softwareitems.Service` | named field Items *softwareitems.Service | yes | 11 |
-| `agents.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `alarms.NewService` | `NewService(common *httpcore.Service, moService *managedobjects.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `applications.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `applications/currentapplication.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `applications/versions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `auditrecords.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `binaries.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `bulkoperations.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `configuration.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `databroker.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `datahub.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `datahub/jobs.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `dataprep.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `devicegroups.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `deviceprofiles.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `devices.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `devices/enrollment.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `devices/registration.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `dtm.NewService` | `NewService(s *httpcore.Service, mo *managedobjects.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `events.NewService` | `NewService(s *httpcore.Service, moService *managedobjects.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `events/eventbinaries.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `features.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `features/tenantoverrides.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `identity.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `inventory/managedobjects.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `inventory/managedobjects/childadditions.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `inventory/managedobjects/childassets.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `inventory/managedobjects/childdevices.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `loginoptions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `loginoptions/accessmappings.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `loginoptions/inventoryaccessmappings.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `measurements.NewService` | `NewService(common *httpcore.Service, moService *managedobjects.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `microservices.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `microservices/bootstrapuser.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `microservices/currentmicroservice.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `microservices/loggers.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `notification2.NewService` | `NewService(common *httpcore.Service, moService *managedobjects.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `operations.NewService` | `NewService(common *httpcore.Service, moService *managedobjects.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `remoteaccess.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `remoteaccess/remoteaccess_configurations.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/configuration.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/firmware.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/firmware/firmwareitems.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/firmware/firmwarepatches.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/firmware/firmwareversions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/software.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/software/softwareitems.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `repository/software/softwareversions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `retentionrules.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `smartgroups.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `smartresttemplates.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/currenttenant.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/devicestatistics.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/logintokens.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/restrictedroles.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/systemoptions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/tenantoptions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/usagestatistics.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `tenants/usagestatisticsfiles.NewService` | `NewService(common *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `trustedcertificates.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `trustedcertificates/certificateauthority.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `trustedcertificates/certificaterevocationlist.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `ui/applicationplugins.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `ui/plugins.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `usergroups.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `usergroups/users.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `userroles.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `userroles/inventory.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `userroles/usergroups.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `userroles/users.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `users.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `users/currentuser.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `users/currentuser/totp.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
-| `users/devicepermissions.NewService` | `NewService(s *httpcore.Service) *Service` | unexported (newService); the Client is the only entry point | yes | 0 |
 
 ## api-21 Request methods outside the core verbs (round 3)
 
@@ -798,13 +587,13 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `features/tenantoverrides.Service.Set` | `Set(ctx context.Context, key string, active bool) op.Result[core.NoContent]` | Set(ctx, key string, opt SetOptions)  [extra-param:active,no-options] | yes | 0 |
 | `features/tenantoverrides.Service.SetForTenant` | `SetForTenant(ctx context.Context, key string, tenantID string, active bool) op.Result[core.NoContent]` | SetForTenant(ctx, key string, tenantID string, opt SetForTenantOptions)  [extra-param:active,no-options] | yes | 1 |
 | `inventory/managedobjects.Service.CreateBulk` | `CreateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]` | CreateBulk(ctx, opt CreateBulkOptions)  [extra-param:managedObjects,no-options] | yes | 0 |
-| `inventory/managedobjects.Service.CreateBulkStream` | `CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator` | CreateBulkStream(ctx, opt CreateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
+| `inventory/managedobjects.Service.CreateBulkStream` | `CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | CreateBulkStream(ctx, opt CreateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
 | `inventory/managedobjects.Service.GetAvailability` | `GetAvailability(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectAvailability]` | GetAvailability(ctx, id string, opt GetAvailabilityOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.GetUser` | `GetUser(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectUser]` | GetUser(ctx, id string, opt GetUserOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.ListSupportedMeasurements` | `ListSupportedMeasurements(ctx context.Context, ID string) op.Result[jsonmodels.SupportedMeasurements]` | ListSupportedMeasurements(ctx, id string, opt ListSupportedMeasurementsOptions)  [no-options] | yes | 0 |
 | `inventory/managedobjects.Service.ListSupportedSeries` | `ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries]` | ListSupportedSeries(ctx, id string, opt ListSupportedSeriesOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects.Service.UpdateBulk` | `UpdateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]` | UpdateBulk(ctx, opt UpdateBulkOptions)  [extra-param:managedObjects,no-options] | yes | 0 |
-| `inventory/managedobjects.Service.UpdateBulkStream` | `UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator` | UpdateBulkStream(ctx, opt UpdateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
+| `inventory/managedobjects.Service.UpdateBulkStream` | `UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | UpdateBulkStream(ctx, opt UpdateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
 | `inventory/managedobjects.Service.UpdateUser` | `UpdateUser(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObjectUser]` | UpdateUser(ctx, id string, opt UpdateUserOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects/childadditions.Service.Assign` | `Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects/childadditions.Service.Unassign` | `Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]` | Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options] | yes | 1 |
@@ -838,8 +627,8 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `tenants.Service.UpdateTFA` | `UpdateTFA(ctx context.Context, tenantID string, body any) op.Result[core.NoContent]` | UpdateTFA(ctx, tenantID string, opt UpdateTFAOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `tenants/currenttenant.Service.GetVersion` | `GetVersion(ctx context.Context) op.Result[jsonmodels.SystemOption]` | GetVersion(ctx, opt GetVersionOptions)  [no-options] | yes | 2 |
 | `tenants/currenttenant.Service.ListApplications` | `ListApplications(ctx context.Context) op.Result[jsonmodels.Application]` | ListApplications(ctx, opt ListApplicationsOptions)  [no-options] | yes | 1 |
-| `tenants/devicestatistics.Service.ListAllDaily` | `ListAllDaily(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator` | ListAllDaily(ctx, opt ListDailyOptions)  [options-name] | yes | 1 |
-| `tenants/devicestatistics.Service.ListAllMonthly` | `ListAllMonthly(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator` | ListAllMonthly(ctx, opt ListMonthlyOptions)  [options-name] | yes | 1 |
+| `tenants/devicestatistics.Service.ListAllDaily` | `ListAllDaily(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceStatistics]` | ListAllDaily(ctx, opt ListDailyOptions)  [options-name] | yes | 1 |
+| `tenants/devicestatistics.Service.ListAllMonthly` | `ListAllMonthly(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceStatistics]` | ListAllMonthly(ctx, opt ListMonthlyOptions)  [options-name] | yes | 1 |
 | `tenants/devicestatistics.Service.ListDaily` | `ListDaily(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics]` | ListDaily(ctx, opt ListDailyOptions)  [options-name] | yes | 0 |
 | `tenants/devicestatistics.Service.ListMonthly` | `ListMonthly(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics]` | ListMonthly(ctx, opt ListMonthlyOptions)  [options-name] | yes | 0 |
 | `tenants/logintokens.Service.CreateWithCertificate` | `CreateWithCertificate(ctx context.Context, opt CertificateTokenOptions) op.Result[jsonmodels.CertificateAccessToken]` | CreateWithCertificate(ctx, opt CreateWithCertificateOptions)  [options-name] | yes | 0 |
@@ -849,6 +638,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `tenants/tenantoptions.Service.ListByCategory` | `ListByCategory(ctx context.Context, opt ListByCategoryOptions) op.Result[map[string]string]` | ListByCategory(ctx, category string, opt ListByCategoryOptions)  [identity-in-options] | yes | 1 |
 | `tenants/tenantoptions.Service.UpdateByCategory` | `UpdateByCategory(ctx context.Context, opt UpdateByCategoryOptions) op.Result[map[string]string]` | UpdateByCategory(ctx, category string, opt UpdateByCategoryOptions)  [identity-in-options] | yes | 1 |
 | `tenants/tenantoptions.Service.UpdateEditableFlag` | `UpdateEditableFlag(ctx context.Context, opt UpdateEditableFlagOptions) op.Result[jsonmodels.TenantOption]` | UpdateEditableFlag(ctx, category string, key string, opt UpdateEditableFlagOptions)  [identity-in-options] | yes | 1 |
+| `tenants/usagestatistics.Service.ListTenantSummaries` | `ListTenantSummaries(ctx context.Context, opt ListSummaryAllTenantsOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary]` | ListTenantSummaries(ctx, opt ListTenantSummariesOptions)  [options-name] | yes | 1 |
 | `trustedcertificates.Service.Confirm` | `Confirm(ctx context.Context, opt ConfirmOptions) op.Result[jsonmodels.TrustedCertificate]` | Confirm(ctx, fingerprint string, opt ConfirmOptions)  [identity-in-options] | yes | 0 |
 | `trustedcertificates.Service.CreateBulk` | `CreateBulk(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | CreateBulk(ctx, opt CreateBulkOptions) with opt.Body  [body-param,options-not-last] | yes | 0 |
 | `trustedcertificates.Service.CreateMultiple` | `CreateMultiple(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | CreateMultiple(ctx, opt CreateMultipleOptions) with opt.Body  [body-param,options-not-last] | yes | 0 |
@@ -866,8 +656,8 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `userroles/usergroups.Service.AssignRole` | `AssignRole(ctx context.Context, opt AssignRoleOptions, body any) op.Result[jsonmodels.RoleReference]` | AssignRole(ctx, opt AssignRoleOptions) with opt.Body  [body-param,options-not-last] | yes | 1 |
 | `userroles/users.Service.AssignRole` | `AssignRole(ctx context.Context, opt AssignRoleOptions, body any) op.Result[jsonmodels.RoleReference]` | AssignRole(ctx, opt AssignRoleOptions) with opt.Body  [body-param,options-not-last] | yes | 1 |
 | `users.Service.GetTFA` | `GetTFA(ctx context.Context, opt GetTFAOptions) op.Result[jsonmodels.UserTFA]` | GetTFA(ctx, id string, opt GetTFAOptions)  [identity-in-options] | yes | 0 |
+| `users.Service.ListAllGroupsWithUser` | `ListAllGroupsWithUser(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup]` | ListAllGroupsWithUser(ctx, opt ListGroupsWithUserOptions)  [options-name] | yes | 1 |
 | `users.Service.ListGroupsWithUser` | `ListGroupsWithUser(ctx context.Context, opt ListGroupsOptions) op.Result[jsonmodels.UserGroup]` | ListGroupsWithUser(ctx, opt ListGroupsWithUserOptions)  [options-name] | yes | 0 |
-| `users.Service.ListGroupsWithUserAll` | `ListGroupsWithUserAll(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup]` | ListGroupsWithUserAll(ctx, opt ListGroupsWithUserAllOptions)  [options-name] | yes | 1 |
 | `users.Service.Logout` | `Logout(ctx context.Context) op.Result[core.NoContent]` | Logout(ctx, opt LogoutOptions)  [no-options] | yes | 1 |
 | `users.Service.LogoutAllUsers` | `LogoutAllUsers(ctx context.Context, tenantID string) op.Result[core.NoContent]` | LogoutAllUsers(ctx, tenantID string, opt LogoutAllUsersOptions)  [no-options] | yes | 0 |
 | `users.Service.RevokeTOTPSecret` | `RevokeTOTPSecret(ctx context.Context, opt RevokeTOTPSecretOptions) op.Result[core.NoContent]` | RevokeTOTPSecret(ctx, id string, opt RevokeTOTPSecretOptions)  [identity-in-options] | yes | 1 |
@@ -880,7 +670,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `users/devicepermissions.Service.DeleteInventoryRoleAssignment` | `DeleteInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[core.NoContent]` | DeleteInventoryRoleAssignment(ctx, id string, opt DeleteInventoryRoleAssignmentOptions)  [identity-in-options,options-name] | yes | 0 |
 | `users/devicepermissions.Service.GetDevicePermissions` | `GetDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions) op.Result[jsonmodels.DevicePermissionOwners]` | GetDevicePermissions(ctx, managedObjectID string, opt GetDevicePermissionsOptions)  [identity-in-options] | yes | 0 |
 | `users/devicepermissions.Service.GetInventoryRoleAssignment` | `GetInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment]` | GetInventoryRoleAssignment(ctx, id string, opt GetInventoryRoleAssignmentOptions)  [identity-in-options] | yes | 0 |
-| `users/devicepermissions.Service.ListAllInventoryRoleAssignments` | `ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *InventoryRoleAssignmentIterator` | ListAllInventoryRoleAssignments(ctx, opt ListInventoryRoleAssignmentsOptions)  [options-name] | yes | 0 |
+| `users/devicepermissions.Service.ListAllInventoryRoleAssignments` | `ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *pagination.Iterator[jsonmodels.InventoryRoleAssignment]` | ListAllInventoryRoleAssignments(ctx, opt ListInventoryRoleAssignmentsOptions)  [options-name] | yes | 0 |
 | `users/devicepermissions.Service.ListInventoryRoleAssignments` | `ListInventoryRoleAssignments(ctx context.Context, opt ListInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment]` | ListInventoryRoleAssignments(ctx, opt ListInventoryRoleAssignmentsOptions)  [options-name] | yes | 0 |
 | `users/devicepermissions.Service.UpdateDevicePermissions` | `UpdateDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions, body any) op.Result[core.NoContent]` | UpdateDevicePermissions(ctx, managedObjectID string, opt UpdateDevicePermissionsOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 0 |
 | `users/devicepermissions.Service.UpdateInventoryRoleAssignment` | `UpdateInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions, body any) op.Result[jsonmodels.InventoryRoleAssignment]` | UpdateInventoryRoleAssignment(ctx, id string, opt UpdateInventoryRoleAssignmentOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 0 |

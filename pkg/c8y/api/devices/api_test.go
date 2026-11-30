@@ -10,7 +10,7 @@ import (
 )
 
 func newTestService() *Service {
-	return NewService(&httpcore.Service{
+	return newService(&httpcore.Service{
 		Client: resty.New().SetBaseURL("https://example.cumulocity.com"),
 	})
 }

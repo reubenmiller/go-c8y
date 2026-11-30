@@ -41,11 +41,21 @@ type approvalScope struct {
 	err     error
 }
 
-// WithApprovalScope returns a context that starts a new approval scope. The
-// approver is asked once per scope: later requests in the same scope reuse the
-// first decision.
-func WithApprovalScope(ctx context.Context) context.Context {
+// WithApprovalScope returns a context that starts a new approval scope when
+// enabled is true. The approver is asked once per scope: later requests in the
+// same scope reuse the first decision. With enabled false it ends the scope the
+// context carries, so the next request is approved on its own.
+func WithApprovalScope(ctx context.Context, enabled bool) context.Context {
+	if !enabled {
+		return context.WithValue(ctx, approvalScopeKey{}, (*approvalScope)(nil))
+	}
 	return context.WithValue(ctx, approvalScopeKey{}, &approvalScope{})
+}
+
+// IsApprovalScope reports whether the context carries an approval scope.
+func IsApprovalScope(ctx context.Context) bool {
+	scope, _ := ctx.Value(approvalScopeKey{}).(*approvalScope)
+	return scope != nil
 }
 
 // ApproveRequest asks the context's approver whether req may be sent. It

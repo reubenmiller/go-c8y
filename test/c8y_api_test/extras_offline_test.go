@@ -13,7 +13,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -77,21 +76,6 @@ func Test_Alarms_ListAll(t *testing.T) {
 	ctx := context.Background()
 	it := client.Alarms.ListAll(ctx, alarms.ListOptions{})
 	require.NoError(t, it.Err())
-}
-
-func Test_Alarms_SubscribeOffline(t *testing.T) {
-	testcore.SkipLive(t)
-	if !testcore.IsOffline() {
-		t.Skip("offline-only test")
-	}
-	client, _ := testcore.CreateTestClientWithFakeServer(t)
-
-	ch := make(chan *realtime.Message, 4)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	subRes := client.Alarms.Subscribe(ctx, "12345", ch)
-	require.NoError(t, subRes.Err)
 }
 
 func Test_AuditRecords_ListAll(t *testing.T) {

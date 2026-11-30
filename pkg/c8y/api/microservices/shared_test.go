@@ -5,6 +5,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -12,8 +13,8 @@ import (
 // holding a copy of it.
 func TestNewServiceWithApplications_SharesInstance(t *testing.T) {
 	common := &httpcore.Service{}
-	apps := applications.NewService(common)
-	svc := NewServiceWithApplications(common, apps)
+	apps := servicefactory.New[*applications.Service](common)
+	svc := newServiceWithApplications(common, apps)
 
 	assert.Same(t, apps, svc.applicationAPI)
 	assert.NotNil(t, svc.Current)

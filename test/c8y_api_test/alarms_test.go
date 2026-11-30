@@ -53,7 +53,7 @@ func Test_AlarmCreateWithOptions_WithResolver(t *testing.T) {
 	req := client.Alarms.Create(
 		deferredCtx,
 		alarms.CreateOptions{
-			Source:    client.Alarms.DeviceResolver.ByName(mo.Data.Name()), // Resolver string
+			Source:    managedobjects.ByName(mo.Data.Name()), // Resolver string
 			Type:      "c8y_TestAlarm",
 			Text:      "Test alarm with resolver",
 			Time:      time.Now(),

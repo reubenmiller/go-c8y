@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,7 +24,7 @@ var paramRoleId = "roleId"
 // { references: [{ self: ..., role: {...} }] }
 const resultProperty = "references"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -43,9 +44,6 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// RoleReferenceIterator provides iteration over the role references assigned to a group.
-type RoleReferenceIterator = pagination.Iterator[jsonmodels.RoleReference]
-
 // List retrieves the role references assigned to a specific user group (by a given group ID)
 // in a specific tenant (by a given tenant ID).
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.RoleReference] {
@@ -53,7 +51,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator over all role references assigned to a group, automatically paginating.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *RoleReferenceIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.RoleReference] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -122,3 +120,5 @@ func (s *Service) unassignRoleB(opt UnassignRoleOptions) *httpcore.TryRequest {
 		SetURL(apiGroupRole)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

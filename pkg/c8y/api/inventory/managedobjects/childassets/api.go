@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -25,14 +26,11 @@ const resultProperty = httpcore.ResultPropertyChildReferences
 // Service
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
 type ListOptions child.ListOptions
-
-// ManagedObjectIterator provides iteration over managed objects
-type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]
 
 // List child assets of a parent
 func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
@@ -40,7 +38,7 @@ func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op
 }
 
 // ListAll returns an iterator for all child assets
-func (s *Service) ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator {
+func (s *Service) ListAll(ctx context.Context, parentID string, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -128,3 +126,5 @@ func (s *Service) unassignB(parentID string, childID string) *httpcore.TryReques
 		SetURL(apiManagedObjectChildAsset)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

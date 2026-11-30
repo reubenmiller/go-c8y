@@ -16,7 +16,7 @@ func Test_Measurements_DeviceResolver_ByName(t *testing.T) {
 
 	// Test using device name resolver
 	opts := measurements.ListOptions{
-		Source: client.Measurements.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 	}
 
 	result := client.Measurements.List(ctx, opts)
@@ -33,7 +33,7 @@ func Test_Measurements_DeviceResolver_ByExternalID(t *testing.T) {
 
 	// Test using external ID resolver
 	opts := measurements.ListOptions{
-		Source: client.Measurements.DeviceResolver.ByExternalID("c8y_Serial", "ABC123"),
+		Source: managedobjects.ByExternalID("c8y_Serial", "ABC123"),
 	}
 
 	result := client.Measurements.List(ctx, opts)
@@ -84,7 +84,7 @@ func Test_Measurements_DeviceResolver_ByQuery(t *testing.T) {
 
 	// Test using query resolver
 	opts := measurements.ListOptions{
-		Source: client.Measurements.DeviceResolver.ByQuery("type eq 'c8y_Device'"),
+		Source: managedobjects.ByQuery("type eq 'c8y_Device'"),
 	}
 
 	result := client.Measurements.List(ctx, opts)

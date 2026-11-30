@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,11 +24,11 @@ var paramTypeOrID = "typeOrId"
 
 const resultProperty = "loginOptions"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:                     *s,
-		AccessMappings:          accessmappings.NewService(s),
-		InventoryAccessMappings: inventoryaccessmappings.NewService(s),
+		AccessMappings:          servicefactory.New[*accessmappings.Service](s),
+		InventoryAccessMappings: servicefactory.New[*inventoryaccessmappings.Service](s),
 	}
 }
 
@@ -66,16 +67,13 @@ func (s *Service) restrictB(typeOrID string, opt RestrictOptions) *httpcore.TryR
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
 // (TenantID is now correctly typed string; it was previously a typo'd bool.)
 
-// LoginOptionIterator provides iteration over login options
-type LoginOptionIterator = pagination.Iterator[jsonmodels.LoginOption]
-
 // Retrieve all login options available in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.LoginOption] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewLoginOption)
 }
 
 // ListAll returns an iterator for all login options
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *LoginOptionIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.LoginOption] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -199,3 +197,5 @@ func (s *Service) updateAccessB(opt UpdateAccessOptions, body any) *httpcore.Try
 		SetURL(apiLoginOption)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

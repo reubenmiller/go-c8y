@@ -3,6 +3,7 @@ package identity
 import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"resty.dev/v3"
 )
 
@@ -21,7 +22,7 @@ const resultProperty = "externalIds"
 // Service provides api to get/set/delete external identities in Cumulocity
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
@@ -104,3 +105,5 @@ func (s *Service) deleteB(opts IdentityOptions) *httpcore.TryRequest {
 		SetURL(apiIdentity)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

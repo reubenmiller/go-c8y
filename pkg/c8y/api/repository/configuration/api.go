@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,11 +24,11 @@ var apiManagedObject = "/inventory/managedObjects/{id}"
 const resultProperty = "managedObjects"
 const FragmentConfiguration = "c8y_ConfigurationDump"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	service := &Service{
 		svc:            *s,
-		managedObjects: managedobjects.NewService(s),
-		binaries:       binaries.NewService(s),
+		managedObjects: servicefactory.New[*managedobjects.Service](s),
+		binaries:       servicefactory.New[*binaries.Service](s),
 	}
 	service.Resolver = NewResolver(service)
 	return service
@@ -241,11 +242,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// ConfigurationIterator provides iteration over configuration items
-type ConfigurationIterator = pagination.Iterator[jsonmodels.Configuration]
-
 // ListAll returns an iterator for all configuration items
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ConfigurationIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Configuration] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -629,3 +627,5 @@ func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
 		SetURL(apiManagedObject)
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
+
+func init() { servicefactory.Register(newService) }

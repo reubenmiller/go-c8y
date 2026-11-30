@@ -16,7 +16,7 @@ import (
 )
 
 func newTestService() *Service {
-	return NewService(&httpcore.Service{
+	return newService(&httpcore.Service{
 		Client: resty.New().SetBaseURL("https://example.cumulocity.com"),
 	})
 }
@@ -24,7 +24,7 @@ func newTestService() *Service {
 // testServerService spins up an httptest server and returns a Service pointed at it.
 func testServerService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
 }
 
 func TestListB(t *testing.T) {

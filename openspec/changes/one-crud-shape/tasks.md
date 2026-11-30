@@ -9,11 +9,11 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 1. Names and aliases (api-08, api-18, api-15 renames, api-20 without embedding)
 
-- [ ] 1.1 Delete the 51 iterator aliases; `ListAll*` return `*pagination.Iterator[T]`; list the iterator methods once in `pagination/doc.go`
-- [ ] 1.2 `WithNoAuth`, `WithConflictAsError`, `WithNotFoundAsError`, `WithApprovalScope` take `enabled bool`; add `IsNoAuth`, `IsConflictAsError`, `IsNotFoundAsError`, `IsApprovalScope`, `IsNoAccept`; rename `ShouldRedactHeaders` -> `IsRedactHeaders`, `ProcessingMode` -> `ProcessingModeFromContext`, `ExtraHeaders` -> `ExtraHeadersFromContext`, `ExtraQueryParams` -> `ExtraQueryParamsFromContext`; tests for each setter/getter pair
-- [ ] 1.3 Rename `binaries.Get` and `eventbinaries.Get` -> `Download`, `certificaterevocationlist.List` -> `Download`, `users.ListGroupsWithUserAll` -> `ListAllGroupsWithUser`, `usagestatistics.ListSummaryAllTenants` -> `ListTenantSummaries`; delete `alarms.Subscribe`
-- [ ] 1.4 `microservices.Service.BootstrapUser` and `Loggers` become pointers; unexport the `DeviceResolver` fields of alarms, events, measurements, notification2, operations; unexport the 76 `NewService` constructors (`newService`)
-- [ ] 1.5 CLI: about 14 edits (VersionIterator, context helpers, Download, ListAllGroupsWithUser, ListTenantSummaries)
+- [x] 1.1 Delete the 51 iterator aliases; `ListAll*` return `*pagination.Iterator[T]`; list the iterator methods once in `pagination/doc.go`
+- [x] 1.2 `WithNoAuth`, `WithConflictAsError`, `WithNotFoundAsError`, `WithApprovalScope` take `enabled bool`; add `IsNoAuth`, `IsConflictAsError`, `IsNotFoundAsError`, `IsApprovalScope`, `IsNoAccept`; rename `ShouldRedactHeaders` -> `IsRedactHeaders`, `ProcessingMode` -> `ProcessingModeFromContext`, `ExtraHeaders` -> `ExtraHeadersFromContext`, `ExtraQueryParams` -> `ExtraQueryParamsFromContext`; tests for each setter/getter pair
+- [x] 1.3 Rename `binaries.Get` and `eventbinaries.Get` -> `Download`, `certificaterevocationlist.List` -> `Download`, `users.ListGroupsWithUserAll` -> `ListAllGroupsWithUser`, `usagestatistics.ListSummaryAllTenants` -> `ListTenantSummaries`; delete `alarms.Subscribe`
+- [x] 1.4 `microservices.Service.BootstrapUser` and `Loggers` become pointers; unexport the `DeviceResolver` fields of alarms, events, measurements, notification2, operations; unexport the 76 `NewService` constructors (`newService`; each package registers it in `pkg/c8y/internal/servicefactory` from `init`, because the `api` package and parent services construct services of other packages)
+- [x] 1.5 CLI: about 14 edits (VersionIterator, context helpers, Download, ListAllGroupsWithUser, ListTenantSummaries)
 
 ## 2. References and resolvers (api-07, api-06, api-20 embedding)
 

@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -21,18 +22,18 @@ import (
 
 var apiDeviceControlAccessToken = "/devicecontrol/deviceAccessToken"
 
-func NewService(s *httpcore.Service) *Service {
-	return NewServiceWithManagedObjects(s, managedobjects.NewService(s))
+func newService(s *httpcore.Service) *Service {
+	return newServiceWithManagedObjects(s, servicefactory.New[*managedobjects.Service](s))
 }
 
-// NewServiceWithManagedObjects creates the service on top of an existing
+// newServiceWithManagedObjects creates the service on top of an existing
 // managed objects service, so that resolvers registered on it (e.g.
 // Client.ManagedObjects) apply to the devices service too.
-func NewServiceWithManagedObjects(s *httpcore.Service, mos *managedobjects.Service) *Service {
+func newServiceWithManagedObjects(s *httpcore.Service, mos *managedobjects.Service) *Service {
 	return &Service{
 		svc:            *s,
-		Enrollment:     enrollment.NewService(s),
-		Registration:   registration.NewService(s),
+		Enrollment:     servicefactory.New[*enrollment.Service](s),
+		Registration:   servicefactory.New[*registration.Service](s),
 		ChildAdditions: mos.ChildAdditions,
 		ChildAssets:    mos.ChildAssets,
 		ChildDevices:   mos.ChildDevices,
@@ -73,9 +74,6 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// ManagedObjectIterator provides iteration over managed objects
-type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]
-
 // List managed objects
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
@@ -83,7 +81,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator for all devices. By default it uses the _id
 // keyset optimisation; set ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	strategy, err := managedobjects.ResolveListStrategy(opts.Strategy, opts.Query, opts)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
@@ -202,3 +200,7 @@ func (s *Service) ListSupportedMeasurements(ctx context.Context, ID string) op.R
 func (s *Service) ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries] {
 	return s.managedObjects.ListSupportedSeries(ctx, ID)
 }
+
+func init() { servicefactory.Register(newService) }
+
+func init() { servicefactory.Register1(newServiceWithManagedObjects) }

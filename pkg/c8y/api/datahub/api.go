@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub/jobs"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/gjson"
@@ -30,11 +31,11 @@ type Service struct {
 	Jobs *jobs.Service
 }
 
-// NewService creates a DataHub service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a DataHub service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:  *s,
-		Jobs: jobs.NewService(s),
+		Jobs: servicefactory.New[*jobs.Service](s),
 	}
 }
 
@@ -134,3 +135,5 @@ func (s *Service) ListUsers(ctx context.Context) op.Result[jsonmodels.DataHubUse
 		SetURL(apiDremioUsers)
 	return httpcore.ExecuteCollection(ctx, httpcore.NewTryRequest(s.svc.Client, req, "data.users"), "data.users", "", jsonmodels.NewDataHubUser)
 }
+
+func init() { servicefactory.Register(newService) }

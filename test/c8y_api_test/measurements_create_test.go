@@ -18,7 +18,7 @@ func Test_Measurements_Create_WithResolver_Metadata(t *testing.T) {
 	deferredCtx := api.WithDeferredExecution(ctx, true)
 
 	opts := measurements.CreateOptions{
-		Source: client.Measurements.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 		Type:   "c8y_Temperature",
 		Time:   time.Now(),
 		Fragments: []model.Fragment{

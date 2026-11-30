@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/usagestatisticsfiles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -32,17 +33,17 @@ const paramApplicationID = "applicationId"
 const resultProperty = "tenants"
 const ApplicationReferencesResultProperty = "references"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:                  *s,
-		UsageStatistics:      usagestatistics.NewService(s),
-		UsageStatisticsFiles: usagestatisticsfiles.NewService(s),
-		Current:              currenttenant.NewService(s),
-		Options:              tenantoptions.NewService(s),
-		SystemOptions:        systemoptions.NewService(s),
-		RestrictedRoles:      restrictedroles.NewService(s),
-		DeviceStatistics:     devicestatistics.NewService(s),
-		LoginTokens:          logintokens.NewService(s),
+		UsageStatistics:      servicefactory.New[*usagestatistics.Service](s),
+		UsageStatisticsFiles: servicefactory.New[*usagestatisticsfiles.Service](s),
+		Current:              servicefactory.New[*currenttenant.Service](s),
+		Options:              servicefactory.New[*tenantoptions.Service](s),
+		SystemOptions:        servicefactory.New[*systemoptions.Service](s),
+		RestrictedRoles:      servicefactory.New[*restrictedroles.Service](s),
+		DeviceStatistics:     servicefactory.New[*devicestatistics.Service](s),
+		LoginTokens:          servicefactory.New[*logintokens.Service](s),
 	}
 }
 
@@ -69,16 +70,13 @@ type Service struct {
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
 
-// TenantIterator provides iteration over tenants
-type TenantIterator = pagination.Iterator[jsonmodels.Tenant]
-
 // List tenants
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Tenant] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTenant)
 }
 
 // ListAll returns an iterator for all tenants
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *TenantIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Tenant] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -171,9 +169,6 @@ type ListApplicationReferencesOptions struct {
 	pagination.PaginationOptions
 }
 
-// ApplicationReferenceIterator provides iteration over application references
-type ApplicationReferenceIterator = pagination.Iterator[jsonmodels.ApplicationReference]
-
 // ListApplicationReferences retrieves all applications subscribed or owned by a specific tenant
 // Note: Can only be called from the management tenant
 func (s *Service) ListApplicationReferences(ctx context.Context, tenantID string, opt ListApplicationReferencesOptions) op.Result[jsonmodels.ApplicationReference] {
@@ -181,7 +176,7 @@ func (s *Service) ListApplicationReferences(ctx context.Context, tenantID string
 }
 
 // ListAllApplicationReferences returns an iterator for all application references
-func (s *Service) ListAllApplicationReferences(ctx context.Context, tenantID string, opts ListApplicationReferencesOptions) *ApplicationReferenceIterator {
+func (s *Service) ListAllApplicationReferences(ctx context.Context, tenantID string, opts ListApplicationReferencesOptions) *pagination.Iterator[jsonmodels.ApplicationReference] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -276,3 +271,5 @@ func (s *Service) updateTFAB(tenantID string, body any) *httpcore.TryRequest {
 		SetURL(apiTenantTFA)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

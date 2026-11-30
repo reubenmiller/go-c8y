@@ -4,7 +4,22 @@
 // parallel page fetches set through PaginationOptions.
 //
 // Reach it through the ListAll method of a service, for example
-// client.Alarms.ListAll.
+// client.Alarms.ListAll. Every ListAll method returns *Iterator[T] itself;
+// no package declares an alias of the type, so these are the methods of every
+// iterator:
+//
+//   - Items yields each item with the error of a failed page request (the
+//     iteration stops after an error).
+//   - Seq yields the items only and discards errors (an iter.Seq[T]).
+//   - Pages yields each page as a jsondoc.JSONDoc.
+//   - Documents yields each item as a jsondoc.JSONDoc.
+//   - Err returns the error the iterator was created with, for example a
+//     failed setup.
+//   - Preview makes a single small request to fill TotalCount and TotalPages
+//     before the full iteration.
+//   - TotalCount and TotalPages return the totals reported by the server, or
+//     -1 when they are not known.
+//   - Map and As convert each item to another type.
 //
 // Example, with a client and ctx in scope:
 //
