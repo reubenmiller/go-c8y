@@ -55,7 +55,7 @@ func Test_UserGroups_ResolveID(t *testing.T) {
 	updated := client.UserGroups.Update(ctx, usergroups.UpdateOptions{
 		ID:     usergroups.ByName(groupName),
 		Tenant: client.Auth().Tenant,
-	}, map[string]any{"description": "resolved by name"})
+	}, map[string]any{"name": groupName, "description": "resolved by name"})
 	require.NoError(t, updated.Err)
 
 	deleted := client.UserGroups.Delete(ctx, usergroups.DeleteOptions{
