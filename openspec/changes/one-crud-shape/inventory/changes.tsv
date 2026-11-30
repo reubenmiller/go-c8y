@@ -1,0 +1,806 @@
+# item	key	old	new
+api-04	agents.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	agents.Service.Delete	Delete(ctx context.Context, ref AgentRef, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [typed-ref]
+api-04	agents.Service.Get	Get(ctx context.Context, ref AgentRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]	Get(ctx, ref string, opt GetOptions)  [typed-ref]
+api-04	agents.Service.Update	Update(ctx context.Context, ref AgentRef, body any) op.Result[jsonmodels.ManagedObject]	Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref]
+api-04	alarms.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	alarms.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.Alarm]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	alarms.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Alarm]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	alarms.Service.UpsertRaw	UpsertRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm]	deleted: Upsert(ctx, ..., opt UpsertOptions{Body: body})
+api-04	applications.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.Application]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	applications.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.Application]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	applications.Service.Update	Update(ctx context.Context, id string, body any) op.Result[jsonmodels.Application]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	applications/currentapplication.Service.Get	Get(ctx context.Context) op.Result[jsonmodels.Application]	Get(ctx, opt GetOptions)  [no-options]
+api-04	applications/currentapplication.Service.Update	Update(ctx context.Context, body any) op.Result[jsonmodels.Application]	Update(ctx, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	applications/versions.Service.Update	Update(ctx context.Context, applicationID string, version string, tags []string) op.Result[jsonmodels.ApplicationVersion]	Update(ctx, applicationID string, version string, opt UpdateOptions)  [extra-param:tags,no-options]
+api-04	auditrecords.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.AuditRecord]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	auditrecords.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.AuditRecord]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	binaries.Service.Create	Create(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.Binary]	Create(ctx, opt CreateOptions)  [options-name]
+api-04	binaries.Service.Delete	Delete(ctx context.Context, ID string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	binaries.Service.Get	Get(ctx context.Context, ID string) op.Result[core.BinaryResponse]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	binaries.Service.Update	Update(ctx context.Context, ID string, opt UploadFileOptions) op.Result[jsonmodels.Binary]	Update(ctx, id string, opt UpdateOptions)  [options-name]
+api-04	bulkoperations.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.BulkOperation]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	bulkoperations.Service.Delete	Delete(ctx context.Context, ID string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	bulkoperations.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.BulkOperation]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	bulkoperations.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.BulkOperation]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	configuration.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	configuration.Service.Delete	Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [typed-ref]
+api-04	configuration.Service.Get	Get(ctx context.Context, ref ConfigurationRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]	Get(ctx, ref string, opt GetOptions)  [typed-ref]
+api-04	configuration.Service.Update	Update(ctx context.Context, ref ConfigurationRef, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]	Update(ctx, ref string, opt UpdateOptions)  [typed-ref]
+api-04	configuration.Service.UpdateRaw	UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]	deleted: Update(ctx, ..., opt UpdateOptions{Body: body})
+api-04	databroker.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.DatabrokerConnector]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	databroker.Service.Update	Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	datahub/jobs.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	datahub/jobs.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.DataHubJob]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	dataprep.RuleService.Delete	Delete(ctx context.Context, name string) op.Result[core.NoContent]	Delete(ctx, name string, opt DeleteOptions)  [no-options]
+api-04	dataprep.RuleService.Get	Get(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule]	Get(ctx, name string, opt GetOptions)  [no-options]
+api-04	devicegroups.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	devicegroups.Service.Delete	Delete(ctx context.Context, ref GroupRef, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [typed-ref]
+api-04	devicegroups.Service.Get	Get(ctx context.Context, ref GroupRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]	Get(ctx, ref string, opt GetOptions)  [typed-ref]
+api-04	devicegroups.Service.Update	Update(ctx context.Context, ref GroupRef, body any) op.Result[jsonmodels.ManagedObject]	Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref]
+api-04	deviceprofiles.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	deviceprofiles.Service.Delete	Delete(ctx context.Context, ref DeviceProfileRef, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [typed-ref]
+api-04	deviceprofiles.Service.Get	Get(ctx context.Context, ref DeviceProfileRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]	Get(ctx, ref string, opt GetOptions)  [typed-ref]
+api-04	deviceprofiles.Service.Update	Update(ctx context.Context, ref DeviceProfileRef, body any) op.Result[jsonmodels.ManagedObject]	Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref]
+api-04	devices.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	devices.Service.Get	Get(ctx context.Context, ID string, opt managedobjects.GetOptions) op.Result[jsonmodels.ManagedObject]	Get(ctx, id string, opt GetOptions)  [foreign-options]
+api-04	devices.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	devices/registration.Service.CreateCredentialsRaw	CreateCredentialsRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceCredentials]	deleted: CreateCredentials(ctx, ..., opt CreateCredentialsOptions{Body: body})
+api-04	devices/registration.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceRequest]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	devices/registration.Service.Delete	Delete(ctx context.Context, id string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	devices/registration.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.DeviceRequest]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	devices/registration.Service.UpdateRaw	UpdateRaw(ctx context.Context, id string, body any) op.Result[jsonmodels.DeviceRequest]	deleted: Update(ctx, ..., opt UpdateOptions{Body: body})
+api-04	dtm.AssetService.Create	Create(ctx context.Context, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,options-name]
+api-04	dtm.AssetService.Delete	Delete(ctx context.Context, ref AssetRef, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [typed-ref]
+api-04	dtm.AssetService.Get	Get(ctx context.Context, ref AssetRef, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset]	Get(ctx, ref string, opt GetOptions)  [typed-ref]
+api-04	dtm.AssetService.Update	Update(ctx context.Context, ref AssetRef, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]	Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name,typed-ref]
+api-04	dtm.DefinitionService.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	dtm.DefinitionService.Delete	Delete(ctx context.Context, identifier string, opt DeleteDefinitionOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [options-name]
+api-04	dtm.DefinitionService.Get	Get(ctx context.Context, identifier string, opt GetDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]	Get(ctx, ref string, opt GetOptions)  [options-name]
+api-04	dtm.DefinitionService.Update	Update(ctx context.Context, identifier string, body any, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]	Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name]
+api-04	dtm.LinkedSeriesService.Delete	Delete(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[core.NoContent]	Delete(ctx, asset string, fragment string, series string, opt DeleteOptions)  [no-options,typed-ref]
+api-04	dtm.SubAssetService.Create	Create(ctx context.Context, parent AssetRef, body any) op.Result[jsonmodels.DigitalTwinAsset]	Create(ctx, parent string, opt CreateOptions) with opt.Body  [body-param,no-options,typed-ref]
+api-04	events.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Event]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	events.Service.Delete	Delete(ctx context.Context, ID string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	events.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.Event]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	events.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Event]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	events/eventbinaries.Service.Create	Create(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]	Create(ctx, eventID string, opt CreateOptions)  [options-name]
+api-04	events/eventbinaries.Service.Delete	Delete(ctx context.Context, eventID string) op.Result[core.NoContent]	Delete(ctx, eventID string, opt DeleteOptions)  [no-options]
+api-04	events/eventbinaries.Service.Get	Get(ctx context.Context, eventID string) op.Result[core.BinaryResponse]	Get(ctx, eventID string, opt GetOptions)  [no-options]
+api-04	events/eventbinaries.Service.Update	Update(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]	Update(ctx, eventID string, opt UpdateOptions)  [options-name]
+api-04	features.Service.Delete	Delete(ctx context.Context, key string) op.Result[core.NoContent]	Delete(ctx, key string, opt DeleteOptions)  [no-options]
+api-04	features.Service.Get	Get(ctx context.Context, key string) op.Result[jsonmodels.Feature]	Get(ctx, key string, opt GetOptions)  [no-options]
+api-04	features.Service.Update	Update(ctx context.Context, key string, body any) op.Result[jsonmodels.Feature]	Update(ctx, key string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	features/tenantoverrides.Service.Delete	Delete(ctx context.Context, key string) op.Result[core.NoContent]	Delete(ctx, key string, opt DeleteOptions)  [no-options]
+api-04	identity.Service.Create	Create(ctx context.Context, id string, opts IdentityOptions) op.Result[jsonmodels.Identity]	Create(ctx, id string, opt CreateOptions)  [options-name]
+api-04	identity.Service.Delete	Delete(ctx context.Context, opts IdentityOptions) op.Result[core.NoContent]	Delete(ctx, externalType string, externalID string, opt DeleteOptions)  [identity-in-options,options-name]
+api-04	identity.Service.Get	Get(ctx context.Context, opts IdentityOptions) op.Result[jsonmodels.Identity]	Get(ctx, externalType string, externalID string, opt GetOptions)  [identity-in-options,options-name]
+api-04	inventory/managedobjects.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	inventory/managedobjects.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	inventory/managedobjects/childadditions.Service.Create	Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	inventory/managedobjects/childadditions.Service.Get	Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject]	Get(ctx, parentID string, childID string, opt GetOptions)  [no-options]
+api-04	inventory/managedobjects/childassets.Service.Create	Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	inventory/managedobjects/childassets.Service.Get	Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject]	Get(ctx, parentID string, childID string, opt GetOptions)  [no-options]
+api-04	inventory/managedobjects/childdevices.Service.Create	Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	inventory/managedobjects/childdevices.Service.Get	Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject]	Get(ctx, parentID string, childID string, opt GetOptions)  [no-options]
+api-04	loginoptions.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.LoginOption]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	loginoptions.Service.Delete	Delete(ctx context.Context, typeOrID string) op.Result[core.NoContent]	Delete(ctx, typeOrID string, opt DeleteOptions)  [no-options]
+api-04	loginoptions.Service.Get	Get(ctx context.Context, typeOrID string) op.Result[jsonmodels.LoginOption]	Get(ctx, typeOrID string, opt GetOptions)  [no-options]
+api-04	loginoptions.Service.Update	Update(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.LoginOption]	Update(ctx, typeOrID string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	loginoptions/accessmappings.Service.Create	Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.AccessMapping]	Create(ctx, typeOrID string, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	loginoptions/accessmappings.Service.Delete	Delete(ctx context.Context, typeOrID string, id string) op.Result[core.NoContent]	Delete(ctx, typeOrID string, id string, opt DeleteOptions)  [no-options]
+api-04	loginoptions/accessmappings.Service.Get	Get(ctx context.Context, typeOrID string, id string) op.Result[jsonmodels.AccessMapping]	Get(ctx, typeOrID string, id string, opt GetOptions)  [no-options]
+api-04	loginoptions/accessmappings.Service.Update	Update(ctx context.Context, typeOrID string, id string, body any) op.Result[jsonmodels.AccessMapping]	Update(ctx, typeOrID string, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	loginoptions/inventoryaccessmappings.Service.Create	Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.InventoryAccessMapping]	Create(ctx, typeOrID string, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	loginoptions/inventoryaccessmappings.Service.Delete	Delete(ctx context.Context, typeOrID string, id string) op.Result[core.NoContent]	Delete(ctx, typeOrID string, id string, opt DeleteOptions)  [no-options]
+api-04	loginoptions/inventoryaccessmappings.Service.Get	Get(ctx context.Context, typeOrID string, id string) op.Result[jsonmodels.InventoryAccessMapping]	Get(ctx, typeOrID string, id string, opt GetOptions)  [no-options]
+api-04	loginoptions/inventoryaccessmappings.Service.Update	Update(ctx context.Context, typeOrID string, id string, body any) op.Result[jsonmodels.InventoryAccessMapping]	Update(ctx, typeOrID string, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	measurements.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Measurement]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	measurements.Service.Delete	Delete(ctx context.Context, ID string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	measurements.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.Measurement]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	microservices.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.Microservice]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	microservices.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.Microservice]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	microservices.Service.Update	Update(ctx context.Context, id string, body any) op.Result[jsonmodels.Microservice]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	microservices/bootstrapuser.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.BootstrapUser]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	microservices/currentmicroservice.Service.Get	Get(ctx context.Context) op.Result[jsonmodels.Microservice]	Get(ctx, opt GetOptions)  [no-options]
+api-04	microservices/loggers.Service.Get	Get(ctx context.Context, name string, loggerName string) op.Result[jsonmodels.MicroserviceLogger]	Get(ctx, name string, loggerName string, opt GetOptions)  [no-options]
+api-04	notification2.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Subscription]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	notification2.Service.CreateTokenRaw	CreateTokenRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Token]	deleted: CreateToken(ctx, ..., opt CreateTokenOptions{Body: body})
+api-04	notification2.Service.Delete	Delete(ctx context.Context, id string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	notification2.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.Notification2Subscription]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	operations.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Operation]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	operations.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.Operation]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	operations.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Operation]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	remoteaccess/remoteaccess_configurations.Service.Delete	Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, managedObjectID string, configurationID string, opt DeleteOptions)  [identity-in-options]
+api-04	remoteaccess/remoteaccess_configurations.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration]	Get(ctx, managedObjectID string, configurationID string, opt GetOptions)  [identity-in-options]
+api-04	remoteaccess/remoteaccess_configurations.Service.Update	Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration]	Update(ctx, managedObjectID string, configurationID string, opt UpdateOptions)  [identity-in-options]
+api-04	repository/configuration.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Configuration]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	repository/firmware/firmwareitems.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Firmware]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
+api-04	repository/firmware/firmwareitems.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Firmware]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	repository/firmware/firmwarepatches.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwarePatch]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	repository/firmware/firmwareversions.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwareVersion]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	repository/software/softwareitems.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.Software]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	repository/software/softwareitems.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Software]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	repository/software/softwareversions.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.SoftwareVersion]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	retentionrules.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.RetentionRule]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	retentionrules.Service.Delete	Delete(ctx context.Context, ID string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	retentionrules.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.RetentionRule]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	retentionrules.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.RetentionRule]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	smartgroups.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	smartgroups.Service.Delete	Delete(ctx context.Context, ref SmartGroupRef, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, ref string, opt DeleteOptions)  [typed-ref]
+api-04	smartgroups.Service.Get	Get(ctx context.Context, ref SmartGroupRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]	Get(ctx, ref string, opt GetOptions)  [typed-ref]
+api-04	smartgroups.Service.Update	Update(ctx context.Context, ref SmartGroupRef, body any) op.Result[jsonmodels.ManagedObject]	Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref]
+api-04	smartresttemplates.Service.Delete	Delete(ctx context.Context, name string) op.Result[core.NoContent]	Delete(ctx, name string, opt DeleteOptions)  [no-options]
+api-04	smartresttemplates.Service.Get	Get(ctx context.Context, name string) op.Result[jsonmodels.SmartRestTemplateCollection]	Get(ctx, name string, opt GetOptions)  [no-options]
+api-04	tenants.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.Tenant]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	tenants.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.Tenant]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	tenants.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Tenant]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	tenants/logintokens.Service.Create	Create(ctx context.Context, opt CreateTokenOptions) op.Result[jsonmodels.OAIToken]	Create(ctx, opt CreateOptions)  [options-name]
+api-04	tenants/systemoptions.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.SystemOption]	Get(ctx, category string, key string, opt GetOptions)  [identity-in-options]
+api-04	tenants/tenantoptions.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.TenantOption]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	tenants/tenantoptions.Service.Delete	Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, category string, key string, opt DeleteOptions)  [identity-in-options]
+api-04	tenants/tenantoptions.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TenantOption]	Get(ctx, category string, key string, opt GetOptions)  [identity-in-options]
+api-04	tenants/tenantoptions.Service.Update	Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.TenantOption]	Update(ctx, category string, key string, opt UpdateOptions)  [identity-in-options]
+api-04	tenants/usagestatisticsfiles.Service.Create	Create(ctx context.Context, opt ListOptions) op.Result[jsonmodels.UsageStatisticsFile]	Create(ctx, opt CreateOptions)  [options-name]
+api-04	tenants/usagestatisticsfiles.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.UsageStatisticsFile]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	trustedcertificates.Service.Create	Create(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,options-not-last]
+api-04	trustedcertificates.Service.Delete	Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, fingerprint string, opt DeleteOptions)  [identity-in-options]
+api-04	trustedcertificates.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate]	Get(ctx, fingerprint string, opt GetOptions)  [identity-in-options]
+api-04	trustedcertificates.Service.Update	Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate]	Update(ctx, fingerprint string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last]
+api-04	trustedcertificates/certificateauthority.Service.Update	Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate]	Update(ctx, opt UpdateOptions) with opt.Body  [body-param,options-not-last]
+api-04	ui/applicationplugins.Service.Delete	Delete(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins]	Delete(ctx, applicationID string, opt DeleteOptions)  [extra-param:plugins,no-options]
+api-04	ui/plugins.Service.Create	Create(ctx context.Context, plugin *Plugin) op.Result[jsonmodels.UIPlugin]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	ui/plugins.Service.Delete	Delete(ctx context.Context, id string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	ui/plugins.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.UIPlugin]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	ui/plugins.Service.Update	Update(ctx context.Context, id string, body any) op.Result[jsonmodels.UIPlugin]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	usergroups.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.UserGroup]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	usergroups.Service.Delete	Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [identity-in-options]
+api-04	usergroups.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.UserGroup]	Get(ctx, id string, opt GetOptions)  [identity-in-options]
+api-04	usergroups.Service.Update	Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.UserGroup]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last]
+api-04	userroles.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.Role]	Get(ctx, name string, opt GetOptions)  [identity-in-options]
+api-04	userroles/inventory.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.InventoryRole]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	userroles/inventory.Service.Delete	Delete(ctx context.Context, id string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
+api-04	userroles/inventory.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.InventoryRole]	Get(ctx, id string, opt GetOptions)  [no-options]
+api-04	userroles/inventory.Service.Update	Update(ctx context.Context, id string, body any) op.Result[jsonmodels.InventoryRole]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-04	users.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.User]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
+api-04	users.Service.Delete	Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [identity-in-options]
+api-04	users.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.User]	Get(ctx, id string, opt GetOptions)  [identity-in-options]
+api-04	users.Service.Update	Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.User]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last]
+api-04	users/currentuser.Service.Get	Get(ctx context.Context) op.Result[jsonmodels.User]	Get(ctx, opt GetOptions)  [no-options]
+api-04	users/currentuser.Service.Update	Update(ctx context.Context, body any) op.Result[jsonmodels.User]	Update(ctx, opt UpdateOptions) with opt.Body  [body-param,no-options]
+api-06	applications.Service.ResolveID	ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id]
+api-06	binaries.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	configuration.Service.ResolveID	ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results]
+api-06	dtm.AssetService.ResolveID	ResolveID(ctx context.Context, ref AssetRef, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,typed-ref]
+api-06	inventory/managedobjects.DeviceResolver.ResolveID	ResolveID(ctx context.Context, id DeviceRef, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [exported-resolver-type,param-name:id,typed-ref]
+api-06	inventory/managedobjects.Service.ResolveID	ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id]
+api-06	microservices.Service.ResolveID	ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id]
+api-06	remoteaccess/remoteaccess_configurations.Service.ResolveID	ResolveID(ctx context.Context, managedObjectID string, ref string) (string, error)	ResolveID(ctx, managedObjectID string, ref string, meta map[string]any) (string, error)  [named-results,no-meta]
+api-06	repository/configuration.Resolver.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier]
+api-06	repository/configuration.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	repository/firmware/firmwareitems.Resolver.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier]
+api-06	repository/firmware/firmwareitems.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	repository/firmware/firmwarepatches.Resolver.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier]
+api-06	repository/firmware/firmwarepatches.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	repository/firmware/firmwareversions.Resolver.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier]
+api-06	repository/firmware/firmwareversions.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	repository/software/softwareitems.Resolver.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier]
+api-06	repository/software/softwareitems.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	repository/software/softwareversions.Resolver.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier]
+api-06	repository/software/softwareversions.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	tenants.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	trustedcertificates.Service.ResolveID	ResolveID(ctx context.Context, tenant string, ref string) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,no-meta,tenant-param]
+api-06	ui/plugins.Service.ResolveID	ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id]
+api-06	usergroups.Service.ResolveID	ResolveID(ctx context.Context, tenant string, ref string) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,no-meta,tenant-param]
+api-06	userroles.Service.ResolveID	ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results]
+api-06	users.Service.ResolveID	ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)	ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier]
+api-06	repository/configuration.Resolver	type Resolver struct	unexported
+api-06	repository/configuration.Service.Resolver	field Resolver *Resolver	unexported
+api-06	repository/firmware/firmwareitems.Resolver	type Resolver struct	unexported
+api-06	repository/firmware/firmwareitems.Service.Resolver	field Resolver *Resolver	unexported
+api-06	repository/firmware/firmwarepatches.Resolver	type Resolver struct	unexported
+api-06	repository/firmware/firmwarepatches.Service.Resolver	field Resolver *Resolver	unexported
+api-06	repository/firmware/firmwareversions.Resolver	type Resolver struct	unexported
+api-06	repository/firmware/firmwareversions.Service.Resolver	field Resolver *Resolver	unexported
+api-06	repository/software/softwareitems.Resolver	type Resolver struct	unexported
+api-06	repository/software/softwareitems.Service.Resolver	field Resolver *Resolver	unexported
+api-06	repository/software/softwareversions.Resolver	type Resolver struct	unexported
+api-06	repository/software/softwareversions.Service.Resolver	field Resolver *Resolver	unexported
+api-06	dtm.ErrAmbiguousAssetRef	var ErrAmbiguousAssetRef	deleted: errors.Is(err, core.ErrAmbiguous)
+api-06	core.ErrAmbiguous	-	new: var ErrAmbiguous
+api-06	core.AmbiguousError	-	new: type AmbiguousError struct{Resource, Reference string; Matches []string}
+api-07	agents.AgentRef	type AgentRef string	deleted: references are plain strings
+api-07	configuration.ConfigurationRef	type ConfigurationRef string	deleted: references are plain strings
+api-07	devicegroups.GroupRef	type GroupRef string	deleted: references are plain strings
+api-07	deviceprofiles.DeviceProfileRef	type DeviceProfileRef string	deleted: references are plain strings
+api-07	dtm.AssetRef	type AssetRef string	deleted: references are plain strings
+api-07	inventory/managedobjects.DeviceRef	type DeviceRef string	deleted: references are plain strings
+api-07	repository/configuration.Ref	type Ref struct{}	deleted: references are plain strings
+api-07	repository/firmware/firmwareitems.Ref	type Ref struct{}	deleted: references are plain strings
+api-07	repository/firmware/firmwarepatches.Ref	type Ref struct{}	deleted: references are plain strings
+api-07	repository/firmware/firmwareversions.Ref	type Ref struct{}	deleted: references are plain strings
+api-07	repository/software/softwareitems.Ref	type Ref struct{}	deleted: references are plain strings
+api-07	repository/software/softwareversions.Ref	type Ref struct{}	deleted: references are plain strings
+api-07	smartgroups.SmartGroupRef	type SmartGroupRef string	deleted: references are plain strings
+api-07	usergroups.GroupRef	type GroupRef string	deleted: references are plain strings
+api-07	users.UserRef	type UserRef string	deleted: references are plain strings
+api-07	agents.ByID	ByID(id string) AgentRef	ByID(...) string
+api-07	agents.ByName	ByName(name string) AgentRef	ByName(...) string
+api-07	configuration.ByID	ByID(id string) ConfigurationRef	ByID(...) string
+api-07	configuration.ByName	ByName(name string) ConfigurationRef	ByName(...) string
+api-07	configuration.Service.UpdateRaw	UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]	parameter ref becomes string
+api-07	devicegroups.ByID	ByID(id string) GroupRef	ByID(...) string
+api-07	devicegroups.ByName	ByName(name string) GroupRef	ByName(...) string
+api-07	deviceprofiles.ByID	ByID(id string) DeviceProfileRef	ByID(...) string
+api-07	deviceprofiles.ByName	ByName(name string) DeviceProfileRef	ByName(...) string
+api-07	dtm.AssetByExternalID	AssetByExternalID(externalID string) AssetRef	ByExternalID(...) string
+api-07	dtm.AssetByID	AssetByID(id string) AssetRef	ByID(...) string
+api-07	dtm.AssetByName	AssetByName(name string) AssetRef	ByName(...) string
+api-07	dtm.AssetByQuery	AssetByQuery(filter string) AssetRef	ByQuery(...) string
+api-07	dtm.AssetDeviceService.Assign	Assign(ctx context.Context, asset AssetRef, device string) op.Result[jsonmodels.DigitalTwinAsset]	parameter asset becomes string
+api-07	dtm.AssetDeviceService.List	List(ctx context.Context, asset AssetRef, opt DeviceListOptions) op.Result[jsonmodels.ManagedObject]	parameter asset becomes string
+api-07	dtm.AssetDeviceService.ListAll	ListAll(ctx context.Context, asset AssetRef, opt DeviceListOptions) *pagination.Iterator[jsonmodels.ManagedObject]	parameter asset becomes string
+api-07	dtm.AssetDeviceService.Unassign	Unassign(ctx context.Context, asset AssetRef, device string) op.Result[core.NoContent]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.Count	Count(ctx context.Context, asset AssetRef, opt LinkedSeriesCountOptions) op.Result[int64]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.DeleteSource	DeleteSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[core.NoContent]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.GetSource	GetSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[jsonmodels.DigitalTwinSeriesSource]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.Link	Link(ctx context.Context, asset AssetRef, opt LinkOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.List	List(ctx context.Context, asset AssetRef, opt LinkedSeriesListOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.ListAll	ListAll(ctx context.Context, asset AssetRef, opt LinkedSeriesListOptions) *pagination.Iterator[jsonmodels.DigitalTwinLinkedSeries]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.Set	Set(ctx context.Context, asset AssetRef, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.SetLabel	SetLabel(ctx context.Context, asset AssetRef, fragment string, series string, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries]	parameter asset becomes string
+api-07	dtm.LinkedSeriesService.SetSource	SetSource(ctx context.Context, asset AssetRef, fragment string, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource]	parameter asset becomes string
+api-07	dtm.SubAssetService.Assign	Assign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[jsonmodels.DigitalTwinAsset]	parameter parent becomes string
+api-07	dtm.SubAssetService.GetOrCreate	GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]	parameter parent becomes string
+api-07	dtm.SubAssetService.List	List(ctx context.Context, parent AssetRef, opt SubAssetListOptions) op.Result[jsonmodels.DigitalTwinAsset]	parameter parent becomes string
+api-07	dtm.SubAssetService.ListAll	ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *AssetIterator	parameter parent becomes string
+api-07	dtm.SubAssetService.Unassign	Unassign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[core.NoContent]	parameter parent becomes string
+api-07	inventory/managedobjects.ByExternalID	ByExternalID(externalType string, externalID string) DeviceRef	ByExternalID(...) string
+api-07	inventory/managedobjects.ByID	ByID(id string) DeviceRef	ByID(...) string
+api-07	inventory/managedobjects.ByName	ByName(name string) DeviceRef	ByName(...) string
+api-07	inventory/managedobjects.ByQuery	ByQuery(query string) DeviceRef	ByQuery(...) string
+api-07	repository/configuration.NewRef	NewRef() *Ref	deleted
+api-07	repository/configuration.Ref.ByID	(Ref) ByID(id string) string	package func ByID(...) string
+api-07	repository/configuration.Ref.ByName	(Ref) ByName(name string, configurationType ...string) string	package func ByName(...) string
+api-07	repository/configuration.Ref.ByQuery	(Ref) ByQuery(query string) string	package func ByQuery(...) string
+api-07	repository/firmware/firmwareitems.NewRef	NewRef() *Ref	deleted
+api-07	repository/firmware/firmwareitems.Ref.ByID	(Ref) ByID(id string) string	package func ByID(...) string
+api-07	repository/firmware/firmwareitems.Ref.ByName	(Ref) ByName(name string) string	package func ByName(...) string
+api-07	repository/firmware/firmwareitems.Ref.ByQuery	(Ref) ByQuery(query string) string	package func ByQuery(...) string
+api-07	repository/firmware/firmwarepatches.NewRef	NewRef() *Ref	deleted
+api-07	repository/firmware/firmwarepatches.Ref.ByID	(Ref) ByID(id string) string	package func ByID(...) string
+api-07	repository/firmware/firmwarepatches.Ref.ByVersion	(Ref) ByVersion(version string, firmwareID string) string	package func ByVersion(...) string
+api-07	repository/firmware/firmwarepatches.Ref.ByVersionAndDependency	(Ref) ByVersionAndDependency(version string, dependency string, firmwareID string) string	package func ByVersionAndDependency(...) string
+api-07	repository/firmware/firmwarepatches.Ref.ByVersionAndName	(Ref) ByVersionAndName(version string, firmwareName string) string	package func ByVersionAndName(...) string
+api-07	repository/firmware/firmwareversions.NewRef	NewRef() *Ref	deleted
+api-07	repository/firmware/firmwareversions.Ref.ByID	(Ref) ByID(id string) string	package func ByID(...) string
+api-07	repository/firmware/firmwareversions.Ref.ByVersion	(Ref) ByVersion(version string, firmwareID string) string	package func ByVersion(...) string
+api-07	repository/firmware/firmwareversions.Ref.ByVersionAndName	(Ref) ByVersionAndName(version string, firmwareName string) string	package func ByVersionAndName(...) string
+api-07	repository/software/softwareitems.NewRef	NewRef() *Ref	deleted
+api-07	repository/software/softwareitems.Ref.ByID	(Ref) ByID(id string) string	package func ByID(...) string
+api-07	repository/software/softwareitems.Ref.ByName	(Ref) ByName(name string, softwareType ...string) string	package func ByName(...) string
+api-07	repository/software/softwareitems.Ref.ByQuery	(Ref) ByQuery(query string) string	package func ByQuery(...) string
+api-07	repository/software/softwareversions.NewRef	NewRef() *Ref	deleted
+api-07	repository/software/softwareversions.Ref.ByID	(Ref) ByID(id string) string	package func ByID(...) string
+api-07	repository/software/softwareversions.Ref.ByVersion	(Ref) ByVersion(version string, softwareID string) string	package func ByVersion(...) string
+api-07	repository/software/softwareversions.Ref.ByVersionAndName	(Ref) ByVersionAndName(version string, softwareName string, softwareType ...string) string	package func ByVersionAndName(...) string
+api-07	smartgroups.ByID	ByID(id string) SmartGroupRef	ByID(...) string
+api-07	smartgroups.ByName	ByName(name string) SmartGroupRef	ByName(...) string
+api-07	usergroups.ByID	ByID(id string) GroupRef	ByID(...) string
+api-07	usergroups.ByName	ByName(name string) GroupRef	ByName(...) string
+api-07	users.ByDeviceUser	ByDeviceUser(deviceID string) UserRef	ByDeviceUser(...) string
+api-07	users.ByID	ByID(id string) UserRef	ByID(...) string
+api-07	alarms.BulkUpdateOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	alarms.CountOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	alarms.CreateOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	alarms.DeleteListOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	alarms.ListOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	dtm.ModelAsset.Parent	Parent AssetRef	Parent string
+api-07	events.CreateOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	events.DeleteListOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	events.ListOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	measurements.CreateOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	measurements.DeleteListOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	measurements.ListOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	measurements.ListSeriesOptions.Source	Source managedobjects.DeviceRef	Source string
+api-07	operations.CreateOptions.DeviceID	DeviceID managedobjects.DeviceRef	DeviceID string
+api-07	operations.DeleteListOptions.AgentID	AgentID managedobjects.DeviceRef	AgentID string
+api-07	operations.DeleteListOptions.DeviceID	DeviceID managedobjects.DeviceRef	DeviceID string
+api-07	operations.ListOptions.AgentID	AgentID managedobjects.DeviceRef	AgentID string
+api-07	operations.ListOptions.DeviceID	DeviceID managedobjects.DeviceRef	DeviceID string
+api-07	usergroups.DeleteOptions.ID	ID GroupRef	ID string
+api-07	usergroups.GetOptions.ID	ID GroupRef	ID string
+api-07	usergroups.UpdateOptions.ID	ID GroupRef	ID string
+api-07	users.DeleteOptions.ID	ID UserRef	ID string
+api-07	users.GetOptions.ID	ID UserRef	ID string
+api-07	users.GetTFAOptions.ID	ID UserRef	ID string
+api-07	users.RevokeTOTPSecretOptions.ID	ID UserRef	ID string
+api-07	users.UpdateOptions.ID	ID UserRef	ID string
+api-08	agents.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	alarms.AlarmIterator	type AlarmIterator = pagination.Iterator[jsonmodels.Alarm]	deleted: use *pagination.Iterator[jsonmodels.Alarm]
+api-08	applications.ApplicationIterator	type ApplicationIterator = pagination.Iterator[jsonmodels.Application]	deleted: use *pagination.Iterator[jsonmodels.Application]
+api-08	applications/versions.VersionIterator	type VersionIterator = pagination.Iterator[jsonmodels.ApplicationVersion]	deleted: use *pagination.Iterator[jsonmodels.ApplicationVersion]
+api-08	auditrecords.AuditRecordIterator	type AuditRecordIterator = pagination.Iterator[jsonmodels.AuditRecord]	deleted: use *pagination.Iterator[jsonmodels.AuditRecord]
+api-08	binaries.BinaryIterator	type BinaryIterator = pagination.Iterator[jsonmodels.Binary]	deleted: use *pagination.Iterator[jsonmodels.Binary]
+api-08	bulkoperations.BulkOperationIterator	type BulkOperationIterator = pagination.Iterator[jsonmodels.BulkOperation]	deleted: use *pagination.Iterator[jsonmodels.BulkOperation]
+api-08	bulkoperations.OperationIterator	type OperationIterator = pagination.Iterator[jsonmodels.Operation]	deleted: use *pagination.Iterator[jsonmodels.Operation]
+api-08	configuration.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	databroker.ConnectorIterator	type ConnectorIterator = pagination.Iterator[jsonmodels.DatabrokerConnector]	deleted: use *pagination.Iterator[jsonmodels.DatabrokerConnector]
+api-08	devicegroups.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	deviceprofiles.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	devices.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	devices/registration.DeviceRequestIterator	type DeviceRequestIterator = pagination.Iterator[jsonmodels.DeviceRequest]	deleted: use *pagination.Iterator[jsonmodels.DeviceRequest]
+api-08	dtm.AssetIterator	type AssetIterator = pagination.Iterator[jsonmodels.DigitalTwinAsset]	deleted: use *pagination.Iterator[jsonmodels.DigitalTwinAsset]
+api-08	dtm.DefinitionIterator	type DefinitionIterator = pagination.Iterator[jsonmodels.DigitalTwinDefinition]	deleted: use *pagination.Iterator[jsonmodels.DigitalTwinDefinition]
+api-08	events.EventIterator	type EventIterator = pagination.Iterator[jsonmodels.Event]	deleted: use *pagination.Iterator[jsonmodels.Event]
+api-08	inventory/managedobjects.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects/childadditions.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects/childassets.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects/childdevices.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	loginoptions.LoginOptionIterator	type LoginOptionIterator = pagination.Iterator[jsonmodels.LoginOption]	deleted: use *pagination.Iterator[jsonmodels.LoginOption]
+api-08	measurements.MeasurementIterator	type MeasurementIterator = pagination.Iterator[jsonmodels.Measurement]	deleted: use *pagination.Iterator[jsonmodels.Measurement]
+api-08	microservices.MicroserviceIterator	type MicroserviceIterator = pagination.Iterator[jsonmodels.Microservice]	deleted: use *pagination.Iterator[jsonmodels.Microservice]
+api-08	notification2.SubscriptionIterator	type SubscriptionIterator = pagination.Iterator[jsonmodels.Notification2Subscription]	deleted: use *pagination.Iterator[jsonmodels.Notification2Subscription]
+api-08	operations.OperationIterator	type OperationIterator = pagination.Iterator[jsonmodels.Operation]	deleted: use *pagination.Iterator[jsonmodels.Operation]
+api-08	repository/configuration.ConfigurationIterator	type ConfigurationIterator = pagination.Iterator[jsonmodels.Configuration]	deleted: use *pagination.Iterator[jsonmodels.Configuration]
+api-08	repository/firmware/firmwareitems.FirmwareIterator	type FirmwareIterator = pagination.Iterator[jsonmodels.Firmware]	deleted: use *pagination.Iterator[jsonmodels.Firmware]
+api-08	repository/firmware/firmwareversions.FirmwareVersionIterator	type FirmwareVersionIterator = pagination.Iterator[jsonmodels.FirmwareVersion]	deleted: use *pagination.Iterator[jsonmodels.FirmwareVersion]
+api-08	repository/software/softwareitems.SoftwareIterator	type SoftwareIterator = pagination.Iterator[jsonmodels.Software]	deleted: use *pagination.Iterator[jsonmodels.Software]
+api-08	repository/software/softwareversions.SoftwareVersionIterator	type SoftwareVersionIterator = pagination.Iterator[jsonmodels.SoftwareVersion]	deleted: use *pagination.Iterator[jsonmodels.SoftwareVersion]
+api-08	retentionrules.RetentionRuleIterator	type RetentionRuleIterator = pagination.Iterator[jsonmodels.RetentionRule]	deleted: use *pagination.Iterator[jsonmodels.RetentionRule]
+api-08	smartgroups.ManagedObjectIterator	type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]	deleted: use *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	smartresttemplates.SmartRestTemplateCollectionIterator	type SmartRestTemplateCollectionIterator = pagination.Iterator[jsonmodels.SmartRestTemplateCollection]	deleted: use *pagination.Iterator[jsonmodels.SmartRestTemplateCollection]
+api-08	tenants.ApplicationReferenceIterator	type ApplicationReferenceIterator = pagination.Iterator[jsonmodels.ApplicationReference]	deleted: use *pagination.Iterator[jsonmodels.ApplicationReference]
+api-08	tenants.TenantIterator	type TenantIterator = pagination.Iterator[jsonmodels.Tenant]	deleted: use *pagination.Iterator[jsonmodels.Tenant]
+api-08	tenants/devicestatistics.DeviceStatisticsIterator	type DeviceStatisticsIterator = pagination.Iterator[jsonmodels.DeviceStatistics]	deleted: use *pagination.Iterator[jsonmodels.DeviceStatistics]
+api-08	tenants/systemoptions.SystemOptionIterator	type SystemOptionIterator = pagination.Iterator[jsonmodels.SystemOption]	deleted: use *pagination.Iterator[jsonmodels.SystemOption]
+api-08	tenants/tenantoptions.TenantOptionIterator	type TenantOptionIterator = pagination.Iterator[jsonmodels.TenantOption]	deleted: use *pagination.Iterator[jsonmodels.TenantOption]
+api-08	tenants/usagestatistics.TenantUsageStatisticsIterator	type TenantUsageStatisticsIterator = pagination.Iterator[jsonmodels.TenantUsageStatistics]	deleted: use *pagination.Iterator[jsonmodels.TenantUsageStatistics]
+api-08	tenants/usagestatisticsfiles.UsageStatisticsFileIterator	type UsageStatisticsFileIterator = pagination.Iterator[jsonmodels.UsageStatisticsFile]	deleted: use *pagination.Iterator[jsonmodels.UsageStatisticsFile]
+api-08	trustedcertificates.TrustedCertificateIterator	type TrustedCertificateIterator = pagination.Iterator[jsonmodels.TrustedCertificate]	deleted: use *pagination.Iterator[jsonmodels.TrustedCertificate]
+api-08	ui/plugins.PluginIterator	type PluginIterator = pagination.Iterator[jsonmodels.UIPlugin]	deleted: use *pagination.Iterator[jsonmodels.UIPlugin]
+api-08	usergroups.UserGroupIterator	type UserGroupIterator = pagination.Iterator[jsonmodels.UserGroup]	deleted: use *pagination.Iterator[jsonmodels.UserGroup]
+api-08	usergroups/users.UserIterator	type UserIterator = pagination.Iterator[jsonmodels.User]	deleted: use *pagination.Iterator[jsonmodels.User]
+api-08	userroles.RoleIterator	type RoleIterator = pagination.Iterator[jsonmodels.Role]	deleted: use *pagination.Iterator[jsonmodels.Role]
+api-08	userroles/inventory.InventoryRoleIterator	type InventoryRoleIterator = pagination.Iterator[jsonmodels.InventoryRole]	deleted: use *pagination.Iterator[jsonmodels.InventoryRole]
+api-08	userroles/usergroups.RoleReferenceIterator	type RoleReferenceIterator = pagination.Iterator[jsonmodels.RoleReference]	deleted: use *pagination.Iterator[jsonmodels.RoleReference]
+api-08	userroles/users.RoleReferenceIterator	type RoleReferenceIterator = pagination.Iterator[jsonmodels.RoleReference]	deleted: use *pagination.Iterator[jsonmodels.RoleReference]
+api-08	users.UserIterator	type UserIterator = pagination.Iterator[jsonmodels.User]	deleted: use *pagination.Iterator[jsonmodels.User]
+api-08	users/devicepermissions.InventoryRoleAssignmentIterator	type InventoryRoleAssignmentIterator = pagination.Iterator[jsonmodels.InventoryRoleAssignment]	deleted: use *pagination.Iterator[jsonmodels.InventoryRoleAssignment]
+api-08	agents.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	alarms.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *AlarmIterator	returns *pagination.Iterator[jsonmodels.Alarm]
+api-08	applications.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ApplicationIterator	returns *pagination.Iterator[jsonmodels.Application]
+api-08	applications/versions.Service.ListAll	ListAll(ctx context.Context, applicationID string, opts ListOptions) *VersionIterator	returns *pagination.Iterator[jsonmodels.ApplicationVersion]
+api-08	auditrecords.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *AuditRecordIterator	returns *pagination.Iterator[jsonmodels.AuditRecord]
+api-08	binaries.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *BinaryIterator	returns *pagination.Iterator[jsonmodels.Binary]
+api-08	bulkoperations.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *BulkOperationIterator	returns *pagination.Iterator[jsonmodels.BulkOperation]
+api-08	bulkoperations.Service.ListAllOperations	ListAllOperations(ctx context.Context, opts ListOperationsOptions) *OperationIterator	returns *pagination.Iterator[jsonmodels.Operation]
+api-08	configuration.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	databroker.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ConnectorIterator	returns *pagination.Iterator[jsonmodels.DatabrokerConnector]
+api-08	devicegroups.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	deviceprofiles.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	devices.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	devices/registration.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *DeviceRequestIterator	returns *pagination.Iterator[jsonmodels.DeviceRequest]
+api-08	dtm.AssetService.ListAll	ListAll(ctx context.Context, opt ListOptions) *AssetIterator	returns *pagination.Iterator[jsonmodels.DigitalTwinAsset]
+api-08	dtm.DefinitionService.ListAll	ListAll(ctx context.Context, opt ListDefinitionsOptions) *DefinitionIterator	returns *pagination.Iterator[jsonmodels.DigitalTwinDefinition]
+api-08	dtm.SubAssetService.ListAll	ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *AssetIterator	returns *pagination.Iterator[jsonmodels.DigitalTwinAsset]
+api-08	events.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *EventIterator	returns *pagination.Iterator[jsonmodels.Event]
+api-08	inventory/managedobjects.Service.CreateBulkStream	CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects.Service.UpdateBulkStream	UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects/childadditions.Service.ListAll	ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects/childassets.Service.ListAll	ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	inventory/managedobjects/childdevices.Service.ListAll	ListAll(ctx context.Context, parentID string, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	loginoptions.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *LoginOptionIterator	returns *pagination.Iterator[jsonmodels.LoginOption]
+api-08	measurements.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *MeasurementIterator	returns *pagination.Iterator[jsonmodels.Measurement]
+api-08	microservices.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *MicroserviceIterator	returns *pagination.Iterator[jsonmodels.Microservice]
+api-08	notification2.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *SubscriptionIterator	returns *pagination.Iterator[jsonmodels.Notification2Subscription]
+api-08	operations.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *OperationIterator	returns *pagination.Iterator[jsonmodels.Operation]
+api-08	repository/configuration.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ConfigurationIterator	returns *pagination.Iterator[jsonmodels.Configuration]
+api-08	repository/firmware/firmwareitems.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *FirmwareIterator	returns *pagination.Iterator[jsonmodels.Firmware]
+api-08	repository/firmware/firmwareversions.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *FirmwareVersionIterator	returns *pagination.Iterator[jsonmodels.FirmwareVersion]
+api-08	repository/software/softwareitems.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *SoftwareIterator	returns *pagination.Iterator[jsonmodels.Software]
+api-08	repository/software/softwareversions.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *SoftwareVersionIterator	returns *pagination.Iterator[jsonmodels.SoftwareVersion]
+api-08	retentionrules.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *RetentionRuleIterator	returns *pagination.Iterator[jsonmodels.RetentionRule]
+api-08	smartgroups.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	returns *pagination.Iterator[jsonmodels.ManagedObject]
+api-08	smartresttemplates.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *SmartRestTemplateCollectionIterator	returns *pagination.Iterator[jsonmodels.SmartRestTemplateCollection]
+api-08	tenants.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *TenantIterator	returns *pagination.Iterator[jsonmodels.Tenant]
+api-08	tenants.Service.ListAllApplicationReferences	ListAllApplicationReferences(ctx context.Context, tenantID string, opts ListApplicationReferencesOptions) *ApplicationReferenceIterator	returns *pagination.Iterator[jsonmodels.ApplicationReference]
+api-08	tenants/devicestatistics.Service.ListAllDaily	ListAllDaily(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator	returns *pagination.Iterator[jsonmodels.DeviceStatistics]
+api-08	tenants/devicestatistics.Service.ListAllMonthly	ListAllMonthly(ctx context.Context, opts ListOptions) *DeviceStatisticsIterator	returns *pagination.Iterator[jsonmodels.DeviceStatistics]
+api-08	tenants/systemoptions.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *SystemOptionIterator	returns *pagination.Iterator[jsonmodels.SystemOption]
+api-08	tenants/tenantoptions.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *TenantOptionIterator	returns *pagination.Iterator[jsonmodels.TenantOption]
+api-08	tenants/usagestatistics.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *TenantUsageStatisticsIterator	returns *pagination.Iterator[jsonmodels.TenantUsageStatistics]
+api-08	tenants/usagestatisticsfiles.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *UsageStatisticsFileIterator	returns *pagination.Iterator[jsonmodels.UsageStatisticsFile]
+api-08	trustedcertificates.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *TrustedCertificateIterator	returns *pagination.Iterator[jsonmodels.TrustedCertificate]
+api-08	ui/plugins.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *PluginIterator	returns *pagination.Iterator[jsonmodels.UIPlugin]
+api-08	usergroups.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *UserGroupIterator	returns *pagination.Iterator[jsonmodels.UserGroup]
+api-08	usergroups/users.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *UserIterator	returns *pagination.Iterator[jsonmodels.User]
+api-08	userroles.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *RoleIterator	returns *pagination.Iterator[jsonmodels.Role]
+api-08	userroles/inventory.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *InventoryRoleIterator	returns *pagination.Iterator[jsonmodels.InventoryRole]
+api-08	userroles/usergroups.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *RoleReferenceIterator	returns *pagination.Iterator[jsonmodels.RoleReference]
+api-08	userroles/users.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *RoleReferenceIterator	returns *pagination.Iterator[jsonmodels.RoleReference]
+api-08	users.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *UserIterator	returns *pagination.Iterator[jsonmodels.User]
+api-08	users/devicepermissions.Service.ListAllInventoryRoleAssignments	ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *InventoryRoleAssignmentIterator	returns *pagination.Iterator[jsonmodels.InventoryRoleAssignment]
+api-10	applications.ListByOwnerOptions.TenantID	TenantID string	Tenant string
+api-10	applications.ListByTenantOptions.TenantID	TenantID string	Tenant string
+api-10	bulkoperations.ListOperationsOptions.Status	Status string	Status <typed enum>
+api-10	devices/registration.UpdateOptions.Status	Status string	Status <typed enum>
+api-10	loginoptions.ListOptions.TenantID	TenantID string	Tenant string
+api-10	microservices.CreateOptions.TenantID	TenantID string	Tenant string
+api-10	remoteaccess/remoteaccess_configurations.CreateOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	remoteaccess/remoteaccess_configurations.DeleteOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	remoteaccess/remoteaccess_configurations.DetectOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	remoteaccess/remoteaccess_configurations.GetOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	remoteaccess/remoteaccess_configurations.ListOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	remoteaccess/remoteaccess_configurations.UpdateOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	repository/configuration.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
+api-10	repository/firmware/firmwareitems.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
+api-10	repository/firmware/firmwarepatches.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
+api-10	repository/firmware/firmwareversions.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
+api-10	repository/software/softwareitems.DeleteOptions.SkipCascade	SkipCascade bool	ForceCascade *bool (nil keeps the default forceCascade=true)
+api-10	repository/software/softwareversions.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
+api-10	tenants/devicestatistics.ListOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.ConfirmOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.CreateOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.CreateVerificationCodeOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.DeleteOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.GetOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.ListOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.ProofOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates.UpdateOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates/certificateauthority.CreateOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates/certificateauthority.CreateOptions.Status	Status string	Status <typed enum>
+api-10	trustedcertificates/certificateauthority.DeleteOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates/certificateauthority.GetOptions.TenantID	TenantID string	Tenant string
+api-10	trustedcertificates/certificateauthority.UpdateOptions.TenantID	TenantID string	Tenant string
+api-10	usergroups/users.AssignUserOptions.TenantID	TenantID string	Tenant string
+api-10	usergroups/users.ListOptions.TenantID	TenantID string	Tenant string
+api-10	usergroups/users.UnassignUserOptions.TenantID	TenantID string	Tenant string
+api-10	userroles/usergroups.AssignRoleOptions.TenantID	TenantID string	Tenant string
+api-10	userroles/usergroups.ListOptions.TenantID	TenantID string	Tenant string
+api-10	userroles/usergroups.UnassignRoleOptions.TenantID	TenantID string	Tenant string
+api-10	userroles/users.AssignRoleOptions.TenantID	TenantID string	Tenant string
+api-10	userroles/users.ListOptions.TenantID	TenantID string	Tenant string
+api-10	userroles/users.UnassignRoleOptions.TenantID	TenantID string	Tenant string
+api-10	users/devicepermissions.GetDevicePermissionsOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
+api-10	users/devicepermissions.UserScopedOptions.TenantID	TenantID string	Tenant string
+api-11	configuration.ByID	ByID(id string) ConfigurationRef	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.ByName	ByName(name string) ConfigurationRef	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.NewService	NewService(s *httpcore.Service) *Service	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.ScopeToConfiguration	ScopeToConfiguration(filter string) string	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.Create	Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.Delete	Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOptions) op.Result[core.NoContent]	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.Get	Get(ctx context.Context, ref ConfigurationRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.List	List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.ResolveID	ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.Update	Update(ctx context.Context, ref ConfigurationRef, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
+api-11	configuration.Service.UpdateRaw	UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
+api-11	api.Client.Configuration	Configuration *configuration.Service	deleted: use Client.Repository.Configuration
+api-11	configuration.ConfigurationRef	type ConfigurationRef	deleted: package configuration
+api-11	configuration.CreateOptions	type CreateOptions	deleted: package configuration
+api-11	configuration.DeleteOptions	type DeleteOptions	deleted: package configuration
+api-11	configuration.GetOptions	type GetOptions	deleted: package configuration
+api-11	configuration.ListOptions	type ListOptions	deleted: package configuration
+api-11	configuration.ManagedObjectIterator	type ManagedObjectIterator	deleted: package configuration
+api-11	configuration.Service	type Service	deleted: package configuration
+api-11	configuration.UpdateOptions	type UpdateOptions	deleted: package configuration
+api-11	configuration.UploadFileOptions	type UploadFileOptions	deleted: package configuration
+api-11	model.Alarm	type Alarm struct (0 uses outside model)	deleted
+api-11	model.Application	type Application struct (4 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Application
+api-11	model.ApplicationReference	type ApplicationReference struct (0 uses outside model)	deleted
+api-11	model.ApplicationVersion	type ApplicationVersion struct (0 uses outside model)	deleted
+api-11	model.AuditRecord	type AuditRecord struct (0 uses outside model)	deleted
+api-11	model.Binary	type Binary struct (0 uses outside model)	deleted
+api-11	model.BulkNewDeviceRequestDetails	type BulkNewDeviceRequestDetails struct (0 uses outside model)	deleted
+api-11	model.DeviceAccessToken	type DeviceAccessToken struct (0 uses outside model)	deleted
+api-11	model.Event	type Event struct (0 uses outside model)	deleted
+api-11	model.EventBinary	type EventBinary struct (0 uses outside model)	deleted
+api-11	model.Feature	type Feature struct (3 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Feature
+api-11	model.Identity	type Identity struct (0 uses outside model)	deleted
+api-11	model.LoginOption	type LoginOption struct (0 uses outside model)	deleted
+api-11	model.ManagedObject	type ManagedObject struct (2 uses outside model)	kept as request type, documented; or replaced by jsonmodels.ManagedObject
+api-11	model.Measurement	type Measurement struct (0 uses outside model)	deleted
+api-11	model.Microservice	type Microservice struct (6 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Microservice
+api-11	model.MicroserviceBinary	type MicroserviceBinary struct (0 uses outside model)	deleted
+api-11	model.MicroserviceSetting	type MicroserviceSetting struct (0 uses outside model)	deleted
+api-11	model.MicroserviceUser	type MicroserviceUser struct (0 uses outside model)	deleted
+api-11	model.OAIToken	type OAIToken struct (0 uses outside model)	deleted
+api-11	model.Operation	type Operation struct (3 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Operation
+api-11	model.RemoteAccessConfiguration	type RemoteAccessConfiguration struct (0 uses outside model)	deleted
+api-11	model.RetentionRule	type RetentionRule struct (0 uses outside model)	deleted
+api-11	model.Software	type Software struct (0 uses outside model)	deleted
+api-11	model.SoftwareVersion	type SoftwareVersion struct (0 uses outside model)	deleted
+api-11	model.SupportedMeasurements	type SupportedMeasurements struct (0 uses outside model)	deleted
+api-11	model.SupportedSeries	type SupportedSeries struct (0 uses outside model)	deleted
+api-11	model.SystemOption	type SystemOption struct (0 uses outside model)	deleted
+api-11	model.Tenant	type Tenant struct (0 uses outside model)	deleted
+api-11	model.TenantOption	type TenantOption struct (0 uses outside model)	deleted
+api-11	model.TenantUsageStatistics	type TenantUsageStatistics struct (0 uses outside model)	deleted
+api-11	model.TenantUsageStatisticsSummary	type TenantUsageStatisticsSummary struct (0 uses outside model)	deleted
+api-11	model.TrustedCertificate	type TrustedCertificate struct (0 uses outside model)	deleted
+api-11	model.User	type User struct (0 uses outside model)	deleted
+api-11	model.UserGroup	type UserGroup struct (0 uses outside model)	deleted
+api-11	model.UserReference	type UserReference struct (0 uses outside model)	deleted
+api-11	model.AlarmSeverity	enum AlarmSeverity in model, spec	moved: types.AlarmSeverity (spec keeps its generated untyped alias)
+api-11	model.ApplicationType	enum ApplicationType in model, spec	moved: types.ApplicationType (spec keeps its generated untyped alias)
+api-11	model.TrustedCertificateStatus	enum TrustedCertificateStatus in model, spec	moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias)
+api-11	model.RetentionRuleDataType	enum RetentionRuleDataType in model, spec	moved: types.RetentionRuleDataType (spec keeps its generated untyped alias)
+api-11	model.AlarmStatus	enum AlarmStatus in model, spec	moved: types.AlarmStatus (spec keeps its generated untyped alias)
+api-15	alarms.Service.Subscribe	Subscribe(ctx context.Context, ID string, out chan<- *realtime.Message) op.Result[chan error]	deleted: use SubscribeStream (as events, measurements, operations)
+api-15	alarms.Service.Upsert	Upsert(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	binaries.Service.Get	Get(ctx context.Context, ID string) op.Result[core.BinaryResponse]	Download(...) (returns raw bytes)
+api-15	devices.Service.GetOrCreateByExternalID	GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	devices.Service.GetOrCreateByFragment	GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	devices.Service.GetOrCreateByName	GetOrCreateByName(ctx context.Context, name string, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	devices.Service.GetOrCreateWith	GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	dtm.AssetService.GetOrCreate	GetOrCreate(ctx context.Context, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	dtm.AssetService.Upsert	Upsert(ctx context.Context, opt AssetUpsertOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	dtm.DefinitionService.GetOrCreate	GetOrCreate(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	dtm.DefinitionService.Upsert	Upsert(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	dtm.SubAssetService.GetOrCreate	GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	events/eventbinaries.Service.Get	Get(ctx context.Context, eventID string) op.Result[core.BinaryResponse]	Download(...) (returns raw bytes)
+api-15	events/eventbinaries.Service.Upsert	Upsert(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	inventory/managedobjects.Service.GetOrCreateByExternalID	GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	inventory/managedobjects.Service.GetOrCreateByFragment	GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	inventory/managedobjects.Service.GetOrCreateByName	GetOrCreateByName(ctx context.Context, name string, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	inventory/managedobjects.Service.GetOrCreateWith	GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/configuration.Service.GetOrCreate	GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/configuration.Service.UpsertByName	UpsertByName(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwareitems.Service.GetOrCreate	GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwareitems.Service.UpsertByName	UpsertByName(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwarepatches.Service.GetOrCreatePatch	GetOrCreatePatch(ctx context.Context, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwarepatches.Service.UpsertByVersionAndDependency	UpsertByVersionAndDependency(ctx context.Context, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwareversions.Service.GetOrCreateVersion	GetOrCreateVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwareversions.Service.UpsertByVersion	UpsertByVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/firmware/firmwareversions.Service.UpsertWith	UpsertWith(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareitems.Service.GetOrCreateByName	GetOrCreateByName(ctx context.Context, name string, softwareType string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareitems.Service.GetOrCreateWith	GetOrCreateWith(ctx context.Context, query string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareitems.Service.UpsertByName	UpsertByName(ctx context.Context, name string, softwareType string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareitems.Service.UpsertWith	UpsertWith(ctx context.Context, query string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareversions.Service.GetOrCreateVersion	GetOrCreateVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareversions.Service.UpsertByVersion	UpsertByVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	repository/software/softwareversions.Service.UpsertWith	UpsertWith(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	smartresttemplates.Service.Upsert	Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	tenants/usagestatistics.Service.ListSummaryAllTenants	ListSummaryAllTenants(ctx context.Context, opt ListSummaryAllTenantsOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary]	rename without All (All is reserved for the ListAll iterators)
+api-15	trustedcertificates/certificateauthority.Service.GetOrCreate	GetOrCreate(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
+api-15	trustedcertificates/certificaterevocationlist.Service.List	List(ctx context.Context, opt GetOptions) op.Result[core.BinaryResponse]	Download(...) (returns raw bytes)
+api-15	users.Service.ListGroupsWithUserAll	ListGroupsWithUserAll(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup]	ListAllGroupsWithUser
+api-18	api.WithApprovalScope	WithApprovalScope(ctx context.Context) context.Context	WithApprovalScope(ctx context.Context, enabled bool) context.Context
+api-18	api.IsApprovalScope	-	new: IsApprovalScope(ctx) bool
+api-18	api.WithConflictAsError	WithConflictAsError(ctx context.Context) context.Context	WithConflictAsError(ctx context.Context, enabled bool) context.Context
+api-18	api.IsConflictAsError	-	new: IsConflictAsError(ctx) bool
+api-18	api.IsNoAccept	-	new: IsNoAccept(ctx) bool
+api-18	api.WithNoAuth	WithNoAuth(ctx context.Context) context.Context	WithNoAuth(ctx context.Context, enabled bool) context.Context
+api-18	api.IsNoAuth	-	new: IsNoAuth(ctx) bool
+api-18	api.WithNotFoundAsError	WithNotFoundAsError(ctx context.Context) context.Context	WithNotFoundAsError(ctx context.Context, enabled bool) context.Context
+api-18	api.IsNotFoundAsError	-	new: IsNotFoundAsError(ctx) bool
+api-18	api.IsRedactHeaders	-	new: IsRedactHeaders(ctx) bool
+api-18	api.ShouldRedactHeaders	ShouldRedactHeaders(ctx) bool	IsRedactHeaders(ctx) bool
+api-18	api.ProcessingMode	ProcessingMode(ctx)	ProcessingModeFromContext(ctx)
+api-18	api.ExtraHeaders	ExtraHeaders(ctx)	ExtraHeadersFromContext(ctx)
+api-18	api.ExtraQueryParams	ExtraQueryParams(ctx)	ExtraQueryParamsFromContext(ctx)
+api-20	alarms.Service.DeviceResolver	DeviceResolver *managedobjects.DeviceResolver	unexported
+api-20	events.Service.DeviceResolver	DeviceResolver *managedobjects.DeviceResolver	unexported
+api-20	measurements.Service.DeviceResolver	DeviceResolver *managedobjects.DeviceResolver	unexported
+api-20	microservices.Service.BootstrapUser	BootstrapUser bootstrapuser.Service	BootstrapUser *bootstrapuser.Service
+api-20	microservices.Service.Loggers	Loggers loggers.Service	Loggers *loggers.Service
+api-20	notification2.Service.DeviceResolver	DeviceResolver *managedobjects.DeviceResolver	unexported
+api-20	operations.Service.DeviceResolver	DeviceResolver *managedobjects.DeviceResolver	unexported
+api-20	repository/firmware.Service.Service	embedded firmwareitems.Service	named field Items *firmwareitems.Service
+api-20	repository/software.Service.Service	embedded softwareitems.Service	named field Items *softwareitems.Service
+api-20	agents.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	alarms.NewService	NewService(common *httpcore.Service, moService *managedobjects.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	applications.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	applications/currentapplication.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	applications/versions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	auditrecords.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	binaries.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	bulkoperations.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	configuration.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	databroker.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	datahub.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	datahub/jobs.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	dataprep.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	devicegroups.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	deviceprofiles.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	devices.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	devices/enrollment.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	devices/registration.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	dtm.NewService	NewService(s *httpcore.Service, mo *managedobjects.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	events.NewService	NewService(s *httpcore.Service, moService *managedobjects.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	events/eventbinaries.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	features.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	features/tenantoverrides.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	identity.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	inventory/managedobjects.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	inventory/managedobjects/childadditions.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	inventory/managedobjects/childassets.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	inventory/managedobjects/childdevices.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	loginoptions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	loginoptions/accessmappings.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	loginoptions/inventoryaccessmappings.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	measurements.NewService	NewService(common *httpcore.Service, moService *managedobjects.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	microservices.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	microservices/bootstrapuser.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	microservices/currentmicroservice.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	microservices/loggers.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	notification2.NewService	NewService(common *httpcore.Service, moService *managedobjects.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	operations.NewService	NewService(common *httpcore.Service, moService *managedobjects.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	remoteaccess.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	remoteaccess/remoteaccess_configurations.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/configuration.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/firmware.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/firmware/firmwareitems.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/firmware/firmwarepatches.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/firmware/firmwareversions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/software.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/software/softwareitems.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	repository/software/softwareversions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	retentionrules.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	smartgroups.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	smartresttemplates.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/currenttenant.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/devicestatistics.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/logintokens.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/restrictedroles.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/systemoptions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/tenantoptions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/usagestatistics.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	tenants/usagestatisticsfiles.NewService	NewService(common *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	trustedcertificates.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	trustedcertificates/certificateauthority.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	trustedcertificates/certificaterevocationlist.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	ui/applicationplugins.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	ui/plugins.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	usergroups.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	usergroups/users.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	userroles.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	userroles/inventory.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	userroles/usergroups.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	userroles/users.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	users.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	users/currentuser.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	users/currentuser/totp.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-20	users/devicepermissions.NewService	NewService(s *httpcore.Service) *Service	unexported (newService); the Client is the only entry point
+api-21	alarms.Service.UpdateList	UpdateList(ctx context.Context, opt BulkUpdateOptions, body any) op.Result[jsonmodels.Alarm]	UpdateList(ctx, opt UpdateListOptions) with opt.Body  [body-param,options-not-last]
+api-21	applications.Service.DeleteBinary	DeleteBinary(ctx context.Context, id string, binaryID string) op.Result[core.NoContent]	DeleteBinary(ctx, id string, binaryID string, opt DeleteBinaryOptions)  [no-options]
+api-21	applications.Service.DeployHosted	DeployHosted(ctx context.Context, opt DeployHostedOptions) op.Result[jsonmodels.Application]	DeployHosted(ctx, key string, name string, opt DeployHostedOptions)  [identity-in-options]
+api-21	applications.Service.DownloadBinary	DownloadBinary(ctx context.Context, id string, binaryID string) op.Result[core.BinaryResponse]	DownloadBinary(ctx, id string, binaryID string, opt DownloadBinaryOptions)  [no-options]
+api-21	applications.Service.ListBinaries	ListBinaries(ctx context.Context, id string) op.Result[jsonmodels.ApplicationBinary]	ListBinaries(ctx, id string, opt ListBinariesOptions)  [no-options]
+api-21	applications.Service.ListByName	ListByName(ctx context.Context, opt ListByNameOptions) op.Result[jsonmodels.Application]	ListByName(ctx, name string, opt ListByNameOptions)  [identity-in-options]
+api-21	applications.Service.ResetAuthType	ResetAuthType(ctx context.Context, id string) op.Result[jsonmodels.Application]	ResetAuthType(ctx, id string, opt ResetAuthTypeOptions)  [no-options]
+api-21	applications.Service.Unsubscribe	Unsubscribe(ctx context.Context, tenantID string, id string) op.Result[core.NoContent]	Unsubscribe(ctx, tenantID string, id string, opt UnsubscribeOptions)  [no-options]
+api-21	applications.Service.Upload	Upload(ctx context.Context, id string, opt UploadFileOptions) op.Result[jsonmodels.Application]	Upload(ctx, id string, opt UploadOptions)  [options-name]
+api-21	applications/currentapplication.Service.ListSubscriptions	ListSubscriptions(ctx context.Context) op.Result[jsonmodels.ApplicationUser]	ListSubscriptions(ctx, opt ListSubscriptionsOptions)  [no-options]
+api-21	applications/currentapplication.Service.SetAuthType	SetAuthType(ctx context.Context, authType string) op.Result[jsonmodels.Application]	SetAuthType(ctx, authType string, opt SetAuthTypeOptions)  [no-options]
+api-21	applications/versions.Service.CreateFromFile	CreateFromFile(ctx context.Context, applicationID string, filenameOrURL string, version string, tags []string) op.Result[jsonmodels.ApplicationVersion]	CreateFromFile(ctx, applicationID string, filenameOrURL string, version string, opt CreateFromFileOptions)  [extra-param:tags,no-options]
+api-21	applications/versions.Service.DeleteByTag	DeleteByTag(ctx context.Context, applicationID string, tag string) op.Result[core.NoContent]	DeleteByTag(ctx, applicationID string, tag string, opt DeleteByTagOptions)  [no-options]
+api-21	applications/versions.Service.DeleteByVersion	DeleteByVersion(ctx context.Context, applicationID string, version string) op.Result[core.NoContent]	DeleteByVersion(ctx, applicationID string, version string, opt DeleteByVersionOptions)  [no-options]
+api-21	applications/versions.Service.ListByTag	ListByTag(ctx context.Context, applicationID string, tag string) op.Result[jsonmodels.ApplicationVersion]	ListByTag(ctx, applicationID string, tag string, opt ListByTagOptions)  [no-options]
+api-21	applications/versions.Service.ListByVersion	ListByVersion(ctx context.Context, applicationID string, version string) op.Result[jsonmodels.ApplicationVersion]	ListByVersion(ctx, applicationID string, version string, opt ListByVersionOptions)  [no-options]
+api-21	datahub.Service.GetTenant	GetTenant(ctx context.Context) op.Result[jsonmodels.DataHubTenant]	GetTenant(ctx, opt GetTenantOptions)  [no-options]
+api-21	datahub.Service.ListUsers	ListUsers(ctx context.Context) op.Result[jsonmodels.DataHubUser]	ListUsers(ctx, opt ListUsersOptions)  [no-options]
+api-21	datahub.Service.Query	Query(ctx context.Context, version string, body any) op.Result[jsonmodels.DataHubResult]	Query(ctx, version string, opt QueryOptions) with opt.Body  [body-param,no-options]
+api-21	datahub/jobs.Service.Cancel	Cancel(ctx context.Context, id string) op.Result[jsonmodels.DataHubJob]	Cancel(ctx, id string, opt CancelOptions)  [no-options]
+api-21	datahub/jobs.Service.GetResults	GetResults(ctx context.Context, id string, opt ResultsOptions) op.Result[jsonmodels.DataHubResult]	GetResults(ctx, id string, opt GetResultsOptions)  [options-name]
+api-21	dataprep.RuleService.GetDraft	GetDraft(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule]	GetDraft(ctx, name string, opt GetDraftOptions)  [no-options]
+api-21	dataprep.RuleService.WaitDeployed	WaitDeployed(ctx context.Context, name string, opt WaitOptions) op.Result[jsonmodels.DataPrepRule]	WaitDeployed(ctx, name string, opt WaitDeployedOptions)  [options-name]
+api-21	dataprep.TestService.Run	Run(ctx context.Context, opt RunTestsOptions) op.Result[jsonmodels.DataPrepTestResults]	Run(ctx, opt RunOptions)  [options-name]
+api-21	devices.Service.CreateAccessToken	CreateAccessToken(ctx context.Context) op.Result[jsonmodels.DeviceAccessToken]	CreateAccessToken(ctx, opt CreateAccessTokenOptions)  [no-options]
+api-21	devices.Service.Enroll	Enroll(ctx context.Context, opt EnrollOptions) op.Result[enrollment.X509Certificate]	Enroll(ctx, externalType string, externalID string, opt EnrollOptions)  [identity-in-options]
+api-21	devices.Service.ListSupportedMeasurements	ListSupportedMeasurements(ctx context.Context, ID string) op.Result[jsonmodels.SupportedMeasurements]	ListSupportedMeasurements(ctx, id string, opt ListSupportedMeasurementsOptions)  [no-options]
+api-21	devices.Service.ListSupportedSeries	ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries]	ListSupportedSeries(ctx, id string, opt ListSupportedSeriesOptions)  [no-options]
+api-21	devices/enrollment.Service.Enroll	Enroll(ctx context.Context, opt EnrollOptions) op.Result[X509Certificate]	Enroll(ctx, externalID string, opt EnrollOptions)  [identity-in-options]
+api-21	devices/registration.Service.CreateBulk	CreateBulk(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.BulkNewDeviceRequests]	CreateBulk(ctx, opt CreateBulkOptions)  [options-name]
+api-21	devices/registration.Service.CreateCredentials	CreateCredentials(ctx context.Context, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials]	CreateCredentials(ctx, id string, opt CreateCredentialsOptions)  [identity-in-options]
+api-21	devices/registration.Service.Register	Register(ctx context.Context, opt RegisterOptions) op.Result[jsonmodels.Identity]	Register(ctx, externalType string, externalID string, name string, opt RegisterOptions)  [identity-in-options]
+api-21	dtm.AssetDeviceService.Assign	Assign(ctx context.Context, asset AssetRef, device string) op.Result[jsonmodels.DigitalTwinAsset]	Assign(ctx, asset string, device string, opt AssignOptions)  [no-options,typed-ref]
+api-21	dtm.AssetDeviceService.Unassign	Unassign(ctx context.Context, asset AssetRef, device string) op.Result[core.NoContent]	Unassign(ctx, asset string, device string, opt UnassignOptions)  [no-options,typed-ref]
+api-21	dtm.AssetService.GetByExternalID	GetByExternalID(ctx context.Context, externalID string, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset]	GetByExternalID(ctx, externalID string, opt GetByExternalIDOptions)  [options-name]
+api-21	dtm.DefinitionService.Compose	Compose(ctx context.Context, items []ComposeItem) op.Result[jsondoc.JSONDoc]	Compose(ctx, opt ComposeOptions)  [extra-param:items,no-options]
+api-21	dtm.LinkedSeriesService.DeleteSource	DeleteSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[core.NoContent]	DeleteSource(ctx, asset string, fragment string, series string, opt DeleteSourceOptions)  [no-options,typed-ref]
+api-21	dtm.LinkedSeriesService.GetSource	GetSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[jsonmodels.DigitalTwinSeriesSource]	GetSource(ctx, asset string, fragment string, series string, opt GetSourceOptions)  [no-options,typed-ref]
+api-21	dtm.LinkedSeriesService.Link	Link(ctx context.Context, asset AssetRef, opt LinkOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries]	Link(ctx, asset string, opt LinkOptions)  [typed-ref]
+api-21	dtm.LinkedSeriesService.Set	Set(ctx context.Context, asset AssetRef, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]	Set(ctx, asset string, opt SetOptions)  [extra-param:series,options-name,typed-ref]
+api-21	dtm.LinkedSeriesService.SetLabel	SetLabel(ctx context.Context, asset AssetRef, fragment string, series string, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries]	SetLabel(ctx, asset string, fragment string, series string, label string, opt SetLabelOptions)  [no-options,typed-ref]
+api-21	dtm.LinkedSeriesService.SetSource	SetSource(ctx context.Context, asset AssetRef, fragment string, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource]	SetSource(ctx, asset string, fragment string, series string, opt SetSourceOptions)  [extra-param:source,options-name,typed-ref]
+api-21	dtm.Service.Apply	Apply(ctx context.Context, m *Model, opt ApplyOptions) op.Result[*ApplyReport]	Apply(ctx, opt ApplyOptions) with opt.Body  [body-param]
+api-21	dtm.Service.Plan	Plan(ctx context.Context, m *Model, opt ApplyOptions) op.Result[*ApplyReport]	Plan(ctx, opt PlanOptions) with opt.Body  [body-param,options-name]
+api-21	dtm.SubAssetService.Assign	Assign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[jsonmodels.DigitalTwinAsset]	Assign(ctx, parent string, child string, opt AssignOptions)  [no-options,typed-ref,typed-ref]
+api-21	dtm.SubAssetService.Unassign	Unassign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[core.NoContent]	Unassign(ctx, parent string, child string, opt UnassignOptions)  [no-options,typed-ref,typed-ref]
+api-21	features.Service.Disable	Disable(ctx context.Context, key string) op.Result[jsonmodels.Feature]	Disable(ctx, key string, opt DisableOptions)  [no-options]
+api-21	features.Service.Enable	Enable(ctx context.Context, key string) op.Result[jsonmodels.Feature]	Enable(ctx, key string, opt EnableOptions)  [no-options]
+api-21	features/tenantoverrides.Service.DeleteForTenant	DeleteForTenant(ctx context.Context, key string, tenantID string) op.Result[core.NoContent]	DeleteForTenant(ctx, key string, tenantID string, opt DeleteForTenantOptions)  [no-options]
+api-21	features/tenantoverrides.Service.Disable	Disable(ctx context.Context, key string) op.Result[core.NoContent]	Disable(ctx, key string, opt DisableOptions)  [no-options]
+api-21	features/tenantoverrides.Service.DisableForTenant	DisableForTenant(ctx context.Context, key string, tenantID string) op.Result[core.NoContent]	DisableForTenant(ctx, key string, tenantID string, opt DisableForTenantOptions)  [no-options]
+api-21	features/tenantoverrides.Service.Enable	Enable(ctx context.Context, key string) op.Result[core.NoContent]	Enable(ctx, key string, opt EnableOptions)  [no-options]
+api-21	features/tenantoverrides.Service.EnableForTenant	EnableForTenant(ctx context.Context, key string, tenantID string) op.Result[core.NoContent]	EnableForTenant(ctx, key string, tenantID string, opt EnableForTenantOptions)  [no-options]
+api-21	features/tenantoverrides.Service.Set	Set(ctx context.Context, key string, active bool) op.Result[core.NoContent]	Set(ctx, key string, opt SetOptions)  [extra-param:active,no-options]
+api-21	features/tenantoverrides.Service.SetForTenant	SetForTenant(ctx context.Context, key string, tenantID string, active bool) op.Result[core.NoContent]	SetForTenant(ctx, key string, tenantID string, opt SetForTenantOptions)  [extra-param:active,no-options]
+api-21	inventory/managedobjects.Service.CreateBulk	CreateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]	CreateBulk(ctx, opt CreateBulkOptions)  [extra-param:managedObjects,no-options]
+api-21	inventory/managedobjects.Service.GetAvailability	GetAvailability(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectAvailability]	GetAvailability(ctx, id string, opt GetAvailabilityOptions)  [no-options]
+api-21	inventory/managedobjects.Service.GetUser	GetUser(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectUser]	GetUser(ctx, id string, opt GetUserOptions)  [no-options]
+api-21	inventory/managedobjects.Service.ListSupportedMeasurements	ListSupportedMeasurements(ctx context.Context, ID string) op.Result[jsonmodels.SupportedMeasurements]	ListSupportedMeasurements(ctx, id string, opt ListSupportedMeasurementsOptions)  [no-options]
+api-21	inventory/managedobjects.Service.ListSupportedSeries	ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries]	ListSupportedSeries(ctx, id string, opt ListSupportedSeriesOptions)  [no-options]
+api-21	inventory/managedobjects.Service.UpdateBulk	UpdateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]	UpdateBulk(ctx, opt UpdateBulkOptions)  [extra-param:managedObjects,no-options]
+api-21	inventory/managedobjects.Service.UpdateUser	UpdateUser(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObjectUser]	UpdateUser(ctx, id string, opt UpdateUserOptions) with opt.Body  [body-param,no-options]
+api-21	inventory/managedobjects/childadditions.Service.Assign	Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]	Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options]
+api-21	inventory/managedobjects/childadditions.Service.Unassign	Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]	Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options]
+api-21	inventory/managedobjects/childadditions.Service.UnassignMany	UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent]	UnassignMany(ctx, parentID string, opt UnassignManyOptions)  [extra-param:childIDs,no-options]
+api-21	inventory/managedobjects/childassets.Service.Assign	Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]	Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options]
+api-21	inventory/managedobjects/childassets.Service.Unassign	Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]	Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options]
+api-21	inventory/managedobjects/childassets.Service.UnassignMany	UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent]	UnassignMany(ctx, parentID string, opt UnassignManyOptions)  [extra-param:childIDs,no-options]
+api-21	inventory/managedobjects/childdevices.Service.Assign	Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]	Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options]
+api-21	inventory/managedobjects/childdevices.Service.Unassign	Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]	Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options]
+api-21	inventory/managedobjects/childdevices.Service.UnassignMany	UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent]	UnassignMany(ctx, parentID string, opt UnassignManyOptions)  [extra-param:childIDs,no-options]
+api-21	loginoptions.Service.ListNoAuth	ListNoAuth(ctx context.Context, opt ListOptions) op.Result[jsonmodels.LoginOption]	ListNoAuth(ctx, opt ListNoAuthOptions)  [options-name]
+api-21	loginoptions.Service.UpdateAccess	UpdateAccess(ctx context.Context, opt UpdateAccessOptions, body LoginOptionTenantAccess) op.Result[jsonmodels.LoginOption]	UpdateAccess(ctx, opt UpdateAccessOptions)  [extra-param:body,options-not-last]
+api-21	measurements.Service.CreateList	CreateList(ctx context.Context, body any) op.Result[jsonmodels.Measurement]	CreateList(ctx, opt CreateListOptions) with opt.Body  [body-param,no-options]
+api-21	measurements.Service.Export	Export(ctx context.Context, opt ListOptions, accept string) op.Result[core.BinaryResponse]	Export(ctx, accept string, opt ExportOptions)  [options-not-last]
+api-21	microservices.Service.Deploy	Deploy(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Microservice]	Deploy(ctx, key string, name string, opt DeployOptions)  [identity-in-options,options-name]
+api-21	microservices.Service.Enable	Enable(ctx context.Context, tenantID string, body any) op.Result[jsonmodels.ApplicationReference]	Enable(ctx, tenantID string, opt EnableOptions) with opt.Body  [body-param,no-options]
+api-21	microservices.Service.GetStatus	GetStatus(ctx context.Context, id string) op.Result[jsonmodels.ManagedObject]	GetStatus(ctx, id string, opt GetStatusOptions)  [no-options]
+api-21	microservices.Service.ListServiceUsers	ListServiceUsers(ctx context.Context, id string) op.Result[jsonmodels.ApplicationUser]	ListServiceUsers(ctx, id string, opt ListServiceUsersOptions)  [no-options]
+api-21	microservices.Service.Unsubscribe	Unsubscribe(ctx context.Context, tenantID string, id string) op.Result[core.NoContent]	Unsubscribe(ctx, tenantID string, id string, opt UnsubscribeOptions)  [no-options]
+api-21	microservices.Service.Upload	Upload(ctx context.Context, id string, opt UploadFileOptions) op.Result[jsonmodels.MicroserviceBinary]	Upload(ctx, id string, opt UploadOptions)  [options-name]
+api-21	microservices/currentmicroservice.Service.ListSettings	ListSettings(ctx context.Context) op.Result[jsonmodels.MicroserviceSettings]	ListSettings(ctx, opt ListSettingsOptions)  [no-options]
+api-21	microservices/currentmicroservice.Service.ListUsers	ListUsers(ctx context.Context) op.Result[jsonmodels.MicroserviceUser]	ListUsers(ctx, opt ListUsersOptions)  [no-options]
+api-21	microservices/loggers.Service.Set	Set(ctx context.Context, name string, loggerName string, body any) op.Result[jsonmodels.MicroserviceLogger]	Set(ctx, name string, loggerName string, opt SetOptions) with opt.Body  [body-param,no-options]
+api-21	notification2.Service.CreateToken	CreateToken(ctx context.Context, opt TokenOptions) op.Result[jsonmodels.Notification2Token]	CreateToken(ctx, opt CreateTokenOptions)  [options-name]
+api-21	notification2.Service.UnsubscribeSubscriber	UnsubscribeSubscriber(ctx context.Context, token string) op.Result[UnsubscribeResponse]	UnsubscribeSubscriber(ctx, token string, opt UnsubscribeSubscriberOptions)  [no-options]
+api-21	repository/firmware/firmwareversions.Service.DeleteAndCreate	DeleteAndCreate(ctx context.Context, versionID string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]	DeleteAndCreate(ctx, versionID string, opt DeleteAndCreateOptions)  [options-name]
+api-21	repository/software/softwareversions.Service.DeleteAndCreate	DeleteAndCreate(ctx context.Context, versionID string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]	DeleteAndCreate(ctx, versionID string, opt DeleteAndCreateOptions)  [options-name]
+api-21	smartresttemplates.Service.BindExternalID	BindExternalID(ctx context.Context, globalID string, xID string) op.Result[jsonmodels.Identity]	BindExternalID(ctx, globalID string, xID string, opt BindExternalIDOptions)  [no-options]
+api-21	tenants.Service.GetTFA	GetTFA(ctx context.Context, tenantID string) op.Result[jsonmodels.TenantTFA]	GetTFA(ctx, tenantID string, opt GetTFAOptions)  [no-options]
+api-21	tenants.Service.UnsubscribeApplication	UnsubscribeApplication(ctx context.Context, tenantID string, applicationID string) op.Result[core.NoContent]	UnsubscribeApplication(ctx, tenantID string, applicationID string, opt UnsubscribeApplicationOptions)  [no-options]
+api-21	tenants.Service.UpdateTFA	UpdateTFA(ctx context.Context, tenantID string, body any) op.Result[core.NoContent]	UpdateTFA(ctx, tenantID string, opt UpdateTFAOptions) with opt.Body  [body-param,no-options]
+api-21	tenants/currenttenant.Service.GetVersion	GetVersion(ctx context.Context) op.Result[jsonmodels.SystemOption]	GetVersion(ctx, opt GetVersionOptions)  [no-options]
+api-21	tenants/currenttenant.Service.ListApplications	ListApplications(ctx context.Context) op.Result[jsonmodels.Application]	ListApplications(ctx, opt ListApplicationsOptions)  [no-options]
+api-21	tenants/devicestatistics.Service.ListDaily	ListDaily(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics]	ListDaily(ctx, opt ListDailyOptions)  [options-name]
+api-21	tenants/devicestatistics.Service.ListMonthly	ListMonthly(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics]	ListMonthly(ctx, opt ListMonthlyOptions)  [options-name]
+api-21	tenants/logintokens.Service.CreateWithCertificate	CreateWithCertificate(ctx context.Context, opt CertificateTokenOptions) op.Result[jsonmodels.CertificateAccessToken]	CreateWithCertificate(ctx, opt CreateWithCertificateOptions)  [options-name]
+api-21	tenants/restrictedroles.Service.Add	Add(ctx context.Context, opt Options, role string) op.Result[jsonmodels.Tenant]	Add(ctx, role string, opt AddOptions)  [options-not-last]
+api-21	tenants/restrictedroles.Service.Remove	Remove(ctx context.Context, opt Options, role string) op.Result[jsonmodels.Tenant]	Remove(ctx, role string, opt RemoveOptions)  [options-not-last]
+api-21	tenants/restrictedroles.Service.Replace	Replace(ctx context.Context, opt Options, roles []string) op.Result[jsonmodels.Tenant]	Replace(ctx, opt ReplaceOptions)  [extra-param:roles,options-not-last]
+api-21	tenants/tenantoptions.Service.ListByCategory	ListByCategory(ctx context.Context, opt ListByCategoryOptions) op.Result[map[string]string]	ListByCategory(ctx, category string, opt ListByCategoryOptions)  [identity-in-options]
+api-21	tenants/tenantoptions.Service.UpdateByCategory	UpdateByCategory(ctx context.Context, opt UpdateByCategoryOptions) op.Result[map[string]string]	UpdateByCategory(ctx, category string, opt UpdateByCategoryOptions)  [identity-in-options]
+api-21	tenants/tenantoptions.Service.UpdateEditableFlag	UpdateEditableFlag(ctx context.Context, opt UpdateEditableFlagOptions) op.Result[jsonmodels.TenantOption]	UpdateEditableFlag(ctx, category string, key string, opt UpdateEditableFlagOptions)  [identity-in-options]
+api-21	trustedcertificates.Service.Confirm	Confirm(ctx context.Context, opt ConfirmOptions) op.Result[jsonmodels.TrustedCertificate]	Confirm(ctx, fingerprint string, opt ConfirmOptions)  [identity-in-options]
+api-21	trustedcertificates.Service.CreateBulk	CreateBulk(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate]	CreateBulk(ctx, opt CreateBulkOptions) with opt.Body  [body-param,options-not-last]
+api-21	trustedcertificates.Service.CreateMultiple	CreateMultiple(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate]	CreateMultiple(ctx, opt CreateMultipleOptions) with opt.Body  [body-param,options-not-last]
+api-21	trustedcertificates.Service.CreateVerificationCode	CreateVerificationCode(ctx context.Context, opt CreateVerificationCodeOptions) op.Result[jsonmodels.TrustedCertificate]	CreateVerificationCode(ctx, fingerprint string, opt CreateVerificationCodeOptions)  [identity-in-options]
+api-21	trustedcertificates.Service.Proof	Proof(ctx context.Context, opt ProofOptions) op.Result[jsonmodels.TrustedCertificate]	Proof(ctx, fingerprint string, opt ProofOptions)  [identity-in-options]
+api-21	trustedcertificates.Service.ProofEndToEnd	ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result[jsonmodels.TrustedCertificate]	ProofEndToEnd(ctx, fingerprint string, opt ProofEndToEndOptions)  [identity-in-options,options-name]
+api-21	trustedcertificates/certificateauthority.Service.Renew	Renew(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate]	Renew(ctx, opt RenewOptions)  [options-name]
+api-21	trustedcertificates/certificaterevocationlist.Service.Add	Add(ctx context.Context, body any) op.Result[core.NoContent]	Add(ctx, opt AddOptions) with opt.Body  [body-param,no-options]
+api-21	trustedcertificates/certificaterevocationlist.Service.AddFile	AddFile(ctx context.Context, opt AddFileFileOptions) op.Result[core.NoContent]	AddFile(ctx, opt AddFileOptions)  [options-name]
+api-21	ui/applicationplugins.Service.Install	Install(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins]	Install(ctx, applicationID string, opt InstallOptions)  [extra-param:plugins,no-options]
+api-21	ui/applicationplugins.Service.ListPlugins	ListPlugins(ctx context.Context, applicationID string) op.Result[jsondoc.JSONDoc]	ListPlugins(ctx, applicationID string, opt ListPluginsOptions)  [no-options]
+api-21	ui/applicationplugins.Service.Replace	Replace(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins]	Replace(ctx, applicationID string, opt ReplaceOptions)  [extra-param:plugins,no-options]
+api-21	ui/plugins.Service.Activate	Activate(ctx context.Context, appID string, binaryID string) op.Result[jsonmodels.UIPlugin]	Activate(ctx, appID string, binaryID string, opt ActivateOptions)  [no-options]
+api-21	usergroups/users.Service.AssignUser	AssignUser(ctx context.Context, opt AssignUserOptions, body any) op.Result[jsonmodels.UserReference]	AssignUser(ctx, opt AssignUserOptions) with opt.Body  [body-param,options-not-last]
+api-21	userroles/usergroups.Service.AssignRole	AssignRole(ctx context.Context, opt AssignRoleOptions, body any) op.Result[jsonmodels.RoleReference]	AssignRole(ctx, opt AssignRoleOptions) with opt.Body  [body-param,options-not-last]
+api-21	userroles/users.Service.AssignRole	AssignRole(ctx context.Context, opt AssignRoleOptions, body any) op.Result[jsonmodels.RoleReference]	AssignRole(ctx, opt AssignRoleOptions) with opt.Body  [body-param,options-not-last]
+api-21	users.Service.GetTFA	GetTFA(ctx context.Context, opt GetTFAOptions) op.Result[jsonmodels.UserTFA]	GetTFA(ctx, id string, opt GetTFAOptions)  [identity-in-options]
+api-21	users.Service.ListGroupsWithUser	ListGroupsWithUser(ctx context.Context, opt ListGroupsOptions) op.Result[jsonmodels.UserGroup]	ListGroupsWithUser(ctx, opt ListGroupsWithUserOptions)  [options-name]
+api-21	users.Service.ListGroupsWithUserAll	ListGroupsWithUserAll(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup]	ListGroupsWithUserAll(ctx, opt ListGroupsWithUserAllOptions)  [options-name]
+api-21	users.Service.Logout	Logout(ctx context.Context) op.Result[core.NoContent]	Logout(ctx, opt LogoutOptions)  [no-options]
+api-21	users.Service.LogoutAllUsers	LogoutAllUsers(ctx context.Context, tenantID string) op.Result[core.NoContent]	LogoutAllUsers(ctx, tenantID string, opt LogoutAllUsersOptions)  [no-options]
+api-21	users.Service.RevokeTOTPSecret	RevokeTOTPSecret(ctx context.Context, opt RevokeTOTPSecretOptions) op.Result[core.NoContent]	RevokeTOTPSecret(ctx, id string, opt RevokeTOTPSecretOptions)  [identity-in-options]
+api-21	users/currentuser.Service.SetRequiredAuthType	SetRequiredAuthType(ctx context.Context, authType string) op.Result[jsonmodels.User]	SetRequiredAuthType(ctx, authType string, opt SetRequiredAuthTypeOptions)  [no-options]
+api-21	users/currentuser/totp.Service.GenerateSecret	GenerateSecret(ctx context.Context) op.Result[jsonmodels.TOTPSecret]	GenerateSecret(ctx, opt GenerateSecretOptions)  [no-options]
+api-21	users/currentuser/totp.Service.GetActivity	GetActivity(ctx context.Context) op.Result[jsonmodels.TOTPSecret]	GetActivity(ctx, opt GetActivityOptions)  [no-options]
+api-21	users/currentuser/totp.Service.SetActivity	SetActivity(ctx context.Context, isActive bool) op.Result[jsonmodels.TOTPSecret]	SetActivity(ctx, opt SetActivityOptions)  [extra-param:isActive,no-options]
+api-21	users/currentuser/totp.Service.VerifyCode	VerifyCode(ctx context.Context, code string) op.Result[jsonmodels.TOTPSecret]	VerifyCode(ctx, code string, opt VerifyCodeOptions)  [no-options]
+api-21	users/devicepermissions.Service.AssignInventoryRole	AssignInventoryRole(ctx context.Context, opt UserScopedOptions, body any) op.Result[jsonmodels.InventoryRoleAssignment]	AssignInventoryRole(ctx, opt AssignInventoryRoleOptions) with opt.Body  [body-param,options-not-last]
+api-21	users/devicepermissions.Service.DeleteInventoryRoleAssignment	DeleteInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[core.NoContent]	DeleteInventoryRoleAssignment(ctx, id string, opt DeleteInventoryRoleAssignmentOptions)  [identity-in-options,options-name]
+api-21	users/devicepermissions.Service.GetDevicePermissions	GetDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions) op.Result[jsonmodels.DevicePermissionOwners]	GetDevicePermissions(ctx, managedObjectID string, opt GetDevicePermissionsOptions)  [identity-in-options]
+api-21	users/devicepermissions.Service.GetInventoryRoleAssignment	GetInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment]	GetInventoryRoleAssignment(ctx, id string, opt GetInventoryRoleAssignmentOptions)  [identity-in-options]
+api-21	users/devicepermissions.Service.ListInventoryRoleAssignments	ListInventoryRoleAssignments(ctx context.Context, opt ListInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment]	ListInventoryRoleAssignments(ctx, opt ListInventoryRoleAssignmentsOptions)  [options-name]
+api-21	users/devicepermissions.Service.UpdateDevicePermissions	UpdateDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions, body any) op.Result[core.NoContent]	UpdateDevicePermissions(ctx, managedObjectID string, opt UpdateDevicePermissionsOptions) with opt.Body  [body-param,identity-in-options,options-not-last]
+api-21	users/devicepermissions.Service.UpdateInventoryRoleAssignment	UpdateInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions, body any) op.Result[jsonmodels.InventoryRoleAssignment]	UpdateInventoryRoleAssignment(ctx, id string, opt UpdateInventoryRoleAssignmentOptions) with opt.Body  [body-param,identity-in-options,options-not-last]
