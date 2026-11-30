@@ -21,7 +21,7 @@ func TestGetSendsAllGetOptions(t *testing.T) {
 		_, _ = w.Write([]byte(`{"id":"12","name":"x"}`))
 	}))
 	defer ts.Close()
-	svc := NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
+	svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
 
 	opt := GetOptions{
 		WithParents:       true,

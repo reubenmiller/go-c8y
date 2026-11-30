@@ -7,8 +7,8 @@ type noAuthKey struct{}
 // WithNoAuth returns a context that instructs the transport layer to strip the
 // Authorization header before sending, allowing requests to public endpoints
 // (e.g. /tenant/loginOptions) that do not accept authentication.
-func WithNoAuth(ctx context.Context) context.Context {
-	return context.WithValue(ctx, noAuthKey{}, true)
+func WithNoAuth(ctx context.Context, enabled bool) context.Context {
+	return context.WithValue(ctx, noAuthKey{}, enabled)
 }
 
 // IsNoAuth reports whether the request should be sent without any Authorization header.

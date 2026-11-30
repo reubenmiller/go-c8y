@@ -18,7 +18,7 @@ import (
 func TestGetOrCreateByExternalIDIdentityConflict(t *testing.T) {
 	for name, ctx := range map[string]context.Context{
 		"default": context.Background(),
-		"strict":  ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background())),
+		"strict":  ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background(), true), true),
 	} {
 		t.Run(name, func(t *testing.T) {
 			deletes := 0

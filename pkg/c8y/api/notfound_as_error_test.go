@@ -44,7 +44,7 @@ func Test_WithNotFoundAsError_Delete(t *testing.T) {
 			assert.Equal(t, 404, r.HTTPStatus)
 		})
 		t.Run(name+" with option returns the 404", func(t *testing.T) {
-			r := call(api.WithNotFoundAsError(ctx))
+			r := call(api.WithNotFoundAsError(ctx, true))
 			if assert.Error(t, r.Err) {
 				assert.True(t, errors.Is(r.Err, api.ErrNotFound))
 				assert.True(t, api.IsNotFound(r.Err))
@@ -58,7 +58,7 @@ func Test_WithNotFoundAsError_Delete(t *testing.T) {
 
 func Test_WithNotFoundAsError_OtherErrorsUnchanged(t *testing.T) {
 	client := newErrServer(t, http.StatusForbidden, "application/json", `{"error":"x","message":"denied"}`)
-	r := client.Events.Delete(api.WithNotFoundAsError(context.Background()), "1")
+	r := client.Events.Delete(api.WithNotFoundAsError(context.Background(), true), "1")
 	assert.Error(t, r.Err)
 	assert.Equal(t, 403, r.HTTPStatus)
 }
@@ -71,7 +71,7 @@ func ExampleWithNotFoundAsError() {
 	r := client.Events.Delete(context.Background(), "999999999")
 	fmt.Println("default:", r.Err, r.Status)
 
-	ctx := api.WithNotFoundAsError(context.Background())
+	ctx := api.WithNotFoundAsError(context.Background(), true)
 	r = client.Events.Delete(ctx, "999999999")
 	fmt.Println("option:", api.IsNotFound(r.Err), r.HTTPStatus)
 	// Output:

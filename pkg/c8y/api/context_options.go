@@ -63,10 +63,10 @@ func WithRedactHeaders(ctx context.Context, redact bool) context.Context {
 	return ctxhelpers.WithRedactHeaders(ctx, redact)
 }
 
-// ShouldRedactHeaders checks if header redaction is enabled in the context
-// Returns true by default (secure by default)
-func ShouldRedactHeaders(ctx context.Context) bool {
-	return ctxhelpers.ShouldRedactHeaders(ctx)
+// IsRedactHeaders checks if header redaction is enabled in the context.
+// It returns true by default (secure by default).
+func IsRedactHeaders(ctx context.Context) bool {
+	return ctxhelpers.IsRedactHeaders(ctx)
 }
 
 // WithDeferredExecution returns a context with deferred execution enabled
@@ -113,10 +113,18 @@ func WithServiceUser(ctx context.Context, user model.ServiceUser) context.Contex
 // api.ErrNotFound) and Status stays failed. It applies to every method that
 // ignores a 404, such as the Delete, Unassign and Unsubscribe methods.
 //
-//	ctx := api.WithNotFoundAsError(context.Background())
+// Pass false to switch the option off again for the calls made with the
+// returned context.
+//
+//	ctx := api.WithNotFoundAsError(context.Background(), true)
 //	err := client.Events.Delete(ctx, id).Err // 404 error when the event is gone
-func WithNotFoundAsError(ctx context.Context) context.Context {
-	return ctxhelpers.WithNotFoundAsError(ctx)
+func WithNotFoundAsError(ctx context.Context, enabled bool) context.Context {
+	return ctxhelpers.WithNotFoundAsError(ctx, enabled)
+}
+
+// IsNotFoundAsError reports whether WithNotFoundAsError is enabled in the context.
+func IsNotFoundAsError(ctx context.Context) bool {
+	return ctxhelpers.NotFoundAsError(ctx)
 }
 
 // WithConflictAsError returns a context that makes creates, assigns and
@@ -128,10 +136,18 @@ func WithNotFoundAsError(ctx context.Context) context.Context {
 // applies to every method that ignores a 409, such as identity Create, child
 // Assign and Subscribe.
 //
-//	ctx := api.WithConflictAsError(context.Background())
+// Pass false to switch the option off again for the calls made with the
+// returned context.
+//
+//	ctx := api.WithConflictAsError(context.Background(), true)
 //	err := client.Identity.Create(ctx, id, opts).Err // 409 error when it exists
-func WithConflictAsError(ctx context.Context) context.Context {
-	return ctxhelpers.WithConflictAsError(ctx)
+func WithConflictAsError(ctx context.Context, enabled bool) context.Context {
+	return ctxhelpers.WithConflictAsError(ctx, enabled)
+}
+
+// IsConflictAsError reports whether WithConflictAsError is enabled in the context.
+func IsConflictAsError(ctx context.Context) bool {
+	return ctxhelpers.ConflictAsError(ctx)
 }
 
 // WithTenant returns a context that overrides the {tenantId} path parameter for
@@ -158,6 +174,9 @@ func WithProcessingMode(ctx context.Context, mode types.ProcessingMode) context.
 	return ctxhelpers.WithProcessingMode(ctx, mode)
 }
 
+// The four WithProcessingMode<Mode> functions below are shortcuts of
+// WithProcessingMode with the matching types.ProcessingMode value.
+
 // WithProcessingModePersistent sets the processing mode to PERSISTENT (the
 // platform default): data is stored and sent to the streaming analytics engine.
 func WithProcessingModePersistent(ctx context.Context) context.Context {
@@ -182,10 +201,12 @@ func WithProcessingModeCEP(ctx context.Context) context.Context {
 	return ctxhelpers.WithProcessingModeCEP(ctx)
 }
 
-// ProcessingMode returns the processing mode set on the context, or an empty
-// value when none is set.
-func ProcessingMode(ctx context.Context) types.ProcessingMode {
-	return ctxhelpers.GetProcessingMode(ctx)
+// ProcessingModeFromContext returns the processing mode set with
+// WithProcessingMode (or one of its shortcuts). The second return value is
+// false when no processing mode is set.
+func ProcessingModeFromContext(ctx context.Context) (types.ProcessingMode, bool) {
+	mode := ctxhelpers.GetProcessingMode(ctx)
+	return mode, mode != ""
 }
 
 // WithExtraHeaders returns a context that adds the given headers to every
@@ -194,9 +215,11 @@ func WithExtraHeaders(ctx context.Context, headers map[string]string) context.Co
 	return ctxhelpers.WithExtraHeaders(ctx, headers)
 }
 
-// ExtraHeaders returns the headers set with WithExtraHeaders.
-func ExtraHeaders(ctx context.Context) map[string]string {
-	return ctxhelpers.GetExtraHeaders(ctx)
+// ExtraHeadersFromContext returns the headers set with WithExtraHeaders. The
+// second return value is false when no headers are set.
+func ExtraHeadersFromContext(ctx context.Context) (map[string]string, bool) {
+	headers := ctxhelpers.GetExtraHeaders(ctx)
+	return headers, headers != nil
 }
 
 // WithExtraQueryParams returns a context that adds the given query parameters
@@ -205,9 +228,11 @@ func WithExtraQueryParams(ctx context.Context, params url.Values) context.Contex
 	return ctxhelpers.WithExtraQueryParams(ctx, params)
 }
 
-// ExtraQueryParams returns the query parameters set with WithExtraQueryParams.
-func ExtraQueryParams(ctx context.Context) url.Values {
-	return ctxhelpers.GetExtraQueryParams(ctx)
+// ExtraQueryParamsFromContext returns the query parameters set with
+// WithExtraQueryParams. The second return value is false when none are set.
+func ExtraQueryParamsFromContext(ctx context.Context) (url.Values, bool) {
+	params := ctxhelpers.GetExtraQueryParams(ctx)
+	return params, params != nil
 }
 
 // WithNoAccept returns a context that removes the Accept header, so a POST or
@@ -216,10 +241,21 @@ func WithNoAccept(ctx context.Context, enabled bool) context.Context {
 	return ctxhelpers.WithNoAccept(ctx, enabled)
 }
 
+// IsNoAccept reports whether WithNoAccept is enabled in the context.
+func IsNoAccept(ctx context.Context) bool {
+	return ctxhelpers.IsNoAccept(ctx)
+}
+
 // WithNoAuth returns a context that sends requests without an Authorization
-// header, for endpoints that must be called unauthenticated.
-func WithNoAuth(ctx context.Context) context.Context {
-	return ctxhelpers.WithNoAuth(ctx)
+// header when enabled is true, for endpoints that must be called
+// unauthenticated.
+func WithNoAuth(ctx context.Context, enabled bool) context.Context {
+	return ctxhelpers.WithNoAuth(ctx, enabled)
+}
+
+// IsNoAuth reports whether WithNoAuth is enabled in the context.
+func IsNoAuth(ctx context.Context) bool {
+	return ctxhelpers.IsNoAuth(ctx)
 }
 
 // ErrRequestNotApproved is the error of a request declined by the approver set
@@ -246,12 +282,19 @@ func WithRequestApprover(ctx context.Context, fn RequestApprover) context.Contex
 	return ctxhelpers.WithRequestApprover(ctx, fn)
 }
 
-// WithApprovalScope returns a context that starts a new approval scope: the
-// approver is asked for the first request that changes data, and every later
-// request made under the same scope reuses that decision. Start one scope per
-// logical operation, for example per input item of a CLI command.
-func WithApprovalScope(ctx context.Context) context.Context {
-	return ctxhelpers.WithApprovalScope(ctx)
+// WithApprovalScope returns a context that starts a new approval scope when
+// enabled is true: the approver is asked for the first request that changes
+// data, and every later request made under the same scope reuses that
+// decision. Start one scope per logical operation, for example per input item
+// of a CLI command. With enabled false the returned context carries no scope,
+// so each request is approved on its own.
+func WithApprovalScope(ctx context.Context, enabled bool) context.Context {
+	return ctxhelpers.WithApprovalScope(ctx, enabled)
+}
+
+// IsApprovalScope reports whether the context carries an approval scope.
+func IsApprovalScope(ctx context.Context) bool {
+	return ctxhelpers.IsApprovalScope(ctx)
 }
 
 // ResolutionContext returns the context the SDK uses for reference lookups

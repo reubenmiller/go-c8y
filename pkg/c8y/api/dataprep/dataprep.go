@@ -14,6 +14,7 @@ package dataprep
 
 import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 )
 
 // API paths
@@ -42,8 +43,8 @@ type Service struct {
 	Diagnostics *DiagnosticsService
 }
 
-// NewService creates the Data Preparation service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates the Data Preparation service.
+func newService(s *httpcore.Service) *Service {
 	tests := &TestService{svc: *s}
 	return &Service{
 		Rules:       &RuleService{svc: *s, tests: tests},
@@ -51,3 +52,5 @@ func NewService(s *httpcore.Service) *Service {
 		Diagnostics: &DiagnosticsService{svc: *s},
 	}
 }
+
+func init() { servicefactory.Register(newService) }

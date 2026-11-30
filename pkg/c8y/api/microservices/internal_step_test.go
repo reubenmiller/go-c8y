@@ -13,7 +13,7 @@ import (
 )
 
 func strictCtx() context.Context {
-	return ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background()))
+	return ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background(), true), true)
 }
 
 // TestDeployAlreadySubscribedWithConflictAsError verifies that redeploying an

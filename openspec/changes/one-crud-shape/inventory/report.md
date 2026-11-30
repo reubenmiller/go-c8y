@@ -580,10 +580,10 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `model.UserGroup` | `type UserGroup struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.UserReference` | `type UserReference struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
-| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
-| `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
-| `model.ApplicationType` | `enum ApplicationType in model, spec` | moved: types.ApplicationType (spec keeps its generated untyped alias) | yes | 0 |
 | `model.TrustedCertificateStatus` | `enum TrustedCertificateStatus in model, spec` | moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias) | yes | 0 |
+| `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
+| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
+| `model.ApplicationType` | `enum ApplicationType in model, spec` | moved: types.ApplicationType (spec keeps its generated untyped alias) | yes | 0 |
 
 ## api-15 Method names
 

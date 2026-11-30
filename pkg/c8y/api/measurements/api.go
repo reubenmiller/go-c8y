@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/gjson"
@@ -33,21 +34,18 @@ const resultProperty = "measurements"
 // Measurement service
 type Service struct {
 	svc            httpcore.Service
-	DeviceResolver *managedobjects.DeviceResolver
+	deviceResolver *managedobjects.DeviceResolver
 }
 
-// NewService creates a new measurement service with device resolution capabilities
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// newService creates a new measurement service with device resolution capabilities
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
 	return &Service{
 		svc:            *common,
-		DeviceResolver: managedobjects.NewDeviceResolver(moService),
+		deviceResolver: managedobjects.NewDeviceResolver(moService),
 	}
 }
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
-
-// MeasurementIterator provides iteration over measurements
-type MeasurementIterator = pagination.Iterator[jsonmodels.Measurement]
 
 // GetMeasurements return a measurement collection (multiple measurements)
 // The Source field supports resolver strings:
@@ -57,11 +55,11 @@ type MeasurementIterator = pagination.Iterator[jsonmodels.Measurement]
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Measurement] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		// Use resolution context that bypasses deferred execution
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.Measurement](err, true)
 		}
@@ -73,10 +71,10 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator for all measurements. By default it uses the
 // time-window keyset optimisation; set ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *MeasurementIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Measurement] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.Source != "" && s.DeviceResolver != nil {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
+	if opts.Source != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Measurement](err)
 		}
@@ -119,9 +117,9 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *MeasurementIte
 // there is no pagination; the response is returned as a binary payload for the
 // caller to stream. The Source resolver field is resolved like List.
 func (s *Service) Export(ctx context.Context, opt ListOptions, accept string) op.Result[core.BinaryResponse] {
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[core.BinaryResponse](err, true)
 		}
@@ -170,10 +168,10 @@ type DeleteListOptions struct {
 // DeleteList removes a collection of measurements
 func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
@@ -262,7 +260,7 @@ func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[json
 //
 //	result := client.Measurements.CreateRaw(ctx, map[string]any{...})
 func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Measurement] {
-	body, err := s.DeviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
 	if err != nil {
 		return op.Failed[jsonmodels.Measurement](err, false)
 	}
@@ -275,10 +273,10 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	sourceID := string(opts.Source)
 	meta := make(map[string]any)
 
-	if sourceID != "" && s.DeviceResolver != nil {
+	if sourceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
 		if err != nil {
 			return op.Failed[jsonmodels.Measurement](err, true)
 		}
@@ -363,7 +361,7 @@ func (s *Service) CreateList(ctx context.Context, body any) op.Result[jsonmodels
 // resolveListSources resolves the device references of the measurements in a
 // measurement collection.
 func (s *Service) resolveListSources(ctx context.Context, body any) (any, error) {
-	if s.DeviceResolver == nil || body == nil {
+	if s.deviceResolver == nil || body == nil {
 		return body, nil
 	}
 	var raw []byte
@@ -390,7 +388,7 @@ func (s *Service) resolveListSources(ctx context.Context, body any) (any, error)
 		if id, ok := ids[ref]; ok {
 			return id, nil
 		}
-		id, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(ref), nil)
+		id, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(ref), nil)
 		if err == nil {
 			ids[ref] = id
 		}
@@ -443,11 +441,11 @@ func (s *Service) ListSeries(ctx context.Context, opt ListSeriesOptions) op.Resu
 	var deviceID, deviceName string
 
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 		meta := make(map[string]any)
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, meta)
 		if err != nil {
 			return op.Failed[jsonmodels.MeasurementSeries](err, true)
 		}
@@ -524,7 +522,7 @@ type MeasurementStream = realtime.Stream[realtime.StreamData[jsonmodels.Measurem
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*MeasurementStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
 		if err != nil {
 			return op.Failed[*MeasurementStream](err, false)
 		}
@@ -554,3 +552,5 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Mea
 
 	return op.OK(stream)
 }
+
+func init() { servicefactory.Register1(newService) }

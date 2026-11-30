@@ -14,7 +14,7 @@ import (
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	svc := NewService(&httpcore.Service{
+	svc := newService(&httpcore.Service{
 		Client: resty.New().SetBaseURL(ts.URL),
 	})
 	return svc, ts.Close

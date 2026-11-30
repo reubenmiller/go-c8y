@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -24,13 +25,10 @@ type Service struct {
 	svc httpcore.Service
 }
 
-// NewService creates a data-broker service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a data-broker service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
-
-// ConnectorIterator iterates data-broker connectors.
-type ConnectorIterator = pagination.Iterator[jsonmodels.DatabrokerConnector]
 
 // ListOptions filters data-broker connectors.
 type ListOptions struct {
@@ -43,7 +41,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator over all data-broker connectors.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ConnectorIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DatabrokerConnector] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -94,3 +92,5 @@ func (s *Service) updateB(id string, body any) *httpcore.TryRequest {
 		SetURL(apiConnector)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

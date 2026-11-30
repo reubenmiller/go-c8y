@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,7 +24,7 @@ const paramFingerprint = "fingerprint"
 
 const resultProperty = "certificates"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -233,3 +234,5 @@ func (s *Service) renewB(opt CreateOptions) *httpcore.TryRequest {
 		SetURL(apiCertificateAuthorityRenew)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

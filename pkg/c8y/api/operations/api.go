@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -30,21 +31,18 @@ const resultProperty = "operations"
 // Service provides api to get/set/delete operations
 type Service struct {
 	svc            httpcore.Service
-	DeviceResolver *managedobjects.DeviceResolver
+	deviceResolver *managedobjects.DeviceResolver
 }
 
-// NewService creates a new operations service with device resolution capabilities
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// newService creates a new operations service with device resolution capabilities
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
 	return &Service{
 		svc:            *common,
-		DeviceResolver: managedobjects.NewDeviceResolver(moService),
+		deviceResolver: managedobjects.NewDeviceResolver(moService),
 	}
 }
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
-
-// OperationIterator provides iteration over operations
-type OperationIterator = pagination.Iterator[jsonmodels.Operation]
 
 // List operations
 // The DeviceID and AgentID fields support resolver strings:
@@ -54,10 +52,10 @@ type OperationIterator = pagination.Iterator[jsonmodels.Operation]
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Operation] {
 	// Resolve DeviceID if it contains a resolver scheme
-	if opt.DeviceID != "" && s.DeviceResolver != nil {
+	if opt.DeviceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.Operation](err, true)
 		}
@@ -65,10 +63,10 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	}
 
 	// Resolve AgentID if it contains a resolver scheme
-	if opt.AgentID != "" && s.DeviceResolver != nil {
+	if opt.AgentID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.Operation](err, true)
 		}
@@ -82,17 +80,17 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // ListAll returns an iterator for all operations. By default it uses the
 // time-window keyset optimisation (cursoring on creationTime); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *OperationIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Operation] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.DeviceID != "" && s.DeviceResolver != nil {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.DeviceID, nil)
+	if opts.DeviceID != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.DeviceID, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Operation](err)
 		}
 		opts.DeviceID = managedobjects.DeviceRef(resolvedID)
 	}
-	if opts.AgentID != "" && s.DeviceResolver != nil {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.AgentID, nil)
+	if opts.AgentID != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.AgentID, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Operation](err)
 		}
@@ -188,7 +186,7 @@ func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[json
 //
 //	result := client.Operations.CreateRaw(ctx, map[string]any{...})
 func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Operation] {
-	body, err := s.DeviceResolver.ResolveBodyRefs(ctx, body, "deviceId", "agentId")
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "deviceId", "agentId")
 	if err != nil {
 		return op.Failed[jsonmodels.Operation](err, false)
 	}
@@ -201,10 +199,10 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	deviceID := string(opts.DeviceID)
 	meta := make(map[string]any)
 
-	if deviceID != "" && s.DeviceResolver != nil {
+	if deviceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(deviceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(deviceID), meta)
 		if err != nil {
 			return op.Failed[jsonmodels.Operation](err, true)
 		}
@@ -274,7 +272,7 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 // Update an operation. A device reference at "deviceId" or "agentId" in the
 // body that is not an id (e.g. "dev01", "name:dev01") is resolved first.
 func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Operation] {
-	body, err := s.DeviceResolver.ResolveBodyRefs(ctx, body, "deviceId", "agentId")
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "deviceId", "agentId")
 	if err != nil {
 		return op.Failed[jsonmodels.Operation](err, false)
 	}
@@ -317,10 +315,10 @@ type DeleteListOptions struct {
 // Delete a list of operations
 func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
 	// Resolve DeviceID if it contains a resolver scheme
-	if opt.DeviceID != "" && s.DeviceResolver != nil {
+	if opt.DeviceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
@@ -328,10 +326,10 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 	}
 
 	// Resolve AgentID if it contains a resolver scheme
-	if opt.AgentID != "" && s.DeviceResolver != nil {
+	if opt.AgentID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
@@ -391,7 +389,7 @@ type OperationStream = realtime.Stream[realtime.StreamData[jsonmodels.Operation]
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*OperationStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
 		if err != nil {
 			return op.Failed[*OperationStream](err, false)
 		}
@@ -421,3 +419,5 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Ope
 
 	return op.OK(stream)
 }
+
+func init() { servicefactory.Register1(newService) }

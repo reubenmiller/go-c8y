@@ -48,17 +48,18 @@ func TestProcessingModeContext(t *testing.T) {
 			ctx := context.Background()
 			ctx = tt.setupContext(ctx)
 
-			actual := ProcessingMode(ctx)
-			assert.Equal(t, tt.expected, actual, "ProcessingMode() should return expected mode")
+			actual, _ := ProcessingModeFromContext(ctx)
+			assert.Equal(t, tt.expected, actual, "ProcessingModeFromContext() should return expected mode")
 		})
 	}
 }
 
 func TestProcessingModeNotSet(t *testing.T) {
 	ctx := context.Background()
-	mode := ProcessingMode(ctx)
+	mode, ok := ProcessingModeFromContext(ctx)
 
-	assert.Empty(t, mode, "ProcessingMode() should return empty string when not set")
+	assert.False(t, ok)
+	assert.Empty(t, mode, "ProcessingModeFromContext() should return an empty mode when not set")
 }
 
 func TestProcessingModeOverride(t *testing.T) {
@@ -66,11 +67,11 @@ func TestProcessingModeOverride(t *testing.T) {
 
 	// Set to persistent first
 	ctx = WithProcessingModePersistent(ctx)
-	mode := ProcessingMode(ctx)
+	mode, _ := ProcessingModeFromContext(ctx)
 	assert.Equal(t, types.ProcessingModePersistent, mode, "Should set to persistent mode")
 
 	// Override with transient
 	ctx = WithProcessingModeTransient(ctx)
-	mode = ProcessingMode(ctx)
+	mode, _ = ProcessingModeFromContext(ctx)
 	assert.Equal(t, types.ProcessingModeTransient, mode, "Should override to transient mode")
 }

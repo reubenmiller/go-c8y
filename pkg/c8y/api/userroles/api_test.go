@@ -13,7 +13,7 @@ import (
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
 }
 
 // TestRoleSelfLink verifies a bare role name is turned into its canonical self

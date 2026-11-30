@@ -23,6 +23,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -41,10 +42,10 @@ var paramID = "id"
 // in a collection response.
 const resultProperty = "bulkOperations"
 
-// NewService creates a new BulkOperations service backed by the provided
+// newService creates a new BulkOperations service backed by the provided
 // httpcore.Service (HTTP client + tenant configuration).
-func NewService(s *httpcore.Service) *Service {
-	return &Service{svc: *s, groups: devicegroups.NewService(s)}
+func newService(s *httpcore.Service) *Service {
+	return &Service{svc: *s, groups: servicefactory.New[*devicegroups.Service](s)}
 }
 
 // Service provides access to the Cumulocity Bulk Operations API.
@@ -71,10 +72,6 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// BulkOperationIterator is a lazy iterator over a (potentially multi-page)
-// collection of bulk operations.
-type BulkOperationIterator = pagination.Iterator[jsonmodels.BulkOperation]
-
 // List returns a single page of bulk operations.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.BulkOperation] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewBulkOperation)
@@ -82,7 +79,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns a lazy iterator that transparently pages through all
 // bulk operations matching the given options.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *BulkOperationIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.BulkOperation] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -196,10 +193,6 @@ var apiOperations = "/devicecontrol/operations"
 // in a collection response.
 const OperationsResultProperty = "operations"
 
-// OperationIterator is a lazy iterator over a (potentially multi-page)
-// collection of operations belonging to a bulk operation.
-type OperationIterator = pagination.Iterator[jsonmodels.Operation]
-
 // ListOperationsOptions controls filtering and pagination of the operations
 // that belong to a single bulk operation.
 type ListOperationsOptions struct {
@@ -232,7 +225,7 @@ func (s *Service) ListOperations(ctx context.Context, opt ListOperationsOptions)
 
 // ListAllOperations returns a lazy iterator that transparently pages through
 // all operations belonging to a bulk operation matching the given options.
-func (s *Service) ListAllOperations(ctx context.Context, opts ListOperationsOptions) *OperationIterator {
+func (s *Service) ListAllOperations(ctx context.Context, opts ListOperationsOptions) *pagination.Iterator[jsonmodels.Operation] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -253,3 +246,5 @@ func (s *Service) listOperationsB(opt any) *httpcore.TryRequest {
 		SetURL(apiOperations)
 	return httpcore.NewTryRequest(s.svc.Client, req, OperationsResultProperty)
 }
+
+func init() { servicefactory.Register(newService) }

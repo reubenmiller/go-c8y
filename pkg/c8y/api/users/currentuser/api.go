@@ -6,6 +6,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -14,10 +15,10 @@ import (
 var apiCurrentUser = "/user/currentUser"
 var apiCurrentUserPassword = "/user/currentUser/password"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:  *s,
-		TOTP: totp.NewService(s),
+		TOTP: servicefactory.New[*totp.Service](s),
 	}
 }
 
@@ -78,3 +79,5 @@ func (s *Service) updatePasswordB(body any) *httpcore.TryRequest {
 		SetURL(apiCurrentUserPassword)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

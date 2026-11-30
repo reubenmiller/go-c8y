@@ -15,7 +15,7 @@ import (
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
 }
 
 func TestRefConstructors(t *testing.T) {
@@ -249,9 +249,9 @@ func TestListGroupsWithUser(t *testing.T) {
 
 	// The paginating variant should yield the same plucked group(s).
 	var count int
-	for g, err := range svc.ListGroupsWithUserAll(context.Background(), ListGroupsOptions{UserID: "alice", Tenant: "t123"}).Items() {
+	for g, err := range svc.ListAllGroupsWithUser(context.Background(), ListGroupsOptions{UserID: "alice", Tenant: "t123"}).Items() {
 		if err != nil {
-			t.Fatalf("ListGroupsWithUserAll item: %v", err)
+			t.Fatalf("ListAllGroupsWithUser item: %v", err)
 		}
 		if g.Get("name").String() != "admins" {
 			t.Errorf("paginated group name = %q, want admins", g.Get("name").String())
@@ -259,7 +259,7 @@ func TestListGroupsWithUser(t *testing.T) {
 		count++
 	}
 	if count != 1 {
-		t.Errorf("ListGroupsWithUserAll count = %d, want 1", count)
+		t.Errorf("ListAllGroupsWithUser count = %d, want 1", count)
 	}
 }
 

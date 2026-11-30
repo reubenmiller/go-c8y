@@ -5,16 +5,17 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwarepatches"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareversions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 )
 
 const FragmentFirmware = "c8y_Firmware"
 const FragmentFirmwareBinary = "c8y_FirmwareBinary"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
-		Service:  *firmwareitems.NewService(s),
-		Versions: firmwareversions.NewService(s),
-		Patches:  firmwarepatches.NewService(s),
+		Service:  *servicefactory.New[*firmwareitems.Service](s),
+		Versions: servicefactory.New[*firmwareversions.Service](s),
+		Patches:  servicefactory.New[*firmwarepatches.Service](s),
 	}
 }
 
@@ -25,3 +26,5 @@ type Service struct {
 	Versions *firmwareversions.Service
 	Patches  *firmwarepatches.Service
 }
+
+func init() { servicefactory.Register(newService) }

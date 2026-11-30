@@ -16,7 +16,7 @@ func Test_Alarms_DeviceResolver_ByName(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := alarms.ListOptions{
-		Source: client.Alarms.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 	}
 
 	result := client.Alarms.List(ctx, opts)
@@ -32,7 +32,7 @@ func Test_Alarms_DeviceResolver_ByExternalID(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := alarms.ListOptions{
-		Source: client.Alarms.DeviceResolver.ByExternalID("c8y_Serial", "ABC123"),
+		Source: managedobjects.ByExternalID("c8y_Serial", "ABC123"),
 	}
 
 	result := client.Alarms.List(ctx, opts)
@@ -80,7 +80,7 @@ func Test_Alarms_DeviceResolver_ByQuery(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := alarms.ListOptions{
-		Source: client.Alarms.DeviceResolver.ByQuery("type eq 'c8y_Device'"),
+		Source: managedobjects.ByQuery("type eq 'c8y_Device'"),
 	}
 
 	result := client.Alarms.List(ctx, opts)
@@ -96,7 +96,7 @@ func Test_Alarms_Count_WithDeviceResolver(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := alarms.CountOptions{
-		Source: client.Alarms.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 	}
 
 	result := client.Alarms.Count(ctx, opts)
@@ -128,7 +128,7 @@ func Test_Alarms_UpdateList_WithDeviceResolver(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := alarms.BulkUpdateOptions{
-		Source: client.Alarms.DeviceResolver.ByName("device01"),
+		Source: managedobjects.ByName("device01"),
 	}
 	body := map[string]string{"status": "ACKNOWLEDGED"}
 
@@ -162,7 +162,7 @@ func Test_Alarms_Create_WithResolver_Metadata(t *testing.T) {
 	deferredCtx := api.WithDeferredExecution(ctx, true)
 
 	opts := alarms.CreateOptions{
-		Source:    client.Alarms.DeviceResolver.ByName("device01"),
+		Source:    managedobjects.ByName("device01"),
 		Type:      "c8y_TestAlarm",
 		Text:      "Test alarm",
 		Severity:  "MAJOR",

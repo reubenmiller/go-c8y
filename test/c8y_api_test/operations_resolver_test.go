@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 )
@@ -14,7 +15,7 @@ func Test_Operations_DeviceResolver_ByName(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := operations.ListOptions{
-		DeviceID: client.Operations.DeviceResolver.ByName("device01"),
+		DeviceID: managedobjects.ByName("device01"),
 	}
 
 	result := client.Operations.List(ctx, opts)
@@ -30,7 +31,7 @@ func Test_Operations_DeviceResolver_AgentID(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	opts := operations.ListOptions{
-		AgentID: client.Operations.DeviceResolver.ByExternalID("c8y_Serial", "ABC123"),
+		AgentID: managedobjects.ByExternalID("c8y_Serial", "ABC123"),
 	}
 
 	result := client.Operations.List(ctx, opts)

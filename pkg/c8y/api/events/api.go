@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -28,11 +29,11 @@ var paramID = "id"
 
 const resultProperty = "events"
 
-func NewService(s *httpcore.Service, moService *managedobjects.Service) *Service {
+func newService(s *httpcore.Service, moService *managedobjects.Service) *Service {
 	return &Service{
 		svc:            *s,
-		Binaries:       eventbinaries.NewService(s),
-		DeviceResolver: managedobjects.NewDeviceResolver(moService),
+		Binaries:       servicefactory.New[*eventbinaries.Service](s),
+		deviceResolver: managedobjects.NewDeviceResolver(moService),
 	}
 }
 
@@ -40,13 +41,10 @@ func NewService(s *httpcore.Service, moService *managedobjects.Service) *Service
 type Service struct {
 	svc            httpcore.Service
 	Binaries       *eventbinaries.Service
-	DeviceResolver *managedobjects.DeviceResolver
+	deviceResolver *managedobjects.DeviceResolver
 }
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
-
-// EventIterator provides iteration over events
-type EventIterator = pagination.Iterator[jsonmodels.Event]
 
 // List events
 // The Source field supports resolver strings:
@@ -56,10 +54,10 @@ type EventIterator = pagination.Iterator[jsonmodels.Event]
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Event] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.Event](err, true)
 		}
@@ -71,10 +69,10 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator for all events. By default it uses the time-window
 // keyset optimisation; set ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *EventIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Event] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.Source != "" && s.DeviceResolver != nil {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
+	if opts.Source != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Event](err)
 		}
@@ -176,7 +174,7 @@ func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[json
 //
 //	result := client.Events.CreateRaw(ctx, map[string]any{...})
 func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Event] {
-	body, err := s.DeviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
 	if err != nil {
 		return op.Failed[jsonmodels.Event](err, false)
 	}
@@ -189,10 +187,10 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	sourceID := string(opts.Source)
 	meta := make(map[string]any)
 
-	if sourceID != "" && s.DeviceResolver != nil {
+	if sourceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
 		if err != nil {
 			return op.Failed[jsonmodels.Event](err, true)
 		}
@@ -330,10 +328,10 @@ type DeleteListOptions struct {
 // Finally, the requested event is deleted after all associated data has been deleted.
 func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
@@ -393,7 +391,7 @@ type EventStream = realtime.Stream[realtime.StreamData[jsonmodels.Event]]
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*EventStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.DeviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
 		if err != nil {
 			return op.Failed[*EventStream](err, false)
 		}
@@ -423,3 +421,5 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Eve
 
 	return op.OK(stream)
 }
+
+func init() { servicefactory.Register1(newService) }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -19,7 +20,7 @@ var apiSystemVersion = "/tenant/system/options/system/version"
 // embedded in the current-tenant response (applications.references[].application).
 const ApplicationsResultProperty = "applications.references.#.application"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -71,3 +72,5 @@ func (s *Service) getVersionB() *httpcore.TryRequest {
 		SetURL(apiSystemVersion)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

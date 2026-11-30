@@ -36,9 +36,6 @@ const (
 	ContextTenantOption = "tenant_option"
 )
 
-// DefinitionIterator iterates definitions across pages.
-type DefinitionIterator = pagination.Iterator[jsonmodels.DigitalTwinDefinition]
-
 // DefinitionsService groups the five definition types. They share one
 // method set; options that only apply to one kind say so.
 type DefinitionsService struct {
@@ -152,7 +149,7 @@ func (s *DefinitionService) listB(opt ListDefinitionsOptions) *httpcore.TryReque
 }
 
 // ListAll returns an iterator over all definitions matching opt.
-func (s *DefinitionService) ListAll(ctx context.Context, opt ListDefinitionsOptions) *DefinitionIterator {
+func (s *DefinitionService) ListAll(ctx context.Context, opt ListDefinitionsOptions) *pagination.Iterator[jsonmodels.DigitalTwinDefinition] {
 	return pagination.Paginate(ctx, opt.PaginationOptions, func(p pagination.PaginationOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
 		o := opt
 		o.PaginationOptions = p

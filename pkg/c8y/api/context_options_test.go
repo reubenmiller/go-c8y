@@ -13,6 +13,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -79,7 +80,7 @@ func Test_ContextOptions_ProcessingModeFromAPI(t *testing.T) {
 	result := client.Events.Create(ctx, events.CreateOptions{Type: "test", Text: "test", Source: "12345"})
 	require.NoError(t, result.Err)
 	assert.Equal(t, "TRANSIENT", hs.last(t).Header.Get("X-Cumulocity-Processing-Mode"))
-	assert.Equal(t, "TRANSIENT", string(ProcessingMode(ctx)))
+	assert.Equal(t, "TRANSIENT", string(mustProcessingMode(t, ctx)))
 }
 
 func Test_ContextOptions_ExtraHeadersAndQueryParams(t *testing.T) {
@@ -94,8 +95,16 @@ func Test_ContextOptions_ExtraHeadersAndQueryParams(t *testing.T) {
 	req := hs.last(t)
 	assert.Equal(t, "1", req.Header.Get("X-Test"))
 	assert.Equal(t, "true", req.URL.Query().Get("withExtra"))
-	assert.Equal(t, map[string]string{"X-Test": "1"}, ExtraHeaders(ctx))
-	assert.Equal(t, "true", ExtraQueryParams(ctx).Get("withExtra"))
+	headers, ok := ExtraHeadersFromContext(ctx)
+	assert.True(t, ok)
+	assert.Equal(t, map[string]string{"X-Test": "1"}, headers)
+	params, ok := ExtraQueryParamsFromContext(ctx)
+	assert.True(t, ok)
+	assert.Equal(t, "true", params.Get("withExtra"))
+	_, ok = ExtraHeadersFromContext(context.Background())
+	assert.False(t, ok)
+	_, ok = ExtraQueryParamsFromContext(context.Background())
+	assert.False(t, ok)
 }
 
 func Test_ContextOptions_DryRunHandler(t *testing.T) {
@@ -153,4 +162,52 @@ func Test_NoPublicPackageNamedContext(t *testing.T) {
 		return nil
 	})
 	require.NoError(t, err)
+}
+
+func mustProcessingMode(t *testing.T, ctx context.Context) types.ProcessingMode {
+	t.Helper()
+	mode, ok := ProcessingModeFromContext(ctx)
+	require.True(t, ok)
+	return mode
+}
+
+// Each boolean switch has a setter WithX(ctx, enabled) and a getter IsX(ctx).
+func Test_ContextOptions_BooleanSwitches(t *testing.T) {
+	switches := []struct {
+		name string
+		with func(context.Context, bool) context.Context
+		is   func(context.Context) bool
+	}{
+		{"NoAuth", WithNoAuth, IsNoAuth},
+		{"NoAccept", WithNoAccept, IsNoAccept},
+		{"ConflictAsError", WithConflictAsError, IsConflictAsError},
+		{"NotFoundAsError", WithNotFoundAsError, IsNotFoundAsError},
+		{"ApprovalScope", WithApprovalScope, IsApprovalScope},
+	}
+	for _, sw := range switches {
+		t.Run(sw.name, func(t *testing.T) {
+			ctx := context.Background()
+			assert.False(t, sw.is(ctx), "off by default")
+			on := sw.with(ctx, true)
+			assert.True(t, sw.is(on))
+			assert.False(t, sw.is(ctx), "the parent context is unchanged")
+			off := sw.with(on, false)
+			assert.False(t, sw.is(off), "false switches it off again")
+			assert.True(t, sw.is(on))
+		})
+	}
+
+	t.Run("RedactHeaders", func(t *testing.T) {
+		assert.True(t, IsRedactHeaders(context.Background()), "on by default")
+		assert.False(t, IsRedactHeaders(WithRedactHeaders(context.Background(), false)))
+		assert.True(t, IsRedactHeaders(WithRedactHeaders(context.Background(), true)))
+	})
+}
+
+func Test_ContextOptions_FromContextGetters(t *testing.T) {
+	_, ok := ProcessingModeFromContext(context.Background())
+	assert.False(t, ok)
+	mode, ok := ProcessingModeFromContext(WithProcessingModeCEP(context.Background()))
+	assert.True(t, ok)
+	assert.Equal(t, types.ProcessingModeCEP, mode)
 }

@@ -18,9 +18,6 @@ import (
 	"resty.dev/v3"
 )
 
-// AssetIterator iterates DTM assets across pages.
-type AssetIterator = pagination.Iterator[jsonmodels.DigitalTwinAsset]
-
 // ErrAmbiguousAssetRef is returned when a name: or query: reference matches
 // more than one asset.
 var ErrAmbiguousAssetRef = errors.New("asset reference matches more than one asset")
@@ -173,7 +170,7 @@ func (s *AssetService) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 // ListAll returns an iterator over all assets matching opt.
-func (s *AssetService) ListAll(ctx context.Context, opt ListOptions) *AssetIterator {
+func (s *AssetService) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.DigitalTwinAsset] {
 	return pagination.Paginate(ctx, opt.PaginationOptions, func(p pagination.PaginationOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 		o := opt
 		o.PaginationOptions = p

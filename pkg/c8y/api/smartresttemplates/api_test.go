@@ -101,7 +101,7 @@ func newTestServer(existing map[string]any) *testServer {
 }
 
 func (ts *testServer) service() *Service {
-	return NewService(&httpcore.Service{
+	return newService(&httpcore.Service{
 		Client: resty.New().SetBaseURL(ts.server.URL),
 	})
 }

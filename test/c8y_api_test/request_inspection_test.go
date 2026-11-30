@@ -153,7 +153,7 @@ func Test_RequestInspection_RedactionOptOut(t *testing.T) {
 
 	// Verify context values are set correctly
 	assert.True(t, api.IsDryRun(ctx), "Dry run should be enabled")
-	assert.False(t, api.ShouldRedactHeaders(ctx), "Header redaction should be disabled")
+	assert.False(t, api.IsRedactHeaders(ctx), "Header redaction should be disabled")
 
 	// The actual headers would be visible in logs (not redacted)
 	// but we can't directly test log output here

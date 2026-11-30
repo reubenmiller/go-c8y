@@ -8,6 +8,49 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 The shape every service method has at v2.0.0 is written down as rules R1 to R9 in `docs/API_DESIGN.md` (marked "target, being applied") and checked by two tests in `pkg/c8y/api`: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast). What still differs is listed in an exception table per test, each entry with the PR of the change `openspec/changes/one-crud-shape` which removes it; an entry which matches nothing fails the test. There is no API change in this step.
 
+### Service shape, step 1: names and aliases
+
+First step of the change `openspec/changes/one-crud-shape`. No request changes: every renamed method sends the same method, path, query, headers and body as before. go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: the 51 per-package iterator aliases are removed. `ListAll` and every `ListAll<Noun>` already returned `*pagination.Iterator[T]`; the alias names were another spelling of that type. The methods of the iterator are listed once in the `pagination` package documentation.
+
+  | Before | After |
+  |---|---|
+  | `alarms.AlarmIterator`, `users.UserIterator`, `versions.VersionIterator`, ... (51 `<Name>Iterator` types) | `pagination.Iterator[jsonmodels.<Type>]` |
+* **Breaking**: the boolean switches of the request context take `enabled bool` and have a getter, and the getters of values are named `<Name>FromContext` and also report whether the value is set:
+
+  | Before | After |
+  |---|---|
+  | `api.WithNoAuth(ctx)` | `api.WithNoAuth(ctx, true)`; new `api.IsNoAuth(ctx)` |
+  | `api.WithConflictAsError(ctx)` | `api.WithConflictAsError(ctx, true)`; new `api.IsConflictAsError(ctx)` |
+  | `api.WithNotFoundAsError(ctx)` | `api.WithNotFoundAsError(ctx, true)`; new `api.IsNotFoundAsError(ctx)` |
+  | `api.WithApprovalScope(ctx)` | `api.WithApprovalScope(ctx, true)`; new `api.IsApprovalScope(ctx)` |
+  | (none) | new `api.IsNoAccept(ctx)` for `api.WithNoAccept` |
+  | `api.ShouldRedactHeaders(ctx)` | `api.IsRedactHeaders(ctx)` |
+  | `api.ProcessingMode(ctx)` | `mode, ok := api.ProcessingModeFromContext(ctx)` |
+  | `api.ExtraHeaders(ctx)` | `headers, ok := api.ExtraHeadersFromContext(ctx)` |
+  | `api.ExtraQueryParams(ctx)` | `params, ok := api.ExtraQueryParamsFromContext(ctx)` |
+
+  `WithX(ctx, false)` switches the option off again for the calls made with the returned context.
+* **Breaking**: methods which return raw bytes are `Download`, and the two names which contained `All` without being an iterator are changed:
+
+  | Before | After |
+  |---|---|
+  | `Binaries.Get(ctx, id)` | `Binaries.Download(ctx, id)` |
+  | `Events.Binaries.Get(ctx, eventID)` | `Events.Binaries.Download(ctx, eventID)` |
+  | `TrustedCertificates.RevocationList.List(ctx, opt)` | `TrustedCertificates.RevocationList.Download(ctx, opt)` |
+  | `Users.ListGroupsWithUserAll(ctx, opt)` | `Users.ListAllGroupsWithUser(ctx, opt)` |
+  | `Tenants.UsageStatistics.ListSummaryAllTenants(ctx, opt)` | `Tenants.UsageStatistics.ListTenantSummaries(ctx, opt)` |
+  | `Alarms.Subscribe(ctx, id, out)` | `Alarms.SubscribeStream(ctx, id)` (as events, measurements and operations) |
+* **Breaking**: sub-services and constructors:
+
+  | Before | After |
+  |---|---|
+  | `microservices.Service.BootstrapUser` and `Loggers` (values) | pointers (`*bootstrapuser.Service`, `*loggers.Service`); method calls are unchanged |
+  | `Alarms.DeviceResolver`, `Events.DeviceResolver`, `Measurements.DeviceResolver`, `Operations.DeviceResolver`, `Notification2.DeviceResolver` | unexported; use `managedobjects.ByName`, `ByExternalID`, `ByQuery`, `ByID` |
+  | the 76 `NewService(*httpcore.Service, ...)` constructors, `devices.NewServiceWithManagedObjects`, `microservices.NewServiceWithApplications` | unexported; `api.NewClient` is the entry point (no outside code could call them, `httpcore` is internal) |
+* The unexported constructors are registered in `pkg/c8y/internal/servicefactory` by the `init` function of each service package, because Go cannot call an unexported function of another package and the `api` package (and parent services) build the services of other packages.
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

@@ -316,7 +316,7 @@ func TestWebsocketHeaderAuthorization(t *testing.T) {
 
 	t.Run("no auth", func(t *testing.T) {
 		client := wsTestClient(srv.URL, wsBasicAuth(), false)
-		h, err := client.WebsocketHeader(WithNoAuth(ctx))
+		h, err := client.WebsocketHeader(WithNoAuth(ctx, true))
 		require.NoError(t, err)
 		assert.Empty(t, h.Get("Authorization"))
 	})
@@ -537,15 +537,8 @@ func TestRealtimeDryRunSubscribeStream(t *testing.T) {
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/alarms/1", "/events/*")
 		assert.False(t, res.Data.Next())
 	})
-	t.Run("Subscribe", func(t *testing.T) {
-		out := make(chan *realtime.Message, 1)
-		res := client.Alarms.Subscribe(ctx, "123", out)
-		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/alarms/123")
-		_, open := <-out
-		assert.False(t, open, "out is closed")
-	})
 
-	assert.Len(t, handled, 7, "one upgrade request per dry run")
+	assert.Len(t, handled, 6, "one upgrade request per dry run")
 	assert.Zero(t, srv.hits.Load(), "nothing is connected")
 	assert.False(t, client.Realtime().IsConnected())
 }

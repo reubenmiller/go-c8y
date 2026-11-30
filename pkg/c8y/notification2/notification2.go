@@ -377,7 +377,7 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 
 	if connector != nil {
 		// The token in the URL is the credential of this endpoint
-		ws, _, err := connector.DialWebsocket(ctxhelpers.WithNoAuth(ctx), c.URL(false), nil)
+		ws, _, err := connector.DialWebsocket(ctxhelpers.WithNoAuth(ctx, true), c.URL(false), nil)
 		return ws, err
 	}
 	if dialer == nil {

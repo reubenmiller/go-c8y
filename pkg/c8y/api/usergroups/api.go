@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -28,10 +29,10 @@ var paramGroupName = "groupName"
 
 const resultProperty = "groups"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:   *s,
-		Users: users.NewService(s),
+		Users: servicefactory.New[*users.Service](s),
 	}
 }
 
@@ -50,16 +51,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// UserGroupIterator provides iteration over user groups
-type UserGroupIterator = pagination.Iterator[jsonmodels.UserGroup]
-
 // Retrieve all groups in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.UserGroup] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }
 
 // ListAll returns an iterator for all user groups
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *UserGroupIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.UserGroup] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -273,3 +271,5 @@ func (s *Service) listByUserB(opt ListByUserOptions) *httpcore.TryRequest {
 		SetURL(apiGroupsWithUser)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
+
+func init() { servicefactory.Register(newService) }

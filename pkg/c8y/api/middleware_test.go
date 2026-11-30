@@ -139,23 +139,23 @@ func Test_redactSensitiveHeaders_DoesNotModifyOriginal(t *testing.T) {
 	assert.Equal(t, originalAuth, input.Get("Authorization"), "Original headers should not be modified")
 }
 
-func Test_ShouldRedactHeaders_Default(t *testing.T) {
+func Test_IsRedactHeaders_Default(t *testing.T) {
 	ctx := context.Background()
 
 	// Default behaviour should be to redact
-	assert.True(t, ShouldRedactHeaders(ctx), "Should redact headers by default")
+	assert.True(t, IsRedactHeaders(ctx), "Should redact headers by default")
 }
 
-func Test_ShouldRedactHeaders_ExplicitEnable(t *testing.T) {
+func Test_IsRedactHeaders_ExplicitEnable(t *testing.T) {
 	ctx := context.Background()
 	ctx = WithRedactHeaders(ctx, true)
 
-	assert.True(t, ShouldRedactHeaders(ctx), "Should redact when explicitly enabled")
+	assert.True(t, IsRedactHeaders(ctx), "Should redact when explicitly enabled")
 }
 
-func Test_ShouldRedactHeaders_ExplicitDisable(t *testing.T) {
+func Test_IsRedactHeaders_ExplicitDisable(t *testing.T) {
 	ctx := context.Background()
 	ctx = WithRedactHeaders(ctx, false)
 
-	assert.False(t, ShouldRedactHeaders(ctx), "Should not redact when explicitly disabled")
+	assert.False(t, IsRedactHeaders(ctx), "Should not redact when explicitly disabled")
 }

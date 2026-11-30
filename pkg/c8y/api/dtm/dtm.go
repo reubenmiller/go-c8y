@@ -16,6 +16,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 )
 
 // API paths
@@ -79,9 +80,9 @@ type Service struct {
 	Definitions *DefinitionsService
 }
 
-// NewService creates the DTM service. mo is used to resolve device
+// newService creates the DTM service. mo is used to resolve device
 // references (for example "name:pump-01") in device arguments.
-func NewService(s *httpcore.Service, mo *managedobjects.Service) *Service {
+func newService(s *httpcore.Service, mo *managedobjects.Service) *Service {
 	assets := newAssetService(s, mo)
 	return &Service{
 		Assets:      assets,
@@ -94,3 +95,5 @@ func parseCount(b []byte) int64 {
 	n, _ := strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
 	return n
 }
+
+func init() { servicefactory.Register1(newService) }

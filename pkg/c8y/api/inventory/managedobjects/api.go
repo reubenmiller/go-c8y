@@ -18,6 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -35,14 +36,14 @@ const paramID = "id"
 
 const resultProperty = "managedObjects"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	service := &Service{
 		svc:             *s,
-		identityService: identity.NewService(s),
-		binariesService: binaries.NewService(s),
-		ChildAdditions:  childadditions.NewService(s),
-		ChildAssets:     childassets.NewService(s),
-		ChildDevices:    childdevices.NewService(s),
+		identityService: servicefactory.New[*identity.Service](s),
+		binariesService: servicefactory.New[*binaries.Service](s),
+		ChildAdditions:  servicefactory.New[*childadditions.Service](s),
+		ChildAssets:     servicefactory.New[*childassets.Service](s),
+		ChildDevices:    servicefactory.New[*childdevices.Service](s),
 	}
 
 	// Setup lookup functions for resolvers
@@ -476,3 +477,5 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Man
 
 	return op.OK(stream)
 }
+
+func init() { servicefactory.Register(newService) }

@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -38,7 +39,7 @@ type Service struct {
 	resolvers    *source.Registry
 }
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	service := &Service{
 		svc: *s,
 	}
@@ -143,8 +144,6 @@ type Version struct {
 	Tags    []string `json:"tags,omitempty"`
 }
 
-type PluginIterator = pagination.Iterator[jsonmodels.UIPlugin]
-
 // NewPlugin creates a new UI plugin with default settings
 func NewPlugin(name string) *Plugin {
 	isPackage := true
@@ -226,7 +225,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUIPlugin)
 }
 
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *PluginIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.UIPlugin] {
 	opts.HasVersions = true
 	return pagination.Paginate(
 		ctx,
@@ -393,3 +392,5 @@ func (s *Service) ResolveID(ctx context.Context, id string, meta map[string]any)
 func (s *Service) RegisterResolver(scheme string, resolver source.Resolver) {
 	s.resolvers.Register(scheme, resolver)
 }
+
+func init() { servicefactory.Register(newService) }

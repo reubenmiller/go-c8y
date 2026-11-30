@@ -31,7 +31,7 @@ func ExecuteResponseOnly(ctx context.Context, req *TryRequest) (*resty.Response,
 		// Authorization header entirely (prevents resty's own credentials from leaking).
 		ctx = ctxhelpers.WithSkipTokenSource(ctx)
 		req.Request.SetAuthToken("")
-		ctx = ctxhelpers.WithNoAuth(ctx)
+		ctx = ctxhelpers.WithNoAuth(ctx, true)
 	}
 	// Apply context-driven request options (e.g. processing mode) that live on
 	// the TryRequest wrapper — resty's own SetContext below does not know them.

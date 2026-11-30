@@ -14,7 +14,7 @@ import (
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
 }
 
 // TestGet verifies the event id is substituted into the binaries path and the
@@ -29,9 +29,9 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "12345")
+	res := svc.Download(context.Background(), "12345")
 	if res.Err != nil {
-		t.Fatalf("Get: %v", res.Err)
+		t.Fatalf("Download: %v", res.Err)
 	}
 	if method != http.MethodGet {
 		t.Errorf("method = %q, want GET", method)

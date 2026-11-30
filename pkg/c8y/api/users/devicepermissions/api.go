@@ -29,6 +29,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -53,8 +54,8 @@ var (
 // in a collection response.
 const resultProperty = "inventoryAssignments"
 
-// NewService creates a new Service backed by the provided httpcore.Service.
-func NewService(s *httpcore.Service) *Service {
+// newService creates a new Service backed by the provided httpcore.Service.
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
@@ -66,10 +67,6 @@ type Service struct {
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-// InventoryRoleAssignmentIterator is a lazy iterator over a (potentially
-// multi-page) collection of inventory-role assignments.
-type InventoryRoleAssignmentIterator = pagination.Iterator[jsonmodels.InventoryRoleAssignment]
 
 // GetDevicePermissionsOptions carries the path parameter for the
 // managed-object-scoped device-permissions endpoints
@@ -176,7 +173,7 @@ func (s *Service) ListInventoryRoleAssignments(ctx context.Context, opt ListInve
 
 // ListAllInventoryRoleAssignments returns a lazy iterator that transparently
 // pages through all inventory-role assignments for the specified user.
-func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *InventoryRoleAssignmentIterator {
+func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *pagination.Iterator[jsonmodels.InventoryRoleAssignment] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -279,3 +276,5 @@ func (s *Service) deleteInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentO
 		SetURL(apiInventoryRoleAssignment)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

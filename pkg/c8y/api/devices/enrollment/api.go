@@ -19,6 +19,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/reubenmiller/go-c8y/v2/pkg/password"
@@ -32,7 +33,7 @@ var apiReEnroll = ".well-known/est/simplereenroll"
 // Service provides device enrollment functionality to enroll new devices and receive device certificates
 type Service struct{ svc httpcore.Service }
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
@@ -416,3 +417,5 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 
 	return done
 }
+
+func init() { servicefactory.Register(newService) }

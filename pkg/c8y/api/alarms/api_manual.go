@@ -15,10 +15,10 @@ import (
 // Count the total number of active alarms on your tenant
 func (s *Service) Count(ctx context.Context, opt CountOptions) op.Result[int64] {
 	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.DeviceResolver != nil {
+	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.DeviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
 			return op.Failed[int64](err, true)
 		}

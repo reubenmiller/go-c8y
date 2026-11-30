@@ -38,7 +38,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	})
 
 	// Download the binary, and check if it matches the file that was uploaded exactly
-	downloadedBinary1 := client.Binaries.Get(context.Background(), binary1.Data.ID())
+	downloadedBinary1 := client.Binaries.Download(context.Background(), binary1.Data.ID())
 	require.NoError(t, downloadedBinary1.Err)
 	defer downloadedBinary1.Data.Close()
 
@@ -58,7 +58,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	assert.NotEmpty(t, binary2.Data.ID(), "Binary id should not be an empty string")
 
 	// Download the updated binary and check if it matches the new binary contents
-	downloadedBinary2 := client.Binaries.Get(context.Background(), binary2.Data.ID())
+	downloadedBinary2 := client.Binaries.Download(context.Background(), binary2.Data.ID())
 	assert.NoError(t, downloadedBinary2.Err)
 	if downloadedBinary2.IsError() {
 		return // Skip rest of test if download failed
@@ -84,7 +84,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	assert.Equal(t, 404, moResp.HTTPStatus)
 
 	// Check if the binary was deleted
-	downloadedBinary3 := client.Binaries.Get(context.Background(), binary2.Data.ID())
+	downloadedBinary3 := client.Binaries.Download(context.Background(), binary2.Data.ID())
 	assert.Error(t, downloadedBinary3.Err, "Error should contain additional information about the request")
 }
 

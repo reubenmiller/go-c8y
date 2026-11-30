@@ -16,6 +16,7 @@ import (
 	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -28,12 +29,12 @@ var paramName = "name"
 
 const resultProperty = "roles"
 
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc:       *s,
-		Groups:    usergroups.NewService(s),
-		Users:     users.NewService(s),
-		Inventory: inventoryroles.NewService(s),
+		Groups:    servicefactory.New[*usergroups.Service](s),
+		Users:     servicefactory.New[*users.Service](s),
+		Inventory: servicefactory.New[*inventoryroles.Service](s),
 	}
 }
 
@@ -52,16 +53,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// RoleIterator provides iteration over roles
-type RoleIterator = pagination.Iterator[jsonmodels.Role]
-
 // Retrieve all user roles in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Role] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewRole)
 }
 
 // ListAll returns an iterator for all user roles
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *RoleIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Role] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -187,3 +185,5 @@ func (s *Service) RoleID(ref string) string {
 	}
 	return ref
 }
+
+func init() { servicefactory.Register(newService) }

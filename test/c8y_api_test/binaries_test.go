@@ -33,13 +33,13 @@ func Test_CreateBinary(t *testing.T) {
 	assert.NoError(t, binary.Err)
 	assert.NotEmpty(t, binary.Data.Name())
 
-	resp := client.Binaries.Get(context.Background(), "0")
+	resp := client.Binaries.Download(context.Background(), "0")
 	assert.Error(t, resp.Err)
 
 	assert.True(t, api.IsNotFound(resp.Err))
 
 	// Get but don't read the response
-	binaryFile := client.Binaries.Get(context.Background(), binary.Data.ID())
+	binaryFile := client.Binaries.Download(context.Background(), binary.Data.ID())
 	require.NoError(t, binaryFile.Err)
 	defer binaryFile.Data.Close()
 	assert.NotEmpty(t, binaryFile.Data.FileName())

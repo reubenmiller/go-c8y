@@ -18,7 +18,7 @@ func TestListSettingsFlatMap(t *testing.T) {
 		_, _ = w.Write([]byte(`{"key1":"v1","a.b":"v2"}`))
 	}))
 	defer ts.Close()
-	svc := NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
+	svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
 
 	res := svc.ListSettings(context.Background())
 	if res.Err != nil {

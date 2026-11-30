@@ -218,7 +218,7 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 
 	//
 	// Download file
-	downloadResult := client.Events.Binaries.Get(ctx, event1.Data.ID())
+	downloadResult := client.Events.Binaries.Download(ctx, event1.Data.ID())
 	assert.NoError(t, downloadResult.Err)
 	assert.Equal(t, http.StatusOK, downloadResult.HTTPStatus)
 
@@ -235,7 +235,7 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 
 	//
 	// Check if binary has been deleted
-	getAfterDelete := client.Events.Binaries.Get(ctx, event1.Data.ID())
+	getAfterDelete := client.Events.Binaries.Download(ctx, event1.Data.ID())
 	assert.Error(t, getAfterDelete.Err, "An error should be thrown if the binary does not exist")
 	assert.Equal(t, http.StatusNotFound, getAfterDelete.HTTPStatus)
 }

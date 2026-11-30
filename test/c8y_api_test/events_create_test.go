@@ -18,7 +18,7 @@ func Test_Events_Create_WithResolver_Metadata(t *testing.T) {
 	deferredCtx := api.WithDeferredExecution(ctx, true)
 
 	opts := events.CreateOptions{
-		Source:    client.Events.DeviceResolver.ByName("device01"),
+		Source:    managedobjects.ByName("device01"),
 		Type:      "c8y_TestEvent",
 		Text:      "Test event",
 		Time:      time.Now(),

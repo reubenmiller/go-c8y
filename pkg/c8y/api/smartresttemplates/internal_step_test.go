@@ -38,7 +38,7 @@ func TestCreateNameTakenWithConflictAsError(t *testing.T) {
 	ts.identityConflict = true
 	defer ts.server.Close()
 
-	ctx := ctxhelpers.WithConflictAsError(context.Background())
+	ctx := ctxhelpers.WithConflictAsError(context.Background(), true)
 	result := ts.service().Create(ctx, CreateOptions{
 		Name:              "custom_devmgmt",
 		ResponseTemplates: templates(responseTemplate("dm101", "name")),

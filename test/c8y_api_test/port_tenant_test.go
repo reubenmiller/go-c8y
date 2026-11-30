@@ -62,7 +62,7 @@ func Test_GetAllTenantsStatisticsSummary(t *testing.T) {
 	dateTo := time.Now()
 	dateFrom := dateTo.Add(-1 * 10 * 24 * time.Hour)
 
-	result := client.Tenants.UsageStatistics.ListSummaryAllTenants(ctx, usagestatistics.ListSummaryAllTenantsOptions{
+	result := client.Tenants.UsageStatistics.ListTenantSummaries(ctx, usagestatistics.ListSummaryAllTenantsOptions{
 		DateFrom: dateFrom,
 		DateTo:   dateTo,
 	})

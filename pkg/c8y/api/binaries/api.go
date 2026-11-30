@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -23,7 +24,7 @@ const resultProperty = "managedObjects"
 // Managed objects can perform operations to store, retrieve and delete binaries. One binary can store only one file. Together with the binary, a managed object is created which acts as a metadata information for the binary.
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
@@ -31,16 +32,13 @@ func NewService(common *httpcore.Service) *Service {
 // (The former hand-written `Text` field was dropped: it was a copy-paste from the
 // inventory options and is not a parameter of GET /inventory/binaries.)
 
-// BinaryIterator provides iteration over binaries
-type BinaryIterator = pagination.Iterator[jsonmodels.Binary]
-
 // List binaries
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Binary] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewBinary)
 }
 
 // ListAll returns an iterator for all binaries
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *BinaryIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Binary] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -61,8 +59,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// Get a binary
-func (s *Service) Get(ctx context.Context, ID string) op.Result[core.BinaryResponse] {
+// Download returns the content of a binary as raw bytes.
+func (s *Service) Download(ctx context.Context, ID string) op.Result[core.BinaryResponse] {
 	return httpcore.ExecuteBinary(ctx, s.getB(ID))
 }
 
@@ -118,3 +116,5 @@ func (s *Service) deleteB(ID string) *httpcore.TryRequest {
 		SetURL(apiBinary)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

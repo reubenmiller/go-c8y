@@ -18,6 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -36,9 +37,9 @@ var paramID = "id"
 // in a collection response.
 const resultProperty = "roles"
 
-// NewService creates a new InventoryRoles service backed by the provided
+// newService creates a new InventoryRoles service backed by the provided
 // httpcore.Service (HTTP client + tenant configuration).
-func NewService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service) *Service {
 	return &Service{
 		svc: *s,
 	}
@@ -54,10 +55,6 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// InventoryRoleIterator is a lazy iterator over a (potentially multi-page)
-// collection of inventory roles.
-type InventoryRoleIterator = pagination.Iterator[jsonmodels.InventoryRole]
-
 // List returns a single page of inventory roles.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.InventoryRole] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewInventoryRole)
@@ -65,7 +62,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns a lazy iterator that transparently pages through all
 // inventory roles matching the given options.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *InventoryRoleIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.InventoryRole] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -149,3 +146,5 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 		SetURL(apiInventoryRole)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

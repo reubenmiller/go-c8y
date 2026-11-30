@@ -6,6 +6,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -21,7 +22,7 @@ const resultProperty = "auditRecords"
 // Service provides api to get/set/delete audit entries in Cumulocity
 type Service struct{ svc httpcore.Service }
 
-func NewService(common *httpcore.Service) *Service {
+func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
@@ -29,16 +30,13 @@ func NewService(common *httpcore.Service) *Service {
 // (Revert is added via the overlay's extraFields: the server supports it but the OAS
 // omits the parameter.)
 
-// AuditRecordIterator provides iteration over audit records
-type AuditRecordIterator = pagination.Iterator[jsonmodels.AuditRecord]
-
 // List the audit records
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.AuditRecord] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewAuditRecord)
 }
 
 // ListAll returns an iterator for all audit records
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *AuditRecordIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.AuditRecord] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -88,3 +86,5 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 		SetURL(apiAuditRecords)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
+
+func init() { servicefactory.Register(newService) }

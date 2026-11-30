@@ -240,7 +240,7 @@ func (o BulkStreamOptions) EffectiveBatchSize() int {
 }
 
 // UpdateBulkStream accepts an iter.Seq2[any, error] of managed objects and returns a
-// *ManagedObjectIterator that streams all updated objects back. Batching up to
+// *pagination.Iterator[jsonmodels.ManagedObject] that streams all updated objects back. Batching up to
 // DefaultBulkBatchSize items per request is handled transparently.
 //
 // When a request fails, the yielded error is a *core.BatchError (when the
@@ -249,7 +249,7 @@ func (o BulkStreamOptions) EffectiveBatchSize() int {
 //
 // For timeout-based flushing of sparse or real-time inputs, compose the input
 // with pipeline.Batch before passing it here.
-func (s *Service) UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator {
+func (s *Service) UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return pagination.NewIterator(s.updateBulkSeq(ctx, items, opts))
 }
 
@@ -289,7 +289,7 @@ func (s *Service) updateBulkSeq(ctx context.Context, items iter.Seq2[any, error]
 }
 
 // CreateBulkStream accepts an iter.Seq2[any, error] of managed objects and returns a
-// *ManagedObjectIterator that streams all created objects back. Batching up to
+// *pagination.Iterator[jsonmodels.ManagedObject] that streams all created objects back. Batching up to
 // DefaultBulkBatchSize items per request is handled transparently.
 //
 // When a request fails, the yielded error is a *core.BatchError (when the
@@ -298,7 +298,7 @@ func (s *Service) updateBulkSeq(ctx context.Context, items iter.Seq2[any, error]
 //
 // For timeout-based flushing of sparse or real-time inputs, compose the input
 // with pipeline.Batch before passing it here.
-func (s *Service) CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *ManagedObjectIterator {
+func (s *Service) CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return pagination.NewIterator(s.createBulkSeq(ctx, items, opts))
 }
 
@@ -621,7 +621,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		// The external id is bound to another managed object when this is a 409:
 		// keep the error whatever options the caller set, so the conflict
 		// branch below removes the new managed object and returns the existing one.
-		identResult := st.service.identityService.Create(ctxhelpers.WithConflictAsError(ctx), moID, identity.IdentityOptions{
+		identResult := st.service.identityService.Create(ctxhelpers.WithConflictAsError(ctx, true), moID, identity.IdentityOptions{
 			ExternalID: st.externalID,
 			Type:       st.externalIDType,
 		})
@@ -719,13 +719,10 @@ func (s *Service) Count(ctx context.Context, opt ListOptions) op.Result[int64] {
 	return httpcore.Execute(ctx, s.countB(opt), parseCount)
 }
 
-// ManagedObjectIterator provides iteration over managed objects
-type ManagedObjectIterator = pagination.Iterator[jsonmodels.ManagedObject]
-
 // ListAll returns an iterator for all managed objects. By default it uses the
 // _id keyset optimisation (see ResolveListStrategy); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *ManagedObjectIterator {
+func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	strategy, err := ResolveListStrategy(opts.Strategy, opts.Query, opts)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)

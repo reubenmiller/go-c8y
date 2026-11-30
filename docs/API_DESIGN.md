@@ -77,7 +77,7 @@ result := client.Measurements.Create(ctx, measurements.CreateOptions{...})
 
 `Tenants.Current` and `Applications.Current` already followed this. `Client.UIPlugins`, `Client.UIApplicationPlugins` and `Client.Configuration` stay flat: UI plugins are their own resource, and `Configuration` (configuration files) is not `Repository.Configuration` (the repository of configuration items).
 
-Services that depend on another service share the client's instance instead of copying it: `Devices` uses `Client.ManagedObjects` and `Microservices` uses `Client.Applications`, so a resolver registered with `Client.ManagedObjects.RegisterResolver` applies to them too. Build such a service on its own with `devices.NewServiceWithManagedObjects` or `microservices.NewServiceWithApplications`.
+Services that depend on another service share the client's instance instead of copying it: `Devices` uses `Client.ManagedObjects` and `Microservices` uses `Client.Applications`, so a resolver registered with `Client.ManagedObjects.RegisterResolver` applies to them too. The constructors are not exported (they take the client's internal HTTP service), so `api.NewClient` is the only way to build a service.
 
 ## Result Type
 
@@ -324,6 +324,10 @@ ctx := api.WithRedactHeaders(context.Background(), false)
 result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 ```
 
+`api.ExtraHeadersFromContext(ctx)` and `api.ExtraQueryParamsFromContext(ctx)` read them back; the second return value is false when none is set.
+
+Every switch of the request context has the same two functions, `WithX(ctx, enabled bool)` and `IsX(ctx) bool`: `WithDryRun`, `WithDeferredExecution`, `WithMockResponses`, `WithRedactHeaders`, `WithNoAuth`, `WithNoAccept`, `WithConflictAsError`, `WithNotFoundAsError` and `WithApprovalScope`. A value is read back with `XFromContext(ctx) (T, bool)`: `TenantFromContext`, `ProcessingModeFromContext`, `ExtraHeadersFromContext`, `ExtraQueryParamsFromContext`. `WithProcessingModePersistent`, `WithProcessingModeTransient`, `WithProcessingModeQuiescent` and `WithProcessingModeCEP` are shortcuts of `WithProcessingMode`.
+
 See [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md) for security considerations.
 
 ## Resource Resolution
@@ -424,7 +428,7 @@ for operation, err := range iterator.Items() {
 }
 ```
 
-`PaginationOptions` (embedded in every `ListOptions`) sets `PageSize`, `MaxItems` (stop after that many items), `Strategy` (offset, or time or id keyset) and `Concurrency` (parallel page fetches for the offset strategy). Each package also declares an alias for its iterator type (for example `alarms.AlarmIterator` and `users.UserIterator`). Every alias is `*pagination.Iterator[jsonmodels.X]`, so they are interchangeable and you can write `pagination.Iterator[T]` yourself. The aliases are kept for compatibility and are not needed in new code.
+`PaginationOptions` (embedded in every `ListOptions`) sets `PageSize`, `MaxItems` (stop after that many items), `Strategy` (offset, or time or id keyset) and `Concurrency` (parallel page fetches for the offset strategy). Every `ListAll` returns `*pagination.Iterator[T]`; no package declares an alias of it. The iterator methods (`Items`, `Seq`, `Pages`, `Err`, `TotalCount`, `TotalPages`, `Preview`, `Map`, `As`) are listed once in the `pagination` package documentation.
 
 A runnable version is `ExampleIterator` in package `pagination`.
 
@@ -490,14 +494,16 @@ All services follow a consistent structure:
 
 ```go
 type Service struct {
-    svc httpcore.Service              // HTTP client (internal, not exported)
-    DeviceResolver *managedobjects.DeviceResolver  // For device reference resolution (where applicable)
+    svc            httpcore.Service                 // HTTP client (internal, not exported)
+    deviceResolver *managedobjects.DeviceResolver  // For device reference resolution (where applicable, not exported)
 }
 
-func NewService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+// The constructor is not exported: it takes internal types, and api.NewClient
+// builds every service.
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
     return &Service{
-        svc:        *common,
-        DeviceResolver: managedobjects.NewDeviceResolver(moService),
+        svc:            *common,
+        deviceResolver: managedobjects.NewDeviceResolver(moService),
     }
 }
 ```
@@ -598,6 +604,10 @@ ctx = api.WithExtraHeaders(ctx, map[string]string{"X-Custom-Header": "value"})
 ctx = api.WithExtraQueryParams(ctx, url.Values{"withChildren": []string{"true"}})
 result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 ```
+
+`api.ExtraHeadersFromContext(ctx)` and `api.ExtraQueryParamsFromContext(ctx)` read them back; the second return value is false when none is set.
+
+Every switch of the request context has the same two functions, `WithX(ctx, enabled bool)` and `IsX(ctx) bool`: `WithDryRun`, `WithDeferredExecution`, `WithMockResponses`, `WithRedactHeaders`, `WithNoAuth`, `WithNoAccept`, `WithConflictAsError`, `WithNotFoundAsError` and `WithApprovalScope`. A value is read back with `XFromContext(ctx) (T, bool)`: `TenantFromContext`, `ProcessingModeFromContext`, `ExtraHeadersFromContext`, `ExtraQueryParamsFromContext`. `WithProcessingModePersistent`, `WithProcessingModeTransient`, `WithProcessingModeQuiescent` and `WithProcessingModeCEP` are shortcuts of `WithProcessingMode`.
 
 To change every request a client sends, use `api.Middleware`, a standard
 `http.RoundTripper` wrapper:
@@ -725,9 +735,9 @@ if result.Status == op.StatusSkipped {
 }
 ```
 
-To get the 404 back as an error, for example in a CLI that reports every missing id, make the call with `api.WithNotFoundAsError(ctx)`. The result then keeps its original error: `api.IsNotFound(result.Err)` is true and `Status` is not `op.StatusSkipped`.
+To get the 404 back as an error, for example in a CLI that reports every missing id, make the call with `api.WithNotFoundAsError(ctx, true)`. The result then keeps its original error: `api.IsNotFound(result.Err)` is true and `Status` is not `op.StatusSkipped`.
 
-Likewise `api.WithConflictAsError(ctx)` keeps the 409 error of creates, assigns and subscribes, which otherwise return `op.StatusDuplicate` without an error.
+Likewise `api.WithConflictAsError(ctx, true)` keeps the 409 error of creates, assigns and subscribes, which otherwise return `op.StatusDuplicate` without an error.
 
 ### Error Information
 

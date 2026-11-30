@@ -23,7 +23,7 @@ func TestResolveID(t *testing.T) {
 			{"id":"13","name":"config.json"}]}`))
 	}))
 	defer ts.Close()
-	svc := NewService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
+	svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
 	ctx := context.Background()
 
 	meta := map[string]any{}

@@ -176,7 +176,7 @@ func Test_DownloadProgress(t *testing.T) {
 	client, _ := newProgressClient(t, size)
 	var p progressLog
 	ctx := WithDownloadProgress(context.Background(), p.fn)
-	res := client.Binaries.Get(ctx, "1")
+	res := client.Binaries.Download(ctx, "1")
 	require.NoError(t, res.Err)
 	defer res.Data.Close()
 	data, err := io.ReadAll(res.Data.Reader())
