@@ -110,7 +110,7 @@ func shapeServices(c *Client) []reflect.Type {
 	var walk func(t reflect.Type)
 	walk = func(t reflect.Type) {
 		if t.Kind() == reflect.Struct { // a service held by value
-			t = reflect.PtrTo(t)
+			t = reflect.PointerTo(t)
 		}
 		if t.Kind() != reflect.Ptr || t.Elem().Kind() != reflect.Struct {
 			return
@@ -305,7 +305,7 @@ func serviceViolations(st reflect.Type) map[string][]string {
 			if pt.Kind() == reflect.Ptr || pt.Kind() == reflect.Struct {
 				p := pt
 				if p.Kind() == reflect.Struct {
-					p = reflect.PtrTo(p)
+					p = reflect.PointerTo(p)
 				}
 				for j := 0; j < p.NumMethod(); j++ {
 					promoted[p.Method(j).Name] = true
@@ -313,7 +313,7 @@ func serviceViolations(st reflect.Type) map[string][]string {
 			}
 		case strings.HasSuffix(pt.String(), "Resolver"):
 			add(f.Name, "no exported resolver helper")
-		case pt.Kind() == reflect.Struct && pt.NumMethod() > 0 || pt.Kind() == reflect.Struct && reflect.PtrTo(pt).NumMethod() > 0:
+		case pt.Kind() == reflect.Struct && pt.NumMethod() > 0 || pt.Kind() == reflect.Struct && reflect.PointerTo(pt).NumMethod() > 0:
 			add(f.Name, "a nested service is a named pointer field")
 		case pt.Kind() != reflect.Ptr || pt.Elem().Kind() != reflect.Struct:
 			add(f.Name, "an exported field of a service is a pointer to a sub-service")
