@@ -357,8 +357,8 @@ func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
 //   - "name:device01" -> "<id>" (meta: {"name": "device01", "resolver": "name:device01", ...})
 //   - "ext:c8y_Serial:ABC123" -> "<id>" (meta: {"externalType": "c8y_Serial", "externalID": "ABC123", ...})
 //   - "query:name eq 'device01'" -> "<id>" (meta: {"query": "...", ...})
-func (s *Service) ResolveID(ctx context.Context, id string, meta map[string]any) (_ string, resolveErr error) {
-	return s.resolvers.Resolve(ctx, id, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolvers.Resolve(ctx, ref, meta)
 }
 
 // RegisterResolver allows registering custom ID resolvers for use with ResolveID

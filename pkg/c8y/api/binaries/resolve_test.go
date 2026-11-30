@@ -47,6 +47,12 @@ func TestResolveID(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "ambiguous") {
 		t.Errorf("expected an ambiguity error. err=%v", err)
 	}
+	if want := `ambiguous binary "firmware-*": 2 matches (11, 12)`; err != nil && err.Error() != want {
+		t.Errorf("ambiguity text changed: got %q, want %q", err.Error(), want)
+	}
+	if !core.IsAmbiguous(err) {
+		t.Errorf("core.IsAmbiguous is false for %v", err)
+	}
 
 	_, err = svc.ResolveID(ctx, "missing.bin", nil)
 	if !core.IsNotFound(err) {

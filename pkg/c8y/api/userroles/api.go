@@ -125,8 +125,13 @@ func (s *Service) RoleSelfLink(ref string) string {
 // and the first match is used; the roles are requested also in a dry run.
 // If meta is not nil, it is given the role's "id" and "name" and the "source"
 // of the id ("id" or "name").
-func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("user role", ref, resolveErr) }()
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	id, err := s.resolveID(ctx, ref, meta)
+	return id, core.WrapLookup("user role", ref, err)
+}
+
+// resolveID resolves ref without marking the error as a lookup error.
+func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	id := s.RoleID(ref)
 	if id == "" {
 		return "", fmt.Errorf("empty role reference")

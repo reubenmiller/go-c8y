@@ -79,11 +79,11 @@ func lookupCalls(c *api.Client) []struct {
 			return err
 		}},
 		{"firmware", "firmware not found: name=nosuch", func(ctx context.Context) error {
-			_, err := c.Repository.Firmware.ResolveID(ctx, "name:nosuch", nil)
+			_, err := c.Repository.Firmware.Items.ResolveID(ctx, "name:nosuch", nil)
 			return err
 		}},
 		{"software", "software not found with name=nosuch", func(ctx context.Context) error {
-			_, err := c.Repository.Software.ResolveID(ctx, "name:nosuch", nil)
+			_, err := c.Repository.Software.Items.ResolveID(ctx, "name:nosuch", nil)
 			return err
 		}},
 	}
@@ -217,7 +217,7 @@ func TestLookupErrorsRemoteAccessConfiguration(t *testing.T) {
 	defer srv.Close()
 	client := testclient.Must(api.ClientOptions{BaseURL: srv.URL})
 
-	_, err := client.RemoteAccess.Configurations.ResolveID(context.Background(), "d1", "name:missing")
+	_, err := client.RemoteAccess.Configurations.ResolveID(context.Background(), "d1", "name:missing", nil)
 	if err == nil || err.Error() != "remote access configuration not found: name=missing" {
 		t.Fatalf("error = %v", err)
 	}

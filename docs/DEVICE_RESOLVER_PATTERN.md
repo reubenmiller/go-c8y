@@ -169,17 +169,17 @@ type ListOptions struct {
 ```go
 // Using the package functions
 opts := measurements.ListOptions{
-    Source: client.Measurements.deviceResolver.ByName("device01"),
+    Source: managedobjects.ByName("device01"),
 }
 
 // Using ByExternalID
 opts := measurements.ListOptions{
-    Source: client.Measurements.deviceResolver.ByExternalID("c8y_Serial", "ABC123"),
+    Source: managedobjects.ByExternalID("c8y_Serial", "ABC123"),
 }
 
 // Using ByQuery
 opts := measurements.ListOptions{
-    Source: client.Measurements.deviceResolver.ByQuery("type eq 'c8y_Device'"),
+    Source: managedobjects.ByQuery("type eq 'c8y_Device'"),
 }
 ```
 
@@ -250,16 +250,16 @@ func Test_Service_DeviceResolver_StringBased(t *testing.T) {
 
 ### Best Practices for Resolver Testing
 
-**Always use `Ref` helper methods to construct resolver identifiers in tests:**
+**Always use the `By*` functions of the package to construct resolver references in tests:**
 
 ✅ **Correct:**
 ```go
-// Use the NewRef() helper
-identifier := configuration.NewRef().ByName(name)
+// Use the By* functions (they return a plain string)
+identifier := configuration.ByName(name)
 result := client.Repository.Configuration.Get(ctx, identifier, opts)
 
-identifier := software.NewRef().ByQuery("name eq 'package1'")
-result := client.Repository.Software.Get(ctx, identifier, opts)
+identifier := softwareitems.ByQuery("name eq 'package1'")
+result := client.Repository.Software.Items.Get(ctx, identifier, opts)
 ```
 
 ❌ **Incorrect:**
@@ -269,7 +269,7 @@ identifier := "name:" + name  // Brittle, breaks if format changes
 result := client.Repository.Configuration.Get(ctx, identifier, opts)
 
 identifier := "query:name eq 'package1'"  // Hardcoded format
-result := client.Repository.Software.Get(ctx, identifier, opts)
+result := client.Repository.Software.Items.Get(ctx, identifier, opts)
 ```
 
 **Rationale:**
@@ -281,8 +281,7 @@ result := client.Repository.Software.Get(ctx, identifier, opts)
 
 **This pattern applies to all services with resolvers:**
 - Device resolvers: `managedobjects.deviceResolver`
-- Repository resolvers: `configuration.Ref`, `software.Ref`, `firmware.Ref`
-- Identity resolvers: `identity.Ref`
+- Repository references: the `By*` functions of `repository/configuration`, `softwareitems`, `softwareversions`, `firmwareitems`, `firmwareversions` and `firmwarepatches`
 
 ## Future Enhancements
 

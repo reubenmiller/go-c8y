@@ -174,7 +174,7 @@ func runAlarmsList(f *listAlarmsFlags) error {
 	// Build typed SDK options from the CLI flag values.
 	// This is the bridge: raw CLI strings become SDK-typed values here.
 	opts := alarms.ListOptions{
-		Source:   managedobjects.DeviceRef(f.device),
+		Source:   f.device,
 		Type:     f.alarmType,
 		Resolved: f.resolved,
 		PaginationOptions: pagination.PaginationOptions{
@@ -345,7 +345,7 @@ func runAlarmsCreate(f *createAlarmsFlags) error {
 	client := clientFactory()
 
 	opts := alarms.CreateOptions{
-		Source:   managedobjects.DeviceRef(f.device),
+		Source:   f.device,
 		Type:     f.alarmType,
 		Text:     f.text,
 		Severity: model.AlarmSeverity(f.severity),
@@ -428,7 +428,7 @@ func runAlarmsCount(f *countAlarmsFlags) error {
 	client := clientFactory()
 
 	opts := alarms.CountOptions{
-		Source:   managedobjects.DeviceRef(f.device),
+		Source:   f.device,
 		Resolved: f.resolved,
 	}
 	for _, s := range f.status {

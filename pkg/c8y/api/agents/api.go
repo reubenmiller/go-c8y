@@ -49,15 +49,11 @@ func newService(s *httpcore.Service) *Service {
 	}
 }
 
-// AgentRef is a typed reference to an agent, resolved by ResolveID. Construct
-// it with ByID or ByName, or cast a dynamic string with AgentRef(value).
-type AgentRef string
-
 // ByID creates a direct-ID reference (no lookup).
-func ByID(id string) AgentRef { return AgentRef(id) }
+func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by agent name (wildcards allowed).
-func ByName(name string) AgentRef { return AgentRef("name:" + name) }
+func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters agents. The Query field is the fully-built inventory
 // query (e.g. from model.InventoryQuery). It is sent as the `q` parameter, like
@@ -111,8 +107,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 // Get returns an agent by reference (id, name:, or query:).
-func (s *Service) Get(ctx context.Context, ref AgentRef, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -120,8 +116,8 @@ func (s *Service) Get(ctx context.Context, ref AgentRef, opt GetOptions) op.Resu
 }
 
 // Update updates an agent by reference.
-func (s *Service) Update(ctx context.Context, ref AgentRef, body any) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -129,8 +125,8 @@ func (s *Service) Update(ctx context.Context, ref AgentRef, body any) op.Result[
 }
 
 // Delete deletes an agent by reference.
-func (s *Service) Delete(ctx context.Context, ref AgentRef, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

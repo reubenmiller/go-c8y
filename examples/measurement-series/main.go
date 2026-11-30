@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 )
 
@@ -68,7 +67,7 @@ func main() {
 		AggregationFunction: strings.Split(*aggFunctions, ","),
 		AggregationInterval: *interval,
 		Revert:              *revert,
-		Source:              managedobjects.DeviceRef(*source),
+		Source:              *source,
 	}
 	if *series != "" {
 		opts.Series = strings.Split(*series, ",")

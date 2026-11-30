@@ -538,8 +538,8 @@ func (s *Service) ByName(name string, appType string) string {
 //   - "12345" -> "12345" (plain ID, meta: {"source": "direct-id"})
 //   - "name:cockpit" -> "<id>" (meta: {"name": "cockpit", "type": "...", ...})
 //   - "name:cockpit:HOSTED" -> "<id>" (meta: {"name": "cockpit", "type": "HOSTED", ...})
-func (s *Service) ResolveID(ctx context.Context, id string, meta map[string]any) (_ string, resolveErr error) {
-	return s.resolvers.Resolve(ctx, id, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolvers.Resolve(ctx, ref, meta)
 }
 
 // RegisterResolver allows registering custom ID resolvers for use with ResolveID

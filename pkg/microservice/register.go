@@ -180,7 +180,7 @@ var (
 func (m *Microservice) GetOperations(status types.OperationStatus) op.Result[jsonmodels.Operation] {
 	return m.Client.Operations.List(m.ServiceUserContext(), operations.ListOptions{
 		Status:  status,
-		AgentID: managedobjects.DeviceRef(m.AgentID),
+		AgentID: m.AgentID,
 		PaginationOptions: pagination.PaginationOptions{
 			PageSize: 5,
 		},

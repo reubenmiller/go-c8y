@@ -1,5 +1,5 @@
 // Package software provides software items of the repository, and their
-// versions (client.Repository.Software.Versions). CreateVersion finds or
+// versions (client.Repository.Software.Items and .Versions). CreateVersion finds or
 // creates the item by name and uploads the binary in one call.
 //
 // Reach it from a client with client.Repository.Software.

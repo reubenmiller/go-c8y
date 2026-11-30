@@ -116,7 +116,7 @@ func main() {
 	createdAlarms := rill.Map(devices, 5, func(device jsonmodels.ManagedObject) (jsonmodels.Alarm, error) {
 		slog.Info("Current device", "id", device.ID(), "creationTime", device.CreationTime())
 		alarm := client.Alarms.Create(context.Background(), alarms.CreateOptions{
-			Source:   managedobjects.DeviceRef(device.ID()),
+			Source:   device.ID(),
 			Type:     "ci_rill_test",
 			Text:     "Test create alarm",
 			Severity: "MAJOR",

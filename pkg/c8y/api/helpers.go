@@ -43,6 +43,21 @@ func IsLookupError(err error) bool {
 	return core.IsLookupError(err)
 }
 
+// ErrAmbiguous matches (errors.Is) the error of a lookup which found more than
+// one resource, for any resource. Use errors.As with [AmbiguousError] for the
+// resource, the reference and the matches.
+var ErrAmbiguous = core.ErrAmbiguous
+
+// AmbiguousError is the error of a lookup which matched more than one resource,
+// so a reference could not be resolved to a single id.
+type AmbiguousError = core.AmbiguousError
+
+// IsAmbiguous reports whether err happened because a reference (a name, a
+// query) matched more than one resource (see [AmbiguousError]).
+func IsAmbiguous(err error) bool {
+	return core.IsAmbiguous(err)
+}
+
 // IsUnauthorized reports whether err is an HTTP 401 error.
 func IsUnauthorized(err error) bool {
 	return core.ErrHasStatus(err, http.StatusUnauthorized)

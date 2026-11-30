@@ -368,7 +368,7 @@ func Test_Configuration_Resolver_ByName(t *testing.T) {
 	})
 
 	// Resolve by name
-	identifier := configuration.NewRef().ByName(name)
+	identifier := configuration.ByName(name)
 	getResult := client.Repository.Configuration.Get(ctx, identifier, configuration.GetOptions{})
 	assert.NoError(t, getResult.Err)
 	assert.Equal(t, configID, getResult.Data.ID())
@@ -403,7 +403,7 @@ func Test_Configuration_Resolver_ByNameAndType(t *testing.T) {
 	})
 
 	// Resolve by name and type
-	identifier := configuration.NewRef().ByName(name, configurationType)
+	identifier := configuration.ByName(name, configurationType)
 	getResult := client.Repository.Configuration.Get(ctx, identifier, configuration.GetOptions{})
 	assert.NoError(t, getResult.Err)
 	assert.Equal(t, result1.Data.ID(), getResult.Data.ID())
@@ -430,7 +430,7 @@ func Test_Configuration_Resolver_ByQuery(t *testing.T) {
 	})
 
 	// Resolve by query
-	identifier := configuration.NewRef().ByQuery("deviceType eq '" + deviceType + "'")
+	identifier := configuration.ByQuery("deviceType eq '" + deviceType + "'")
 	getResult := client.Repository.Configuration.Get(ctx, identifier, configuration.GetOptions{})
 	assert.NoError(t, getResult.Err)
 	assert.Equal(t, configID, getResult.Data.ID())

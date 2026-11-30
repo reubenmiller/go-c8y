@@ -20,7 +20,7 @@ func Test_Software(t *testing.T) {
 	// Get Or Create software item (new item)
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "ci-artifact" //nolint:misspell
-	software := client.Repository.Software.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
+	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -35,7 +35,7 @@ func Test_Software(t *testing.T) {
 	assert.NotEmpty(t, software.Data.ID())
 
 	// list
-	collection := client.Repository.Software.List(context.Background(), softwareitems.ListOptions{
+	collection := client.Repository.Software.Items.List(context.Background(), softwareitems.ListOptions{
 		Name:         softwareName,
 		SoftwareType: softwareType,
 	})
@@ -43,7 +43,7 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, 1, collection.Data.Length())
 
 	// Get Or Create software item (existing item)
-	software2 := client.Repository.Software.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
+	software2 := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -59,14 +59,14 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, software2.Data.ID(), software.Data.ID())
 
 	// Custom GetOrCreate command
-	result := client.Repository.Software.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
+	result := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
 		Name:         softwareName,
 		SoftwareType: softwareType,
 	})
 	assert.NoError(t, result.Err)
 
 	// get
-	software3 := client.Repository.Software.Get(
+	software3 := client.Repository.Software.Items.Get(
 		context.Background(),
 		software.Data.ID(),
 		softwareitems.GetOptions{},
@@ -76,7 +76,7 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, software3.Data.Name(), software.Data.Name())
 
 	// delete
-	result2 := client.Repository.Software.Delete(context.Background(), software.Data.ID(), softwareitems.DeleteOptions{})
+	result2 := client.Repository.Software.Items.Delete(context.Background(), software.Data.ID(), softwareitems.DeleteOptions{})
 	assert.NoError(t, result2.Err)
 }
 
@@ -88,7 +88,7 @@ func Test_SoftwareResolver(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "ci-artifact" //nolint:misspell
 
-	software := client.Repository.Software.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
+	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -100,9 +100,9 @@ func Test_SoftwareResolver(t *testing.T) {
 	})
 
 	// Get By name with deferred execution
-	deferredGet := client.Repository.Software.Get(
+	deferredGet := client.Repository.Software.Items.Get(
 		api.WithDeferredExecution(context.Background(), true),
-		softwareitems.NewRef().ByName(softwareName),
+		softwareitems.ByName(softwareName),
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, deferredGet.Err)
@@ -121,7 +121,7 @@ func Test_SoftwareResolver_ByID(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -133,7 +133,7 @@ func Test_SoftwareResolver_ByID(t *testing.T) {
 	})
 
 	// Test direct ID resolution
-	result := client.Repository.Software.Get(
+	result := client.Repository.Software.Items.Get(
 		context.Background(),
 		software.Data.ID(),
 		softwareitems.GetOptions{},
@@ -143,9 +143,9 @@ func Test_SoftwareResolver_ByID(t *testing.T) {
 	assert.Equal(t, "id", result.Meta["resolverType"])
 
 	// Test Ref.ByID
-	result2 := client.Repository.Software.Get(
+	result2 := client.Repository.Software.Items.Get(
 		context.Background(),
-		softwareitems.NewRef().ByID(software.Data.ID()),
+		softwareitems.ByID(software.Data.ID()),
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, result2.Err)
@@ -158,7 +158,7 @@ func Test_SoftwareResolver_ByName(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -170,9 +170,9 @@ func Test_SoftwareResolver_ByName(t *testing.T) {
 	})
 
 	// Test name-only resolution
-	result := client.Repository.Software.Get(
+	result := client.Repository.Software.Items.Get(
 		context.Background(),
-		softwareitems.NewRef().ByName(softwareName),
+		softwareitems.ByName(softwareName),
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, result.Err)
@@ -181,9 +181,9 @@ func Test_SoftwareResolver_ByName(t *testing.T) {
 	assert.Equal(t, softwareName, result.Meta["name"])
 
 	// Test name + type resolution
-	result2 := client.Repository.Software.Get(
+	result2 := client.Repository.Software.Items.Get(
 		context.Background(),
-		softwareitems.NewRef().ByName(softwareName, softwareType),
+		softwareitems.ByName(softwareName, softwareType),
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, result2.Err)
@@ -199,7 +199,7 @@ func Test_SoftwareResolver_ByQuery(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -211,9 +211,9 @@ func Test_SoftwareResolver_ByQuery(t *testing.T) {
 	})
 
 	// Test query resolution
-	result := client.Repository.Software.Get(
+	result := client.Repository.Software.Items.Get(
 		context.Background(),
-		softwareitems.NewRef().ByQuery("name eq '"+softwareName+"'"),
+		softwareitems.ByQuery("name eq '"+softwareName+"'"),
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, result.Err)
@@ -225,7 +225,7 @@ func Test_SoftwareResolver_Errors(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	t.Run("empty identifier", func(t *testing.T) {
-		result := client.Repository.Software.Get(
+		result := client.Repository.Software.Items.Get(
 			context.Background(),
 			"",
 			softwareitems.GetOptions{},
@@ -235,9 +235,9 @@ func Test_SoftwareResolver_Errors(t *testing.T) {
 	})
 
 	t.Run("not found by name", func(t *testing.T) {
-		result := client.Repository.Software.Get(
+		result := client.Repository.Software.Items.Get(
 			context.Background(),
-			softwareitems.NewRef().ByName("nonexistent-software-"+testingutils.RandomString(16)),
+			softwareitems.ByName("nonexistent-software-"+testingutils.RandomString(16)),
 			softwareitems.GetOptions{},
 		)
 		assert.Error(t, result.Err)
@@ -245,9 +245,9 @@ func Test_SoftwareResolver_Errors(t *testing.T) {
 	})
 
 	t.Run("not found by query", func(t *testing.T) {
-		result := client.Repository.Software.Get(
+		result := client.Repository.Software.Items.Get(
 			context.Background(),
-			softwareitems.NewRef().ByQuery("name eq 'definitely-does-not-exist-"+testingutils.RandomString(16)+"'"),
+			softwareitems.ByQuery("name eq 'definitely-does-not-exist-"+testingutils.RandomString(16)+"'"),
 			softwareitems.GetOptions{},
 		)
 		assert.Error(t, result.Err)
@@ -261,7 +261,7 @@ func Test_SoftwareUpdate_WithResolver(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -274,9 +274,9 @@ func Test_SoftwareUpdate_WithResolver(t *testing.T) {
 
 	// Update by name
 	newDescription := "Updated description"
-	updateResult := client.Repository.Software.Update(
+	updateResult := client.Repository.Software.Items.Update(
 		context.Background(),
-		softwareitems.NewRef().ByName(softwareName, softwareType),
+		softwareitems.ByName(softwareName, softwareType),
 		model.Software{
 			Description: newDescription,
 		},
@@ -292,7 +292,7 @@ func Test_SoftwareDelete_WithResolver(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -301,16 +301,16 @@ func Test_SoftwareDelete_WithResolver(t *testing.T) {
 	assert.NoError(t, software.Err)
 
 	// Delete by name
-	deleteResult := client.Repository.Software.Delete(
+	deleteResult := client.Repository.Software.Items.Delete(
 		context.Background(),
-		softwareitems.NewRef().ByName(softwareName, softwareType),
+		softwareitems.ByName(softwareName, softwareType),
 		softwareitems.DeleteOptions{},
 	)
 	assert.NoError(t, deleteResult.Err)
 	assert.Equal(t, "nameAndType", deleteResult.Meta["resolverType"])
 
 	// Verify deletion
-	getResult := client.Repository.Software.Get(
+	getResult := client.Repository.Software.Items.Get(
 		context.Background(),
 		software.Data.ID(),
 		softwareitems.GetOptions{},
@@ -324,7 +324,7 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -336,9 +336,9 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 	})
 
 	t.Run("Get deferred", func(t *testing.T) {
-		deferredResult := client.Repository.Software.Get(
+		deferredResult := client.Repository.Software.Items.Get(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareitems.NewRef().ByName(softwareName, softwareType),
+			softwareitems.ByName(softwareName, softwareType),
 			softwareitems.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -353,9 +353,9 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 	})
 
 	t.Run("Update deferred", func(t *testing.T) {
-		deferredResult := client.Repository.Software.Update(
+		deferredResult := client.Repository.Software.Items.Update(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareitems.NewRef().ByName(softwareName),
+			softwareitems.ByName(softwareName),
 			model.Software{
 				Description: "Deferred update",
 			},
@@ -366,9 +366,9 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 	})
 
 	t.Run("Delete deferred", func(t *testing.T) {
-		deferredResult := client.Repository.Software.Delete(
+		deferredResult := client.Repository.Software.Items.Delete(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareitems.NewRef().ByName(softwareName, softwareType),
+			softwareitems.ByName(softwareName, softwareType),
 			softwareitems.DeleteOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -383,7 +383,7 @@ func Test_SoftwareMetadata(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Create(context.Background(), model.Software{
+	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
 		Name:         softwareName,
 		Type:         "c8y_Software",
 		SoftwareType: softwareType,
@@ -395,9 +395,9 @@ func Test_SoftwareMetadata(t *testing.T) {
 	})
 
 	// Get with name resolver - check metadata
-	result := client.Repository.Software.Get(
+	result := client.Repository.Software.Items.Get(
 		context.Background(),
-		softwareitems.NewRef().ByName(softwareName, softwareType),
+		softwareitems.ByName(softwareName, softwareType),
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, result.Err)

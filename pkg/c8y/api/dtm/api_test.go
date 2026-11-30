@@ -207,7 +207,7 @@ func TestAssetsGetByExternalIDUsesDirectEndpoint(t *testing.T) {
 	f.fixture(http.MethodGet, "/service/dtm/assets/externalIds/gocy-proposal-pump", "asset_pump.json")
 	svc := f.client()
 
-	asset := mustOK(t, svc.Assets.Get(context.Background(), dtm.AssetByExternalID("gocy-proposal-pump"), dtm.GetOptions{
+	asset := mustOK(t, svc.Assets.Get(context.Background(), dtm.ByExternalID("gocy-proposal-pump"), dtm.GetOptions{
 		WithParents:      true,
 		WithLatestValues: true, // not supported by the endpoint, must be dropped
 	}))
@@ -241,9 +241,15 @@ func TestAssetsGetByName(t *testing.T) {
 			wantErr: core.IsNotFound,
 		},
 		{
-			name:    "several matches are ambiguous",
-			list:    `{"assets":[{"id":"1"},{"id":"2"}],"statistics":{"currentPage":1,"pageSize":2}}`,
-			wantErr: func(err error) bool { return errors.Is(err, dtm.ErrAmbiguousAssetRef) },
+			name: "several matches are ambiguous",
+			list: `{"assets":[{"id":"1"},{"id":"2"}],"statistics":{"currentPage":1,"pageSize":2}}`,
+			// the text is part of the CLI output
+			wantErr: func(err error) bool {
+				var amb *core.AmbiguousError
+				return core.IsAmbiguous(err) && errors.As(err, &amb) && amb.Resource == "asset" &&
+					amb.Reference == "name:gocy-proposal pump" && len(amb.Matches) == 2 &&
+					err.Error() == "asset reference matches more than one asset: name:gocy-proposal pump"
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -259,7 +265,7 @@ func TestAssetsGetByName(t *testing.T) {
 			})
 			svc := f.client()
 
-			res := svc.Assets.Get(context.Background(), dtm.AssetByName("gocy-proposal pump"), dtm.GetOptions{})
+			res := svc.Assets.Get(context.Background(), dtm.ByName("gocy-proposal pump"), dtm.GetOptions{})
 			if tt.wantErr != nil {
 				if res.Err == nil || !tt.wantErr(res.Err) {
 					t.Fatalf("err = %v", res.Err)
@@ -290,7 +296,7 @@ func TestDeferredGetResolvesButDoesNotSend(t *testing.T) {
 	svc := f.client()
 
 	ctx := api.WithDeferredExecution(context.Background(), true)
-	prepared := svc.Assets.Get(ctx, dtm.AssetByName("gocy-proposal pump"), dtm.GetOptions{})
+	prepared := svc.Assets.Get(ctx, dtm.ByName("gocy-proposal pump"), dtm.GetOptions{})
 	if prepared.Err != nil {
 		t.Fatalf("prepare: %v", prepared.Err)
 	}
@@ -330,7 +336,7 @@ func TestErrorMessagesAreParsed(t *testing.T) {
 	f.handle(http.MethodGet, "/service/dtm/assets/externalIds/missing", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusNotFound, `{"messages":["Asset with externalId 'missing' not found."]}`)
 	})
-	res := f.client().Assets.Get(context.Background(), dtm.AssetByExternalID("missing"), dtm.GetOptions{})
+	res := f.client().Assets.Get(context.Background(), dtm.ByExternalID("missing"), dtm.GetOptions{})
 	if !core.IsNotFound(res.Err) {
 		t.Fatalf("err = %v, want 404", res.Err)
 	}
@@ -344,7 +350,7 @@ func TestSubAssetsByExternalIDParent(t *testing.T) {
 	f.fixture(http.MethodGet, "/service/dtm/assets/externalIds/gocy-proposal-site/subAssets", "subassets_by_external_id.json")
 	svc := f.client()
 
-	res := svc.Assets.SubAssets.List(context.Background(), dtm.AssetByExternalID("gocy-proposal-site"), dtm.SubAssetListOptions{})
+	res := svc.Assets.SubAssets.List(context.Background(), dtm.ByExternalID("gocy-proposal-site"), dtm.SubAssetListOptions{})
 	children := collect(res)
 	if mustOK(t, res); len(children) != 1 || children[0].ExternalID() != "gocy-proposal-pump" {
 		t.Fatalf("children = %v", children)
@@ -353,7 +359,7 @@ func TestSubAssetsByExternalIDParent(t *testing.T) {
 	// ListAll keeps using the external id endpoint (no lookup) and stops
 	// after the last page.
 	var ids []string
-	for a, err := range svc.Assets.SubAssets.ListAll(context.Background(), dtm.AssetByExternalID("gocy-proposal-site"), dtm.SubAssetListOptions{}).Items() {
+	for a, err := range svc.Assets.SubAssets.ListAll(context.Background(), dtm.ByExternalID("gocy-proposal-site"), dtm.SubAssetListOptions{}).Items() {
 		if err != nil {
 			t.Fatal(err)
 		}

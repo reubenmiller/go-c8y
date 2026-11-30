@@ -42,13 +42,13 @@ func scopedServices(c *api.Client) []scopedService {
 			},
 			resolveID: c.Agents.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
-				return c.Agents.Get(ctx, agents.AgentRef(ref), agents.GetOptions{})
+				return c.Agents.Get(ctx, ref, agents.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.Agents.Update(ctx, agents.AgentRef(ref), body)
+				return c.Agents.Update(ctx, ref, body)
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
-				return c.Agents.Delete(ctx, agents.AgentRef(ref), agents.DeleteOptions{})
+				return c.Agents.Delete(ctx, ref, agents.DeleteOptions{})
 			},
 			list: func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
 				return c.Agents.List(ctx, agents.ListOptions{Query: agents.ScopeToAgents("")})
@@ -65,13 +65,13 @@ func scopedServices(c *api.Client) []scopedService {
 			},
 			resolveID: c.DeviceGroups.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceGroups.Get(ctx, devicegroups.GroupRef(ref), devicegroups.GetOptions{})
+				return c.DeviceGroups.Get(ctx, ref, devicegroups.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceGroups.Update(ctx, devicegroups.GroupRef(ref), body)
+				return c.DeviceGroups.Update(ctx, ref, body)
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
-				return c.DeviceGroups.Delete(ctx, devicegroups.GroupRef(ref), devicegroups.DeleteOptions{})
+				return c.DeviceGroups.Delete(ctx, ref, devicegroups.DeleteOptions{})
 			},
 			list: func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
 				return c.DeviceGroups.List(ctx, devicegroups.ListOptions{Query: devicegroups.ScopeToGroups("")})
@@ -88,13 +88,13 @@ func scopedServices(c *api.Client) []scopedService {
 			},
 			resolveID: c.SmartGroups.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
-				return c.SmartGroups.Get(ctx, smartgroups.SmartGroupRef(ref), smartgroups.GetOptions{})
+				return c.SmartGroups.Get(ctx, ref, smartgroups.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.SmartGroups.Update(ctx, smartgroups.SmartGroupRef(ref), body)
+				return c.SmartGroups.Update(ctx, ref, body)
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
-				return c.SmartGroups.Delete(ctx, smartgroups.SmartGroupRef(ref), smartgroups.DeleteOptions{})
+				return c.SmartGroups.Delete(ctx, ref, smartgroups.DeleteOptions{})
 			},
 			list: func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
 				return c.SmartGroups.List(ctx, smartgroups.ListOptions{Query: smartgroups.ScopeToSmartGroups("")})
@@ -111,13 +111,13 @@ func scopedServices(c *api.Client) []scopedService {
 			},
 			resolveID: c.DeviceProfiles.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceProfiles.Get(ctx, deviceprofiles.DeviceProfileRef(ref), deviceprofiles.GetOptions{})
+				return c.DeviceProfiles.Get(ctx, ref, deviceprofiles.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceProfiles.Update(ctx, deviceprofiles.DeviceProfileRef(ref), body)
+				return c.DeviceProfiles.Update(ctx, ref, body)
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
-				return c.DeviceProfiles.Delete(ctx, deviceprofiles.DeviceProfileRef(ref), deviceprofiles.DeleteOptions{})
+				return c.DeviceProfiles.Delete(ctx, ref, deviceprofiles.DeleteOptions{})
 			},
 			list: func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
 				return c.DeviceProfiles.List(ctx, deviceprofiles.ListOptions{Query: deviceprofiles.ScopeToDeviceProfiles("")})

@@ -12,7 +12,6 @@ package operations
 import (
 	"time"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
@@ -25,9 +24,9 @@ import (
 // See docs/API_GEN.md.
 type ListOptions struct {
 	// An agent ID that may be part of the operation.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	AgentID managedobjects.DeviceRef `url:"agentId,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	AgentID string `url:"agentId,omitempty"`
 
 	// The bulk operation ID that this operation belongs to.
 	BulkOperationID string `url:"bulkOperationId,omitempty"`
@@ -39,9 +38,9 @@ type ListOptions struct {
 	DateTo time.Time `url:"dateTo,omitempty,omitzero" layout:"2006-01-02T15:04:05.999999999Z07:00"`
 
 	// The ID of the device the operation is performed for.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	DeviceID managedobjects.DeviceRef `url:"deviceId,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	DeviceID string `url:"deviceId,omitempty"`
 
 	// The type of fragment that must be part of the operation.
 	FragmentType string `url:"fragmentType,omitempty"`

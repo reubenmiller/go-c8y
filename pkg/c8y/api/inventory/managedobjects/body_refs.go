@@ -17,6 +17,6 @@ func (r *DeviceResolver) ResolveBodyRefs(ctx context.Context, body any, paths ..
 		return body, nil
 	}
 	return source.ResolveBodyRefs(ctx, body, func(ctx context.Context, ref string) (string, error) {
-		return r.ResolveID(ctxhelpers.ResolutionContext(ctx), DeviceRef(ref), nil)
+		return r.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
 	}, paths...)
 }

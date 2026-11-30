@@ -27,7 +27,7 @@ categories (all examples from `pkg/c8y/api/alarms/api.go`):
 
 | # | Divergence | Example | In OAS? |
 |---|---|---|---|
-| D1 | **Resolver fields** — accept `name:`/`ext:`/`query:` strings, resolve to an ID before sending | `Source managedobjects.DeviceRef` | No — API takes a raw id |
+| D1 | **Resolver fields** — accept `name:`/`ext:`/`query:` strings, resolve to an ID before sending | `Source string` (a reference) | No — API takes a raw id |
 | D2 | **Ergonomic input structs** — typed `CreateOptions` with `AdditionalProperties any` deep-merged into the body | `alarms.CreateOptions` | No — API takes a JSON body |
 | D3 | **Synthesized operations** — endpoints the SDK adds on top of the raw API | `Upsert` + `markUpsertResult` Meta, `GetOrCreate*` | Partial / client-side |
 | D4 | **Convenience list variants** | `applications.ListByName/ByTenant/ByUser` | One generic list op |
@@ -77,7 +77,7 @@ generated substrate rather than being replaced by it.
                                  ▲ embedded / wrapped by
   Layer 1 — HAND-WRITTEN  (api.go — unchanged style)
     • Service{ rawService; DeviceResolver }   wraps Layer 0
-    • ListOptions{ GenAlarmListParams; Source DeviceRef }   embeds Layer 0
+    • ListOptions{ GenAlarmListParams; Source string }   embeds Layer 0
     • resolver logic, CreateOptions+merge, Upsert, iterators, realtime, list variants
 ```
 
@@ -85,7 +85,7 @@ generated substrate rather than being replaced by it.
 
 - **D1/D2 (resolvers, ergonomic input):** the hand-written `ListOptions` **embeds** the
   generated param struct and adds resolver/ergonomic fields. The generated struct carries
-  the boring `url:"…"` query params; the human adds `Source DeviceRef` and the resolve
+  the boring `url:"…"` query params; the human adds `Source string` and the resolve
   step. Nothing the human wrote is regenerated.
 
   ```go
@@ -133,7 +133,7 @@ add a small, SDK-specific set:
 | `x-codegen-ignore` *(existing)* | operation | Skip entirely |
 | `x-c8y-sdk-skip` | operation | Generate nothing (hand-written only) |
 | `x-c8y-sdk-raw-only` | operation | Emit Layer-0 raw method + B-builder, **no** public method (human curates) |
-| `x-c8y-sdk-resolver` | parameter/property | Emit field type as a resolver ref (e.g. `managedobjects.DeviceRef`) |
+| `x-c8y-sdk-resolver` | parameter/property | Emit field type as a resolver reference (a `string`, e.g. the `Source` of alarms) |
 | `x-c8y-sdk-rename` | param/field | Override generated Go identifier |
 
 To avoid bloating the upstream OAS, these can live in a **separate overlay file**
@@ -244,7 +244,7 @@ for option structs is instead:
 - **Layer 1 owns *behavior*** (the resolver step in `List`, `Upsert`, iterators, …).
 
 Type/doc **overrides** in the registry (later: overlay) express the deliberate
-divergences — `source → managedobjects.DeviceRef`, `status → []model.AlarmStatus` — so
+divergences — `source → string` (a resolver reference, with a doc comment), `status → []model.AlarmStatus` — so
 the generated struct is API-compatible with the hand-written one it replaced. Façade
 **models** compose the opposite way (generated methods + hand-written methods on the same
 type), which has no literal-initialization constraint.

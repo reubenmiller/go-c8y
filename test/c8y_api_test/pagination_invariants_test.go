@@ -182,7 +182,7 @@ func TestPaginationInvariants_OffsetMeasurementsDuplicateTimestamps(t *testing.T
 
 	for _, ps := range []int{1, 13, 100} {
 		it := client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-			Source:            managedobjects.DeviceRef(source),
+			Source:            source,
 			PaginationOptions: pagination.PaginationOptions{PageSize: ps, Strategy: pagination.StrategyOffset},
 		})
 		got := collectIDs(t, it, func(m jsonmodels.Measurement) string { return m.ID() })

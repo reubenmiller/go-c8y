@@ -33,7 +33,7 @@ func newService(s *httpcore.Service) *Service {
 		managedObjects: servicefactory.New[*managedobjects.Service](s),
 		binaries:       servicefactory.New[*binaries.Service](s),
 	}
-	service.Resolver = NewResolver(service)
+	service.resolver = newResolver(service)
 	return service
 }
 
@@ -43,7 +43,7 @@ type Service struct {
 	firmware       *firmwareitems.Service
 	managedObjects *managedobjects.Service
 	binaries       *binaries.Service
-	Resolver       *Resolver
+	resolver       *resolver
 }
 
 type CreateOptions struct {
@@ -64,7 +64,7 @@ type CreateOptions struct {
 func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptions) op.Result[jsonmodels.FirmwareVersion] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
 		// Resolve firmware ID if needed
-		resolvedID, err := s.firmware.Resolver.ResolveID(execCtx, firmwareID, nil)
+		resolvedID, err := s.firmware.ResolveID(execCtx, firmwareID, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.FirmwareVersion](
 				fmt.Errorf("failed to resolve firmware ID: %w", err),
@@ -105,9 +105,8 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
-func (s *Service) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware version", identifier, resolveErr) }()
-	return s.Resolver.ResolveID(ctx, identifier, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
 // ListOptions filter firmware versions
@@ -192,42 +191,35 @@ type DeleteOptions struct {
 	ForceCascade bool `url:"forceCascade,omitempty"`
 }
 
-// Resolver handles firmware version resolution from various identifier formats
-type Resolver struct {
+// resolver handles firmware version resolution from various identifier formats
+type resolver struct {
 	service *Service
 }
 
-// Ref provides helper methods to construct resolver identifier strings
-type Ref struct{}
-
-func NewRef() *Ref {
-	return &Ref{}
-}
-
 // ByID constructs a direct ID reference
-func (Ref) ByID(id string) string {
+func ByID(id string) string {
 	return id
 }
 
 // ByVersion constructs a version-based reference using firmware ID
-// Example: Ref{}.ByVersion("1.0.0", "12345") -> "version:1.0.0:firmware:12345"
-func (Ref) ByVersion(version, firmwareID string) string {
+// Example: ByVersion("1.0.0", "12345") -> "version:1.0.0:firmware:12345"
+func ByVersion(version, firmwareID string) string {
 	return "version:" + version + ":firmware:" + firmwareID
 }
 
 // ByVersionAndName constructs a version-based reference using firmware name
-// Example: Ref{}.ByVersionAndName("1.0.0", "MyFirmware") -> "version:1.0.0:name:MyFirmware"
-func (Ref) ByVersionAndName(version, firmwareName string) string {
+// Example: ByVersionAndName("1.0.0", "MyFirmware") -> "version:1.0.0:name:MyFirmware"
+func ByVersionAndName(version, firmwareName string) string {
 	return "version:" + version + ":name:" + firmwareName
 }
 
-// NewResolver creates a new firmware version resolver
-func NewResolver(service *Service) *Resolver {
-	return &Resolver{service: service}
+// newResolver creates a new firmware version resolver
+func newResolver(service *Service) *resolver {
+	return &resolver{service: service}
 }
 
 // ByID returns the ID directly (for consistency with resolver pattern)
-func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
+func (r *resolver) ByID(ctx context.Context, id string) (string, error) {
 	if id == "" {
 		return "", fmt.Errorf("id cannot be empty")
 	}
@@ -235,12 +227,12 @@ func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
 }
 
 // ByVersion resolves a firmware version by version number and firmware ID
-func (r *Resolver) ByVersion(ctx context.Context, version, firmwareID string) (string, error) {
+func (r *resolver) ByVersion(ctx context.Context, version, firmwareID string) (string, error) {
 	return r.resolveByVersionAndFirmwareID(ctx, version, firmwareID)
 }
 
 // ByVersionAndName resolves a firmware version by version number and firmware name
-func (r *Resolver) ByVersionAndName(ctx context.Context, version, firmwareName string) (string, error) {
+func (r *resolver) ByVersionAndName(ctx context.Context, version, firmwareName string) (string, error) {
 	return r.resolveByVersionAndFirmwareName(ctx, version, firmwareName)
 }
 
@@ -249,7 +241,7 @@ func (r *Resolver) ByVersionAndName(ctx context.Context, version, firmwareName s
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
-func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
+func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("firmware version", identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
@@ -307,7 +299,7 @@ func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 }
 
 // resolveByVersionAndFirmwareID resolves by version number and firmware ID
-func (r *Resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, firmwareID string) (string, error) {
+func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, firmwareID string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("version cannot be empty")
 	}
@@ -337,7 +329,7 @@ func (r *Resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 }
 
 // resolveByVersionAndFirmwareName resolves by version number and firmware name
-func (r *Resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, firmwareName string) (string, error) {
+func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, firmwareName string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("version cannot be empty")
 	}
@@ -370,7 +362,7 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.FirmwareVersion](err, false)
 	}
@@ -392,7 +384,7 @@ func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jso
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.FirmwareVersion](err, false)
 	}
@@ -414,7 +406,7 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		if core.IsNotFound(err) {
 			return op.Skipped(core.NoContent{}, "not found")
@@ -490,7 +482,7 @@ func (s *Service) GetOrCreateVersion(ctx context.Context, opt CreateVersionOptio
 				// Use string-based resolver
 				firmwareResult := s.firmware.Get(
 					ctx,
-					firmwareitems.NewRef().ByName(opt.FirmwareName),
+					firmwareitems.ByName(opt.FirmwareName),
 					firmwareitems.GetOptions{},
 				)
 				if firmwareResult.Err != nil {
@@ -584,7 +576,7 @@ func (s *Service) UpsertByVersion(ctx context.Context, opt CreateVersionOptions)
 		if firmwareID == "" && opt.FirmwareName != "" {
 			firmwareResult := s.firmware.Get(
 				execCtx,
-				firmwareitems.NewRef().ByName(opt.FirmwareName),
+				firmwareitems.ByName(opt.FirmwareName),
 				firmwareitems.GetOptions{},
 			)
 			if firmwareResult.Err != nil {

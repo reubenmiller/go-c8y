@@ -385,7 +385,7 @@ func (s *Service) assignment(ctx context.Context, a ModelAsset) (Action, string,
 	}
 	child := s.Assets.GetByExternalID(ctx, a.ExternalID, GetOptions{WithParents: true})
 	if core.IsNotFound(child.Err) || parentMissing {
-		return ActionAssign, orDefault(parentID, string(a.Parent)), orDefault(child.Data.ID(), "ext:"+a.ExternalID), nil
+		return ActionAssign, orDefault(parentID, a.Parent), orDefault(child.Data.ID(), "ext:"+a.ExternalID), nil
 	}
 	if child.Err != nil {
 		return "", "", "", child.Err
@@ -418,7 +418,7 @@ func (s *Service) assignmentStep(a ModelAsset) step {
 				it.Status = op.StatusSkipped
 				return it
 			}
-			res := s.Assets.SubAssets.Assign(ctx, AssetByID(parent), AssetByID(child))
+			res := s.Assets.SubAssets.Assign(ctx, ByID(parent), ByID(child))
 			it.Status, it.Err = res.Status, res.Err
 			return it
 		},
@@ -440,7 +440,7 @@ func (s *Service) deviceAssignment(ctx context.Context, a ModelAsset, device str
 	if asset.Err != nil {
 		return "", "", "", asset.Err
 	}
-	for d, err := range s.Assets.Devices.ListAll(ctx, AssetByID(asset.Data.ID()), DeviceListOptions{
+	for d, err := range s.Assets.Devices.ListAll(ctx, ByID(asset.Data.ID()), DeviceListOptions{
 		PaginationOptions: pagination.PaginationOptions{PageSize: 2000},
 	}).Items() {
 		if err != nil {
@@ -473,7 +473,7 @@ func (s *Service) deviceStep(a ModelAsset, device string) step {
 				it.Status = op.StatusSkipped
 				return it
 			}
-			res := s.Assets.Devices.Assign(ctx, AssetByID(assetID), deviceID)
+			res := s.Assets.Devices.Assign(ctx, ByID(assetID), deviceID)
 			it.Status, it.Err = res.Status, res.Err
 			return it
 		},
@@ -484,7 +484,7 @@ func (s *Service) deviceStep(a ModelAsset, device string) step {
 
 func (s *Service) linkStep(a ModelAsset, l ModelLink, opt ApplyOptions) step {
 	key := "ext:" + a.ExternalID + " " + l.Fragment + "." + l.Series
-	asset := AssetByExternalID(a.ExternalID)
+	asset := ByExternalID(a.ExternalID)
 	linkOpt := l.options()
 	linkOpt.WriteOptions = opt.WriteOptions
 	path := func(id string) string { return "/service/dtm/assets/" + id + "/linkedSeries" }
@@ -503,7 +503,7 @@ func (s *Service) linkStep(a ModelAsset, l ModelLink, opt ApplyOptions) step {
 			}
 			existing := s.Assets.GetByExternalID(ctx, a.ExternalID, GetOptions{})
 			if core.IsNotFound(existing.Err) {
-				it.Action, it.Method, it.Path = ActionCreate, http.MethodPost, path(string(asset))
+				it.Action, it.Method, it.Path = ActionCreate, http.MethodPost, path(asset)
 				return []ApplyItem{it}
 			}
 			if existing.Err != nil {
@@ -669,7 +669,7 @@ func orderAssets(assets []ModelAsset) ([]ModelAsset, error) {
 		ids = append(ids, a.ExternalID)
 	}
 	order, err := topoSort(ids, func(id string) []string {
-		if parent, ok := byID[id].Parent.externalID(); ok {
+		if parent, ok := externalIDOf(byID[id].Parent); ok {
 			if _, inModel := byID[parent]; inModel {
 				return []string{parent}
 			}

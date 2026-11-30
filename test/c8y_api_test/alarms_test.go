@@ -92,7 +92,7 @@ func Test_AlarmCreateWithOptions_WithCustomStruct(t *testing.T) {
 	result := client.Alarms.Create(
 		ctx,
 		alarms.CreateOptions{
-			Source:   managedobjects.DeviceRef(mo.Data.ID()),
+			Source:   mo.Data.ID(),
 			Type:     "c8y_CustomAlarm",
 			Text:     "Test with custom properties",
 			Severity: "MINOR",
@@ -126,7 +126,7 @@ func Test_AlarmCreateWithOptions_WithInlineMap(t *testing.T) {
 	result := client.Alarms.Create(
 		ctx,
 		alarms.CreateOptions{
-			Source:   managedobjects.DeviceRef(mo.Data.ID()),
+			Source:   mo.Data.ID(),
 			Type:     "c8y_MapAlarm",
 			Text:     "Test with inline map",
 			Severity: "WARNING",
@@ -161,7 +161,7 @@ func Test_AlarmUpsert_CreatesThenUpdates(t *testing.T) {
 	created := client.Alarms.Upsert(
 		ctx,
 		alarms.CreateOptions{
-			Source:   managedobjects.DeviceRef(mo.Data.ID()),
+			Source:   mo.Data.ID(),
 			Type:     "c8y_UnavailabilityAlarm",
 			Text:     "No data received from the device within the required interval.",
 			Severity: "MAJOR",
@@ -176,7 +176,7 @@ func Test_AlarmUpsert_CreatesThenUpdates(t *testing.T) {
 	updated := client.Alarms.Upsert(
 		ctx,
 		alarms.CreateOptions{
-			Source:   managedobjects.DeviceRef(mo.Data.ID()),
+			Source:   mo.Data.ID(),
 			Type:     "c8y_UnavailabilityAlarm",
 			Text:     "Still no data received.",
 			Severity: "CRITICAL",

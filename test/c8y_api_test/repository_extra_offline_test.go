@@ -52,7 +52,7 @@ func Test_Software_CRUD(t *testing.T) {
 	ctx := context.Background()
 
 	name := "sw-" + testingutils.RandomString(8)
-	createRes := client.Repository.Software.Create(ctx, map[string]any{
+	createRes := client.Repository.Software.Items.Create(ctx, map[string]any{
 		"name":         name,
 		"type":         "c8y_Software",
 		"description":  "test software",
@@ -62,20 +62,20 @@ func Test_Software_CRUD(t *testing.T) {
 	require.NoError(t, createRes.Err)
 	id := createRes.Data.ID()
 	t.Cleanup(func() {
-		client.Repository.Software.Delete(ctx, id, softwareitems.DeleteOptions{})
+		client.Repository.Software.Items.Delete(ctx, id, softwareitems.DeleteOptions{})
 	})
 
-	getRes := client.Repository.Software.Get(ctx, id, softwareitems.GetOptions{})
+	getRes := client.Repository.Software.Items.Get(ctx, id, softwareitems.GetOptions{})
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.Repository.Software.Update(ctx, id, map[string]any{"description": "updated"})
+	updRes := client.Repository.Software.Items.Update(ctx, id, map[string]any{"description": "updated"})
 	require.NoError(t, updRes.Err)
 
-	listRes := client.Repository.Software.List(ctx, softwareitems.ListOptions{Name: name})
+	listRes := client.Repository.Software.Items.List(ctx, softwareitems.ListOptions{Name: name})
 	require.NoError(t, listRes.Err)
 
-	itAll := client.Repository.Software.ListAll(ctx, softwareitems.ListOptions{})
+	itAll := client.Repository.Software.Items.ListAll(ctx, softwareitems.ListOptions{})
 	require.NoError(t, itAll.Err())
 }
 
@@ -84,14 +84,14 @@ func Test_SoftwareVersions_CRUD(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	parent := client.Repository.Software.Create(ctx, map[string]any{
+	parent := client.Repository.Software.Items.Create(ctx, map[string]any{
 		"name": "swParent-" + testingutils.RandomString(6),
 		"type": "c8y_Software",
 	})
 	require.NoError(t, parent.Err)
 	parentID := parent.Data.ID()
 	t.Cleanup(func() {
-		client.Repository.Software.Delete(ctx, parentID, softwareitems.DeleteOptions{})
+		client.Repository.Software.Items.Delete(ctx, parentID, softwareitems.DeleteOptions{})
 	})
 
 	createRes := client.Repository.Software.Versions.Create(ctx, parentID, softwareversions.CreateOptions{

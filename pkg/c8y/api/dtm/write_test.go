@@ -92,7 +92,7 @@ func TestAssetDelete(t *testing.T) {
 	t.Run("unknown external id sends no delete", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/gone", reply(http.StatusNotFound, `{"messages":["Asset with externalId 'gone' not found."]}`))
-		wantStatus(t, f.client().Assets.Delete(context.Background(), dtm.AssetByExternalID("gone"), dtm.DeleteOptions{}), op.StatusSkipped)
+		wantStatus(t, f.client().Assets.Delete(context.Background(), dtm.ByExternalID("gone"), dtm.DeleteOptions{}), op.StatusSkipped)
 		for _, r := range f.reqs() {
 			if r.Method == http.MethodDelete {
 				t.Error("DELETE sent for a missing asset")

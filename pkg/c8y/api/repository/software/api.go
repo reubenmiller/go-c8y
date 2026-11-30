@@ -12,14 +12,15 @@ const FragmentSoftwareBinary = "c8y_SoftwareBinary"
 
 func newService(s *httpcore.Service) *Service {
 	return &Service{
-		Service:  *servicefactory.New[*softwareitems.Service](s),
+		Items:    servicefactory.New[*softwareitems.Service](s),
 		Versions: servicefactory.New[*softwareversions.Service](s),
 	}
 }
 
-// Service api to interact with software items
+// Service api to interact with software items and versions
 type Service struct {
-	softwareitems.Service
+	// Items interacts with the software items.
+	Items *softwareitems.Service
 
 	Versions *softwareversions.Service
 }

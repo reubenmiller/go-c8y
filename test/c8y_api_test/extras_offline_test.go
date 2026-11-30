@@ -171,7 +171,7 @@ func Test_Alarms_Create_WithResolver(t *testing.T) {
 
 	mo := testcore.CreateManagedObject(t, client)
 	res := client.Alarms.Create(ctx, alarms.CreateOptions{
-		Source:   managedobjects.DeviceRef(mo.Data.ID()),
+		Source:   mo.Data.ID(),
 		Type:     "ci_resolver",
 		Severity: "MINOR",
 		Text:     "resolver test",

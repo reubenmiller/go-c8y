@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
@@ -24,7 +23,7 @@ func OperationSenderFactory(client *api.Client, deviceID string, t *testing.T) f
 		result := client.Operations.Create(
 			context.Background(),
 			operations.CreateOptions{
-				DeviceID:    managedobjects.DeviceRef(deviceID),
+				DeviceID:    deviceID,
 				Description: "Test operation",
 				Fragments: []model.Fragment{
 					model.Frag("test_operation", map[string]any{
@@ -115,7 +114,7 @@ func TestRealtimeSubscriptions_SubscribeToMeasurements(t *testing.T) {
 		result := client.Measurements.Create(
 			context.Background(),
 			measurements.CreateOptions{
-				Source: managedobjects.DeviceRef(device.Data.ID()),
+				Source: device.Data.ID(),
 				Type:   "testMeasurement1",
 				Time:   time.Now(),
 				Fragments: []model.Fragment{

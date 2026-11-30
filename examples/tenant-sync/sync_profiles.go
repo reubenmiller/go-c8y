@@ -168,7 +168,7 @@ func (s *Syncer) buildProfileBody(ctx context.Context, spec DeviceProfileSpec) (
 }
 
 func (s *Syncer) lookupFirmwareVersionURL(ctx context.Context, name, version string) (string, error) {
-	firmware := s.Client.Repository.Firmware.Get(ctx, firmwareitems.NewRef().ByName(name), firmwareitems.GetOptions{})
+	firmware := s.Client.Repository.Firmware.Items.Get(ctx, firmwareitems.ByName(name), firmwareitems.GetOptions{})
 	if firmware.Err != nil {
 		return "", fmt.Errorf("firmware item not found: %w", firmware.Err)
 	}
@@ -190,7 +190,7 @@ func (s *Syncer) lookupFirmwareVersionURL(ctx context.Context, name, version str
 }
 
 func (s *Syncer) lookupSoftwareVersionURL(ctx context.Context, name, softwareType, version string) (string, error) {
-	software := s.Client.Repository.Software.Get(ctx, softwareitems.NewRef().ByName(name, softwareType), softwareitems.GetOptions{})
+	software := s.Client.Repository.Software.Items.Get(ctx, softwareitems.ByName(name, softwareType), softwareitems.GetOptions{})
 	if software.Err != nil {
 		return "", fmt.Errorf("software item not found: %w", software.Err)
 	}

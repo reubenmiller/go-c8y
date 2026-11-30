@@ -39,7 +39,7 @@ type LinkedSeriesListOptions struct {
 // the server returns a bare JSON array (checked 2026-11-24), so List accepts
 // both. With a bare array the paging options have no effect and every linked
 // series is returned at once.
-func (s *LinkedSeriesService) List(ctx context.Context, asset AssetRef, opt LinkedSeriesListOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
+func (s *LinkedSeriesService) List(ctx context.Context, asset string, opt LinkedSeriesListOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
@@ -68,7 +68,7 @@ func (s *LinkedSeriesService) listB(assetID string, opt LinkedSeriesListOptions)
 }
 
 // ListAll returns an iterator over all linked series of asset.
-func (s *LinkedSeriesService) ListAll(ctx context.Context, asset AssetRef, opt LinkedSeriesListOptions) *pagination.Iterator[jsonmodels.DigitalTwinLinkedSeries] {
+func (s *LinkedSeriesService) ListAll(ctx context.Context, asset string, opt LinkedSeriesListOptions) *pagination.Iterator[jsonmodels.DigitalTwinLinkedSeries] {
 	id, err := s.assets.ResolveID(ctx, asset, nil)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.DigitalTwinLinkedSeries](err)
@@ -76,7 +76,7 @@ func (s *LinkedSeriesService) ListAll(ctx context.Context, asset AssetRef, opt L
 	return pagination.Paginate(ctx, opt.PaginationOptions, func(p pagination.PaginationOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
 		o := opt
 		o.PaginationOptions = p
-		return s.List(ctx, AssetByID(id), o)
+		return s.List(ctx, ByID(id), o)
 	}, jsonmodels.NewDigitalTwinLinkedSeries)
 }
 
@@ -87,7 +87,7 @@ type LinkedSeriesCountOptions struct {
 }
 
 // Count returns the number of linked series of asset.
-func (s *LinkedSeriesService) Count(ctx context.Context, asset AssetRef, opt LinkedSeriesCountOptions) op.Result[int64] {
+func (s *LinkedSeriesService) Count(ctx context.Context, asset string, opt LinkedSeriesCountOptions) op.Result[int64] {
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
@@ -108,7 +108,7 @@ func (s *LinkedSeriesService) countB(assetID string, opt LinkedSeriesCountOption
 
 // GetSource returns the device series that the asset series
 // fragment.series reads from.
-func (s *LinkedSeriesService) GetSource(ctx context.Context, asset AssetRef, fragment, series string) op.Result[jsonmodels.DigitalTwinSeriesSource] {
+func (s *LinkedSeriesService) GetSource(ctx context.Context, asset string, fragment, series string) op.Result[jsonmodels.DigitalTwinSeriesSource] {
 	if fragment == "" || series == "" {
 		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("fragment and series are required"), false)
 	}

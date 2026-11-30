@@ -10,7 +10,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -82,14 +81,14 @@ func TestTimeKeyset_MeasurementsMatchOffset(t *testing.T) {
 			want := seedMeasurements(t, srv, source, times)
 
 			offset := measIDs(t, client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-				Source:            managedobjects.DeviceRef(source),
+				Source:            source,
 				PaginationOptions: pagination.PaginationOptions{PageSize: 2000, Strategy: pagination.StrategyOffset},
 			}))
 			require.NoError(t, checkComplete(offset, want), "offset baseline incomplete")
 
 			for _, ps := range []int{1, 7, 13, 100} {
 				keyset := measIDs(t, client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-					Source:            managedobjects.DeviceRef(source),
+					Source:            source,
 					PaginationOptions: pagination.PaginationOptions{PageSize: ps}, // Auto -> time keyset
 				}))
 				require.NoErrorf(t, checkComplete(keyset, want), "time keyset incomplete, ps=%d", ps)
@@ -110,7 +109,7 @@ func TestTimeKeyset_RequestPattern(t *testing.T) {
 
 	srv.ResetRequests()
 	it := client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(source),
+		Source:            source,
 		PaginationOptions: pagination.PaginationOptions{PageSize: 10},
 	})
 	_ = measIDs(t, it)
@@ -138,11 +137,11 @@ func TestTimeKeyset_MaxItems(t *testing.T) {
 	seedMeasurements(t, srv, source, timesDistinct(base, 200))
 
 	offset := measIDs(t, client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(source),
+		Source:            source,
 		PaginationOptions: pagination.PaginationOptions{PageSize: 2000, Strategy: pagination.StrategyOffset},
 	}))
 	keyset := measIDs(t, client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(source),
+		Source:            source,
 		PaginationOptions: pagination.PaginationOptions{PageSize: 10, MaxItems: 35},
 	}))
 	require.Len(t, keyset, 35)
@@ -157,7 +156,7 @@ func TestTimeKeyset_InapplicableErrors(t *testing.T) {
 	seedMeasurements(t, srv, source, timesDistinct(time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC), 5))
 
 	it := client.Measurements.ListAll(context.Background(), measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(source),
+		Source:            source,
 		PaginationOptions: pagination.PaginationOptions{Strategy: pagination.StrategyIDKeyset},
 	})
 	n := 0
@@ -192,13 +191,13 @@ func TestTimeKeyset_OtherEntitiesComplete(t *testing.T) {
 
 	for _, ps := range []int{7, 13} {
 		ev := collectIDs(t, client.Events.ListAll(context.Background(), events.ListOptions{
-			Source:            managedobjects.DeviceRef(source),
+			Source:            source,
 			PaginationOptions: pagination.PaginationOptions{PageSize: ps},
 		}), func(e jsonmodels.Event) string { return e.ID() })
 		require.NoErrorf(t, checkComplete(ev, wantEvents), "events time keyset, ps=%d", ps)
 
 		al := collectIDs(t, client.Alarms.ListAll(context.Background(), alarms.ListOptions{
-			Source:            managedobjects.DeviceRef(source),
+			Source:            source,
 			PaginationOptions: pagination.PaginationOptions{PageSize: ps},
 		}), func(a jsonmodels.Alarm) string { return a.ID() })
 		require.NoErrorf(t, checkComplete(al, wantAlarms), "alarms time keyset, ps=%d", ps)

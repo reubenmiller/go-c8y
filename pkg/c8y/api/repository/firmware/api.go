@@ -13,15 +13,16 @@ const FragmentFirmwareBinary = "c8y_FirmwareBinary"
 
 func newService(s *httpcore.Service) *Service {
 	return &Service{
-		Service:  *servicefactory.New[*firmwareitems.Service](s),
+		Items:    servicefactory.New[*firmwareitems.Service](s),
 		Versions: servicefactory.New[*firmwareversions.Service](s),
 		Patches:  servicefactory.New[*firmwarepatches.Service](s),
 	}
 }
 
-// Service api to interact with firmware items
+// Service api to interact with firmware items, versions and patches
 type Service struct {
-	firmwareitems.Service
+	// Items interacts with the firmware items.
+	Items *firmwareitems.Service
 
 	Versions *firmwareversions.Service
 	Patches  *firmwarepatches.Service

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -36,9 +35,9 @@ type SubAssetListOptions struct {
 
 // List returns one page of the sub-assets of parent. An ext: reference uses
 // /assets/externalIds/{externalId}/subAssets, so it needs no lookup.
-func (s *SubAssetService) List(ctx context.Context, parent AssetRef, opt SubAssetListOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) List(ctx context.Context, parent string, opt SubAssetListOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	opt.Query = normalizeQuery(opt.Query)
-	if ext, ok := parent.externalID(); ok {
+	if ext, ok := externalIDOf(parent); ok {
 		return httpcore.ExecuteCollection(ctx, s.listB(apiSubAssetsByExternalID, paramExternalID, ext, opt), resultPropertyAssets, types.ResponseFieldStatistics, jsonmodels.NewDigitalTwinAsset)
 	}
 	meta := map[string]any{}
@@ -61,7 +60,7 @@ func (s *SubAssetService) listB(path, param, value string, opt SubAssetListOptio
 
 // ListAll returns an iterator over all sub-assets of parent. The parent is
 // resolved once, before the first page.
-func (s *SubAssetService) ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *pagination.Iterator[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) ListAll(ctx context.Context, parent string, opt SubAssetListOptions) *pagination.Iterator[jsonmodels.DigitalTwinAsset] {
 	parent, err := s.assets.pinRef(ctx, parent)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.DigitalTwinAsset](err)
@@ -124,7 +123,7 @@ type DeviceListOptions struct {
 
 // List returns one page of the devices assigned to asset. Devices are plain
 // managed objects.
-func (s *AssetDeviceService) List(ctx context.Context, asset AssetRef, opt DeviceListOptions) op.Result[jsonmodels.ManagedObject] {
+func (s *AssetDeviceService) List(ctx context.Context, asset string, opt DeviceListOptions) op.Result[jsonmodels.ManagedObject] {
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
@@ -145,7 +144,7 @@ func (s *AssetDeviceService) listB(assetID string, opt DeviceListOptions) *httpc
 }
 
 // ListAll returns an iterator over all devices assigned to asset.
-func (s *AssetDeviceService) ListAll(ctx context.Context, asset AssetRef, opt DeviceListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+func (s *AssetDeviceService) ListAll(ctx context.Context, asset string, opt DeviceListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	id, err := s.assets.ResolveID(ctx, asset, nil)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
@@ -153,22 +152,22 @@ func (s *AssetDeviceService) ListAll(ctx context.Context, asset AssetRef, opt De
 	return pagination.Paginate(ctx, opt.PaginationOptions, func(p pagination.PaginationOptions) op.Result[jsonmodels.ManagedObject] {
 		o := opt
 		o.PaginationOptions = p
-		return s.List(ctx, AssetByID(id), o)
+		return s.List(ctx, ByID(id), o)
 	}, jsonmodels.NewManagedObject)
 }
 
 // pinRef resolves name: and query: references once, so iterators don't
 // repeat the lookup for every page. ext: references are kept, because the
 // endpoints that accept them need no lookup.
-func (s *AssetService) pinRef(ctx context.Context, ref AssetRef) (AssetRef, error) {
-	if _, ok := ref.externalID(); ok {
+func (s *AssetService) pinRef(ctx context.Context, ref string) (string, error) {
+	if _, ok := externalIDOf(ref); ok {
 		return ref, nil
 	}
 	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return "", err
 	}
-	return AssetByID(id), nil
+	return ByID(id), nil
 }
 
 // resolveDevice resolves a device reference (id, name:, ext:<type>:<id>,
@@ -180,5 +179,5 @@ func (s *AssetService) resolveDevice(ctx context.Context, device string, meta ma
 	if s.deviceResolver == nil {
 		return device, nil
 	}
-	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(device), meta)
+	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), device, meta)
 }

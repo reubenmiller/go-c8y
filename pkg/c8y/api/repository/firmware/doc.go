@@ -1,5 +1,6 @@
 // Package firmware provides firmware items of the repository, and their
-// versions and patches (client.Repository.Firmware.Versions and .Patches).
+// versions and patches (client.Repository.Firmware.Items, .Versions and
+// .Patches).
 //
 // Reach it from a client with client.Repository.Firmware.
 //

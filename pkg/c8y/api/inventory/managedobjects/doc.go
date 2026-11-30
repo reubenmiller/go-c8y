@@ -1,5 +1,5 @@
 // Package managedobjects covers the inventory: managed objects (devices,
-// groups, assets and any other object) with typed references (ByID, ByName,
+// groups, assets and any other object) with string references (ByID, ByName,
 // ByExternalID, ByQuery) and the ResolveID resolver, get-or-create helpers,
 // bulk create and update, and child references under ChildDevices, ChildAssets
 // and ChildAdditions.
