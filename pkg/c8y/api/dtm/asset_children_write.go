@@ -16,7 +16,7 @@ import (
 // Create creates an asset and assigns it to parent in one request
 // (POST /assets/{id}/subAssets). The response, and so result.Data, is the
 // parent asset.
-func (s *SubAssetService) Create(ctx context.Context, parent AssetRef, body any) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) Create(ctx context.Context, parent string, body any) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, parent, meta)
 	if err != nil {
@@ -42,7 +42,7 @@ func (s *SubAssetService) createB(parentID string, body any) *httpcore.TryReques
 // assignment) but not updated. result.Data is the sub-asset.
 //
 // Status: StatusCreated (new) or StatusOK (existed).
-func (s *SubAssetService) GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) GetOrCreate(ctx context.Context, parent string, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset] {
 	return deferrable(ctx, "getOrCreateSubAsset", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinAsset] {
 		body, err := opt.body(annotations...)
 		if err != nil {
@@ -56,7 +56,7 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent AssetRef, opt 
 		existing := s.assets.GetByExternalID(ctx, opt.ExternalID, GetOptions{})
 		switch {
 		case existing.Err == nil:
-			if res := s.Assign(ctx, AssetByID(parentID), AssetByID(existing.Data.ID())); res.Err != nil {
+			if res := s.Assign(ctx, ByID(parentID), ByID(existing.Data.ID())); res.Err != nil {
 				return op.Failed[jsonmodels.DigitalTwinAsset](res.Err, false)
 			}
 			return op.WithMeta(op.WithMeta(existing, "existing", true), "parentId", parentID)
@@ -64,7 +64,7 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent AssetRef, opt 
 			return existing
 		}
 
-		if res := s.Create(ctx, AssetByID(parentID), body); res.Err != nil {
+		if res := s.Create(ctx, ByID(parentID), body); res.Err != nil {
 			return res
 		}
 		created := s.assets.GetByExternalID(ctx, opt.ExternalID, GetOptions{})
@@ -79,7 +79,7 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent AssetRef, opt 
 // Assign makes child a sub-asset of parent. Both must exist. Assigning
 // again is safe: the server answers 201 again and adds no duplicate.
 // result.Data is the parent asset.
-func (s *SubAssetService) Assign(ctx context.Context, parent, child AssetRef) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) Assign(ctx context.Context, parent, child string) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
@@ -91,7 +91,7 @@ func (s *SubAssetService) Assign(ctx context.Context, parent, child AssetRef) op
 // Unassign removes child from parent without deleting it. A child that is
 // not assigned, or a parent or child that does not exist, returns
 // StatusSkipped without an error.
-func (s *SubAssetService) Unassign(ctx context.Context, parent, child AssetRef) op.Result[core.NoContent] {
+func (s *SubAssetService) Unassign(ctx context.Context, parent, child string) op.Result[core.NoContent] {
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
@@ -106,7 +106,7 @@ func (s *SubAssetService) Unassign(ctx context.Context, parent, child AssetRef) 
 // Assign assigns device to asset. device accepts the device resolver
 // formats (id, "name:", "ext:<type>:<id>", "query:"). Assigning again is
 // safe. result.Data is the asset.
-func (s *AssetDeviceService) Assign(ctx context.Context, asset AssetRef, device string) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *AssetDeviceService) Assign(ctx context.Context, asset string, device string) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {
@@ -118,7 +118,7 @@ func (s *AssetDeviceService) Assign(ctx context.Context, asset AssetRef, device 
 // Unassign removes device from asset without deleting it. A device that is
 // not assigned, or an asset or device that does not exist, returns
 // StatusSkipped without an error.
-func (s *AssetDeviceService) Unassign(ctx context.Context, asset AssetRef, device string) op.Result[core.NoContent] {
+func (s *AssetDeviceService) Unassign(ctx context.Context, asset string, device string) op.Result[core.NoContent] {
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {
@@ -151,7 +151,7 @@ func (s *AssetService) linkB(method, path, childParam, assetID, childID string) 
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func (s *AssetService) resolvePair(ctx context.Context, parent, child AssetRef, meta map[string]any) (string, string, error) {
+func (s *AssetService) resolvePair(ctx context.Context, parent, child string, meta map[string]any) (string, string, error) {
 	parentID, err := s.ResolveID(ctx, parent, nil)
 	if err != nil {
 		return "", "", err
@@ -165,7 +165,7 @@ func (s *AssetService) resolvePair(ctx context.Context, parent, child AssetRef, 
 	return parentID, childID, nil
 }
 
-func (s *AssetService) resolveAssetAndDevice(ctx context.Context, asset AssetRef, device string, meta map[string]any) (string, string, error) {
+func (s *AssetService) resolveAssetAndDevice(ctx context.Context, asset string, device string, meta map[string]any) (string, string, error) {
 	assetID, err := s.ResolveID(ctx, asset, nil)
 	if err != nil {
 		return "", "", err

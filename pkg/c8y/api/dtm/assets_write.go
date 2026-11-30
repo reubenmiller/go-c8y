@@ -51,7 +51,7 @@ func (s *AssetService) createB(body any, opt WriteOptions, upsert bool) *httpcor
 }
 
 // Update updates an asset (PUT /assets/{id}).
-func (s *AssetService) Update(ctx context.Context, ref AssetRef, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *AssetService) Update(ctx context.Context, ref string, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
@@ -101,7 +101,7 @@ type deleteQuery struct {
 // Delete deletes an asset. An asset that does not exist (including a name:
 // or query: reference that matches nothing) returns StatusSkipped without
 // an error, so Delete is safe to call in defer.
-func (s *AssetService) Delete(ctx context.Context, ref AssetRef, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *AssetService) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	meta := map[string]any{"cascade": opt.Cascade}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {

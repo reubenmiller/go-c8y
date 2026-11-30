@@ -159,22 +159,18 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// UserRef is a typed reference to a user. Construct it using ByID, ByDeviceUser, or cast a
-// variable string with UserRef(id) when needed.
-type UserRef string
-
 // ByID creates a direct-ID user reference. No resolution is performed;
 // the provided id is used as-is in the API call.
-func ByID(id string) UserRef { return UserRef(id) }
+func ByID(id string) string { return id }
 
 // ByDeviceUser creates a user reference for the bootstrapped device user account
 // that Cumulocity creates during bulk registration. The convention is that devices
 // registered with ID "abc123" get a user account named "device_abc123".
-func ByDeviceUser(deviceID string) UserRef { return UserRef("device_" + deviceID) }
+func ByDeviceUser(deviceID string) string { return "device_" + deviceID }
 
 type GetOptions struct {
-	ID     UserRef `url:"-"`
-	Tenant string  `url:"-"`
+	ID     string `url:"-"`
+	Tenant string `url:"-"`
 
 	// WithCertificates includes the user's provisioned (trusted) certificates
 	// as provisionedCertificates (serialNumber, notBefore, notAfter).
@@ -194,7 +190,7 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiUser)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -236,8 +232,8 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 }
 
 type UpdateOptions struct {
-	ID     UserRef `url:"-"`
-	Tenant string  `url:"-"`
+	ID     string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Update a user
@@ -250,7 +246,7 @@ func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
 		SetMethod(resty.MethodPut).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetBody(body).
 		SetURL(apiUser)
@@ -258,8 +254,8 @@ func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
 }
 
 type DeleteOptions struct {
-	ID     UserRef `url:"-"`
-	Tenant string  `url:"-"`
+	ID     string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Delete a user
@@ -270,7 +266,7 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetURL(apiUser)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -441,8 +437,8 @@ func (s *Service) resetPasswordB(opt ResetPasswordOptions) *httpcore.TryRequest 
 }
 
 type GetTFAOptions struct {
-	ID     UserRef `url:"-"`
-	Tenant string  `url:"-"`
+	ID     string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // GetTFA retrieves the two-factor authentication settings for a specific user.
@@ -456,14 +452,14 @@ func (s *Service) getTFAB(opt GetTFAOptions) *httpcore.TryRequest {
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetURL(apiUserTFA)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
 type RevokeTOTPSecretOptions struct {
-	ID     UserRef `url:"-"`
-	Tenant string  `url:"-"`
+	ID     string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // RevokeTOTPSecret revokes (deletes) a user's TOTP (two-factor authentication)
@@ -479,7 +475,7 @@ func (s *Service) revokeTOTPSecretB(opt RevokeTOTPSecretOptions) *httpcore.TryRe
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetURL(apiUserTOTPRevoke)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

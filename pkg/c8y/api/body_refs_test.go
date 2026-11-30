@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -59,7 +58,7 @@ func Test_ListAll_ResolvesSourceOnce(t *testing.T) {
 }
 
 func eventsListOptions(source string) events.ListOptions {
-	return events.ListOptions{Source: managedobjects.DeviceRef(source)}
+	return events.ListOptions{Source: source}
 }
 
 func Test_RawBodies_ResolveReferences(t *testing.T) {

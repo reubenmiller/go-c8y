@@ -33,7 +33,7 @@ func newService(s *httpcore.Service) *Service {
 		managedObjects: servicefactory.New[*managedobjects.Service](s),
 		binaries:       servicefactory.New[*binaries.Service](s),
 	}
-	service.Resolver = NewResolver(service)
+	service.resolver = newResolver(service)
 	return service
 }
 
@@ -43,7 +43,7 @@ type Service struct {
 	software       *softwareitems.Service
 	managedObjects *managedobjects.Service
 	binaries       *binaries.Service
-	Resolver       *Resolver
+	resolver       *resolver
 }
 
 type CreateOptions struct {
@@ -64,7 +64,7 @@ type CreateOptions struct {
 func (s *Service) Create(ctx context.Context, softwareID string, opt CreateOptions) op.Result[jsonmodels.SoftwareVersion] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.SoftwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.SoftwareVersion] {
 		// Resolve software ID if needed
-		resolvedID, err := s.software.Resolver.ResolveID(execCtx, softwareID, nil)
+		resolvedID, err := s.software.ResolveID(execCtx, softwareID, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.SoftwareVersion](
 				fmt.Errorf("failed to resolve software ID: %w", err),
@@ -106,9 +106,8 @@ func (s *Service) Create(ctx context.Context, softwareID string, opt CreateOptio
 //   - "version:1.0.0:software:12345" - lookup by version and software ID
 //   - "version:1.0.0:name:MySoftware" - lookup by version and software name
 //   - "version:1.0.0:name:MySoftware:application" - lookup by version, software name and type
-func (s *Service) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("software version", identifier, resolveErr) }()
-	return s.Resolver.ResolveID(ctx, identifier, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
 // ListOptions filter software versions
@@ -194,47 +193,40 @@ type DeleteOptions struct {
 	ForceCascade bool `url:"forceCascade,omitempty"`
 }
 
-// Resolver handles software version resolution from various identifier formats
-type Resolver struct {
+// resolver handles software version resolution from various identifier formats
+type resolver struct {
 	service *Service
 }
 
-// Ref provides helper methods to construct resolver identifier strings
-type Ref struct{}
-
-func NewRef() *Ref {
-	return &Ref{}
-}
-
 // ByID constructs a direct ID reference
-func (Ref) ByID(id string) string {
+func ByID(id string) string {
 	return id
 }
 
 // ByVersion constructs a version-based reference using software ID
-// Example: Ref{}.ByVersion("1.0.0", "12345") -> "version:1.0.0:software:12345"
-func (Ref) ByVersion(version, softwareID string) string {
+// Example: ByVersion("1.0.0", "12345") -> "version:1.0.0:software:12345"
+func ByVersion(version, softwareID string) string {
 	return "version:" + version + ":software:" + softwareID
 }
 
 // ByVersionAndName constructs a version-based reference using software name with optional type
 // Examples:
-//   - Ref{}.ByVersionAndName("1.0.0", "MySoftware") -> "version:1.0.0:name:MySoftware"
-//   - Ref{}.ByVersionAndName("1.0.0", "MySoftware", "application") -> "version:1.0.0:name:MySoftware:application"
-func (Ref) ByVersionAndName(version, softwareName string, softwareType ...string) string {
+//   - ByVersionAndName("1.0.0", "MySoftware") -> "version:1.0.0:name:MySoftware"
+//   - ByVersionAndName("1.0.0", "MySoftware", "application") -> "version:1.0.0:name:MySoftware:application"
+func ByVersionAndName(version, softwareName string, softwareType ...string) string {
 	if len(softwareType) > 0 && softwareType[0] != "" {
 		return "version:" + version + ":name:" + softwareName + ":" + softwareType[0]
 	}
 	return "version:" + version + ":name:" + softwareName
 }
 
-// NewResolver creates a new software version resolver
-func NewResolver(service *Service) *Resolver {
-	return &Resolver{service: service}
+// newResolver creates a new software version resolver
+func newResolver(service *Service) *resolver {
+	return &resolver{service: service}
 }
 
 // ByID returns the ID directly (for consistency with resolver pattern)
-func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
+func (r *resolver) ByID(ctx context.Context, id string) (string, error) {
 	if id == "" {
 		return "", fmt.Errorf("id cannot be empty")
 	}
@@ -242,12 +234,12 @@ func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
 }
 
 // ByVersion resolves a software version by version number and software ID
-func (r *Resolver) ByVersion(ctx context.Context, version, softwareID string) (string, error) {
+func (r *resolver) ByVersion(ctx context.Context, version, softwareID string) (string, error) {
 	return r.resolveByVersionAndSoftwareID(ctx, version, softwareID)
 }
 
 // ByVersionAndName resolves a software version by version number and software name (optionally with type)
-func (r *Resolver) ByVersionAndName(ctx context.Context, version, softwareName, softwareType string) (string, error) {
+func (r *resolver) ByVersionAndName(ctx context.Context, version, softwareName, softwareType string) (string, error) {
 	return r.resolveByVersionAndSoftwareName(ctx, version, softwareName, softwareType)
 }
 
@@ -257,7 +249,7 @@ func (r *Resolver) ByVersionAndName(ctx context.Context, version, softwareName, 
 //   - "version:1.0.0:software:12345" - lookup by version and software ID
 //   - "version:1.0.0:name:MySoftware" - lookup by version and software name
 //   - "version:1.0.0:name:MySoftware:application" - lookup by version, software name and type
-func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
+func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("software version", identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
@@ -323,7 +315,7 @@ func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 }
 
 // resolveByVersionAndSoftwareID resolves by version number and software ID
-func (r *Resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, softwareID string) (string, error) {
+func (r *resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, softwareID string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("version cannot be empty")
 	}
@@ -353,7 +345,7 @@ func (r *Resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, s
 }
 
 // resolveByVersionAndSoftwareName resolves by version number and software name (optionally with type)
-func (r *Resolver) resolveByVersionAndSoftwareName(ctx context.Context, version, softwareName, softwareType string) (string, error) {
+func (r *resolver) resolveByVersionAndSoftwareName(ctx context.Context, version, softwareName, softwareType string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("version cannot be empty")
 	}
@@ -390,7 +382,7 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.SoftwareVersion](err, false)
 	}
@@ -413,7 +405,7 @@ func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jso
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.SoftwareVersion](err, false)
 	}
@@ -436,7 +428,7 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		if core.IsNotFound(err) {
 			return op.Skipped(core.NoContent{}, "not found")
@@ -515,7 +507,7 @@ func (s *Service) GetOrCreateVersion(ctx context.Context, opt CreateVersionOptio
 				// Use string-based resolver
 				softwareResult := s.software.Get(
 					ctx,
-					softwareitems.NewRef().ByName(opt.SoftwareName, opt.SoftwareType),
+					softwareitems.ByName(opt.SoftwareName, opt.SoftwareType),
 					softwareitems.GetOptions{},
 				)
 				if softwareResult.Err != nil {
@@ -609,7 +601,7 @@ func (s *Service) UpsertByVersion(ctx context.Context, opt CreateVersionOptions)
 		if softwareID == "" && opt.SoftwareName != "" {
 			softwareResult := s.software.Get(
 				execCtx,
-				softwareitems.NewRef().ByName(opt.SoftwareName, opt.SoftwareType),
+				softwareitems.ByName(opt.SoftwareName, opt.SoftwareType),
 				softwareitems.GetOptions{},
 			)
 			if softwareResult.Err != nil {

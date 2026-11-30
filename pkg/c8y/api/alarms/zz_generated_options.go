@@ -12,7 +12,6 @@ package alarms
 import (
 	"time"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 )
@@ -48,9 +47,9 @@ type ListOptions struct {
 	Severity []model.AlarmSeverity `url:"severity,comma,omitempty"`
 
 	// Source device to filter alarms by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when `resolved` parameter is provided.
 	Status []model.AlarmStatus `url:"status,comma,omitempty"`

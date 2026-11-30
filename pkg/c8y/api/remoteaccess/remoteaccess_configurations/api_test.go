@@ -161,7 +161,7 @@ func TestResolveIDPlainID(t *testing.T) {
 	})
 	defer closeFn()
 
-	got, err := svc.ResolveID(context.Background(), "d1", "42")
+	got, err := svc.ResolveID(context.Background(), "d1", "42", nil)
 	if err != nil {
 		t.Fatalf("ResolveID: %v", err)
 	}
@@ -184,7 +184,7 @@ func TestResolveIDByName(t *testing.T) {
 	})
 	defer closeFn()
 
-	got, err := svc.ResolveID(context.Background(), "d1", "name:WebSSH")
+	got, err := svc.ResolveID(context.Background(), "d1", "name:WebSSH", nil)
 	if err != nil {
 		t.Fatalf("ResolveID: %v", err)
 	}
@@ -195,7 +195,7 @@ func TestResolveIDByName(t *testing.T) {
 		t.Errorf("list path = %q, want device-scoped configurations", listPath)
 	}
 
-	if _, err := svc.ResolveID(context.Background(), "d1", "name:missing"); err == nil {
+	if _, err := svc.ResolveID(context.Background(), "d1", "name:missing", nil); err == nil {
 		t.Error("expected error for an unknown configuration name")
 	}
 }

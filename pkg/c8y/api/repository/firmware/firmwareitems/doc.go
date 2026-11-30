@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Repository.Firmware.List(ctx, firmwareitems.ListOptions{})
+//	result := client.Repository.Firmware.Items.List(ctx, firmwareitems.ListOptions{})
 //	fmt.Println(result.Err)
 package firmwareitems

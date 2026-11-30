@@ -7,34 +7,31 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 )
 
-// DeviceRef is a typed reference to a device or managed object. Construct it
-// using the package-level helpers ByID, ByName, ByExternalID, or ByQuery, or
-// cast a variable string with DeviceRef(id) when needed.
+// ByID returns a direct-ID reference. No resolution is performed; the
+// provided id is used as-is in the API call.
 //
-// Example:
+// A reference is a plain string: an id, or a resolver form ("name:",
+// "ext:<type>:<id>", "query:" or a prefix added with RegisterResolver). The
+// By* functions build the forms, for example:
 //
 //	Source: managedobjects.ByName("myDevice")
 //	Source: managedobjects.ByExternalID("c8y_Serial", "ABC123")
-//	Source: managedobjects.DeviceRef(someDynamicStringVar) // explicit cast
-type DeviceRef string
+//	Source: device.ID()
+func ByID(id string) string { return id }
 
-// ByID creates a direct-ID device reference. No resolution is performed;
-// the provided id is used as-is in the API call.
-func ByID(id string) DeviceRef { return DeviceRef(id) }
-
-// ByName creates a device reference resolved by managed-object name.
+// ByName returns a reference resolved by managed-object name.
 // Supports wildcard patterns using "*".
-func ByName(name string) DeviceRef { return DeviceRef("name:" + name) }
+func ByName(name string) string { return "name:" + name }
 
-// ByExternalID creates a device reference resolved by external ID.
+// ByExternalID returns a reference resolved by external ID.
 // externalType is e.g. "c8y_Serial"; externalID is the value.
-func ByExternalID(externalType, externalID string) DeviceRef {
-	return DeviceRef("ext:" + externalType + ":" + externalID)
+func ByExternalID(externalType, externalID string) string {
+	return "ext:" + externalType + ":" + externalID
 }
 
-// ByQuery creates a device reference resolved by an inventory query.
+// ByQuery returns a reference resolved by an inventory query.
 // The query must return exactly one result.
-func ByQuery(query string) DeviceRef { return DeviceRef("query:" + query) }
+func ByQuery(query string) string { return "query:" + query }
 
 // DeviceResolver provides device/managed object resolution capabilities for other services.
 // This allows measurements, operations, events, and alarms to resolve device references
@@ -57,7 +54,7 @@ func NewDeviceResolver(moService *Service) *DeviceResolver {
 	}
 }
 
-// ResolveID resolves a DeviceRef that may contain a resolver scheme.
+// ResolveID resolves a reference that may contain a resolver scheme.
 // Supports all managed object resolver patterns:
 //   - "12345" -> "12345" (direct ID)
 //   - "name:deviceName" -> "<id>" (lookup by name)
@@ -65,45 +62,45 @@ func NewDeviceResolver(moService *Service) *DeviceResolver {
 //   - "query:type eq 'c8y_Device'" -> "<id>" (lookup by inventory query)
 //
 // If meta is not nil, it will be populated with metadata about the resolution.
-func (r *DeviceResolver) ResolveID(ctx context.Context, id DeviceRef, meta map[string]any) (string, error) {
+func (r *DeviceResolver) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	if r.moService == nil {
 		return "", fmt.Errorf("managed objects service not configured")
 	}
-	return r.moService.ResolveID(ctx, string(id), meta)
+	return r.moService.ResolveID(ctx, ref, meta)
 }
 
 // ByID returns a direct ID reference (no lookup needed).
-func (r *DeviceResolver) ByID(id string) DeviceRef {
+func (r *DeviceResolver) ByID(id string) string {
 	if r.moService == nil {
-		return DeviceRef(id)
+		return id
 	}
-	return DeviceRef(r.moService.ByID(id))
+	return r.moService.ByID(id)
 }
 
 // ByName creates a name-based lookup reference.
 // Supports wildcard patterns using "*".
-func (r *DeviceResolver) ByName(name string) DeviceRef {
+func (r *DeviceResolver) ByName(name string) string {
 	if r.moService == nil {
-		return DeviceRef(fmt.Sprintf("name:%s", name))
+		return fmt.Sprintf("name:%s", name)
 	}
-	return DeviceRef(r.moService.ByName(name))
+	return r.moService.ByName(name)
 }
 
 // ByExternalID creates an external ID-based lookup reference.
-func (r *DeviceResolver) ByExternalID(externalType, externalID string) DeviceRef {
+func (r *DeviceResolver) ByExternalID(externalType, externalID string) string {
 	if r.moService == nil {
-		return DeviceRef(fmt.Sprintf("ext:%s:%s", externalType, externalID))
+		return fmt.Sprintf("ext:%s:%s", externalType, externalID)
 	}
-	return DeviceRef(r.moService.ByExternalID(externalType, externalID))
+	return r.moService.ByExternalID(externalType, externalID)
 }
 
 // ByQuery creates a query-based lookup reference.
 // The query should return exactly one result.
-func (r *DeviceResolver) ByQuery(query string) DeviceRef {
+func (r *DeviceResolver) ByQuery(query string) string {
 	if r.moService == nil {
-		return DeviceRef(fmt.Sprintf("query:%s", query))
+		return fmt.Sprintf("query:%s", query)
 	}
-	return DeviceRef(r.moService.ByQuery(query))
+	return r.moService.ByQuery(query)
 }
 
 // RegisterResolver allows registering custom ID resolvers

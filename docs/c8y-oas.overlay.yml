@@ -37,11 +37,11 @@ resources:
           strings, resolved by the List method). See docs/API_GEN.md.
         fields:
           source:
-            type: managedobjects.DeviceRef
+            type: string
             doc: |-
               Source device to filter alarms by.
-              Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-              or cast a string variable with managedobjects.DeviceRef(id).
+              Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+              an id or a resolver form (name:, ext:, query:).
           status:
             type: "[]model.AlarmStatus"
             tag: status,comma,omitempty # v1 parity: comma-joined array
@@ -55,7 +55,6 @@ resources:
             type: pagination.PaginationOptions
         imports:
           - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model
-          - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects
     models:
       - type: Alarm
         schema: alarm
@@ -74,16 +73,15 @@ resources:
           strings, resolved by the List method). See docs/API_GEN.md.
         fields:
           source:
-            type: managedobjects.DeviceRef
+            type: string
             doc: |-
               Source device to filter events by.
-              Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-              or cast a string variable with managedobjects.DeviceRef(id).
+              Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+              an id or a resolver form (name:, ext:, query:).
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions
         imports:
-          - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects
     models:
       - type: Event
         schema: event
@@ -102,18 +100,17 @@ resources:
           strings, resolved by the List method). See docs/API_GEN.md.
         fields:
           source:
-            type: managedobjects.DeviceRef
+            type: string
             doc: |-
               Source device to filter measurements by.
-              Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-              or cast a string variable with managedobjects.DeviceRef(id).
+              Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+              an id or a resolver form (name:, ext:, query:).
           revert:
             tag: revert # v1 parity: always emitted, even when false
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions
         imports:
-          - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects
     models:
       - type: Measurement
         schema: measurement
@@ -133,17 +130,17 @@ resources:
           See docs/API_GEN.md.
         fields:
           agentId:
-            type: managedobjects.DeviceRef
+            type: string
             doc: |-
               An agent ID that may be part of the operation.
-              Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-              or cast a string variable with managedobjects.DeviceRef(id).
+              Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+              an id or a resolver form (name:, ext:, query:).
           deviceId:
-            type: managedobjects.DeviceRef
+            type: string
             doc: |-
               The ID of the device the operation is performed for.
-              Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-              or cast a string variable with managedobjects.DeviceRef(id).
+              Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+              an id or a resolver form (name:, ext:, query:).
           status:
             type: types.OperationStatus
           bulkOperationId:
@@ -152,7 +149,6 @@ resources:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions
         imports:
-          - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects
           - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types
     models:
       - type: Operation

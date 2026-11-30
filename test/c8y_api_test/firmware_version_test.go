@@ -57,7 +57,7 @@ func Test_FirmwareVersion(t *testing.T) {
 	t.Cleanup(func() {
 		deleteResult := client.Repository.Firmware.Versions.Delete(
 			context.Background(),
-			firmwareversions.NewRef().ByVersionAndName(version, firmwareName),
+			firmwareversions.ByVersionAndName(version, firmwareName),
 			firmwareversions.DeleteOptions{
 				ForceCascade: true,
 			})
@@ -96,7 +96,7 @@ func Test_FirmwareVersionResolver_ByID(t *testing.T) {
 
 	getResult2 := client.Repository.Firmware.Versions.Get(
 		context.Background(),
-		firmwareversions.NewRef().ByID(result.Data.ID()),
+		firmwareversions.ByID(result.Data.ID()),
 		firmwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult2.Err)
@@ -125,7 +125,7 @@ func Test_FirmwareVersionResolver_ByVersionAndName(t *testing.T) {
 
 	getResult := client.Repository.Firmware.Versions.Get(
 		context.Background(),
-		firmwareversions.NewRef().ByVersionAndName(version, firmwareName),
+		firmwareversions.ByVersionAndName(version, firmwareName),
 		firmwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult.Err)
@@ -158,7 +158,7 @@ func Test_FirmwareVersionDeferredExecution(t *testing.T) {
 	t.Run("Get deferred by version and name", func(t *testing.T) {
 		deferredResult := client.Repository.Firmware.Versions.Get(
 			api.WithDeferredExecution(context.Background(), true),
-			firmwareversions.NewRef().ByVersionAndName(version, firmwareName),
+			firmwareversions.ByVersionAndName(version, firmwareName),
 			firmwareversions.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -172,9 +172,9 @@ func Test_FirmwareVersionDeferredExecution(t *testing.T) {
 	})
 
 	t.Run("Get deferred by version and firmware ID", func(t *testing.T) {
-		firmwareResult := client.Repository.Firmware.Get(
+		firmwareResult := client.Repository.Firmware.Items.Get(
 			context.Background(),
-			firmwareitems.NewRef().ByName(firmwareName),
+			firmwareitems.ByName(firmwareName),
 			firmwareitems.GetOptions{},
 		)
 		require.NoError(t, firmwareResult.Err)
@@ -182,7 +182,7 @@ func Test_FirmwareVersionDeferredExecution(t *testing.T) {
 
 		deferredResult := client.Repository.Firmware.Versions.Get(
 			api.WithDeferredExecution(context.Background(), true),
-			firmwareversions.NewRef().ByVersion(version, firmwareID),
+			firmwareversions.ByVersion(version, firmwareID),
 			firmwareversions.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -224,9 +224,9 @@ func Test_FirmwareVersionList(t *testing.T) {
 		client.Repository.Firmware.Versions.Delete(context.Background(), v2.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: true})
 	})
 
-	firmwareResult := client.Repository.Firmware.Get(
+	firmwareResult := client.Repository.Firmware.Items.Get(
 		context.Background(),
-		firmwareitems.NewRef().ByName(firmwareName),
+		firmwareitems.ByName(firmwareName),
 		firmwareitems.GetOptions{},
 	)
 	require.NoError(t, firmwareResult.Err)

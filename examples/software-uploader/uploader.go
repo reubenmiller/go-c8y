@@ -137,7 +137,7 @@ func EnsureSoftwarePackages(
 		}
 
 		// Use UpsertWith to ensure metadata stays up-to-date
-		result := client.Repository.Software.UpsertWith(
+		result := client.Repository.Software.Items.UpsertWith(
 			ctx,
 			query,
 			body,

@@ -30,7 +30,7 @@ func newService(s *httpcore.Service) *Service {
 		managedObjects: servicefactory.New[*managedobjects.Service](s),
 		binaries:       servicefactory.New[*binaries.Service](s),
 	}
-	service.Resolver = NewResolver(service)
+	service.resolver = newResolver(service)
 	return service
 }
 
@@ -39,7 +39,7 @@ type Service struct {
 	svc            httpcore.Service
 	managedObjects *managedobjects.Service
 	binaries       *binaries.Service
-	Resolver       *Resolver
+	resolver       *resolver
 }
 
 type UploadFileOptions = core.UploadFileOptions
@@ -201,9 +201,8 @@ func extractIDFromURL(url string) string {
 }
 
 // ResolveID resolves a configuration identifier to an ID using the resolver
-func (s *Service) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("configuration", identifier, resolveErr) }()
-	return s.Resolver.ResolveID(ctx, identifier, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
 // ListOptions filter configurations
@@ -265,25 +264,18 @@ type DeleteOptions struct {
 	ForceCascade bool `url:"forceCascade,omitempty"`
 }
 
-// Resolver handles configuration resolution from various identifier formats
-type Resolver struct {
+// resolver handles configuration resolution from various identifier formats
+type resolver struct {
 	service *Service
 }
 
-// Ref provides helper methods to construct resolver identifier strings
-type Ref struct{}
-
-func NewRef() *Ref {
-	return &Ref{}
-}
-
 // ByID constructs a direct ID reference
-func (Ref) ByID(id string) string {
+func ByID(id string) string {
 	return id
 }
 
 // ByName constructs a name-based reference with optional configuration type
-func (Ref) ByName(name string, configurationType ...string) string {
+func ByName(name string, configurationType ...string) string {
 	if len(configurationType) > 0 && configurationType[0] != "" {
 		return "name:" + name + ":" + configurationType[0]
 	}
@@ -291,17 +283,17 @@ func (Ref) ByName(name string, configurationType ...string) string {
 }
 
 // ByQuery constructs a custom query reference
-func (Ref) ByQuery(query string) string {
+func ByQuery(query string) string {
 	return "query:" + query
 }
 
-// NewResolver creates a new configuration resolver
-func NewResolver(service *Service) *Resolver {
-	return &Resolver{service: service}
+// newResolver creates a new configuration resolver
+func newResolver(service *Service) *resolver {
+	return &resolver{service: service}
 }
 
 // ByID returns the ID directly
-func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
+func (r *resolver) ByID(ctx context.Context, id string) (string, error) {
 	if id == "" {
 		return "", fmt.Errorf("id cannot be empty")
 	}
@@ -309,17 +301,17 @@ func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
 }
 
 // ByName resolves a configuration by name and optional configuration type
-func (r *Resolver) ByName(ctx context.Context, name, configurationType string) (string, error) {
+func (r *resolver) ByName(ctx context.Context, name, configurationType string) (string, error) {
 	return r.resolveByNameAndType(ctx, name, configurationType)
 }
 
 // ByQuery resolves a configuration using a custom query
-func (r *Resolver) ByQuery(ctx context.Context, query string) (string, error) {
+func (r *resolver) ByQuery(ctx context.Context, query string) (string, error) {
 	return r.resolveByQuery(ctx, query)
 }
 
 // ResolveID resolves a configuration identifier string to an ID
-func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
+func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("configuration", identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
@@ -368,7 +360,7 @@ func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 }
 
 // resolveByNameAndType resolves by name and optional configuration type
-func (r *Resolver) resolveByNameAndType(ctx context.Context, name, configurationType string) (string, error) {
+func (r *resolver) resolveByNameAndType(ctx context.Context, name, configurationType string) (string, error) {
 	if name == "" {
 		return "", fmt.Errorf("name cannot be empty")
 	}
@@ -397,7 +389,7 @@ func (r *Resolver) resolveByNameAndType(ctx context.Context, name, configuration
 }
 
 // resolveByQuery resolves by custom query
-func (r *Resolver) resolveByQuery(ctx context.Context, query string) (string, error) {
+func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, error) {
 	if query == "" {
 		return "", fmt.Errorf("query cannot be empty")
 	}
@@ -435,7 +427,7 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Configuration](err, false)
 	}
@@ -453,7 +445,7 @@ func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jso
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Configuration](err, false)
 	}
@@ -471,7 +463,7 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		if core.IsNotFound(err) {
 			return op.Skipped(core.NoContent{}, "not found")

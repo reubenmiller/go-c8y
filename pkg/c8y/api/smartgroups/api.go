@@ -49,16 +49,11 @@ func newService(s *httpcore.Service) *Service {
 	}
 }
 
-// SmartGroupRef is a typed reference to a smart group, resolved by ResolveID.
-// Construct it with ByID or ByName, or cast a dynamic string with
-// SmartGroupRef(value).
-type SmartGroupRef string
-
 // ByID creates a direct-ID reference (no lookup).
-func ByID(id string) SmartGroupRef { return SmartGroupRef(id) }
+func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by smart-group name (wildcards allowed).
-func ByName(name string) SmartGroupRef { return SmartGroupRef("name:" + name) }
+func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters smart groups. The Query field is the fully-built inventory
 // query expression (e.g. from model.InventoryQuery); restrict it to smart groups
@@ -115,8 +110,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 // Get returns a smart group by reference (id, name:, or query:).
-func (s *Service) Get(ctx context.Context, ref SmartGroupRef, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -124,8 +119,8 @@ func (s *Service) Get(ctx context.Context, ref SmartGroupRef, opt GetOptions) op
 }
 
 // Update updates a smart group by reference.
-func (s *Service) Update(ctx context.Context, ref SmartGroupRef, body any) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -133,8 +128,8 @@ func (s *Service) Update(ctx context.Context, ref SmartGroupRef, body any) op.Re
 }
 
 // Delete deletes a smart group by reference.
-func (s *Service) Delete(ctx context.Context, ref SmartGroupRef, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

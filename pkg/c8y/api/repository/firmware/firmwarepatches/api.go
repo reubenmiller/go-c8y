@@ -30,7 +30,7 @@ func newService(s *httpcore.Service) *Service {
 		managedObjects: servicefactory.New[*managedobjects.Service](s),
 		binaries:       servicefactory.New[*binaries.Service](s),
 	}
-	service.Resolver = NewResolver(service)
+	service.resolver = newResolver(service)
 	return service
 }
 
@@ -40,7 +40,7 @@ type Service struct {
 	firmware       *firmwareitems.Service
 	managedObjects *managedobjects.Service
 	binaries       *binaries.Service
-	Resolver       *Resolver
+	resolver       *resolver
 }
 
 type UploadFileOptions = core.UploadFileOptions
@@ -56,7 +56,7 @@ type CreateOptions struct {
 // Create creates a firmware patch
 func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptions) op.Result[jsonmodels.FirmwarePatch] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwarePatch]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwarePatch] {
-		resolvedID, err := s.firmware.Resolver.ResolveID(execCtx, firmwareID, nil)
+		resolvedID, err := s.firmware.ResolveID(execCtx, firmwareID, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.FirmwarePatch](
 				fmt.Errorf("failed to resolve firmware ID: %w", err),
@@ -175,7 +175,7 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.FirmwarePatch](err, false)
 	}
@@ -190,7 +190,7 @@ func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jso
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.FirmwarePatch](err, false)
 	}
@@ -209,7 +209,7 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		if core.IsNotFound(err) {
 			return op.Skipped(core.NoContent{}, "not found")
@@ -228,46 +228,37 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 //   - "version:1.0.1:firmware:12345" - by version and firmware ID
 //   - "version:1.0.1:name:MyFirmware" - by version and firmware name
 //   - "version:1.0.1:dependency:1.0.0:firmware:12345" - by version, dependency and firmware ID
-func (s *Service) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware patch", identifier, resolveErr) }()
-	return s.Resolver.ResolveID(ctx, identifier, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
-// Resolver handles firmware patch resolution
-type Resolver struct {
+// resolver handles firmware patch resolution
+type resolver struct {
 	service *Service
 }
 
-// NewResolver creates a new firmware patch resolver
-func NewResolver(service *Service) *Resolver {
-	return &Resolver{service: service}
-}
-
-// Ref provides helper methods to construct resolver identifiers
-type Ref struct{}
-
-// NewRef creates a new Ref
-func NewRef() *Ref {
-	return &Ref{}
+// newResolver creates a new firmware patch resolver
+func newResolver(service *Service) *resolver {
+	return &resolver{service: service}
 }
 
 // ByID constructs a direct ID reference
-func (Ref) ByID(id string) string {
+func ByID(id string) string {
 	return id
 }
 
 // ByVersion constructs a version-based reference using firmware ID
-func (Ref) ByVersion(version, firmwareID string) string {
+func ByVersion(version, firmwareID string) string {
 	return "version:" + version + ":firmware:" + firmwareID
 }
 
 // ByVersionAndName constructs a version-based reference using firmware name
-func (Ref) ByVersionAndName(version, firmwareName string) string {
+func ByVersionAndName(version, firmwareName string) string {
 	return "version:" + version + ":name:" + firmwareName
 }
 
 // ByVersionAndDependency constructs a version with dependency reference
-func (Ref) ByVersionAndDependency(version, dependency, firmwareID string) string {
+func ByVersionAndDependency(version, dependency, firmwareID string) string {
 	return "version:" + version + ":dependency:" + dependency + ":firmware:" + firmwareID
 }
 
@@ -277,7 +268,7 @@ func (Ref) ByVersionAndDependency(version, dependency, firmwareID string) string
 //   - "version:1.0.1:firmware:12345" - by version and firmware ID
 //   - "version:1.0.1:name:MyFirmware" - by version and firmware name
 //   - "version:1.0.1:dependency:1.0.0:firmware:12345" - by version, dependency and firmware ID
-func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
+func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("firmware patch", identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
@@ -353,7 +344,7 @@ func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 	}
 }
 
-func (r *Resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, dependency, firmwareID string) (string, error) {
+func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, dependency, firmwareID string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("version cannot be empty")
 	}
@@ -385,7 +376,7 @@ func (r *Resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 	return "", core.ErrNotFound("patch not found: firmware=%s, version=%s", firmwareID, version)
 }
 
-func (r *Resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, dependency, firmwareName string) (string, error) {
+func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, dependency, firmwareName string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("version cannot be empty")
 	}
@@ -419,7 +410,7 @@ func (s *Service) CreatePatch(ctx context.Context, opt CreatePatchOptions) op.Re
 		if opt.FirmwareID != "" {
 			firmwareID = opt.FirmwareID
 		} else if opt.FirmwareName != "" {
-			firmwareResult := s.firmware.Get(execCtx, firmwareitems.NewRef().ByName(opt.FirmwareName), firmwareitems.GetOptions{})
+			firmwareResult := s.firmware.Get(execCtx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.GetOptions{})
 			if firmwareResult.Err != nil {
 				return op.Failed[jsonmodels.FirmwarePatch](
 					fmt.Errorf("failed to resolve firmware: %w", firmwareResult.Err),
@@ -450,7 +441,7 @@ func (s *Service) GetOrCreatePatch(ctx context.Context, opt CreatePatchOptions) 
 		finder := func(ctx context.Context) (op.Result[jsonmodels.FirmwarePatch], bool) {
 			firmwareID := opt.FirmwareID
 			if firmwareID == "" && opt.FirmwareName != "" {
-				firmwareResult := s.firmware.Get(ctx, firmwareitems.NewRef().ByName(opt.FirmwareName), firmwareitems.GetOptions{})
+				firmwareResult := s.firmware.Get(ctx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.GetOptions{})
 				if firmwareResult.Err != nil {
 					return op.Result[jsonmodels.FirmwarePatch]{}, false
 				}
@@ -504,7 +495,7 @@ func (s *Service) UpsertByVersionAndDependency(ctx context.Context, opt CreatePa
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwarePatch]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwarePatch] {
 		firmwareID := opt.FirmwareID
 		if firmwareID == "" && opt.FirmwareName != "" {
-			firmwareResult := s.firmware.Get(execCtx, firmwareitems.NewRef().ByName(opt.FirmwareName), firmwareitems.GetOptions{})
+			firmwareResult := s.firmware.Get(execCtx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.GetOptions{})
 			if firmwareResult.Err != nil {
 				return op.Failed[jsonmodels.FirmwarePatch](
 					fmt.Errorf("failed to resolve firmware: %w", firmwareResult.Err),

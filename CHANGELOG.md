@@ -51,6 +51,45 @@ First step of the change `openspec/changes/one-crud-shape`. No request changes: 
   | the 76 `NewService(*httpcore.Service, ...)` constructors, `devices.NewServiceWithManagedObjects`, `microservices.NewServiceWithApplications` | unexported; `api.NewClient` is the entry point (no outside code could call them, `httpcore` is internal) |
 * The unexported constructors are registered in `pkg/c8y/internal/servicefactory` by the `init` function of each service package, because Go cannot call an unexported function of another package and the `api` package (and parent services) build the services of other packages.
 
+### Service shape, step 2: references and resolvers
+
+Second step of the change `openspec/changes/one-crud-shape`. No request changes: every call sends the same method, path, query, headers and body as before, and the text of every error is unchanged. go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: a reference is a plain `string`: an id, or a resolver form (`name:`, `ext:<type>:<id>`, `query:`, or a prefix registered with `RegisterResolver`). The typed references and the empty `Ref` structs with `NewRef()` are removed; the `By*` functions are package functions which return `string`. Pass the string itself, there is nothing to convert.
+
+  | Before | After |
+  |---|---|
+  | `agents.AgentRef(x)`, `devicegroups.GroupRef(x)`, `deviceprofiles.DeviceProfileRef(x)`, `smartgroups.SmartGroupRef(x)`, `configuration.ConfigurationRef(x)` | `x` |
+  | `usergroups.GroupRef`, `users.UserRef` (the `ID` field of the options) | `string` |
+  | `managedobjects.DeviceRef`, the type of `Source`, `DeviceID` and `AgentID` in the options of alarms, events, measurements and operations | `string`; `managedobjects.DeviceRef(x)` becomes `x` |
+  | `managedobjects.ByName(n)` and the other `By*` functions returned `DeviceRef`, `AgentRef`, `GroupRef`, `UserRef` | return `string` |
+  | `dtm.AssetRef`, `dtm.AssetByID`, `dtm.AssetByExternalID`, `dtm.AssetByName`, `dtm.AssetByQuery` | `string`, `dtm.ByID`, `dtm.ByExternalID`, `dtm.ByName`, `dtm.ByQuery` |
+  | `firmwareitems.NewRef().ByName(n)`, `softwareitems.NewRef().ByName(n, t)`, `configuration.NewRef().ByID(id)`, ... (six `Ref` types) | `firmwareitems.ByName(n)`, `softwareitems.ByName(n, t)`, `configuration.ByID(id)`, ... |
+  | `firmwareversions.NewRef().ByVersion(v, fw)`, `firmwarepatches.NewRef().ByVersionAndDependency(v, d, fw)`, `softwareversions.NewRef().ByVersionAndName(v, n)` | `firmwareversions.ByVersion(v, fw)`, `firmwarepatches.ByVersionAndDependency(v, d, fw)`, `softwareversions.ByVersionAndName(v, n)` |
+* **Breaking**: `ResolveID` has one shape, `ResolveID(ctx, [parent string,] ref string, meta map[string]any) (string, error)`, with unnamed results. `meta` may be nil. The tenant of a user group or trusted certificate lookup comes from the context, so the `tenant` parameter is removed.
+
+  | Before | After |
+  |---|---|
+  | `UserGroups.ResolveID(ctx, tenant, ref)` | `UserGroups.ResolveID(api.WithTenant(ctx, tenant), ref, nil)` (without `WithTenant` the tenant of the client is used) |
+  | `TrustedCertificates.ResolveID(ctx, tenant, ref)` | `TrustedCertificates.ResolveID(api.WithTenant(ctx, tenant), ref, nil)` |
+  | `RemoteAccess.Configurations.ResolveID(ctx, deviceID, ref)` | `RemoteAccess.Configurations.ResolveID(ctx, deviceID, ref, nil)` |
+  | `managedobjects.DeviceResolver.ResolveID(ctx, DeviceRef, meta)` | `ResolveID(ctx, string, meta)` |
+  | `repository/*.Resolver`, `repository/*.NewResolver`, the `Resolver` field of the repository services | unexported; use `ResolveID` of the service |
+
+  The lookups of user groups, trusted certificates and remote access configurations now fill `meta` (`id`, `name`, `source`) like the other resolvers.
+* **Breaking**: a reference which matches more than one resource returns a `*core.AmbiguousError` (`api.AmbiguousError`), matched by `errors.Is(err, api.ErrAmbiguous)` and `api.IsAmbiguous(err)`, inside the usual `*api.LookupError`. It has `Resource`, `Reference` and `Matches` (the ids). The message is unchanged, so output which prints it does not change.
+
+  | Before | After |
+  |---|---|
+  | `errors.Is(err, dtm.ErrAmbiguousAssetRef)` | `api.IsAmbiguous(err)` |
+  | matching the text `ambiguous user "x": 2 matches (...)` of `ResolveID` of users, tenants and binaries | `api.IsAmbiguous(err)`, or `errors.As` with `*api.AmbiguousError` |
+* **Breaking**: `client.Repository.Firmware` and `client.Repository.Software` no longer embed the service of the items; it is the field `Items`, next to `Versions` and `Patches`:
+
+  | Before | After |
+  |---|---|
+  | `client.Repository.Firmware.Get(ctx, ref, opt)`, `.Create`, `.List`, `.ResolveID`, ... | `client.Repository.Firmware.Items.Get(ctx, ref, opt)`, ... |
+  | `client.Repository.Software.Get(ctx, ref, opt)`, `.UpsertByName`, ... | `client.Repository.Software.Items.Get(ctx, ref, opt)`, ... |
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

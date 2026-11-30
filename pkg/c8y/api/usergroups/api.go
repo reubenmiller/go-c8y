@@ -80,23 +80,26 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// GroupRef is a typed reference to a user group. Construct it using ByID or
-// ByName, or cast a variable string with GroupRef(id) when needed.
-type GroupRef string
-
 // ByID creates a direct-ID group reference. No resolution is performed;
 // the provided id is used as-is in the API call.
-func ByID(id string) GroupRef { return GroupRef(id) }
+func ByID(id string) string { return id }
 
 // ByName creates a group reference resolved by name.
-func ByName(name string) GroupRef { return GroupRef("name:" + name) }
+func ByName(name string) string { return "name:" + name }
 
-// ResolveID resolves a group reference to a concrete group id within the given
-// tenant. A plain string (or "id:<id>") is used as-is; "name:<name>" is looked up
-// via the groupByName endpoint. An empty tenant defaults to the current tenant
-// (handled by the client). User groups are not managed objects, so there is no
-// inventory query — name resolution uses the dedicated group-by-name endpoint.
-func (s *Service) ResolveID(ctx context.Context, tenant, ref string) (_ string, resolveErr error) {
+// ResolveID resolves a group reference to a concrete group id. A plain string
+// (or "id:<id>") is used as-is; "name:<name>" is looked up via the groupByName
+// endpoint, in the tenant of the context (see api.WithTenant), else in the
+// tenant of the client. User groups are not managed objects, so there is no
+// inventory query; name resolution uses the dedicated group-by-name endpoint.
+// meta, when not nil, receives the "id", "name" and "source" of a lookup by name.
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolveID(ctx, "", ref, meta)
+}
+
+// resolveID resolves ref in the given tenant; an empty tenant means the tenant
+// of the context or of the client (see ResolveID).
+func (s *Service) resolveID(ctx context.Context, tenant, ref string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("user group", ref, resolveErr) }()
 	if ref == "" {
 		return "", fmt.Errorf("empty user group reference")
@@ -120,6 +123,11 @@ func (s *Service) ResolveID(ctx context.Context, tenant, ref string) (_ string, 
 			}
 			return "", result.Err
 		}
+		if meta != nil {
+			meta["id"] = result.Data.ID()
+			meta["name"] = result.Data.Name()
+			meta["source"] = "name"
+		}
 		return result.Data.ID(), nil
 	default:
 		return "", fmt.Errorf("unknown user group resolver scheme: %q", scheme)
@@ -127,18 +135,18 @@ func (s *Service) ResolveID(ctx context.Context, tenant, ref string) (_ string, 
 }
 
 type GetOptions struct {
-	Tenant string   `url:"-"`
-	ID     GroupRef `url:"-"`
+	Tenant string `url:"-"`
+	ID     string `url:"-"`
 }
 
 // Get a user group. The id may be a plain group id or a "name:<name>" reference,
 // which is resolved via the groupByName endpoint.
 func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.UserGroup] {
-	id, err := s.ResolveID(ctx, opt.Tenant, string(opt.ID))
+	id, err := s.resolveID(ctx, opt.Tenant, opt.ID, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.UserGroup](err, false)
 	}
-	opt.ID = GroupRef(id)
+	opt.ID = id
 	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewUserGroup)
 }
 
@@ -188,8 +196,8 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 }
 
 type UpdateOptions struct {
-	Tenant string   `url:"-"`
-	ID     GroupRef `url:"-"`
+	Tenant string `url:"-"`
+	ID     string `url:"-"`
 
 	ForceLogout bool `url:"forceLogout,omitempty"`
 }
@@ -197,11 +205,11 @@ type UpdateOptions struct {
 // Update a user group. The id may be a plain group id or a "name:<name>"
 // reference, which is resolved via the groupByName endpoint.
 func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.UserGroup] {
-	id, err := s.ResolveID(ctx, opt.Tenant, string(opt.ID))
+	id, err := s.resolveID(ctx, opt.Tenant, opt.ID, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.UserGroup](err, false)
 	}
-	opt.ID = GroupRef(id)
+	opt.ID = id
 	return httpcore.Execute(ctx, s.updateB(opt, body), jsonmodels.NewUserGroup)
 }
 
@@ -211,7 +219,7 @@ func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetBody(body).
 		SetURL(apiGroup)
@@ -219,8 +227,8 @@ func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
 }
 
 type DeleteOptions struct {
-	Tenant string   `url:"-"`
-	ID     GroupRef `url:"-"`
+	Tenant string `url:"-"`
+	ID     string `url:"-"`
 
 	ForceLogout bool `url:"forceLogout,omitempty"`
 }
@@ -228,11 +236,11 @@ type DeleteOptions struct {
 // Delete a user group. The id may be a plain group id or a "name:<name>"
 // reference, which is resolved via the groupByName endpoint.
 func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.ResolveID(ctx, opt.Tenant, string(opt.ID))
+	id, err := s.resolveID(ctx, opt.Tenant, opt.ID, nil)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}
-	opt.ID = GroupRef(id)
+	opt.ID = id
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
 }
 
@@ -240,7 +248,7 @@ func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, string(opt.ID)).
+		SetPathParam(paramID, opt.ID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiGroup)
 	return httpcore.NewTryRequest(s.svc.Client, req)

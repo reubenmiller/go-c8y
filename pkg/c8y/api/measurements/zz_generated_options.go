@@ -12,7 +12,6 @@ package measurements
 import (
 	"time"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 )
 
@@ -32,9 +31,9 @@ type ListOptions struct {
 	Revert bool `url:"revert"`
 
 	// Source device to filter measurements by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	// The type of measurement to search for.
 	Type string `url:"type,omitempty"`

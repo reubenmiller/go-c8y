@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -36,7 +35,7 @@ func Test_CreateOperation(t *testing.T) {
 
 	// Get operations list
 	listResult := client.Operations.List(ctx, operations.ListOptions{
-		DeviceID: managedobjects.DeviceRef(device.ID()),
+		DeviceID: device.ID(),
 	})
 
 	require.NoError(t, listResult.Err)
@@ -121,7 +120,7 @@ func Test_DeleteOperations(t *testing.T) {
 
 	// Check if operations were created
 	listResult := client.Operations.List(ctx, operations.ListOptions{
-		DeviceID: managedobjects.DeviceRef(device.ID()),
+		DeviceID: device.ID(),
 		Status:   "PENDING",
 	})
 
@@ -134,7 +133,7 @@ func Test_DeleteOperations(t *testing.T) {
 
 	// Remove the operations using the same query
 	deleteResult := client.Operations.DeleteList(ctx, operations.DeleteListOptions{
-		DeviceID: managedobjects.DeviceRef(device.ID()),
+		DeviceID: device.ID(),
 		Status:   "PENDING",
 	})
 	require.NoError(t, deleteResult.Err)
@@ -142,7 +141,7 @@ func Test_DeleteOperations(t *testing.T) {
 
 	// Check count of operations after the delete action
 	listResultAfter := client.Operations.List(ctx, operations.ListOptions{
-		DeviceID: managedobjects.DeviceRef(device.ID()),
+		DeviceID: device.ID(),
 		Status:   "PENDING",
 	})
 

@@ -3,7 +3,6 @@ package alarms
 import (
 	"context"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -22,7 +21,7 @@ func (s *Service) Count(ctx context.Context, opt CountOptions) op.Result[int64] 
 		if err != nil {
 			return op.Failed[int64](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 
 	return httpcore.Execute(ctx, s.countB(opt), func(b []byte) int64 {

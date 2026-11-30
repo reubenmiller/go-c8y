@@ -32,7 +32,7 @@ func Example() {
 	fmt.Println("version:", version.Data.Get("c8y_Software.version").String())
 
 	// The software item was created by name. Resolve it back to its id.
-	id, err := client.Repository.Software.ResolveID(ctx, "example-agent", nil)
+	id, err := client.Repository.Software.Items.ResolveID(ctx, "example-agent", nil)
 	fmt.Println("item found:", id != "", err)
 	// Output:
 	// version: 1.0.0

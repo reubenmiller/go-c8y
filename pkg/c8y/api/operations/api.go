@@ -59,7 +59,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 		if err != nil {
 			return op.Failed[jsonmodels.Operation](err, true)
 		}
-		opt.DeviceID = managedobjects.DeviceRef(resolvedID)
+		opt.DeviceID = resolvedID
 	}
 
 	// Resolve AgentID if it contains a resolver scheme
@@ -70,7 +70,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 		if err != nil {
 			return op.Failed[jsonmodels.Operation](err, true)
 		}
-		opt.AgentID = managedobjects.DeviceRef(resolvedID)
+		opt.AgentID = resolvedID
 	}
 
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewOperation)
@@ -87,14 +87,14 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Operation](err)
 		}
-		opts.DeviceID = managedobjects.DeviceRef(resolvedID)
+		opts.DeviceID = resolvedID
 	}
 	if opts.AgentID != "" && s.deviceResolver != nil {
 		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.AgentID, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Operation](err)
 		}
-		opts.AgentID = managedobjects.DeviceRef(resolvedID)
+		opts.AgentID = resolvedID
 	}
 	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
 	if err != nil {
@@ -153,9 +153,9 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 // CreateOptions for creating an operation with resolver support
 type CreateOptions struct {
 	// DeviceID is the target device identifier.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	DeviceID managedobjects.DeviceRef
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	DeviceID string
 
 	// Description of the operation
 	Description string
@@ -202,7 +202,7 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	if deviceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(deviceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, deviceID, meta)
 		if err != nil {
 			return op.Failed[jsonmodels.Operation](err, true)
 		}
@@ -293,9 +293,9 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 // Delete a list of operations
 type DeleteListOptions struct {
 	// An agent ID that may be part of the operation.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	AgentID managedobjects.DeviceRef `url:"agentId,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	AgentID string `url:"agentId,omitempty"`
 
 	// Start date or date and time of the operation.
 	DateFrom time.Time `url:"dateFrom,omitempty,omitzero"`
@@ -304,9 +304,9 @@ type DeleteListOptions struct {
 	DateTo time.Time `url:"dateTo,omitempty,omitzero"`
 
 	// The ID of the device the operation is performed for.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	DeviceID managedobjects.DeviceRef `url:"deviceId,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	DeviceID string `url:"deviceId,omitempty"`
 
 	// Status of the operation
 	Status types.OperationStatus `url:"status,omitempty"`
@@ -322,7 +322,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
-		opt.DeviceID = managedobjects.DeviceRef(resolvedID)
+		opt.DeviceID = resolvedID
 	}
 
 	// Resolve AgentID if it contains a resolver scheme
@@ -333,7 +333,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
-		opt.AgentID = managedobjects.DeviceRef(resolvedID)
+		opt.AgentID = resolvedID
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
@@ -389,7 +389,7 @@ type OperationStream = realtime.Stream[realtime.StreamData[jsonmodels.Operation]
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*OperationStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
 		if err != nil {
 			return op.Failed[*OperationStream](err, false)
 		}

@@ -166,7 +166,7 @@ func (s *Service) resolveSource(ctx context.Context, source string) (string, err
 	if source == "" || s.deviceResolver == nil {
 		return source, nil
 	}
-	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source), nil)
+	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source, nil)
 }
 
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Notification2Subscription] {

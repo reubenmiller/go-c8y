@@ -90,9 +90,14 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 // A plain id (or an empty reference) passes through unchanged with no lookup; a
 // "name:<name>" reference is matched case-insensitively against the device's
 // configurations (first match wins), mirroring the v1 by-name resolver. The
-// managedObjectID must already be a concrete id.
-func (s *Service) ResolveID(ctx context.Context, managedObjectID, ref string) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("remote access configuration", ref, resolveErr) }()
+// managedObjectID must already be a concrete id. meta, when not nil, receives
+// the "id", "name" and "source" of a lookup by name.
+func (s *Service) ResolveID(ctx context.Context, managedObjectID, ref string, meta map[string]any) (string, error) {
+	id, err := s.resolveID(ctx, managedObjectID, ref, meta)
+	return id, core.WrapLookup("remote access configuration", ref, err)
+}
+
+func (s *Service) resolveID(ctx context.Context, managedObjectID, ref string, meta map[string]any) (string, error) {
 	name, isName := strings.CutPrefix(ref, "name:")
 	if !isName {
 		return ref, nil
@@ -106,6 +111,11 @@ func (s *Service) ResolveID(ctx context.Context, managedObjectID, ref string) (_
 			return "", err
 		}
 		if strings.EqualFold(cfg.Name(), name) {
+			if meta != nil {
+				meta["id"] = cfg.ID()
+				meta["name"] = cfg.Name()
+				meta["source"] = "name"
+			}
 			return cfg.ID(), nil
 		}
 	}

@@ -38,7 +38,7 @@ type SeriesSource struct {
 // fragment and series, in one request (POST /assets/{id}/linkedSeries). An
 // update keeps the existing source id unless the item sets one.
 // result.Data is the asset.
-func (s *LinkedSeriesService) Set(ctx context.Context, asset AssetRef, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *LinkedSeriesService) Set(ctx context.Context, asset string, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	if len(series) == 0 {
 		return op.Failed[jsonmodels.DigitalTwinAsset](fmt.Errorf("at least one linked series is required"), false)
 	}
@@ -74,7 +74,7 @@ type seriesKey struct {
 
 // Delete removes the linked series fragment.series from asset. A linked
 // series or asset that does not exist returns StatusSkipped.
-func (s *LinkedSeriesService) Delete(ctx context.Context, asset AssetRef, fragment, series string) op.Result[core.NoContent] {
+func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment, series string) op.Result[core.NoContent] {
 	if fragment == "" || series == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -97,7 +97,7 @@ func (s *LinkedSeriesService) Delete(ctx context.Context, asset AssetRef, fragme
 // SetSource points the linked series fragment.series of asset at a device
 // series (POST .../source). source.ID accepts the device resolver formats
 // (id, "name:", "ext:<type>:<id>", "query:").
-func (s *LinkedSeriesService) SetSource(ctx context.Context, asset AssetRef, fragment, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
+func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragment, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
 	if fragment == "" || series == "" {
 		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -122,7 +122,7 @@ func (s *LinkedSeriesService) SetSource(ctx context.Context, asset AssetRef, fra
 
 // DeleteSource removes the source of the linked series fragment.series,
 // keeping the linked series itself. A missing source returns StatusSkipped.
-func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset AssetRef, fragment, series string) op.Result[core.NoContent] {
+func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fragment, series string) op.Result[core.NoContent] {
 	if fragment == "" || series == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -144,7 +144,7 @@ func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset AssetRef, 
 }
 
 // SetLabel changes the label of the linked series fragment.series.
-func (s *LinkedSeriesService) SetLabel(ctx context.Context, asset AssetRef, fragment, series, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
+func (s *LinkedSeriesService) SetLabel(ctx context.Context, asset string, fragment, series, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
 	if fragment == "" || series == "" {
 		return op.Failed[jsonmodels.DigitalTwinLinkedSeries](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -199,7 +199,7 @@ type LinkOptions struct {
 //
 // Status: StatusCreated (new linked series), StatusUpdated or StatusSkipped.
 // result.Data is the linked series as read back from the server.
-func (s *LinkedSeriesService) Link(ctx context.Context, asset AssetRef, opt LinkOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
+func (s *LinkedSeriesService) Link(ctx context.Context, asset string, opt LinkOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
 	return deferrable(ctx, "link", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
 		if opt.Fragment == "" || opt.Series == "" || opt.Device == "" {
 			return op.Failed[jsonmodels.DigitalTwinLinkedSeries](fmt.Errorf("fragment, series and device are required"), false)
@@ -219,7 +219,7 @@ func (s *LinkedSeriesService) Link(ctx context.Context, asset AssetRef, opt Link
 			return skippedFrom(op.OK(current, meta), "no changes detected")
 		}
 
-		set := s.Set(ctx, AssetByID(assetID), []LinkedSeries{desired}, opt.WriteOptions)
+		set := s.Set(ctx, ByID(assetID), []LinkedSeries{desired}, opt.WriteOptions)
 		if set.Err != nil {
 			return op.Failed[jsonmodels.DigitalTwinLinkedSeries](set.Err, false)
 		}
@@ -239,7 +239,7 @@ func (s *LinkedSeriesService) Link(ctx context.Context, asset AssetRef, opt Link
 
 // find returns the linked series fragment.series of an asset.
 func (s *LinkedSeriesService) find(ctx context.Context, assetID, fragment, series string) (jsonmodels.DigitalTwinLinkedSeries, bool, op.Result[jsonmodels.DigitalTwinLinkedSeries]) {
-	list := s.List(ctx, AssetByID(assetID), LinkedSeriesListOptions{Fragment: fragment, Series: series})
+	list := s.List(ctx, ByID(assetID), LinkedSeriesListOptions{Fragment: fragment, Series: series})
 	if list.Err != nil {
 		return jsonmodels.DigitalTwinLinkedSeries{}, false, list
 	}

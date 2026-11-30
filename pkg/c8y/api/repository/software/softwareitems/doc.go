@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Repository.Software.GetOrCreateByName(ctx, "my-agent", "apt", map[string]any{})
+//	result := client.Repository.Software.Items.GetOrCreateByName(ctx, "my-agent", "apt", map[string]any{})
 //	fmt.Println(result.Data.Get("id").String(), result.Err)
 package softwareitems

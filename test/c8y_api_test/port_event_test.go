@@ -10,7 +10,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -62,7 +61,7 @@ func TestPortEventService_GetEvents(t *testing.T) {
 
 	// List events
 	result := client.Events.List(ctx, events.ListOptions{
-		Source: managedobjects.DeviceRef(device.ID()),
+		Source: device.ID(),
 	})
 	eventList, err := result.Collect()
 	assert.NoError(t, err)
@@ -70,7 +69,7 @@ func TestPortEventService_GetEvents(t *testing.T) {
 
 	// Verify pagination
 	result2 := client.Events.List(ctx, events.ListOptions{
-		Source: managedobjects.DeviceRef(device.ID()),
+		Source: device.ID(),
 		PaginationOptions: pagination.PaginationOptions{
 			PageSize: 2,
 		},
@@ -159,7 +158,7 @@ func TestPortEventService_DeleteEvents(t *testing.T) {
 
 	// Verify 4 events exist
 	result := client.Events.List(ctx, events.ListOptions{
-		Source: managedobjects.DeviceRef(device.ID()),
+		Source: device.ID(),
 	})
 	allEvents, err := result.Collect()
 	assert.NoError(t, err)
@@ -168,14 +167,14 @@ func TestPortEventService_DeleteEvents(t *testing.T) {
 	// Delete events of type1
 	deleteResult := client.Events.DeleteList(ctx, events.DeleteListOptions{
 		Type:   eventType1,
-		Source: managedobjects.DeviceRef(device.ID()),
+		Source: device.ID(),
 	})
 	assert.NoError(t, deleteResult.Err)
 
 	// Verify only type2 event remains after deletion
 	assert.Eventually(t, func() bool {
 		result2 := client.Events.List(ctx, events.ListOptions{
-			Source: managedobjects.DeviceRef(device.ID()),
+			Source: device.ID(),
 		})
 		evts, err := result2.Collect()
 		return err == nil && len(evts) == 1 && evts[0].Type() == eventType2

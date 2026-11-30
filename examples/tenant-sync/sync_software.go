@@ -184,7 +184,7 @@ func (s *Syncer) ensureSoftwareItem(ctx context.Context, name, arch, softwareTyp
 		body["c8y_Filter"] = map[string]string{"type": arch}
 	}
 
-	result := s.Client.Repository.Software.UpsertWith(ctx, query, body,
+	result := s.Client.Repository.Software.Items.UpsertWith(ctx, query, body,
 		model.Frag(SyncToolFragment, syncMeta()))
 	if result.Err != nil {
 		return "", ActionFailed, result.Err

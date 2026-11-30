@@ -21,7 +21,7 @@ func Test_SoftwareVersionUpsertByVersion_Create(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "application"
 
-	softwareResult := client.Repository.Software.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
+	softwareResult := client.Repository.Software.Items.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
@@ -30,7 +30,7 @@ func Test_SoftwareVersionUpsertByVersion_Create(t *testing.T) {
 	softwareID := softwareResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.Repository.Software.Delete(ctx, softwareID, softwareitems.DeleteOptions{})
+		client.Repository.Software.Items.Delete(ctx, softwareID, softwareitems.DeleteOptions{})
 	})
 
 	// Create a temporary file for testing
@@ -84,7 +84,7 @@ func Test_SoftwareVersionUpsertByVersion_WithSoftwareName(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "firmware"
 
-	softwareResult := client.Repository.Software.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
+	softwareResult := client.Repository.Software.Items.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
@@ -93,7 +93,7 @@ func Test_SoftwareVersionUpsertByVersion_WithSoftwareName(t *testing.T) {
 	softwareID := softwareResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.Repository.Software.Delete(ctx, softwareID, softwareitems.DeleteOptions{})
+		client.Repository.Software.Items.Delete(ctx, softwareID, softwareitems.DeleteOptions{})
 	})
 
 	// Create a temporary file for testing
@@ -129,7 +129,7 @@ func Test_SoftwareVersionUpsertByVersion_MultipleVersions(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "apt"
 
-	softwareResult := client.Repository.Software.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
+	softwareResult := client.Repository.Software.Items.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
@@ -138,7 +138,7 @@ func Test_SoftwareVersionUpsertByVersion_MultipleVersions(t *testing.T) {
 	softwareID := softwareResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.Repository.Software.Delete(ctx, softwareID, softwareitems.DeleteOptions{})
+		client.Repository.Software.Items.Delete(ctx, softwareID, softwareitems.DeleteOptions{})
 	})
 
 	// Create temporary files

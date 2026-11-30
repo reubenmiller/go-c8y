@@ -42,7 +42,7 @@ type ModelAsset struct {
 	ExternalID string `json:"externalId"`
 	// Parent makes the asset a sub-asset of another asset. It is an asset
 	// reference, for example "ext:hall-1" for an asset in the same model.
-	Parent AssetRef `json:"parent,omitempty"`
+	Parent string `json:"parent,omitempty"`
 	// Asset is the asset body (name, type and fragments), without the
 	// external id.
 	Asset map[string]any `json:"asset,omitempty"`

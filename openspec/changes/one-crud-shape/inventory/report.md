@@ -5,26 +5,24 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Item | Changes | CLI uses | CLI edits |
 |---|---:|---:|---:|
-| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 177 | 153 | 146 |
-| api-06 ResolveID signature and ambiguity error | 41 | 114 | 13 |
-| api-07 References are strings | 107 | 113 | 88 |
+| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 164 | 141 | 134 |
+| api-06 ResolveID signature and ambiguity error | 0 | 0 | 0 |
+| api-07 References are strings | 0 | 0 | 0 |
 | api-08 Iterator aliases | 0 | 0 | 0 |
 | api-10 Same concept, same option field | 43 | 33 | 23 |
-| api-11 One Configuration service, one model type, one enum home | 62 | 44 | 44 |
+| api-11 One Configuration service, one model type, one enum home | 61 | 40 | 40 |
 | api-15 Method names | 33 | 0 | 0 |
 | api-18 Context option helpers | 0 | 0 | 0 |
-| api-20 Sub-service shape and constructors | 2 | 25 | 25 |
-| api-21 Request methods outside the core verbs (round 3) | 143 | 78 | 78 |
-| All items (each key once) | 587 | 549 | 406 |
+| api-20 Sub-service shape and constructors | 0 | 0 | 0 |
+| api-21 Request methods outside the core verbs (round 3) | 142 | 78 | 78 |
+| All items (each key once) | 441 | 290 | 273 |
 
 ## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
 | `agents.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `agents.Service.Delete` | `Delete(ctx context.Context, ref AgentRef, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [typed-ref] | yes | 1 |
-| `agents.Service.Get` | `Get(ctx context.Context, ref AgentRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, ref string, opt GetOptions)  [typed-ref] | yes | 1 |
-| `agents.Service.Update` | `Update(ctx context.Context, ref AgentRef, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref] | yes | 1 |
+| `agents.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `alarms.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `alarms.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Alarm]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `alarms.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Alarm]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -46,10 +44,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `bulkoperations.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.BulkOperation]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `bulkoperations.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.BulkOperation]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `configuration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `configuration.Service.Delete` | `Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [typed-ref] | yes | 1 |
-| `configuration.Service.Get` | `Get(ctx context.Context, ref ConfigurationRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, ref string, opt GetOptions)  [typed-ref] | yes | 2 |
-| `configuration.Service.Update` | `Update(ctx context.Context, ref ConfigurationRef, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions)  [typed-ref] | yes | 1 |
-| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]` | deleted: Update(ctx, ..., opt UpdateOptions{Body: body}) | yes | 1 |
+| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | deleted: Update(ctx, ..., opt UpdateOptions{Body: body}) | yes | 1 |
 | `databroker.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DatabrokerConnector]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `databroker.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `datahub/jobs.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -58,13 +53,9 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `dataprep.RuleService.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `dataprep.RuleService.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
 | `devicegroups.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `devicegroups.Service.Delete` | `Delete(ctx context.Context, ref GroupRef, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [typed-ref] | yes | 1 |
-| `devicegroups.Service.Get` | `Get(ctx context.Context, ref GroupRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, ref string, opt GetOptions)  [typed-ref] | yes | 1 |
-| `devicegroups.Service.Update` | `Update(ctx context.Context, ref GroupRef, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref] | yes | 1 |
+| `devicegroups.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `deviceprofiles.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `deviceprofiles.Service.Delete` | `Delete(ctx context.Context, ref DeviceProfileRef, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [typed-ref] | yes | 1 |
-| `deviceprofiles.Service.Get` | `Get(ctx context.Context, ref DeviceProfileRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, ref string, opt GetOptions)  [typed-ref] | yes | 1 |
-| `deviceprofiles.Service.Update` | `Update(ctx context.Context, ref DeviceProfileRef, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref] | yes | 1 |
+| `deviceprofiles.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `devices.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `devices.Service.Get` | `Get(ctx context.Context, ID string, opt managedobjects.GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, id string, opt GetOptions)  [foreign-options] | no | 1 |
 | `devices.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
@@ -74,15 +65,13 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `devices/registration.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DeviceRequest]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `devices/registration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, id string, body any) op.Result[jsonmodels.DeviceRequest]` | deleted: Update(ctx, ..., opt UpdateOptions{Body: body}) | yes | 1 |
 | `dtm.AssetService.Create` | `Create(ctx context.Context, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,options-name] | yes | 0 |
-| `dtm.AssetService.Delete` | `Delete(ctx context.Context, ref AssetRef, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [typed-ref] | yes | 0 |
-| `dtm.AssetService.Get` | `Get(ctx context.Context, ref AssetRef, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Get(ctx, ref string, opt GetOptions)  [typed-ref] | yes | 0 |
-| `dtm.AssetService.Update` | `Update(ctx context.Context, ref AssetRef, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name,typed-ref] | yes | 0 |
+| `dtm.AssetService.Update` | `Update(ctx context.Context, ref string, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name] | yes | 0 |
 | `dtm.DefinitionService.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `dtm.DefinitionService.Delete` | `Delete(ctx context.Context, identifier string, opt DeleteDefinitionOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [options-name] | no | 0 |
 | `dtm.DefinitionService.Get` | `Get(ctx context.Context, identifier string, opt GetDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | Get(ctx, ref string, opt GetOptions)  [options-name] | no | 0 |
 | `dtm.DefinitionService.Update` | `Update(ctx context.Context, identifier string, body any, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name] | yes | 0 |
-| `dtm.LinkedSeriesService.Delete` | `Delete(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[core.NoContent]` | Delete(ctx, asset string, fragment string, series string, opt DeleteOptions)  [no-options,typed-ref] | yes | 0 |
-| `dtm.SubAssetService.Create` | `Create(ctx context.Context, parent AssetRef, body any) op.Result[jsonmodels.DigitalTwinAsset]` | Create(ctx, parent string, opt CreateOptions) with opt.Body  [body-param,no-options,typed-ref] | yes | 0 |
+| `dtm.LinkedSeriesService.Delete` | `Delete(ctx context.Context, asset string, fragment string, series string) op.Result[core.NoContent]` | Delete(ctx, asset string, fragment string, series string, opt DeleteOptions)  [no-options] | yes | 0 |
+| `dtm.SubAssetService.Create` | `Create(ctx context.Context, parent string, body any) op.Result[jsonmodels.DigitalTwinAsset]` | Create(ctx, parent string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `events.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Event]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `events.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
 | `events.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Event]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
@@ -156,9 +145,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `retentionrules.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.RetentionRule]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `retentionrules.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.RetentionRule]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `smartgroups.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `smartgroups.Service.Delete` | `Delete(ctx context.Context, ref SmartGroupRef, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [typed-ref] | yes | 1 |
-| `smartgroups.Service.Get` | `Get(ctx context.Context, ref SmartGroupRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, ref string, opt GetOptions)  [typed-ref] | yes | 1 |
-| `smartgroups.Service.Update` | `Update(ctx context.Context, ref SmartGroupRef, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options,typed-ref] | yes | 1 |
+| `smartgroups.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `smartresttemplates.Service.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `smartresttemplates.Service.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.SmartRestTemplateCollection]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
 | `tenants.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.Tenant]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -203,159 +190,11 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `applications.Service.ResolveID` | `ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id] | no | 10 |
-| `binaries.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 0 |
-| `configuration.Service.ResolveID` | `ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results] | no | 0 |
-| `dtm.AssetService.ResolveID` | `ResolveID(ctx context.Context, ref AssetRef, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,typed-ref] | yes | 0 |
-| `inventory/managedobjects.DeviceResolver.ResolveID` | `ResolveID(ctx context.Context, id DeviceRef, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [exported-resolver-type,param-name:id,typed-ref] | yes | 0 |
-| `inventory/managedobjects.Service.ResolveID` | `ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id] | no | 60 |
-| `microservices.Service.ResolveID` | `ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id] | no | 5 |
-| `remoteaccess/remoteaccess_configurations.Service.ResolveID` | `ResolveID(ctx context.Context, managedObjectID string, ref string) (string, error)` | ResolveID(ctx, managedObjectID string, ref string, meta map[string]any) (string, error)  [named-results,no-meta] | yes | 2 |
-| `repository/configuration.Resolver.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier] | yes | 0 |
-| `repository/configuration.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 1 |
-| `repository/firmware/firmwareitems.Resolver.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier] | yes | 0 |
-| `repository/firmware/firmwareitems.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 9 |
-| `repository/firmware/firmwarepatches.Resolver.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier] | yes | 0 |
-| `repository/firmware/firmwarepatches.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 1 |
-| `repository/firmware/firmwareversions.Resolver.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier] | yes | 0 |
-| `repository/firmware/firmwareversions.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 1 |
-| `repository/software/softwareitems.Resolver.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier] | yes | 0 |
-| `repository/software/softwareitems.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 5 |
-| `repository/software/softwareversions.Resolver.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | unexported (use the service's ResolveID)  [exported-resolver-type,named-results,param-name:identifier] | yes | 0 |
-| `repository/software/softwareversions.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 1 |
-| `tenants.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 0 |
-| `trustedcertificates.Service.ResolveID` | `ResolveID(ctx context.Context, tenant string, ref string) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,no-meta,tenant-param] | yes | 4 |
-| `ui/plugins.Service.ResolveID` | `ResolveID(ctx context.Context, id string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:id] | no | 6 |
-| `usergroups.Service.ResolveID` | `ResolveID(ctx context.Context, tenant string, ref string) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,no-meta,tenant-param] | yes | 7 |
-| `userroles.Service.ResolveID` | `ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results] | no | 2 |
-| `users.Service.ResolveID` | `ResolveID(ctx context.Context, identifier string, meta map[string]any) (string, error)` | ResolveID(ctx, ref string, meta map[string]any) (string, error)  [named-results,param-name:identifier] | no | 0 |
-| `repository/configuration.Resolver` | `type Resolver struct` | unexported | yes | 0 |
-| `repository/configuration.Service.Resolver` | `field Resolver *Resolver` | unexported | yes | 0 |
-| `repository/firmware/firmwareitems.Resolver` | `type Resolver struct` | unexported | yes | 0 |
-| `repository/firmware/firmwareitems.Service.Resolver` | `field Resolver *Resolver` | unexported | yes | 0 |
-| `repository/firmware/firmwarepatches.Resolver` | `type Resolver struct` | unexported | yes | 0 |
-| `repository/firmware/firmwarepatches.Service.Resolver` | `field Resolver *Resolver` | unexported | yes | 0 |
-| `repository/firmware/firmwareversions.Resolver` | `type Resolver struct` | unexported | yes | 0 |
-| `repository/firmware/firmwareversions.Service.Resolver` | `field Resolver *Resolver` | unexported | yes | 0 |
-| `repository/software/softwareitems.Resolver` | `type Resolver struct` | unexported | yes | 0 |
-| `repository/software/softwareitems.Service.Resolver` | `field Resolver *Resolver` | unexported | yes | 0 |
-| `repository/software/softwareversions.Resolver` | `type Resolver struct` | unexported | yes | 0 |
-| `repository/software/softwareversions.Service.Resolver` | `field Resolver *Resolver` | unexported | yes | 0 |
-| `dtm.ErrAmbiguousAssetRef` | `var ErrAmbiguousAssetRef` | deleted: errors.Is(err, core.ErrAmbiguous) | yes | 0 |
-| `core.ErrAmbiguous` | `-` | new: var ErrAmbiguous | no | 0 |
-| `core.AmbiguousError` | `-` | new: type AmbiguousError struct{Resource, Reference string; Matches []string} | no | 0 |
 
 ## api-07 References are strings
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `agents.AgentRef` | `type AgentRef string` | deleted: references are plain strings | yes | 3 |
-| `configuration.ConfigurationRef` | `type ConfigurationRef string` | deleted: references are plain strings | yes | 4 |
-| `devicegroups.GroupRef` | `type GroupRef string` | deleted: references are plain strings | yes | 3 |
-| `deviceprofiles.DeviceProfileRef` | `type DeviceProfileRef string` | deleted: references are plain strings | yes | 3 |
-| `dtm.AssetRef` | `type AssetRef string` | deleted: references are plain strings | yes | 0 |
-| `inventory/managedobjects.DeviceRef` | `type DeviceRef string` | deleted: references are plain strings | yes | 17 |
-| `repository/configuration.Ref` | `type Ref struct{}` | deleted: references are plain strings | yes | 0 |
-| `repository/firmware/firmwareitems.Ref` | `type Ref struct{}` | deleted: references are plain strings | yes | 0 |
-| `repository/firmware/firmwarepatches.Ref` | `type Ref struct{}` | deleted: references are plain strings | yes | 0 |
-| `repository/firmware/firmwareversions.Ref` | `type Ref struct{}` | deleted: references are plain strings | yes | 0 |
-| `repository/software/softwareitems.Ref` | `type Ref struct{}` | deleted: references are plain strings | yes | 0 |
-| `repository/software/softwareversions.Ref` | `type Ref struct{}` | deleted: references are plain strings | yes | 0 |
-| `smartgroups.SmartGroupRef` | `type SmartGroupRef string` | deleted: references are plain strings | yes | 3 |
-| `usergroups.GroupRef` | `type GroupRef string` | deleted: references are plain strings | yes | 3 |
-| `users.UserRef` | `type UserRef string` | deleted: references are plain strings | yes | 5 |
-| `agents.ByID` | `ByID(id string) AgentRef` | ByID(...) string | yes | 0 |
-| `agents.ByName` | `ByName(name string) AgentRef` | ByName(...) string | yes | 0 |
-| `configuration.ByID` | `ByID(id string) ConfigurationRef` | ByID(...) string | yes | 0 |
-| `configuration.ByName` | `ByName(name string) ConfigurationRef` | ByName(...) string | yes | 0 |
-| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]` | parameter ref becomes string | yes | 1 |
-| `devicegroups.ByID` | `ByID(id string) GroupRef` | ByID(...) string | yes | 0 |
-| `devicegroups.ByName` | `ByName(name string) GroupRef` | ByName(...) string | yes | 2 |
-| `deviceprofiles.ByID` | `ByID(id string) DeviceProfileRef` | ByID(...) string | yes | 0 |
-| `deviceprofiles.ByName` | `ByName(name string) DeviceProfileRef` | ByName(...) string | yes | 0 |
-| `dtm.AssetByExternalID` | `AssetByExternalID(externalID string) AssetRef` | ByExternalID(...) string | yes | 0 |
-| `dtm.AssetByID` | `AssetByID(id string) AssetRef` | ByID(...) string | yes | 0 |
-| `dtm.AssetByName` | `AssetByName(name string) AssetRef` | ByName(...) string | yes | 0 |
-| `dtm.AssetByQuery` | `AssetByQuery(filter string) AssetRef` | ByQuery(...) string | yes | 0 |
-| `dtm.AssetDeviceService.Assign` | `Assign(ctx context.Context, asset AssetRef, device string) op.Result[jsonmodels.DigitalTwinAsset]` | parameter asset becomes string | yes | 0 |
-| `dtm.AssetDeviceService.List` | `List(ctx context.Context, asset AssetRef, opt DeviceListOptions) op.Result[jsonmodels.ManagedObject]` | parameter asset becomes string | yes | 0 |
-| `dtm.AssetDeviceService.ListAll` | `ListAll(ctx context.Context, asset AssetRef, opt DeviceListOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | parameter asset becomes string | yes | 0 |
-| `dtm.AssetDeviceService.Unassign` | `Unassign(ctx context.Context, asset AssetRef, device string) op.Result[core.NoContent]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.Count` | `Count(ctx context.Context, asset AssetRef, opt LinkedSeriesCountOptions) op.Result[int64]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.DeleteSource` | `DeleteSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[core.NoContent]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.GetSource` | `GetSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[jsonmodels.DigitalTwinSeriesSource]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.Link` | `Link(ctx context.Context, asset AssetRef, opt LinkOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.List` | `List(ctx context.Context, asset AssetRef, opt LinkedSeriesListOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.ListAll` | `ListAll(ctx context.Context, asset AssetRef, opt LinkedSeriesListOptions) *pagination.Iterator[jsonmodels.DigitalTwinLinkedSeries]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.Set` | `Set(ctx context.Context, asset AssetRef, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.SetLabel` | `SetLabel(ctx context.Context, asset AssetRef, fragment string, series string, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries]` | parameter asset becomes string | yes | 0 |
-| `dtm.LinkedSeriesService.SetSource` | `SetSource(ctx context.Context, asset AssetRef, fragment string, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource]` | parameter asset becomes string | yes | 0 |
-| `dtm.SubAssetService.Assign` | `Assign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
-| `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
-| `dtm.SubAssetService.List` | `List(ctx context.Context, parent AssetRef, opt SubAssetListOptions) op.Result[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
-| `dtm.SubAssetService.ListAll` | `ListAll(ctx context.Context, parent AssetRef, opt SubAssetListOptions) *pagination.Iterator[jsonmodels.DigitalTwinAsset]` | parameter parent becomes string | yes | 0 |
-| `dtm.SubAssetService.Unassign` | `Unassign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[core.NoContent]` | parameter parent becomes string | yes | 0 |
-| `inventory/managedobjects.ByExternalID` | `ByExternalID(externalType string, externalID string) DeviceRef` | ByExternalID(...) string | yes | 0 |
-| `inventory/managedobjects.ByID` | `ByID(id string) DeviceRef` | ByID(...) string | yes | 0 |
-| `inventory/managedobjects.ByName` | `ByName(name string) DeviceRef` | ByName(...) string | yes | 0 |
-| `inventory/managedobjects.ByQuery` | `ByQuery(query string) DeviceRef` | ByQuery(...) string | yes | 0 |
-| `repository/configuration.NewRef` | `NewRef() *Ref` | deleted | yes | 0 |
-| `repository/configuration.Ref.ByID` | `(Ref) ByID(id string) string` | package func ByID(...) string | yes | 0 |
-| `repository/configuration.Ref.ByName` | `(Ref) ByName(name string, configurationType ...string) string` | package func ByName(...) string | yes | 0 |
-| `repository/configuration.Ref.ByQuery` | `(Ref) ByQuery(query string) string` | package func ByQuery(...) string | yes | 0 |
-| `repository/firmware/firmwareitems.NewRef` | `NewRef() *Ref` | deleted | yes | 0 |
-| `repository/firmware/firmwareitems.Ref.ByID` | `(Ref) ByID(id string) string` | package func ByID(...) string | yes | 0 |
-| `repository/firmware/firmwareitems.Ref.ByName` | `(Ref) ByName(name string) string` | package func ByName(...) string | yes | 0 |
-| `repository/firmware/firmwareitems.Ref.ByQuery` | `(Ref) ByQuery(query string) string` | package func ByQuery(...) string | yes | 0 |
-| `repository/firmware/firmwarepatches.NewRef` | `NewRef() *Ref` | deleted | yes | 6 |
-| `repository/firmware/firmwarepatches.Ref.ByID` | `(Ref) ByID(id string) string` | package func ByID(...) string | yes | 0 |
-| `repository/firmware/firmwarepatches.Ref.ByVersion` | `(Ref) ByVersion(version string, firmwareID string) string` | package func ByVersion(...) string | yes | 3 |
-| `repository/firmware/firmwarepatches.Ref.ByVersionAndDependency` | `(Ref) ByVersionAndDependency(version string, dependency string, firmwareID string) string` | package func ByVersionAndDependency(...) string | yes | 0 |
-| `repository/firmware/firmwarepatches.Ref.ByVersionAndName` | `(Ref) ByVersionAndName(version string, firmwareName string) string` | package func ByVersionAndName(...) string | yes | 3 |
-| `repository/firmware/firmwareversions.NewRef` | `NewRef() *Ref` | deleted | yes | 8 |
-| `repository/firmware/firmwareversions.Ref.ByID` | `(Ref) ByID(id string) string` | package func ByID(...) string | yes | 0 |
-| `repository/firmware/firmwareversions.Ref.ByVersion` | `(Ref) ByVersion(version string, firmwareID string) string` | package func ByVersion(...) string | yes | 4 |
-| `repository/firmware/firmwareversions.Ref.ByVersionAndName` | `(Ref) ByVersionAndName(version string, firmwareName string) string` | package func ByVersionAndName(...) string | yes | 4 |
-| `repository/software/softwareitems.NewRef` | `NewRef() *Ref` | deleted | yes | 0 |
-| `repository/software/softwareitems.Ref.ByID` | `(Ref) ByID(id string) string` | package func ByID(...) string | yes | 0 |
-| `repository/software/softwareitems.Ref.ByName` | `(Ref) ByName(name string, softwareType ...string) string` | package func ByName(...) string | yes | 0 |
-| `repository/software/softwareitems.Ref.ByQuery` | `(Ref) ByQuery(query string) string` | package func ByQuery(...) string | yes | 0 |
-| `repository/software/softwareversions.NewRef` | `NewRef() *Ref` | deleted | yes | 8 |
-| `repository/software/softwareversions.Ref.ByID` | `(Ref) ByID(id string) string` | package func ByID(...) string | yes | 0 |
-| `repository/software/softwareversions.Ref.ByVersion` | `(Ref) ByVersion(version string, softwareID string) string` | package func ByVersion(...) string | yes | 4 |
-| `repository/software/softwareversions.Ref.ByVersionAndName` | `(Ref) ByVersionAndName(version string, softwareName string, softwareType ...string) string` | package func ByVersionAndName(...) string | yes | 4 |
-| `smartgroups.ByID` | `ByID(id string) SmartGroupRef` | ByID(...) string | yes | 0 |
-| `smartgroups.ByName` | `ByName(name string) SmartGroupRef` | ByName(...) string | yes | 0 |
-| `usergroups.ByID` | `ByID(id string) GroupRef` | ByID(...) string | yes | 0 |
-| `usergroups.ByName` | `ByName(name string) GroupRef` | ByName(...) string | yes | 0 |
-| `users.ByDeviceUser` | `ByDeviceUser(deviceID string) UserRef` | ByDeviceUser(...) string | yes | 0 |
-| `users.ByID` | `ByID(id string) UserRef` | ByID(...) string | yes | 0 |
-| `alarms.BulkUpdateOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 1 |
-| `alarms.CountOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 1 |
-| `alarms.CreateOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 0 |
-| `alarms.DeleteListOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 1 |
-| `alarms.ListOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 2 |
-| `dtm.ModelAsset.Parent` | `Parent AssetRef` | Parent string | no | 0 |
-| `events.CreateOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 0 |
-| `events.DeleteListOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 1 |
-| `events.ListOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 2 |
-| `measurements.CreateOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 0 |
-| `measurements.DeleteListOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 1 |
-| `measurements.ListOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 2 |
-| `measurements.ListSeriesOptions.Source` | `Source managedobjects.DeviceRef` | Source string | no | 1 |
-| `operations.CreateOptions.DeviceID` | `DeviceID managedobjects.DeviceRef` | DeviceID string | no | 0 |
-| `operations.DeleteListOptions.AgentID` | `AgentID managedobjects.DeviceRef` | AgentID string | no | 1 |
-| `operations.DeleteListOptions.DeviceID` | `DeviceID managedobjects.DeviceRef` | DeviceID string | no | 1 |
-| `operations.ListOptions.AgentID` | `AgentID managedobjects.DeviceRef` | AgentID string | no | 1 |
-| `operations.ListOptions.DeviceID` | `DeviceID managedobjects.DeviceRef` | DeviceID string | no | 2 |
-| `usergroups.DeleteOptions.ID` | `ID GroupRef` | ID string | no | 1 |
-| `usergroups.GetOptions.ID` | `ID GroupRef` | ID string | no | 1 |
-| `usergroups.UpdateOptions.ID` | `ID GroupRef` | ID string | no | 1 |
-| `users.DeleteOptions.ID` | `ID UserRef` | ID string | no | 1 |
-| `users.GetOptions.ID` | `ID UserRef` | ID string | no | 1 |
-| `users.GetTFAOptions.ID` | `ID UserRef` | ID string | no | 0 |
-| `users.RevokeTOTPSecretOptions.ID` | `ID UserRef` | ID string | no | 1 |
-| `users.UpdateOptions.ID` | `ID UserRef` | ID string | no | 2 |
 
 ## api-08 Iterator aliases
 
@@ -414,20 +253,19 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `configuration.ByID` | `ByID(id string) ConfigurationRef` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.ByName` | `ByName(name string) ConfigurationRef` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
+| `configuration.ByID` | `ByID(id string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
+| `configuration.ByName` | `ByName(name string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.ScopeToConfiguration` | `ScopeToConfiguration(filter string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.Service.Create` | `Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.Delete` | `Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOptions) op.Result[core.NoContent]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.Get` | `Get(ctx context.Context, ref ConfigurationRef, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 2 |
+| `configuration.Service.Delete` | `Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
+| `configuration.Service.Get` | `Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 2 |
 | `configuration.Service.List` | `List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
 | `configuration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `configuration.Service.ResolveID` | `ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.Service.Update` | `Update(ctx context.Context, ref ConfigurationRef, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
+| `configuration.Service.Update` | `Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
+| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
 | `api.Client.Configuration` | `Configuration *configuration.Service` | deleted: use Client.Repository.Configuration | yes | 8 |
-| `configuration.ConfigurationRef` | `type ConfigurationRef` | deleted: package configuration | yes | 4 |
 | `configuration.CreateOptions` | `type CreateOptions` | deleted: package configuration | yes | 1 |
 | `configuration.DeleteOptions` | `type DeleteOptions` | deleted: package configuration | yes | 1 |
 | `configuration.GetOptions` | `type GetOptions` | deleted: package configuration | yes | 2 |
@@ -472,10 +310,10 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `model.UserGroup` | `type UserGroup struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.UserReference` | `type UserReference struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.TrustedCertificateStatus` | `enum TrustedCertificateStatus in model, spec` | moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias) | yes | 0 |
-| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
-| `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
 | `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
+| `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
 | `model.ApplicationType` | `enum ApplicationType in model, spec` | moved: types.ApplicationType (spec keeps its generated untyped alias) | yes | 0 |
+| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
 
 ## api-15 Method names
 
@@ -490,7 +328,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `dtm.AssetService.Upsert` | `Upsert(ctx context.Context, opt AssetUpsertOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.DefinitionService.GetOrCreate` | `GetOrCreate(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.DefinitionService.Upsert` | `Upsert(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent AssetRef, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent string, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `events/eventbinaries.Service.Upsert` | `Upsert(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `inventory/managedobjects.Service.GetOrCreateByExternalID` | `GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `inventory/managedobjects.Service.GetOrCreateByFragment` | `GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
@@ -524,8 +362,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `repository/firmware.Service.Service` | `embedded firmwareitems.Service` | named field Items *firmwareitems.Service | yes | 14 |
-| `repository/software.Service.Service` | `embedded softwareitems.Service` | named field Items *softwareitems.Service | yes | 11 |
 
 ## api-21 Request methods outside the core verbs (round 3)
 
@@ -563,20 +399,19 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `devices/registration.Service.CreateBulk` | `CreateBulk(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.BulkNewDeviceRequests]` | CreateBulk(ctx, opt CreateBulkOptions)  [options-name] | yes | 0 |
 | `devices/registration.Service.CreateCredentials` | `CreateCredentials(ctx context.Context, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials]` | CreateCredentials(ctx, id string, opt CreateCredentialsOptions)  [identity-in-options] | yes | 0 |
 | `devices/registration.Service.Register` | `Register(ctx context.Context, opt RegisterOptions) op.Result[jsonmodels.Identity]` | Register(ctx, externalType string, externalID string, name string, opt RegisterOptions)  [identity-in-options] | yes | 1 |
-| `dtm.AssetDeviceService.Assign` | `Assign(ctx context.Context, asset AssetRef, device string) op.Result[jsonmodels.DigitalTwinAsset]` | Assign(ctx, asset string, device string, opt AssignOptions)  [no-options,typed-ref] | yes | 0 |
-| `dtm.AssetDeviceService.Unassign` | `Unassign(ctx context.Context, asset AssetRef, device string) op.Result[core.NoContent]` | Unassign(ctx, asset string, device string, opt UnassignOptions)  [no-options,typed-ref] | yes | 0 |
+| `dtm.AssetDeviceService.Assign` | `Assign(ctx context.Context, asset string, device string) op.Result[jsonmodels.DigitalTwinAsset]` | Assign(ctx, asset string, device string, opt AssignOptions)  [no-options] | yes | 0 |
+| `dtm.AssetDeviceService.Unassign` | `Unassign(ctx context.Context, asset string, device string) op.Result[core.NoContent]` | Unassign(ctx, asset string, device string, opt UnassignOptions)  [no-options] | yes | 0 |
 | `dtm.AssetService.GetByExternalID` | `GetByExternalID(ctx context.Context, externalID string, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset]` | GetByExternalID(ctx, externalID string, opt GetByExternalIDOptions)  [options-name] | yes | 0 |
 | `dtm.DefinitionService.Compose` | `Compose(ctx context.Context, items []ComposeItem) op.Result[jsondoc.JSONDoc]` | Compose(ctx, opt ComposeOptions)  [extra-param:items,no-options] | yes | 0 |
-| `dtm.LinkedSeriesService.DeleteSource` | `DeleteSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[core.NoContent]` | DeleteSource(ctx, asset string, fragment string, series string, opt DeleteSourceOptions)  [no-options,typed-ref] | yes | 0 |
-| `dtm.LinkedSeriesService.GetSource` | `GetSource(ctx context.Context, asset AssetRef, fragment string, series string) op.Result[jsonmodels.DigitalTwinSeriesSource]` | GetSource(ctx, asset string, fragment string, series string, opt GetSourceOptions)  [no-options,typed-ref] | yes | 0 |
-| `dtm.LinkedSeriesService.Link` | `Link(ctx context.Context, asset AssetRef, opt LinkOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries]` | Link(ctx, asset string, opt LinkOptions)  [typed-ref] | yes | 0 |
-| `dtm.LinkedSeriesService.Set` | `Set(ctx context.Context, asset AssetRef, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Set(ctx, asset string, opt SetOptions)  [extra-param:series,options-name,typed-ref] | yes | 0 |
-| `dtm.LinkedSeriesService.SetLabel` | `SetLabel(ctx context.Context, asset AssetRef, fragment string, series string, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries]` | SetLabel(ctx, asset string, fragment string, series string, label string, opt SetLabelOptions)  [no-options,typed-ref] | yes | 0 |
-| `dtm.LinkedSeriesService.SetSource` | `SetSource(ctx context.Context, asset AssetRef, fragment string, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource]` | SetSource(ctx, asset string, fragment string, series string, opt SetSourceOptions)  [extra-param:source,options-name,typed-ref] | yes | 0 |
+| `dtm.LinkedSeriesService.DeleteSource` | `DeleteSource(ctx context.Context, asset string, fragment string, series string) op.Result[core.NoContent]` | DeleteSource(ctx, asset string, fragment string, series string, opt DeleteSourceOptions)  [no-options] | yes | 0 |
+| `dtm.LinkedSeriesService.GetSource` | `GetSource(ctx context.Context, asset string, fragment string, series string) op.Result[jsonmodels.DigitalTwinSeriesSource]` | GetSource(ctx, asset string, fragment string, series string, opt GetSourceOptions)  [no-options] | yes | 0 |
+| `dtm.LinkedSeriesService.Set` | `Set(ctx context.Context, asset string, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Set(ctx, asset string, opt SetOptions)  [extra-param:series,options-name] | yes | 0 |
+| `dtm.LinkedSeriesService.SetLabel` | `SetLabel(ctx context.Context, asset string, fragment string, series string, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries]` | SetLabel(ctx, asset string, fragment string, series string, label string, opt SetLabelOptions)  [no-options] | yes | 0 |
+| `dtm.LinkedSeriesService.SetSource` | `SetSource(ctx context.Context, asset string, fragment string, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource]` | SetSource(ctx, asset string, fragment string, series string, opt SetSourceOptions)  [extra-param:source,options-name] | yes | 0 |
 | `dtm.Service.Apply` | `Apply(ctx context.Context, m *Model, opt ApplyOptions) op.Result[*ApplyReport]` | Apply(ctx, opt ApplyOptions) with opt.Body  [body-param] | yes | 0 |
 | `dtm.Service.Plan` | `Plan(ctx context.Context, m *Model, opt ApplyOptions) op.Result[*ApplyReport]` | Plan(ctx, opt PlanOptions) with opt.Body  [body-param,options-name] | yes | 0 |
-| `dtm.SubAssetService.Assign` | `Assign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[jsonmodels.DigitalTwinAsset]` | Assign(ctx, parent string, child string, opt AssignOptions)  [no-options,typed-ref,typed-ref] | yes | 0 |
-| `dtm.SubAssetService.Unassign` | `Unassign(ctx context.Context, parent AssetRef, child AssetRef) op.Result[core.NoContent]` | Unassign(ctx, parent string, child string, opt UnassignOptions)  [no-options,typed-ref,typed-ref] | yes | 0 |
+| `dtm.SubAssetService.Assign` | `Assign(ctx context.Context, parent string, child string) op.Result[jsonmodels.DigitalTwinAsset]` | Assign(ctx, parent string, child string, opt AssignOptions)  [no-options] | yes | 0 |
+| `dtm.SubAssetService.Unassign` | `Unassign(ctx context.Context, parent string, child string) op.Result[core.NoContent]` | Unassign(ctx, parent string, child string, opt UnassignOptions)  [no-options] | yes | 0 |
 | `features.Service.Disable` | `Disable(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | Disable(ctx, key string, opt DisableOptions)  [no-options] | yes | 0 |
 | `features.Service.Enable` | `Enable(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | Enable(ctx, key string, opt EnableOptions)  [no-options] | yes | 0 |
 | `features/tenantoverrides.Service.DeleteForTenant` | `DeleteForTenant(ctx context.Context, key string, tenantID string) op.Result[core.NoContent]` | DeleteForTenant(ctx, key string, tenantID string, opt DeleteForTenantOptions)  [no-options] | yes | 1 |

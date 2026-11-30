@@ -385,8 +385,8 @@ func (s *Service) ByName(name string) string {
 // ResolveID resolves a UI plugin ID string that may contain a resolver scheme.
 // Plain IDs pass through unchanged (so it is safe under --dry); "name:" refs
 // trigger a lookup. Any resolved metadata is merged into meta.
-func (s *Service) ResolveID(ctx context.Context, id string, meta map[string]any) (_ string, resolveErr error) {
-	return s.resolvers.Resolve(ctx, id, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolvers.Resolve(ctx, ref, meta)
 }
 
 // RegisterResolver allows registering custom ID resolvers for use with ResolveID

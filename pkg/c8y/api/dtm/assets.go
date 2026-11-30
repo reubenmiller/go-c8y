@@ -2,7 +2,6 @@ package dtm
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -18,25 +17,27 @@ import (
 	"resty.dev/v3"
 )
 
-// ErrAmbiguousAssetRef is returned when a name: or query: reference matches
-// more than one asset.
-var ErrAmbiguousAssetRef = errors.New("asset reference matches more than one asset")
-
-// AssetRef references an asset. It is one of:
+// An asset reference is a string. It is one of:
 //
 //   - "12345": an asset id, used as-is
 //   - "ext:<externalId>": the asset's c8y_ExternalId (identity type c8y_Asset)
 //   - "name:<name>": the one asset with this exact name
 //   - "query:<filter>": the one asset matching a DTM $filter expression
 //
-// Use the constructors (AssetByID, AssetByExternalID, AssetByName,
-// AssetByQuery) or cast a string.
-type AssetRef string
+// ByID, ByExternalID, ByName and ByQuery build the forms.
 
-func AssetByID(id string) AssetRef                 { return AssetRef(id) }
-func AssetByExternalID(externalID string) AssetRef { return AssetRef(schemeExternalID + externalID) }
-func AssetByName(name string) AssetRef             { return AssetRef(schemeName + name) }
-func AssetByQuery(filter string) AssetRef          { return AssetRef(schemeQuery + filter) }
+// ByID returns a reference to the asset with the given id (no lookup).
+func ByID(id string) string { return id }
+
+// ByExternalID returns a reference to the asset with the given c8y_ExternalId.
+func ByExternalID(externalID string) string { return schemeExternalID + externalID }
+
+// ByName returns a reference to the one asset with this exact name.
+func ByName(name string) string { return schemeName + name }
+
+// ByQuery returns a reference to the one asset matching the DTM $filter
+// expression.
+func ByQuery(filter string) string { return schemeQuery + filter }
 
 const (
 	schemeExternalID = "ext:"
@@ -44,9 +45,9 @@ const (
 	schemeQuery      = "query:"
 )
 
-// externalID returns the external id when ref uses the ext: scheme.
-func (r AssetRef) externalID() (string, bool) {
-	return strings.CutPrefix(string(r), schemeExternalID)
+// externalIDOf returns the external id when ref uses the ext: scheme.
+func externalIDOf(ref string) (string, bool) {
+	return strings.CutPrefix(ref, schemeExternalID)
 }
 
 // AssetService reads DTM assets.
@@ -92,8 +93,8 @@ type GetOptions struct {
 // Get returns one asset. An ext: reference is fetched directly from
 // /assets/externalIds/{externalId}; name: and query: references are resolved
 // to an id first.
-func (s *AssetService) Get(ctx context.Context, ref AssetRef, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset] {
-	if ext, ok := ref.externalID(); ok {
+func (s *AssetService) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+	if ext, ok := externalIDOf(ref); ok {
 		return s.GetByExternalID(ctx, ext, opt)
 	}
 	meta := map[string]any{}
@@ -206,17 +207,22 @@ func (s *AssetService) countB(opt CountOptions) *httpcore.TryRequest {
 // not nil, receives the resolved "id" and "name" and the "source" scheme.
 //
 // A name: or query: reference must match exactly one asset; no match returns
-// a 404 error (core.IsNotFound) and several matches return
-// ErrAmbiguousAssetRef.
-func (s *AssetService) ResolveID(ctx context.Context, ref AssetRef, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("asset", string(ref), resolveErr) }()
-	value := string(ref)
+// a 404 error (core.IsNotFound) and several matches return a
+// *core.AmbiguousError (core.IsAmbiguous).
+func (s *AssetService) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	id, err := s.resolveID(ctx, ref, meta)
+	return id, core.WrapLookup("asset", ref, err)
+}
+
+// resolveID resolves ref without marking the error as a lookup error.
+func (s *AssetService) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	value := ref
 	if value == "" {
 		return "", fmt.Errorf("empty asset reference")
 	}
 	ctx = ctxhelpers.ResolutionContext(ctx)
 
-	if ext, ok := ref.externalID(); ok {
+	if ext, ok := externalIDOf(ref); ok {
 		res := s.GetByExternalID(ctx, ext, GetOptions{})
 		if res.Err != nil {
 			return "", res.Err
@@ -252,7 +258,11 @@ func (s *AssetService) lookupOne(ctx context.Context, query, label, source strin
 		setMeta(meta, found[0], source)
 		return found[0].ID(), nil
 	default:
-		return "", fmt.Errorf("%w: %s", ErrAmbiguousAssetRef, label)
+		ids := make([]string, 0, len(found))
+		for _, f := range found {
+			ids = append(ids, f.ID())
+		}
+		return "", core.NewAmbiguousError("asset", label, ids, "asset reference matches more than one asset: %s", label)
 	}
 }
 

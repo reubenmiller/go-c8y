@@ -99,7 +99,7 @@ func TestCreateResolvesSource(t *testing.T) {
 	defer closeFn()
 
 	res := svc.Create(context.Background(), CreateOptions{
-		Source: managedobjects.DeviceRef("name:myDevice"),
+		Source: "name:myDevice",
 		Type:   "c8y_TestEvent",
 		Text:   "hi",
 	})

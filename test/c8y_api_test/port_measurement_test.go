@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -39,7 +38,7 @@ func Test_GetMeasurementSeries(t *testing.T) {
 
 	// Get measurement series
 	result := client.Measurements.ListSeries(ctx, measurements.ListSeriesOptions{
-		Source:   managedobjects.DeviceRef(device.ID()),
+		Source:   device.ID(),
 		Series:   []string{"c8y_Temperature.A", "c8y_Temperature.B"},
 		DateFrom: time.Now().Add(-2 * 24 * time.Hour),
 		DateTo:   time.Now(),
@@ -77,7 +76,7 @@ func Test_GetMeasurements(t *testing.T) {
 	// Get measurements list
 	result := client.Measurements.List(ctx, measurements.ListOptions{
 		DateFrom: time.Now().Add(-1 * 24 * time.Hour),
-		Source:   managedobjects.DeviceRef(device.ID()),
+		Source:   device.ID(),
 	})
 
 	require.NoError(t, result.Err)
@@ -267,7 +266,7 @@ func Test_DeleteMeasurements(t *testing.T) {
 
 	// Verify measurements exist
 	listResult := client.Measurements.List(ctx, measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(device.ID()),
+		Source:            device.ID(),
 		ValueFragmentType: valueFragmentType,
 	})
 	require.NoError(t, listResult.Err)
@@ -276,7 +275,7 @@ func Test_DeleteMeasurements(t *testing.T) {
 
 	// Delete the measurements
 	deleteResult := client.Measurements.DeleteList(ctx, measurements.DeleteListOptions{
-		Source:       managedobjects.DeviceRef(device.ID()),
+		Source:       device.ID(),
 		FragmentType: valueFragmentType,
 	})
 	require.NoError(t, deleteResult.Err)
@@ -287,7 +286,7 @@ func Test_DeleteMeasurements(t *testing.T) {
 
 	// Verify measurements have been deleted
 	listResultAfter := client.Measurements.List(ctx, measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(device.ID()),
+		Source:            device.ID(),
 		ValueFragmentType: valueFragmentType,
 	})
 	require.NoError(t, listResultAfter.Err)
@@ -336,7 +335,7 @@ func Test_CreateMeasurements(t *testing.T) {
 	// Verify that 2 measurements were created
 	assert.EqualValues(t, 2, result.Data.Length())
 	list := client.Measurements.List(ctx, measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(device.ID()),
+		Source:            device.ID(),
 		ValueFragmentType: valueFragmentType,
 	})
 	require.NoError(t, list.Err)
@@ -363,7 +362,7 @@ func Test_CreateMeasurements_DeviceName(t *testing.T) {
 	require.NoError(t, result.Err)
 
 	list := client.Measurements.List(ctx, measurements.ListOptions{
-		Source:            managedobjects.DeviceRef(device.ID()),
+		Source:            device.ID(),
 		ValueFragmentType: "nx_byName",
 	})
 	require.NoError(t, list.Err)

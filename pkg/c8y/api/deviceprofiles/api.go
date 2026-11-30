@@ -51,16 +51,11 @@ func newService(s *httpcore.Service) *Service {
 	}
 }
 
-// DeviceProfileRef is a typed reference to a device profile, resolved by
-// ResolveID. Construct it with ByID or ByName, or cast a dynamic string with
-// DeviceProfileRef(value).
-type DeviceProfileRef string
-
 // ByID creates a direct-ID reference (no lookup).
-func ByID(id string) DeviceProfileRef { return DeviceProfileRef(id) }
+func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by device-profile name (wildcards allowed).
-func ByName(name string) DeviceProfileRef { return DeviceProfileRef("name:" + name) }
+func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters device profiles. The Query field is the fully-built q
 // expression (e.g. from model.InventoryQuery); restrict it to device profiles
@@ -115,8 +110,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 // Get returns a device profile by reference (id, name:, or query:).
-func (s *Service) Get(ctx context.Context, ref DeviceProfileRef, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -124,8 +119,8 @@ func (s *Service) Get(ctx context.Context, ref DeviceProfileRef, opt GetOptions)
 }
 
 // Update updates a device profile by reference.
-func (s *Service) Update(ctx context.Context, ref DeviceProfileRef, body any) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -133,8 +128,8 @@ func (s *Service) Update(ctx context.Context, ref DeviceProfileRef, body any) op
 }
 
 // Delete deletes a device profile by reference.
-func (s *Service) Delete(ctx context.Context, ref DeviceProfileRef, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

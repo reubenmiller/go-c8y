@@ -2,6 +2,7 @@ package users
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -42,6 +43,17 @@ func TestResolveID(t *testing.T) {
 	got, err = svc.ResolveID(ctx, "admin*", nil)
 	if err == nil || !strings.Contains(err.Error(), "ambiguous") {
 		t.Fatalf("expected an ambiguity error. got=%q err=%v", got, err)
+	}
+	// the text is part of the CLI output, the type is the stable check
+	if want := `ambiguous user "admin*": 2 matches (admin, administrator)`; err.Error() != want {
+		t.Errorf("ambiguity text changed: got %q, want %q", err.Error(), want)
+	}
+	var ambiguous *core.AmbiguousError
+	if !errors.As(err, &ambiguous) || ambiguous.Resource != "user" || ambiguous.Reference != "admin*" || len(ambiguous.Matches) != 2 {
+		t.Errorf("errors.As AmbiguousError = %+v", ambiguous)
+	}
+	if !errors.Is(err, core.ErrAmbiguous) || !core.IsAmbiguous(err) || !core.IsLookupError(err) {
+		t.Errorf("ambiguity is not matched by ErrAmbiguous / IsAmbiguous / IsLookupError: %v", err)
 	}
 
 	// not found

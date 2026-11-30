@@ -19,7 +19,7 @@ func Test_FirmwareItems_CRUD(t *testing.T) {
 	ctx := context.Background()
 
 	name := "fw-" + testingutils.RandomString(8)
-	createRes := client.Repository.Firmware.Create(ctx, firmwareitems.CreateOptions{
+	createRes := client.Repository.Firmware.Items.Create(ctx, firmwareitems.CreateOptions{
 		Name:        name,
 		Description: "test firmware",
 		DeviceType:  "c8y_Linux",
@@ -27,20 +27,20 @@ func Test_FirmwareItems_CRUD(t *testing.T) {
 	require.NoError(t, createRes.Err)
 	id := createRes.Data.ID()
 	t.Cleanup(func() {
-		client.Repository.Firmware.Delete(ctx, id, firmwareitems.DeleteOptions{})
+		client.Repository.Firmware.Items.Delete(ctx, id, firmwareitems.DeleteOptions{})
 	})
 
-	getRes := client.Repository.Firmware.Get(ctx, id, firmwareitems.GetOptions{})
+	getRes := client.Repository.Firmware.Items.Get(ctx, id, firmwareitems.GetOptions{})
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.Repository.Firmware.Update(ctx, id, map[string]any{"description": "updated"})
+	updRes := client.Repository.Firmware.Items.Update(ctx, id, map[string]any{"description": "updated"})
 	require.NoError(t, updRes.Err)
 
-	listRes := client.Repository.Firmware.List(ctx, firmwareitems.ListOptions{Name: name})
+	listRes := client.Repository.Firmware.Items.List(ctx, firmwareitems.ListOptions{Name: name})
 	require.NoError(t, listRes.Err)
 
-	itAll := client.Repository.Firmware.ListAll(ctx, firmwareitems.ListOptions{})
+	itAll := client.Repository.Firmware.Items.ListAll(ctx, firmwareitems.ListOptions{})
 	require.NoError(t, itAll.Err())
 }
 
@@ -50,17 +50,17 @@ func Test_FirmwareItems_GetOrCreate(t *testing.T) {
 	ctx := context.Background()
 
 	name := "fw-goc-" + testingutils.RandomString(8)
-	res := client.Repository.Firmware.GetOrCreate(ctx, firmwareitems.CreateOptions{
+	res := client.Repository.Firmware.Items.GetOrCreate(ctx, firmwareitems.CreateOptions{
 		Name: name,
 	})
 	require.NoError(t, res.Err)
 	id := res.Data.ID()
 	t.Cleanup(func() {
-		client.Repository.Firmware.Delete(ctx, id, firmwareitems.DeleteOptions{})
+		client.Repository.Firmware.Items.Delete(ctx, id, firmwareitems.DeleteOptions{})
 	})
 
 	// Second call - should find existing
-	res2 := client.Repository.Firmware.GetOrCreate(ctx, firmwareitems.CreateOptions{
+	res2 := client.Repository.Firmware.Items.GetOrCreate(ctx, firmwareitems.CreateOptions{
 		Name: name,
 	})
 	require.NoError(t, res2.Err)
@@ -69,10 +69,9 @@ func Test_FirmwareItems_GetOrCreate(t *testing.T) {
 
 func Test_FirmwareItems_Ref(t *testing.T) {
 	testcore.SkipLive(t)
-	ref := firmwareitems.NewRef()
-	assert.Equal(t, "12345", ref.ByID("12345"))
-	assert.Equal(t, "name:linux", ref.ByName("linux"))
-	assert.Equal(t, "query:type eq 'c8y_Firmware'", ref.ByQuery("type eq 'c8y_Firmware'"))
+	assert.Equal(t, "12345", firmwareitems.ByID("12345"))
+	assert.Equal(t, "name:linux", firmwareitems.ByName("linux"))
+	assert.Equal(t, "query:type eq 'c8y_Firmware'", firmwareitems.ByQuery("type eq 'c8y_Firmware'"))
 }
 
 func Test_FirmwareVersions_CRUD(t *testing.T) {
@@ -81,13 +80,13 @@ func Test_FirmwareVersions_CRUD(t *testing.T) {
 	ctx := context.Background()
 
 	// Create parent firmware item
-	parent := client.Repository.Firmware.Create(ctx, firmwareitems.CreateOptions{
+	parent := client.Repository.Firmware.Items.Create(ctx, firmwareitems.CreateOptions{
 		Name: "fwParent-" + testingutils.RandomString(6),
 	})
 	require.NoError(t, parent.Err)
 	parentID := parent.Data.ID()
 	t.Cleanup(func() {
-		client.Repository.Firmware.Delete(ctx, parentID, firmwareitems.DeleteOptions{
+		client.Repository.Firmware.Items.Delete(ctx, parentID, firmwareitems.DeleteOptions{
 			ForceCascade: true,
 		})
 	})
@@ -124,13 +123,13 @@ func Test_FirmwarePatches_CRUD(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	parent := client.Repository.Firmware.Create(ctx, firmwareitems.CreateOptions{
+	parent := client.Repository.Firmware.Items.Create(ctx, firmwareitems.CreateOptions{
 		Name: "fwPatchParent-" + testingutils.RandomString(6),
 	})
 	require.NoError(t, parent.Err)
 	parentID := parent.Data.ID()
 	t.Cleanup(func() {
-		client.Repository.Firmware.Delete(ctx, parentID, firmwareitems.DeleteOptions{
+		client.Repository.Firmware.Items.Delete(ctx, parentID, firmwareitems.DeleteOptions{
 			ForceCascade: true,
 		})
 	})

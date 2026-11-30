@@ -214,7 +214,7 @@ func TestResolveIDFingerprintPassthrough(t *testing.T) {
 	})
 	defer closeFn()
 
-	got, err := svc.ResolveID(context.Background(), "t123", fingerprintA)
+	got, err := svc.ResolveID(context.Background(), fingerprintA, nil)
 	if err != nil {
 		t.Fatalf("ResolveID: %v", err)
 	}
@@ -230,6 +230,8 @@ func TestResolveIDFingerprintPassthrough(t *testing.T) {
 // tenant's certificates and matching the name, returning the fingerprint.
 func TestResolveIDByName(t *testing.T) {
 	var listPath string
+	// the tenant of the path comes from the client or the context, which the
+	// middleware of api.Client applies (see TestResolveIDTenantFromContext)
 	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
 		listPath = r.URL.Path
 		w.Header().Set("Content-Type", "application/json")
@@ -237,14 +239,18 @@ func TestResolveIDByName(t *testing.T) {
 	})
 	defer closeFn()
 
-	got, err := svc.ResolveID(context.Background(), "t123", "MyCert")
+	meta := map[string]any{}
+	got, err := svc.ResolveID(context.Background(), "MyCert", meta)
 	if err != nil {
 		t.Fatalf("ResolveID: %v", err)
 	}
 	if got != fingerprintA {
 		t.Errorf("ResolveID = %q, want %q", got, fingerprintA)
 	}
-	if !strings.HasSuffix(listPath, "/tenant/tenants/t123/trusted-certificates") {
+	if meta["id"] != fingerprintA || meta["name"] != "MyCert" || meta["source"] != "name" {
+		t.Errorf("meta = %v", meta)
+	}
+	if !strings.HasSuffix(listPath, "/trusted-certificates") {
 		t.Errorf("list path = %q, want .../trusted-certificates", listPath)
 	}
 }
@@ -258,7 +264,7 @@ func TestResolveIDExplicitID(t *testing.T) {
 	})
 	defer closeFn()
 
-	got, err := svc.ResolveID(context.Background(), "t123", "id:short-id")
+	got, err := svc.ResolveID(context.Background(), "id:short-id", nil)
 	if err != nil {
 		t.Fatalf("ResolveID: %v", err)
 	}

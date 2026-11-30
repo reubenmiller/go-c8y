@@ -73,7 +73,7 @@ func TestServiceResolveID(t *testing.T) {
 		t.Errorf("a plain id was looked up. query=%s", rawQuery)
 	}
 
-	got, err := svc.ResolveID(context.Background(), NewRef().ByVersion("1.0.1", "100"), nil)
+	got, err := svc.ResolveID(context.Background(), ByVersion("1.0.1", "100"), nil)
 	if err != nil || got != "777" {
 		t.Errorf("ResolveID(version) = %q, %v, want 777", got, err)
 	}

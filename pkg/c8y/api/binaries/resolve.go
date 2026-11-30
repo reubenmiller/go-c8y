@@ -19,8 +19,13 @@ import (
 // of the binaries (meta: {"source": "name", "name": "<name>"}). It returns a
 // not found error when nothing matches and an error when more than one binary
 // matches. meta may be nil.
-func (s *Service) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("binary", identifier, resolveErr) }()
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	id, err := s.resolveID(ctx, ref, meta)
+	return id, core.WrapLookup("binary", ref, err)
+}
+
+// resolveID resolves ref without marking the error as a lookup error.
+func (s *Service) resolveID(ctx context.Context, identifier string, meta map[string]any) (string, error) {
 	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
 		return "", fmt.Errorf("empty binary identifier")

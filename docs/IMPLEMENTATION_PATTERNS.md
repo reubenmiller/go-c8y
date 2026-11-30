@@ -296,7 +296,7 @@ separate the body into two classes of data:
 ```go
 // The c8y_TenantSync fragment may contain a timestamp without breaking
 // idempotency: it is only written when name/description/etc. actually change.
-result := client.Repository.Software.UpsertWith(ctx,
+result := client.Repository.Software.Items.UpsertWith(ctx,
     "name eq 'tedge' and softwareType eq 'apt'",
     map[string]any{
         "name":         "tedge",

@@ -68,16 +68,11 @@ func newService(s *httpcore.Service) *Service {
 	}
 }
 
-// ConfigurationRef is a typed reference to a configuration file, resolved by
-// ResolveID. Construct it with ByID or ByName, or cast a dynamic string with
-// ConfigurationRef(value).
-type ConfigurationRef string
-
 // ByID creates a direct-ID reference (no lookup).
-func ByID(id string) ConfigurationRef { return ConfigurationRef(id) }
+func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by configuration name (wildcards allowed).
-func ByName(name string) ConfigurationRef { return ConfigurationRef("name:" + name) }
+func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters configuration files. The Query field is the fully-built q
 // expression (e.g. from model.InventoryQuery); restrict it to configuration
@@ -132,8 +127,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 // Get returns a configuration file by reference (id, name:, or query:).
-func (s *Service) Get(ctx context.Context, ref ConfigurationRef, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -150,8 +145,8 @@ func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.
 }
 
 // UpdateRaw updates a configuration file by reference from a pre-built body.
-func (s *Service) UpdateRaw(ctx context.Context, ref ConfigurationRef, body any) op.Result[jsonmodels.ManagedObject] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -198,12 +193,12 @@ type UpdateOptions struct {
 // uploaded as an inventory binary first, its url is written onto the body, and
 // the binary is linked back as a child addition. With no file it is exactly
 // UpdateRaw.
-func (s *Service) Update(ctx context.Context, ref ConfigurationRef, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
 	if opt.File.IsZero() {
 		return s.UpdateRaw(ctx, ref, opt.Body)
 	}
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		id, err := s.ResolveID(execCtx, string(ref), nil)
+		id, err := s.ResolveID(execCtx, ref, nil)
 		if err != nil {
 			return op.Failed[jsonmodels.ManagedObject](err, false)
 		}
@@ -222,8 +217,8 @@ func (s *Service) Update(ctx context.Context, ref ConfigurationRef, opt UpdateOp
 
 // Delete deletes a configuration file by reference. forceCascade (DeleteOptions)
 // also removes any related binaries.
-func (s *Service) Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.ResolveID(ctx, string(ref), nil)
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.ResolveID(ctx, ref, nil)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}
@@ -233,8 +228,13 @@ func (s *Service) Delete(ctx context.Context, ref ConfigurationRef, opt DeleteOp
 // ResolveID resolves a configuration reference to an id. A plain string is used
 // as-is; "name:<name>" and "query:<q>" are looked up scoped to configuration
 // files.
-func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("configuration", ref, resolveErr) }()
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	id, err := s.resolveID(ctx, ref, meta)
+	return id, core.WrapLookup("configuration", ref, err)
+}
+
+// resolveID resolves ref without marking the error as a lookup error.
+func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	if ref == "" {
 		return "", fmt.Errorf("empty configuration reference")
 	}

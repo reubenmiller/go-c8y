@@ -63,7 +63,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 		if err != nil {
 			return op.Failed[jsonmodels.Measurement](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewMeasurement)
@@ -78,7 +78,7 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Measurement](err)
 		}
-		opts.Source = managedobjects.DeviceRef(resolvedID)
+		opts.Source = resolvedID
 	}
 	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
 	if err != nil {
@@ -123,7 +123,7 @@ func (s *Service) Export(ctx context.Context, opt ListOptions, accept string) op
 		if err != nil {
 			return op.Failed[core.BinaryResponse](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
@@ -145,9 +145,9 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 // DeleteListOptions to control which measurements are to be deleted
 type DeleteListOptions struct {
 	// Source device to filter measurements by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	// DateFrom Timestamp `url:"dateFrom,omitempty"`
 	DateFrom time.Time `url:"dateFrom,omitempty,omitzero"`
@@ -175,7 +175,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
@@ -219,9 +219,9 @@ func (s *Service) deleteB(ID string) *httpcore.TryRequest {
 // CreateOptions for creating a measurement with resolver support
 type CreateOptions struct {
 	// Source device identifier.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string
 
 	// Type of the measurement
 	Type string
@@ -276,7 +276,7 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	if sourceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, sourceID, meta)
 		if err != nil {
 			return op.Failed[jsonmodels.Measurement](err, true)
 		}
@@ -388,7 +388,7 @@ func (s *Service) resolveListSources(ctx context.Context, body any) (any, error)
 		if id, ok := ids[ref]; ok {
 			return id, nil
 		}
-		id, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(ref), nil)
+		id, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
 		if err == nil {
 			ids[ref] = id
 		}
@@ -409,9 +409,9 @@ func (s *Service) createListB(body any) *httpcore.TryRequest {
 // ListSeriesOptions todo
 type ListSeriesOptions struct {
 	// Source device to filter measurements by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	DateFrom time.Time `url:"dateFrom,omitzero"`
 
@@ -449,7 +449,7 @@ func (s *Service) ListSeries(ctx context.Context, opt ListSeriesOptions) op.Resu
 		if err != nil {
 			return op.Failed[jsonmodels.MeasurementSeries](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 		deviceID = resolvedID
 
 		// Extract device name from metadata if available
@@ -522,7 +522,7 @@ type MeasurementStream = realtime.Stream[realtime.StreamData[jsonmodels.Measurem
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*MeasurementStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
 		if err != nil {
 			return op.Failed[*MeasurementStream](err, false)
 		}

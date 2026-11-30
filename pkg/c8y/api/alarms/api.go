@@ -67,7 +67,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 		if err != nil {
 			return op.Failed[jsonmodels.Alarm](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewAlarm)
@@ -83,7 +83,7 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Alarm](err)
 		}
-		opts.Source = managedobjects.DeviceRef(resolvedID)
+		opts.Source = resolvedID
 	}
 	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
 	if err != nil {
@@ -131,9 +131,9 @@ type CountOptions struct {
 	Severity []model.AlarmSeverity `url:"severity,omitempty"`
 
 	// Source device to filter alarms by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
 	Status []model.AlarmStatus `url:"status,omitempty"`
@@ -167,9 +167,9 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 // CreateOptions for creating an alarm with resolver support
 type CreateOptions struct {
 	// Source device identifier.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string
 
 	// Type of the alarm
 	Type string
@@ -253,7 +253,7 @@ func (s *Service) buildAlarmBody(ctx context.Context, opts CreateOptions) ([]byt
 	if sourceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, managedobjects.DeviceRef(sourceID), meta)
+		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, sourceID, meta)
 		if err != nil {
 			return nil, meta, err
 		}
@@ -463,9 +463,9 @@ type BulkUpdateOptions struct {
 	Severity []model.AlarmSeverity `url:"severity,omitempty"`
 
 	// Source device to filter alarms by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
 	Status []model.AlarmStatus `url:"status,omitempty"`
@@ -504,7 +504,7 @@ func (s *Service) UpdateList(ctx context.Context, opt BulkUpdateOptions, body an
 		if err != nil {
 			return op.Failed[jsonmodels.Alarm](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 
 	return httpcore.Execute(ctx, s.updateListB(opt, body), jsonmodels.NewAlarm)
@@ -543,9 +543,9 @@ type DeleteListOptions struct {
 	Severity []model.AlarmSeverity `url:"severity,omitempty"`
 
 	// Source device to filter alarms by.
-	// Use the typed helpers: managedobjects.ByName, ByExternalID, ByQuery, ByID,
-	// or cast a string variable with managedobjects.DeviceRef(id).
-	Source managedobjects.DeviceRef `url:"source,omitempty"`
+	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
+	// an id or a resolver form (name:, ext:, query:).
+	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
 	Status []model.AlarmStatus `url:"status,omitempty"`
@@ -581,7 +581,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		if err != nil {
 			return op.Failed[core.NoContent](err, true)
 		}
-		opt.Source = managedobjects.DeviceRef(resolvedID)
+		opt.Source = resolvedID
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
@@ -637,7 +637,7 @@ type AlarmStream = realtime.Stream[realtime.StreamData[jsonmodels.Alarm]]
 func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*AlarmStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), managedobjects.DeviceRef(source.ParseRef(ID)), nil)
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
 		if err != nil {
 			return op.Failed[*AlarmStream](err, false)
 		}

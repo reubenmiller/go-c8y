@@ -53,7 +53,7 @@ func Test_SoftwareVersion(t *testing.T) {
 	// Get by version name (lookup)
 	getByVersionDeferred := client.Repository.Software.Versions.Get(
 		api.WithDeferredExecution(context.Background(), true),
-		softwareversions.NewRef().ByVersionAndName(version, softwareName),
+		softwareversions.ByVersionAndName(version, softwareName),
 		softwareversions.GetOptions{
 			WithParents: true,
 		},
@@ -83,7 +83,7 @@ func Test_SoftwareVersion(t *testing.T) {
 		// Delete the software version and its parent software item
 		deleteResult := client.Repository.Software.Versions.Delete(
 			context.Background(),
-			softwareversions.NewRef().ByVersionAndName(version, softwareName),
+			softwareversions.ByVersionAndName(version, softwareName),
 			softwareversions.DeleteOptions{
 				ForceCascade: true,
 			})
@@ -127,7 +127,7 @@ func Test_SoftwareVersionResolver_ByID(t *testing.T) {
 	// Test Ref.ByID
 	getResult2 := client.Repository.Software.Versions.Get(
 		context.Background(),
-		softwareversions.NewRef().ByID(result.Data.ID()),
+		softwareversions.ByID(result.Data.ID()),
 		softwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult2.Err)
@@ -158,9 +158,9 @@ func Test_SoftwareVersionResolver_ByVersion(t *testing.T) {
 	})
 
 	// Get software item to retrieve its ID
-	softwareResult := client.Repository.Software.Get(
+	softwareResult := client.Repository.Software.Items.Get(
 		context.Background(),
-		softwareitems.NewRef().ByName(softwareName, softwareType),
+		softwareitems.ByName(softwareName, softwareType),
 		softwareitems.GetOptions{},
 	)
 	require.NoError(t, softwareResult.Err)
@@ -169,7 +169,7 @@ func Test_SoftwareVersionResolver_ByVersion(t *testing.T) {
 	// Test version + software ID resolution
 	getResult := client.Repository.Software.Versions.Get(
 		context.Background(),
-		softwareversions.NewRef().ByVersion(version, softwareID),
+		softwareversions.ByVersion(version, softwareID),
 		softwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult.Err)
@@ -205,7 +205,7 @@ func Test_SoftwareVersionResolver_ByVersionAndName(t *testing.T) {
 	// Test version + name resolution (without type)
 	getResult := client.Repository.Software.Versions.Get(
 		context.Background(),
-		softwareversions.NewRef().ByVersionAndName(version, softwareName),
+		softwareversions.ByVersionAndName(version, softwareName),
 		softwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult.Err)
@@ -217,7 +217,7 @@ func Test_SoftwareVersionResolver_ByVersionAndName(t *testing.T) {
 	// Test version + name + type resolution
 	getResult2 := client.Repository.Software.Versions.Get(
 		context.Background(),
-		softwareversions.NewRef().ByVersionAndName(version, softwareName, softwareType),
+		softwareversions.ByVersionAndName(version, softwareName, softwareType),
 		softwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult2.Err)
@@ -244,7 +244,7 @@ func Test_SoftwareVersionResolver_Errors(t *testing.T) {
 	t.Run("version not found", func(t *testing.T) {
 		result := client.Repository.Software.Versions.Get(
 			context.Background(),
-			softwareversions.NewRef().ByVersionAndName("99.99.99", "nonexistent-"+testingutils.RandomString(16)),
+			softwareversions.ByVersionAndName("99.99.99", "nonexistent-"+testingutils.RandomString(16)),
 			softwareversions.GetOptions{},
 		)
 		assert.Error(t, result.Err)
@@ -253,7 +253,7 @@ func Test_SoftwareVersionResolver_Errors(t *testing.T) {
 	t.Run("software not found when resolving version by name", func(t *testing.T) {
 		result := client.Repository.Software.Versions.Get(
 			context.Background(),
-			softwareversions.NewRef().ByVersionAndName("1.0.0", "definitely-does-not-exist-"+testingutils.RandomString(16)),
+			softwareversions.ByVersionAndName("1.0.0", "definitely-does-not-exist-"+testingutils.RandomString(16)),
 			softwareversions.GetOptions{},
 		)
 		assert.Error(t, result.Err)
@@ -287,7 +287,7 @@ func Test_SoftwareVersionUpdate_WithResolver(t *testing.T) {
 	// Update by version and name
 	updateResult := client.Repository.Software.Versions.Update(
 		context.Background(),
-		softwareversions.NewRef().ByVersionAndName(version, softwareName, softwareType),
+		softwareversions.ByVersionAndName(version, softwareName, softwareType),
 		map[string]any{
 			"c8y_Firmware": map[string]any{
 				"url": "https://example.com/updated.bin",
@@ -321,7 +321,7 @@ func Test_SoftwareVersionDelete_WithResolver(t *testing.T) {
 	// Delete by version and name
 	deleteResult := client.Repository.Software.Versions.Delete(
 		context.Background(),
-		softwareversions.NewRef().ByVersionAndName(version, softwareName, softwareType),
+		softwareversions.ByVersionAndName(version, softwareName, softwareType),
 		softwareversions.DeleteOptions{ForceCascade: true},
 	)
 	assert.NoError(t, deleteResult.Err)
@@ -362,7 +362,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 	t.Run("Get deferred by version and name", func(t *testing.T) {
 		deferredResult := client.Repository.Software.Versions.Get(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareversions.NewRef().ByVersionAndName(version, softwareName, softwareType),
+			softwareversions.ByVersionAndName(version, softwareName, softwareType),
 			softwareversions.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -378,9 +378,9 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 
 	t.Run("Get deferred by version and software ID", func(t *testing.T) {
 		// Get software item to retrieve its ID
-		softwareResult := client.Repository.Software.Get(
+		softwareResult := client.Repository.Software.Items.Get(
 			context.Background(),
-			softwareitems.NewRef().ByName(softwareName, softwareType),
+			softwareitems.ByName(softwareName, softwareType),
 			softwareitems.GetOptions{},
 		)
 		require.NoError(t, softwareResult.Err)
@@ -388,7 +388,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 
 		deferredResult := client.Repository.Software.Versions.Get(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareversions.NewRef().ByVersion(version, softwareID),
+			softwareversions.ByVersion(version, softwareID),
 			softwareversions.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -400,7 +400,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 	t.Run("Update deferred", func(t *testing.T) {
 		deferredResult := client.Repository.Software.Versions.Update(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareversions.NewRef().ByVersionAndName(version, softwareName),
+			softwareversions.ByVersionAndName(version, softwareName),
 			map[string]any{"description": "Deferred update"},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -411,7 +411,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 	t.Run("Delete deferred", func(t *testing.T) {
 		deferredResult := client.Repository.Software.Versions.Delete(
 			api.WithDeferredExecution(context.Background(), true),
-			softwareversions.NewRef().ByVersionAndName(version, softwareName, softwareType),
+			softwareversions.ByVersionAndName(version, softwareName, softwareType),
 			softwareversions.DeleteOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -446,7 +446,7 @@ func Test_SoftwareVersionMetadata(t *testing.T) {
 	// Get with version resolver - check metadata
 	getResult := client.Repository.Software.Versions.Get(
 		context.Background(),
-		softwareversions.NewRef().ByVersionAndName(version, softwareName, softwareType),
+		softwareversions.ByVersionAndName(version, softwareName, softwareType),
 		softwareversions.GetOptions{},
 	)
 	assert.NoError(t, getResult.Err)

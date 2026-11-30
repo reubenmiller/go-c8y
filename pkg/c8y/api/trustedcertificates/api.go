@@ -151,15 +151,21 @@ func IsFingerprint(ref string) bool {
 }
 
 // ResolveID resolves a trusted-certificate reference to its fingerprint within
-// the given tenant. A fingerprint-looking value (or an explicit "id:"/
+// the tenant of the context (see api.WithTenant), else the tenant of the
+// client. A fingerprint-looking value (or an explicit "id:"/
 // "fingerprint:" reference) passes through unchanged with no lookup; any other
 // value (or a "name:<name>" reference) is matched case-insensitively against the
 // tenant's trusted certificates by name or fingerprint (first match wins),
-// mirroring the v1 by-name resolver. An empty tenant defaults to the current
-// tenant (handled by the client). Resolution runs for real even under dry-run /
-// deferred execution so the rendered request shows the resolved fingerprint.
-func (s *Service) ResolveID(ctx context.Context, tenant, ref string) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("trusted certificate", ref, resolveErr) }()
+// mirroring the v1 by-name resolver. Resolution runs for real even under
+// dry-run / deferred execution so the rendered request shows the resolved
+// fingerprint. meta, when not nil, receives the "id", "name" and "source" of a
+// lookup by name.
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	id, err := s.resolveID(ctx, ref, meta)
+	return id, core.WrapLookup("trusted certificate", ref, err)
+}
+
+func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	if ref == "" {
 		return "", fmt.Errorf("empty trusted certificate reference")
 	}
@@ -177,13 +183,18 @@ func (s *Service) ResolveID(ctx context.Context, tenant, ref string) (_ string, 
 	}
 
 	ctx = contexthelpers.ResolutionContext(ctx)
-	opt := ListOptions{TenantID: tenant}
+	opt := ListOptions{}
 	opt.PageSize = 100
 	for cert, err := range s.ListAll(ctx, opt).Items() {
 		if err != nil {
 			return "", err
 		}
 		if strings.EqualFold(cert.Name(), name) || strings.EqualFold(cert.Fingerprint(), name) {
+			if meta != nil {
+				meta["id"] = cert.Fingerprint()
+				meta["name"] = cert.Name()
+				meta["source"] = "name"
+			}
 			return cert.Fingerprint(), nil
 		}
 	}

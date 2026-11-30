@@ -33,7 +33,7 @@ func newService(s *httpcore.Service) *Service {
 		svc:            *s,
 		managedObjects: servicefactory.New[*managedobjects.Service](s),
 	}
-	service.Resolver = NewResolver(service)
+	service.resolver = newResolver(service)
 	return service
 }
 
@@ -41,7 +41,7 @@ func newService(s *httpcore.Service) *Service {
 type Service struct {
 	svc            httpcore.Service
 	managedObjects *managedobjects.Service
-	Resolver       *Resolver
+	resolver       *resolver
 }
 
 // Create a software item
@@ -56,9 +56,8 @@ func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.Sof
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
-func (s *Service) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("software", identifier, resolveErr) }()
-	return s.Resolver.ResolveID(ctx, identifier, meta)
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
 // ListOptions filter software
@@ -137,28 +136,21 @@ type DeleteOptions struct {
 	SkipCascade bool `url:"-"`
 }
 
-// Resolver handles software item resolution from various identifier formats
-type Resolver struct {
+// resolver handles software item resolution from various identifier formats
+type resolver struct {
 	service *Service
 }
 
-// Ref provides helper methods to construct resolver identifier strings
-type Ref struct{}
-
-func NewRef() *Ref {
-	return &Ref{}
-}
-
 // ByID constructs a direct ID reference
-func (Ref) ByID(id string) string {
+func ByID(id string) string {
 	return id
 }
 
 // ByName constructs a name-based reference with optional software type
 // Examples:
-//   - Ref{}.ByName("MySoftware") -> "name:MySoftware"
-//   - Ref{}.ByName("MySoftware", "application") -> "name:MySoftware:application"
-func (Ref) ByName(name string, softwareType ...string) string {
+//   - ByName("MySoftware") -> "name:MySoftware"
+//   - ByName("MySoftware", "application") -> "name:MySoftware:application"
+func ByName(name string, softwareType ...string) string {
 	if len(softwareType) > 0 && softwareType[0] != "" {
 		return "name:" + name + ":" + softwareType[0]
 	}
@@ -166,17 +158,17 @@ func (Ref) ByName(name string, softwareType ...string) string {
 }
 
 // ByQuery constructs a query-based reference
-func (Ref) ByQuery(query string) string {
+func ByQuery(query string) string {
 	return "query:" + query
 }
 
-// NewResolver creates a new software resolver
-func NewResolver(service *Service) *Resolver {
-	return &Resolver{service: service}
+// newResolver creates a new software resolver
+func newResolver(service *Service) *resolver {
+	return &resolver{service: service}
 }
 
 // ByID returns the ID directly (for consistency with resolver pattern)
-func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
+func (r *resolver) ByID(ctx context.Context, id string) (string, error) {
 	if id == "" {
 		return "", fmt.Errorf("id cannot be empty")
 	}
@@ -184,12 +176,12 @@ func (r *Resolver) ByID(ctx context.Context, id string) (string, error) {
 }
 
 // ByName resolves software by name (optionally with softwareType)
-func (r *Resolver) ByName(ctx context.Context, name, softwareType string) (string, error) {
+func (r *resolver) ByName(ctx context.Context, name, softwareType string) (string, error) {
 	return r.resolveByNameAndType(ctx, name, softwareType)
 }
 
 // ByQuery resolves software using a custom query
-func (r *Resolver) ByQuery(ctx context.Context, query string) (string, error) {
+func (r *resolver) ByQuery(ctx context.Context, query string) (string, error) {
 	meta := make(map[string]any)
 	return r.resolveByQuery(ctx, query, meta)
 }
@@ -200,7 +192,7 @@ func (r *Resolver) ByQuery(ctx context.Context, query string) (string, error) {
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
-func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
+func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("software", identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
@@ -241,7 +233,7 @@ func (r *Resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 
 // resolveByName resolves by name, optionally with softwareType
 // Format: "MySoftware" or "MySoftware:application"
-func (r *Resolver) resolveByName(ctx context.Context, nameSpec string, meta map[string]any) (string, error) {
+func (r *resolver) resolveByName(ctx context.Context, nameSpec string, meta map[string]any) (string, error) {
 	var name, softwareType string
 
 	// Check if softwareType is included
@@ -265,7 +257,7 @@ func (r *Resolver) resolveByName(ctx context.Context, nameSpec string, meta map[
 }
 
 // resolveByNameAndType resolves software by name and optional type
-func (r *Resolver) resolveByNameAndType(ctx context.Context, name, softwareType string) (string, error) {
+func (r *resolver) resolveByNameAndType(ctx context.Context, name, softwareType string) (string, error) {
 	if name == "" {
 		return "", fmt.Errorf("name cannot be empty")
 	}
@@ -295,7 +287,7 @@ func (r *Resolver) resolveByNameAndType(ctx context.Context, name, softwareType 
 }
 
 // resolveByQuery resolves using a custom query
-func (r *Resolver) resolveByQuery(ctx context.Context, query string, meta map[string]any) (string, error) {
+func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[string]any) (string, error) {
 	meta["resolverType"] = "query"
 	meta["query"] = query
 
@@ -339,7 +331,7 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Software](err, false)
 	}
@@ -362,7 +354,7 @@ func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jso
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Software](err, false)
 	}
@@ -385,7 +377,7 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 
 	meta := make(map[string]any)
 	meta["identifier"] = ID
-	id, err := s.Resolver.ResolveID(resolutionCtx, ID, meta)
+	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
 		if core.IsNotFound(err) {
 			return op.Skipped(core.NoContent{}, "not found")

@@ -98,6 +98,7 @@ What to call to find out what went wrong:
 | Did it time out? | `api.IsTimeout(err)` (context deadline, network timeout, 408, 504) |
 | Worth sending again? | `api.IsTemporary(err)` (timeouts, 429, 5xx, connection failures; never a canceled context) |
 | Could a name or reference not be resolved? | `api.IsLookupError(err)`, `api.NameNotFound(err)` |
+| Did a reference match more than one resource? | `api.IsAmbiguous(err)` |
 
 An error is an `*api.Error`; `errors.As` finds it as `*api.Error` or as `api.Error`. For an error response `Code` is the HTTP status and `Method()`, `Path()`, `Header(key)` and `RetryAfter()` describe the request which failed. When no response was received (connection refused, timeout) `Code` is 0 and `errors.Unwrap` gives the cause. The text is for people, for example `GET /inventory/managedObjects/1: [404] inventory/notFound: No managedObject for id '1'!`; do not match it.
 
@@ -209,7 +210,7 @@ All three use the TLS, proxy and authentication settings of the client. To give 
 - Platform administration: tenants and tenant options, applications and application versions, microservices, UI plugins, users, groups, roles and inventory roles, login options, trusted certificates and the certificate authority, feature toggles, usage statistics
 - `op.Result[T]` results with metadata, an iterator for every `ListAll`, and `errors.Is` support with `api.IsNotFound`, `api.IsConflict` and other helpers
 - JSON documents with both typed accessors and raw access
-- Device resolvers: refer to a device by ID, name, external ID, or query. `ResolveID` for managed objects, users, tenants, binaries and the repository
+- References are plain strings: an ID, or a resolver form (`name:`, `ext:`, `query:`) built with `managedobjects.ByName`, `ByExternalID` and the other `By*` functions. `ResolveID` for managed objects, users, tenants, binaries, user groups and the repository
 - Bulk managed object create and update, with partial-failure reporting and recovery, and `pipeline` helpers for streams of items
 - Realtime, Notification 2.0 and Cloud Remote Access over websockets, with a shared dialer, authentication and dry run
 - Authentication: basic, token, OAuth2 and SSO (browser and device flow), TFA callbacks, certificate login (RSA over HTTPS, or mTLS on port 8443) and enabling certificate authentication for users
