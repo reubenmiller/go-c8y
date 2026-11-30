@@ -449,6 +449,9 @@ func (c *Client) SetLogger(l *slog.Logger) {
 // log returns the logger for this client instance. Without a configured logger
 // it is the default logger with the attribute component=realtime.
 func (c *Client) log() *slog.Logger {
+	if c == nil {
+		return slog.Default().With("component", "realtime")
+	}
 	if l := c.logger.Load(); l != nil {
 		return l
 	}

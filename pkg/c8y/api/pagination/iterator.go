@@ -3,7 +3,6 @@ package pagination
 import (
 	"context"
 	"iter"
-	"log/slog"
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
@@ -346,7 +345,6 @@ func PaginateWith[T any, D JSONDocument](
 				pageItems := countDocs(result)
 				count += int64(pageItems)
 				if pageItems == 0 {
-					slog.Debug("Stopping pagination as results array is empty")
 					return false
 				}
 				if maxItems > 0 && count >= maxItems {

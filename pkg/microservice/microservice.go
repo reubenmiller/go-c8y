@@ -67,6 +67,7 @@ func New(opts Options) (*Microservice, error) {
 		AgentInformation:    opts.AgentInformation,
 		RealtimeClientCache: NewRealtimeClientCache(config.GetHost()),
 	}
+	ms.RealtimeClientCache.Logger = opts.Logger
 
 	// Build a bootstrap client from C8Y_BOOTSTRAP_* environment variables.
 	// This client is used for application-level calls (e.g. listing subscriptions).
@@ -129,6 +130,7 @@ func NewMicroservice(host string, clientOpts ...func(*api.ClientOptions)) (*Micr
 		Config:              NewConfiguration(),
 		RealtimeClientCache: NewRealtimeClientCache(host),
 	}
+	ms.RealtimeClientCache.Logger = opts.Logger
 	ms.installClientMiddleware()
 	return ms, nil
 }
@@ -369,6 +371,18 @@ func NewRealtimeClientCache(host string) *RealtimeClientCache {
 type RealtimeClientCache struct {
 	host    string
 	clients map[string]*realtime.Client
+
+	// Logger receives the log messages of the cache and of the realtime
+	// clients it creates. The microservice sets it to Options.Logger (or the
+	// logger of the client options); nil uses slog.Default().
+	Logger *slog.Logger
+}
+
+func (s *RealtimeClientCache) log() *slog.Logger {
+	if s.Logger != nil {
+		return s.Logger
+	}
+	return slog.Default()
 }
 
 // NewRealtimeClient returns (or creates) a realtime.Client for the given service user.
@@ -392,6 +406,7 @@ func (s *RealtimeClientCache) LoadOrNewClient(user model.ServiceUser) (*realtime
 		Tenant:   user.Tenant,
 		Username: user.Username,
 		Password: user.Password,
+		Logger:   s.Logger,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create realtime client: %w", err)
@@ -406,8 +421,8 @@ func (s *RealtimeClientCache) LoadOrNewClient(user model.ServiceUser) (*realtime
 // GetClient returns the cached realtime.Client for the given service user, or
 // an error if none exists.
 func (s *RealtimeClientCache) GetClient(user model.ServiceUser) (*realtime.Client, error) {
-	slog.Default().Debug("Get realtime client for tenant", "tenant", user.Tenant)
-	slog.Default().Debug("Total realtime clients in cache", "total", len(s.clients))
+	s.log().Debug("Get realtime client for tenant", "tenant", user.Tenant)
+	s.log().Debug("Total realtime clients in cache", "total", len(s.clients))
 	if v, ok := s.clients[user.Tenant]; ok {
 		return v, nil
 	}

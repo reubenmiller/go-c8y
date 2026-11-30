@@ -402,7 +402,7 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Eve
 	pattern := realtime.Events(ID)
 	err := s.svc.RealtimeClient.ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Event]](ctx, err, pattern); ok {
+		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Event]](ctx, s.svc.RealtimeClient, err, pattern); ok {
 			return dry
 		}
 		return op.Failed[*EventStream](err, false)

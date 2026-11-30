@@ -455,7 +455,7 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Man
 	pattern := realtime.ManagedObjects(ID)
 	err := s.svc.RealtimeClient.ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.ManagedObject]](ctx, err, pattern); ok {
+		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.ManagedObject]](ctx, s.svc.RealtimeClient, err, pattern); ok {
 			return dry
 		}
 		return op.Failed[*ManagedObjectStream](err, false)
