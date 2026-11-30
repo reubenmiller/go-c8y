@@ -138,7 +138,10 @@ func TestWebsocketOptionsIgnoreDryRun(t *testing.T) {
 	require.True(t, errors.Is(err, wsdial.ErrDryRun))
 	assert.Zero(t, srv.hits.Load())
 
-	conn, _, err := client.DialWebsocketWith(ctx, url, nil, WebsocketOptions{IgnoreDryRun: true})
+	conn, resp, err := client.DialWebsocketWith(ctx, url, nil, WebsocketOptions{IgnoreDryRun: true})
+	if resp != nil {
+		resp.Body.Close()
+	}
 	require.NoError(t, err)
 	conn.Close()
 	assert.Equal(t, int64(1), srv.hits.Load())
