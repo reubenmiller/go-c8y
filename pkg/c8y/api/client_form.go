@@ -142,7 +142,8 @@ func responseError(resp *resty.Response, httpResp *http.Response, body []byte) *
 	var apiErr core.APIError
 	if json.Unmarshal(body, &apiErr) == nil && (apiErr.ErrorType != "" || apiErr.Message != "" || len(apiErr.Messages) > 0) {
 		err.Type = apiErr.ErrorType
-		err.Message = apiErr.Error()
+		err.Message = apiErr.MessageText()
+		err.Info = apiErr.Info
 	}
 	if err.Message == "" {
 		err.Message = http.StatusText(httpResp.StatusCode)

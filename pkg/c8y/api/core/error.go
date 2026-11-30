@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,22 +17,38 @@ import (
 
 var ErrNoAuth2Provider = errors.New("no external oauth2 provider configured")
 
-const (
-	ErrorUnsupported = iota
-	// ErrorFromString is the Code identifying Errors created by string types
-	ErrorFromString
-	// ErrorFromError is the Code identifying Errors created by error types
-	ErrorFromError
-	// ErrorFromStringer is the Code identifying Errors created by fmt.Stringer types
-	ErrorFromStringer
-)
-
-// Error wraps the Cumulocity Server error with the relevant http.Response
+// Error is the error of a request: the error response of the server, or a
+// failure to get one.
+//
+// For an error response Code is the HTTP status, Type and Message are those of
+// the server (e.g. "inventory/notFound"), MessageRaw is the response body and
+// Response the HTTP response. When no response was received (a transport
+// failure, a canceled request, an error which was not a request) Code is 0, no
+// HTTP status is carried, Message is the text of the cause and Err is the cause
+// (see [Error.Unwrap]).
+//
+// Use [errors.As] with *Error or Error to get it, [ErrHasStatus], the Is...
+// helpers of the api package or errors.Is with the api.Err... values to
+// classify it, and Method, Path, Header and RetryAfter for the request which
+// failed. Do not match the text of Error: it is for people.
 type Error struct {
-	Response   *http.Response `json:"-"`
-	Code       int
-	Type       string
-	Message    string
+	Response *http.Response `json:"-"`
+
+	// Code is the HTTP status of the response, or 0 when there was none.
+	Code int
+
+	// Type is the error type of the server ("<resource>/<name>"), if it sent one.
+	Type string
+
+	// Message is the message of the server, or the text of the cause when
+	// there was no response. It never includes Info.
+	Message string
+
+	// Info is the link to the description of the error which the server sends
+	// (e.g. https://cumulocity.com/api/core/), if any.
+	Info string
+
+	// MessageRaw is the body of the error response.
 	MessageRaw string
 
 	// Err is the original error this wraps (e.g. a transport context deadline),
@@ -63,12 +81,18 @@ type APIError struct {
 	BulkRequest *BulkRequestInfo `json:"bulkRequest,omitempty"`
 }
 
+// MessageText is the message of the error (Message, or Messages joined), without the info link.
+func (r APIError) MessageText() string {
+	if r.Message != "" {
+		return r.Message
+	}
+	return strings.Join(r.Messages, "; ")
+}
+
 func (r APIError) Error() string {
 	parts := []string{}
-	if r.Message != "" {
-		parts = append(parts, r.Message)
-	} else if len(r.Messages) > 0 {
-		parts = append(parts, strings.Join(r.Messages, "; "))
+	if text := r.MessageText(); text != "" {
+		parts = append(parts, text)
 	}
 	if r.Info != "" {
 		parts = append(parts, r.Info)
@@ -76,11 +100,9 @@ func (r APIError) Error() string {
 	return strings.Join(parts, " ")
 }
 
-// NewError creates a Cumulocity Server.Error with a Code identifying the source err type,
-// - ErrorFromString   (1) from a string
-// - ErrorFromError    (2) for an error
-// - ErrorFromStringer (3) for a Stringer
-// - HTTP Status Codes (100-600) for a resty.Response object
+// NewError creates an [Error] from a *resty.Response (Code is its HTTP status),
+// or from an error, a string or a fmt.Stringer (Code is 0; an error is kept as
+// Err). An *Error is returned as it is, nil gives nil.
 func NewError(err any) *Error {
 	if err == nil {
 		return nil
@@ -101,7 +123,6 @@ func NewError(err any) *Error {
 			}
 			wrappedErr := &Error{
 				Code:       e.StatusCode(),
-				Type:       "NoContent",
 				Message:    message,
 				MessageRaw: e.String(),
 				Response:   e.RawResponse,
@@ -127,39 +148,145 @@ func NewError(err any) *Error {
 			Code: e.StatusCode(),
 
 			Type:       apiError.ErrorType,
-			Message:    apiError.Error(),
+			Message:    apiError.MessageText(),
+			Info:       apiError.Info,
 			MessageRaw: raw,
 			Response:   e.RawResponse,
 			Duration:   e.Duration(),
 			ReceivedAt: e.ReceivedAt(),
 		}
 	case error:
-		return &Error{Code: ErrorFromError, Message: e.Error(), Err: e}
+		return &Error{Message: e.Error(), Err: e}
 	case string:
-		return &Error{Code: ErrorFromString, Message: e}
+		return &Error{Message: e}
 	case fmt.Stringer:
-		return &Error{Code: ErrorFromStringer, Message: e.String()}
+		return &Error{Message: e.String()}
 	default:
-		return &Error{Code: ErrorUnsupported, Message: fmt.Sprintf("Unsupported type to Cumulocity Server.NewError: %s", reflect.TypeOf(e))}
+		return &Error{Message: fmt.Sprintf("Unsupported type to Cumulocity Server.NewError: %s", reflect.TypeOf(e))}
 	}
 }
 
+// Error returns the text of the error, for people (do not match it):
+//
+//	GET /inventory/managedObjects/1: [404] inventory/notFound: No managedObject for id '1'!
+//
+// The request (method and path) is only part of it for the error response of a
+// request, and fields which are empty are left out. For an error without an
+// HTTP response it is the text of the cause.
 func (err Error) Error() string {
-	if err.Response == nil || err.Response.Request == nil {
-		return fmt.Sprintf("[%03d] %v : %v", err.StatusCode(), err.Type, err.Message)
+	var b strings.Builder
+	if err.Response != nil && err.Response.Request != nil {
+		if method, path := err.Method(), err.Path(); method != "" || path != "" {
+			b.WriteString(strings.TrimSpace(method + " " + path))
+			b.WriteString(": ")
+		}
 	}
-	return fmt.Sprintf("[%03d] %v : %v", err.StatusCode(), err.Type, err.Message)
+	if err.Code > 0 {
+		fmt.Fprintf(&b, "[%03d]", err.Code)
+		if err.Type != "" {
+			b.WriteString(" " + err.Type)
+		}
+		if err.Message != "" {
+			b.WriteString(": " + err.Message)
+		}
+		return b.String()
+	}
+	if err.Type != "" {
+		b.WriteString(err.Type)
+		if err.Message != "" {
+			b.WriteString(": ")
+		}
+	}
+	b.WriteString(err.Message)
+	return b.String()
 }
 
+// StatusCode returns the HTTP status of the error response, or 0 when the error
+// has none.
 func (err Error) StatusCode() int {
 	return err.Code
 }
 
+// Method returns the HTTP method of the request which failed, e.g. "GET", or
+// "" when it is not known. For a failure to send a request it is read from the
+// cause (a *url.Error).
+func (err Error) Method() string {
+	if err.Response != nil && err.Response.Request != nil {
+		return err.Response.Request.Method
+	}
+	var urlErr *url.Error
+	if errors.As(err.Err, &urlErr) {
+		return strings.ToUpper(urlErr.Op)
+	}
+	return ""
+}
+
+// Path returns the URL path of the request which failed, e.g.
+// "/inventory/managedObjects/1" (no host, no query: those can hold secrets), or
+// "" when it is not known.
+func (err Error) Path() string {
+	if err.Response != nil && err.Response.Request != nil && err.Response.Request.URL != nil {
+		return err.Response.Request.URL.Path
+	}
+	var urlErr *url.Error
+	if errors.As(err.Err, &urlErr) {
+		if u, parseErr := url.Parse(urlErr.URL); parseErr == nil {
+			return u.Path
+		}
+	}
+	return ""
+}
+
+// Header returns the first value of a header of the error response (e.g.
+// "Retry-After"), or "" when there is no such header or no response.
+func (err Error) Header(key string) string {
+	if err.Response == nil {
+		return ""
+	}
+	return err.Response.Header.Get(key)
+}
+
+// RetryAfter returns how long the server asks to wait before the request is
+// sent again (the Retry-After header of a 429 or 503 response, in seconds or
+// as an HTTP date). ok is false when there is no usable header.
+func (err Error) RetryAfter() (wait time.Duration, ok bool) {
+	v := strings.TrimSpace(err.Header("Retry-After"))
+	if v == "" {
+		return 0, false
+	}
+	if seconds, parseErr := strconv.Atoi(v); parseErr == nil && seconds >= 0 {
+		return time.Duration(seconds) * time.Second, true
+	}
+	if at, parseErr := http.ParseTime(v); parseErr == nil {
+		return max(time.Until(at), 0), true
+	}
+	return 0, false
+}
+
+// Is reports whether target is an error with the same HTTP status, so
+// errors.Is(err, api.ErrNotFound) matches every 404. An error without a status
+// (Code 0) matches nothing.
 func (err Error) Is(target error) bool {
 	if x, ok := target.(interface{ StatusCode() int }); ok || errors.As(target, &x) {
-		return err.StatusCode() == x.StatusCode()
+		return err.StatusCode() != 0 && err.StatusCode() == x.StatusCode()
 	}
 
+	return false
+}
+
+// As makes errors.As work with both forms of the error: a chain which holds an
+// *Error is also matched by a target of type *Error (an Error value) and the
+// other way around.
+func (err Error) As(target any) bool {
+	switch t := target.(type) {
+	case *Error:
+		*t = err
+		return true
+	case **Error:
+		cp := err
+		*t = &cp
+		return true
+	}
 	return false
 }
 
@@ -188,18 +315,11 @@ func ErrHasStatus(err error, code ...int) bool {
 		return false
 	}
 
-	var ec int
-	var e *Error
-	var v Error
-	switch {
-	case errors.As(err, &e):
-		ec = e.StatusCode()
-	case errors.As(err, &v):
-		// the api.Err* sentinels are Error values, not pointers
-		ec = v.StatusCode()
-	default:
+	var e Error
+	if !errors.As(err, &e) {
 		return false
 	}
+	ec := e.StatusCode()
 	for _, c := range code {
 		if ec == c {
 			return true

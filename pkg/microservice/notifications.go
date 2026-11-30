@@ -2,7 +2,6 @@ package microservice
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	notification2api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
@@ -49,7 +48,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 		tenantCtx := m.WithServiceUser(ctx, tenant)
 		res := m.Client.Notification2.SubscribeStream(tenantCtx, opts)
 		if res.Err != nil {
-			slog.Warn("Notification subscription failed, retrying", "tenant", tenant, "err", res.Err, "retryIn", backoff)
+			m.Client.Logger().Warn("Notification subscription failed, retrying", "tenant", tenant, "err", res.Err, "retryIn", backoff)
 			if !wait() {
 				return nil
 			}
@@ -64,18 +63,18 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 			}
 			if herr := handler(ctx, msg); herr != nil {
 				// Not acknowledged: the platform redelivers it.
-				slog.Warn("Notification handler failed", "tenant", tenant, "err", herr)
+				m.Client.Logger().Warn("Notification handler failed", "tenant", tenant, "err", herr)
 				continue
 			}
 			if aerr := stream.AcknowledgeMessage(msg.Identifier); aerr != nil {
-				slog.Warn("Failed to acknowledge notification", "tenant", tenant, "err", aerr)
+				m.Client.Logger().Warn("Failed to acknowledge notification", "tenant", tenant, "err", aerr)
 			}
 		}
 		_ = stream.Close()
 		if ctx.Err() != nil {
 			return nil
 		}
-		slog.Info("Notification stream ended, reconnecting", "tenant", tenant)
+		m.Client.Logger().Info("Notification stream ended, reconnecting", "tenant", tenant)
 		if !wait() {
 			return nil
 		}

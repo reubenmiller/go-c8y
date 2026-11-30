@@ -28,10 +28,10 @@ import (
 	"golang.org/x/net/publicsuffix"
 )
 
-// Package-level logger with identifying attributes.
-// Users can filter logs by checking for "component"="realtime" attribute.
-// To configure logging, use SetLogger() on the Client.
-var logger = slog.Default().With("component", "realtime")
+// The client logs through ClientOptions.Logger (SetLogger), or the default
+// logger (read when a message is logged) when none was given. Every message has
+// the attribute component=realtime. The frames and the protocol steps are logged
+// at debug level, the connection state and failures at info level and above.
 
 const (
 	// VERSION preferred Bayeux version
@@ -106,9 +106,9 @@ type Client struct {
 	// fatalErr is set when the client stopped permanently, see Err
 	fatalErr error
 
-	// logger is the logger used by this client instance
-	// If not set, uses the package-level logger
-	logger *slog.Logger
+	// logger is the logger of this client, see SetLogger. nil uses
+	// slog.Default().
+	logger atomic.Pointer[slog.Logger]
 }
 
 // Message is the type delivered to subscribers.
@@ -322,6 +322,10 @@ type ClientOptions struct {
 	// refreshed tokens are used), request middleware and dry run handling; the
 	// credentials above and InsecureSkipVerify are only used without one.
 	Connector wsdial.Connector
+
+	// Logger receives the log messages of the client. nil uses slog.Default()
+	// (read when a message is logged). See Client.SetLogger.
+	Logger *slog.Logger
 }
 
 // NewClient initialises a new Bayeux client and returns an error when
@@ -366,6 +370,10 @@ func NewClient(wsDialer *websocket.Dialer, opt ClientOptions) (*Client, error) {
 		client.extension = getC8yExtensionFromToken(opt.Token)
 	} else {
 		client.extension = getC8yExtension(opt.Tenant, opt.Username, opt.Password)
+	}
+
+	if opt.Logger != nil {
+		client.SetLogger(opt.Logger.With("component", "realtime"))
 	}
 
 	go client.hub.Run()
@@ -431,17 +439,20 @@ func (c *Client) SetBearerToken(token string) {
 // Example - Disable logging:
 //
 //	client.SetLogger(slog.New(slog.NewTextHandler(io.Discard, nil)))
+//
+// The api.Client sets the logger it was created with (api.ClientOptions.Logger)
+// on its realtime client.
 func (c *Client) SetLogger(l *slog.Logger) {
-	c.logger = l
+	c.logger.Store(l)
 }
 
-// log returns the logger for this client instance.
-// Falls back to package-level logger if not configured.
+// log returns the logger for this client instance. Without a configured logger
+// it is the default logger with the attribute component=realtime.
 func (c *Client) log() *slog.Logger {
-	if c.logger != nil {
-		return c.logger
+	if l := c.logger.Load(); l != nil {
+		return l
 	}
-	return logger
+	return slog.Default().With("component", "realtime")
 }
 
 // Connect performs a handshake with the server and will repeatedly initiate a
@@ -591,7 +602,7 @@ func (c *Client) Close() error {
 
 	c.mtx.Lock()
 	if c.cancel != nil {
-		c.log().Info("Stopping worker")
+		c.log().Debug("Stopping worker")
 		c.cancel()
 		c.cancel = nil
 	}
@@ -627,7 +638,7 @@ func (c *Client) disconnect() error {
 }
 
 func (c *Client) createWebsocket() error {
-	c.log().Info("Establishing connection", "to", c.url.String())
+	c.log().Debug("Establishing connection", "to", c.url.String())
 	ws, err := c.dial(c.connectionContext())
 
 	if err != nil {
@@ -696,7 +707,7 @@ func (c *Client) reconnect() error {
 
 // StartWebsocket opens a websocket to cumulocity
 func (c *Client) connect(ctx context.Context) chan error {
-	c.log().Info(fmt.Sprintf("Establishing connection to %s", c.url.String()))
+	c.log().Debug(fmt.Sprintf("Establishing connection to %s", c.url.String()))
 	ws, err := c.dial(ctx)
 
 	if err != nil {
@@ -756,7 +767,7 @@ func (c *Client) worker() {
 			for _, message := range messages {
 				if strings.HasPrefix(message.Channel, "/meta") {
 					if messageText, err := json.Marshal(message); err == nil {
-						c.log().Info("ws (recv)", "channel", message.Channel, "text", messageText)
+						c.log().Debug("ws (recv)", "channel", message.Channel, "text", messageText)
 					}
 				}
 
@@ -774,14 +785,14 @@ func (c *Client) worker() {
 
 				case "/meta/subscribe":
 					if message.Successful {
-						c.log().Info("Successfully subscribed to channel", "value", message.Subscription)
+						c.log().Debug("Successfully subscribed to channel", "value", message.Subscription)
 					} else {
-						c.log().Info("Failed to subscribe to channel", "value", message.Subscription)
+						c.log().Debug("Failed to subscribe to channel", "value", message.Subscription)
 					}
 
 				case "/meta/unsubscribe":
 					if message.Successful {
-						c.log().Info("Successfully unsubscribed to channel", "value", message.Subscription)
+						c.log().Debug("Successfully unsubscribed to channel", "value", message.Subscription)
 					}
 
 				case "/meta/connect":
@@ -797,12 +808,12 @@ func (c *Client) worker() {
 						}
 						switch message.Advice.Reconnect {
 						case "handshake":
-							c.log().Info("Scheduling sending of new handshake to server with a small delay", "delay_ms", retryDelay)
+							c.log().Debug("Scheduling sending of new handshake to server with a small delay", "delay_ms", retryDelay)
 							time.AfterFunc(time.Duration(retryDelay)*time.Millisecond, func() {
 								c.handshake(true)
 							})
 						case "retry":
-							c.log().Info("Resending /meta/connect heartbeat after a small delay", "delay_ms", retryDelay)
+							c.log().Debug("Resending /meta/connect heartbeat after a small delay", "delay_ms", retryDelay)
 							time.AfterFunc(time.Duration(retryDelay)*time.Millisecond, func() {
 								c.sendMeta()
 							})
@@ -841,7 +852,7 @@ func (c *Client) worker() {
 
 				// remove the message from the queue
 				if message.ID != "" {
-					c.log().Info("Removing message from pending requests", "id", message.ID)
+					c.log().Debug("Removing message from pending requests", "id", message.ID)
 					c.pendingRequests.Delete(message.ID)
 					c.logRemainingResponses()
 				}
@@ -998,7 +1009,7 @@ func Operations(id ...string) string {
 // Subscribe setup a subscription to the given element
 // The subscription will be automatically cancelled when the context is cancelled or times out
 func (c *Client) Subscribe(ctx context.Context, pattern string, out chan<- *Message) chan error {
-	c.log().Info("Subscribing to pattern", "value", pattern)
+	c.log().Debug("Subscribing to pattern", "value", pattern)
 
 	glob, err := matcher.Compile(pattern)
 	if err != nil {
@@ -1038,7 +1049,7 @@ func (c *Client) Subscribe(ctx context.Context, pattern string, out chan<- *Mess
 			unsubErrCh := c.Unsubscribe(pattern)
 			select {
 			case <-unsubErrCh:
-				c.log().Info("Successfully unsubscribed", "pattern", pattern)
+				c.log().Debug("Successfully unsubscribed", "pattern", pattern)
 			case <-time.After(5 * time.Second):
 				c.log().Warn("Unsubscribe timed out", "pattern", pattern)
 			}
@@ -1062,7 +1073,7 @@ func (c *Client) Subscribe(ctx context.Context, pattern string, out chan<- *Mess
 		unsubErrCh := c.Unsubscribe(pattern)
 		select {
 		case <-unsubErrCh:
-			c.log().Info("Successfully unsubscribed", "pattern", pattern)
+			c.log().Debug("Successfully unsubscribed", "pattern", pattern)
 		case <-time.After(5 * time.Second):
 			c.log().Warn("Unsubscribe timed out", "pattern", pattern)
 		}
@@ -1117,7 +1128,7 @@ func (c *Client) UnsubscribeAll() chan error {
 
 // Unsubscribe unsubscribe to a given pattern
 func (c *Client) Unsubscribe(pattern string) chan error {
-	c.log().Info("Unsubscribing to pattern", "value", pattern)
+	c.log().Debug("Unsubscribing to pattern", "value", pattern)
 
 	message := &request{
 		ID:           c.nextMessageID(),
@@ -1137,7 +1148,7 @@ func (c *Client) nextMessageID() string {
 
 func (c *Client) logMessage(r *request) {
 	if text, err := json.Marshal(r); err == nil {
-		c.log().Info("ws (send)", "channel", r.Channel, "text", text)
+		c.log().Debug("ws (send)", "channel", r.Channel, "text", text)
 	} else {
 		c.log().Info("Could not marshal message for sending", "err", err)
 	}
@@ -1149,7 +1160,7 @@ func (c *Client) logRemainingResponses() {
 		ids = append(ids, key.(string))
 		return true
 	})
-	c.log().Info("Pending messages", "id", ids)
+	c.log().Debug("Pending messages", "id", ids)
 }
 
 // WaitForMessages waits for a server response related to the list of message ids
@@ -1179,7 +1190,7 @@ func (c *Client) WaitForMessage(ID string) chan error {
 
 	waitInterval := 10 * time.Second
 
-	c.log().Info("Waiting for message", "id", ID)
+	c.log().Debug("Waiting for message", "id", ID)
 
 	go func() {
 		ticker := time.NewTicker(200 * time.Millisecond)
@@ -1194,7 +1205,7 @@ func (c *Client) WaitForMessage(ID string) chan error {
 			case <-ticker.C:
 				// c.log().Info("Checking if ID has been removed")
 				if _, exists := c.pendingRequests.Load(ID); !exists {
-					c.log().Info("Received message", "id", ID)
+					c.log().Debug("Received message", "id", ID)
 					out <- c.Err()
 					return
 				}
@@ -1253,7 +1264,7 @@ func (c *Client) writeHandler() {
 					go c.reconnect()
 					break
 				}
-				c.log().Info("Sent ping successfully")
+				c.log().Debug("Sent ping successfully")
 			}
 		}
 	}

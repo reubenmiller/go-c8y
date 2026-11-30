@@ -84,5 +84,5 @@ func logDryRunChannels(ctx context.Context, channels []string) {
 	if ctxhelpers.DryRunHandler(ctx) != nil {
 		level = slog.LevelDebug
 	}
-	slog.Log(ctx, level, "DRY RUN subscribe", "channels", channels)
+	slog.Default().Log(ctx, level, "DRY RUN subscribe", "channels", channels)
 }

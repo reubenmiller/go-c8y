@@ -3,12 +3,14 @@ package api
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -97,6 +99,9 @@ type rawResponse struct {
 	// for a response with an HTTP error status (400 or above).
 	err  error
 	body []byte
+	// attempts is the number of times the request was sent, the first attempt
+	// included (0 when it was not sent).
+	attempts int
 }
 
 func (r *rawResponse) statusCode() int {
@@ -230,6 +235,9 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 	}
 
 	result := &rawResponse{err: err, request: capture.Request()}
+	if !ctxhelpers.IsDryRun(ctxRequest) {
+		result.attempts = req.Attempt
+	}
 	if resp == nil || resp.RawResponse == nil {
 		return result
 	}
@@ -342,6 +350,15 @@ func (c *Client) Request(ctx context.Context, options RequestOptions) op.Result[
 		result = op.WithHTTPStatus(result, status)
 		result = op.WithRequestID(result, raw.response.Header.Get("X-Request-ID"))
 		result.Header = raw.response.Header
+	}
+	result.Attempts = raw.attempts
+	switch strings.ToUpper(options.Method) {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace, http.MethodPut, http.MethodDelete:
+		result.Idempotent = true
+	}
+	if result.Err != nil {
+		var batchErr *core.BatchError
+		result.Retryable = !errors.As(result.Err, &batchErr) && core.IsTemporary(result.Err)
 	}
 	result = op.WithRequest(result, raw.request)
 	result = op.WithResponse(result, raw.body)

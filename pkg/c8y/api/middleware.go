@@ -94,6 +94,17 @@ func (s *StatsMap) All() map[string]map[string]int64 {
 // DryRunTransport wraps an http.RoundTripper and intercepts requests when dry run is enabled
 type DryRunTransport struct {
 	Transport http.RoundTripper
+
+	// Logger receives the "DRY RUN" line of a request without a dry-run
+	// handler. nil uses slog.Default().
+	Logger *slog.Logger
+}
+
+func (t *DryRunTransport) logger() *slog.Logger {
+	if t.Logger != nil {
+		return t.Logger
+	}
+	return slog.Default()
 }
 
 // RoundTrip implements http.RoundTripper
@@ -191,7 +202,7 @@ func (t *DryRunTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			if ctxhelpers.ShouldRedactHeaders(ctx) {
 				headers = redactSensitiveHeaders(req.Header)
 			}
-			slog.Info("DRY RUN",
+			t.logger().Info("DRY RUN",
 				"method", req.Method,
 				"url", req.URL.String(),
 				"headers", headers,

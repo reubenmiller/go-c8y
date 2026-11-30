@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -26,6 +25,54 @@ const websocketHandshakeTimeout = 45 * time.Second
 // access clients can connect with the settings of this client.
 var _ wsdial.Connector = (*Client)(nil)
 
+// WebsocketOptions are the settings of the websocket connections of a client
+// which differ from its HTTP settings. Set them for every connection with
+// ClientOptions.Websocket, for one connection with [Client.DialWebsocketWith],
+// or for the connections of one protocol with [Client.WebsocketConnector]. A
+// zero field keeps what the level below decides: the per-call or per-connector
+// options win over ClientOptions.Websocket, which wins over the settings of the
+// HTTP transport of the client.
+type WebsocketOptions struct {
+	// InsecureSkipVerify skips the verification of the certificate of the
+	// server. nil follows the TLS settings of the HTTP transport
+	// (ClientOptions.InsecureSkipVerify); a pointer to false enforces the
+	// verification.
+	InsecureSkipVerify *bool
+
+	// Proxy returns the proxy for a connection. nil uses the proxy of the HTTP
+	// transport (the environment by default). Use [NoProxy] to connect
+	// directly.
+	Proxy func(*http.Request) (*url.URL, error)
+
+	// HandshakeTimeout is how long the opening handshake may take. 0 keeps the
+	// default (45 seconds).
+	HandshakeTimeout time.Duration
+
+	// IgnoreDryRun connects even when the context is in dry run (see
+	// [WithDryRun]): the dry run applies to the requests which change data, and
+	// a client which only listens to a stream may still need to connect. The
+	// authorization of the connection is then also created as in a normal run.
+	IgnoreDryRun bool
+}
+
+// NoProxy is a WebsocketOptions.Proxy which never uses a proxy.
+func NoProxy(*http.Request) (*url.URL, error) { return nil, nil }
+
+// merge returns o with the fields which o leaves unset taken from base.
+func (o WebsocketOptions) merge(base WebsocketOptions) WebsocketOptions {
+	if o.InsecureSkipVerify == nil {
+		o.InsecureSkipVerify = base.InsecureSkipVerify
+	}
+	if o.Proxy == nil {
+		o.Proxy = base.Proxy
+	}
+	if o.HandshakeTimeout == 0 {
+		o.HandshakeTimeout = base.HandshakeTimeout
+	}
+	o.IgnoreDryRun = o.IgnoreDryRun || base.IgnoreDryRun
+	return o
+}
+
 // WebsocketDialer returns a websocket dialer which uses the connection settings
 // of the HTTP client: the TLS configuration of its transport (including
 // InsecureSkipVerify, extra root CAs and client certificates for mTLS) and its
@@ -36,11 +83,21 @@ var _ wsdial.Connector = (*Client)(nil)
 // Websocket clients that reconnect should call this (or [Client.DialWebsocket])
 // for each connection attempt.
 //
+// The websocket settings of the client (ClientOptions.Websocket) are applied on
+// top of that; see [Client.WebsocketDialerWith] for settings of one connection.
+//
 // Limits: only settings of the underlying *http.Transport are copied. A custom
 // transport which is not an *http.Transport (and does not expose one with a
 // BaseTransport method) falls back to the proxy from the environment, and its
 // TLS settings are only used when it exposes TLSClientConfig().
 func (c *Client) WebsocketDialer() *websocket.Dialer {
+	return c.WebsocketDialerWith(WebsocketOptions{})
+}
+
+// WebsocketDialerWith is [Client.WebsocketDialer] with the options of one
+// connection applied on top of ClientOptions.Websocket.
+func (c *Client) WebsocketDialerWith(opts WebsocketOptions) *websocket.Dialer {
+	opts = opts.merge(c.websocket)
 	dialer := &websocket.Dialer{
 		Proxy:            http.ProxyFromEnvironment,
 		HandshakeTimeout: websocketHandshakeTimeout,
@@ -71,6 +128,18 @@ func (c *Client) WebsocketDialer() *websocket.Dialer {
 		// request. A websocket needs HTTP/1.1: the server would otherwise
 		// negotiate h2 and the handshake fails.
 		dialer.TLSClientConfig.NextProtos = nil
+	}
+	if opts.InsecureSkipVerify != nil {
+		if dialer.TLSClientConfig == nil {
+			dialer.TLSClientConfig = &tls.Config{}
+		}
+		dialer.TLSClientConfig.InsecureSkipVerify = *opts.InsecureSkipVerify
+	}
+	if opts.Proxy != nil {
+		dialer.Proxy = opts.Proxy
+	}
+	if opts.HandshakeTimeout > 0 {
+		dialer.HandshakeTimeout = opts.HandshakeTimeout
 	}
 	return dialer
 }
@@ -126,8 +195,15 @@ func unwrapTransport(rt http.RoundTripper) (*http.Transport, *tls.Config) {
 // response (retries, response logging) has no effect. Middleware that rejects
 // the request (returns an error) makes WebsocketHeader fail.
 func (c *Client) WebsocketHeader(ctx context.Context) (http.Header, error) {
+	return c.websocketHeader(ctx, WebsocketOptions{})
+}
+
+func (c *Client) websocketHeader(ctx context.Context, opts WebsocketOptions) (http.Header, error) {
 	if ctx == nil {
 		ctx = context.Background()
+	}
+	if opts.merge(c.websocket).IgnoreDryRun {
+		ctx = WithDryRun(ctx, false)
 	}
 	base := *c.BaseURL()
 	req, err := c.websocketRequest(ctx, base.String(), nil)
@@ -154,8 +230,20 @@ func (c *Client) WebsocketHeader(ctx context.Context) (http.Header, error) {
 //
 // On success resp.Request is the upgrade request which was sent.
 func (c *Client) DialWebsocket(ctx context.Context, rawURL string, header http.Header) (*websocket.Conn, *http.Response, error) {
+	return c.DialWebsocketWith(ctx, rawURL, header, WebsocketOptions{})
+}
+
+// DialWebsocketWith is [Client.DialWebsocket] with the websocket options of
+// this one connection, applied on top of ClientOptions.Websocket. It is for a
+// connection which needs other TLS, proxy or handshake settings than the
+// others, or which must connect in a dry run (IgnoreDryRun).
+func (c *Client) DialWebsocketWith(ctx context.Context, rawURL string, header http.Header, opts WebsocketOptions) (*websocket.Conn, *http.Response, error) {
 	if ctx == nil {
 		ctx = context.Background()
+	}
+	opts = opts.merge(c.websocket)
+	if opts.IgnoreDryRun {
+		ctx = WithDryRun(ctx, false)
 	}
 	dialURL, err := websocketURL(rawURL)
 	if err != nil {
@@ -170,7 +258,7 @@ func (c *Client) DialWebsocket(ctx context.Context, rawURL string, header http.H
 		return nil, nil, c.reportWebsocketDryRun(ctx, req)
 	}
 
-	conn, resp, err := dialContext(ctx, c.WebsocketDialer(), dialURL, dialHeader(req))
+	conn, resp, err := dialContext(ctx, c.WebsocketDialerWith(opts), dialURL, dialHeader(req))
 	if err != nil {
 		return nil, resp, err
 	}
@@ -228,6 +316,34 @@ func dialContext(ctx context.Context, dialer *websocket.Dialer, rawURL string, h
 		}
 	}
 	return conn, resp, err
+}
+
+// WebsocketConnector returns a connector which opens websockets like the client
+// ([Client.DialWebsocket]) but with options of its own. Give it to one
+// websocket client, e.g. realtime.Client.SetConnector or
+// notification2.Client.SetConnector, to set the TLS, proxy, handshake and dry
+// run behavior of that protocol only:
+//
+//	insecure := true
+//	client.Realtime().SetConnector(client.WebsocketConnector(api.WebsocketOptions{
+//		InsecureSkipVerify: &insecure,
+//		HandshakeTimeout:   10 * time.Second,
+//	}))
+func (c *Client) WebsocketConnector(opts WebsocketOptions) wsdial.Connector {
+	return &websocketConnector{client: c, opts: opts}
+}
+
+type websocketConnector struct {
+	client *Client
+	opts   WebsocketOptions
+}
+
+func (w *websocketConnector) WebsocketHeader(ctx context.Context) (http.Header, error) {
+	return w.client.websocketHeader(ctx, w.opts)
+}
+
+func (w *websocketConnector) DialWebsocket(ctx context.Context, rawURL string, header http.Header) (*websocket.Conn, *http.Response, error) {
+	return w.client.DialWebsocketWith(ctx, rawURL, header, w.opts)
 }
 
 // InvalidateToken discards the cached token of the client's token source, so the
@@ -400,7 +516,7 @@ func (c *Client) reportWebsocketDryRun(ctx context.Context, req *http.Request) e
 		if redact {
 			headers = redactSensitiveHeaders(report.Header)
 		}
-		slog.Info("DRY RUN",
+		c.Logger().Info("DRY RUN",
 			"method", report.Method,
 			"url", report.URL.String(),
 			"headers", headers,

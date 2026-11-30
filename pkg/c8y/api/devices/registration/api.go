@@ -3,7 +3,6 @@ package registration
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"time"
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -241,7 +240,7 @@ func (s *Service) PollNewDeviceRequest(ctx context.Context, id string, interval 
 				return
 
 			case <-ticker.C:
-				slog.Info("Polling for device request")
+				s.svc.Log().Info("Polling for device request")
 				result := s.Get(ctx, id)
 				if result.IsError() {
 					continue

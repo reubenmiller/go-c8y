@@ -33,7 +33,7 @@ type CreateOptions struct {
 	SkipUpload       bool
 }
 
-func getApplicationDetails(opt CreateOptions) (*model.Microservice, error) {
+func getApplicationDetails(log *slog.Logger, opt CreateOptions) (*model.Microservice, error) {
 	// Manifest is a pointer: always allocate it so a missing/invalid manifest does not panic
 	app := model.Microservice{Manifest: &model.MicroserviceManifest{}}
 
@@ -45,20 +45,20 @@ func getApplicationDetails(opt CreateOptions) (*model.Microservice, error) {
 
 	if strings.HasSuffix(opt.File, ".zip") {
 		// Try loading manifest file directly from the zip (without unzipping it)
-		slog.Info("Trying to detect manifest from a zip file", "path", opt.File)
+		log.Info("Trying to detect manifest from a zip file", "path", opt.File)
 		if err := GetManifestContents(opt.File, app.Manifest); err != nil {
-			slog.Warn(fmt.Sprintf("Could not find manifest file. Expected %s to contain %s", opt.File, ManifestFile), "err", err)
+			log.Warn(fmt.Sprintf("Could not find manifest file. Expected %s to contain %s", opt.File, ManifestFile), "err", err)
 		}
 	} else if opt.File != "" {
 		// Assume json (regardless of file type)
-		slog.Info("Assuming file is json (regardless of file extension)", "path", opt.File)
+		log.Info("Assuming file is json (regardless of file extension)", "path", opt.File)
 		byteValue, err := os.ReadFile(opt.File)
 		if err != nil {
 			return nil, err
 		}
 
 		if err := json.Unmarshal(byteValue, app.Manifest); err != nil {
-			slog.Warn("invalid manifest file. Only json or zip files are accepted", "err", strings.TrimSpace(err.Error()))
+			log.Warn("invalid manifest file. Only json or zip files are accepted", "err", strings.TrimSpace(err.Error()))
 		}
 	}
 
@@ -127,7 +127,7 @@ func (s *Service) deploy(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	if _, err := os.Stat(opt.File); err != nil {
 		return op.Failed[jsonmodels.Microservice](fmt.Errorf("could not read manifest file. path=%s. %w", opt.File, err), false)
 	}
-	details, err := getApplicationDetails(opt)
+	details, err := getApplicationDetails(s.svc.Log(), opt)
 	if err != nil {
 		return op.Failed[jsonmodels.Microservice](err, false)
 	}
@@ -143,13 +143,13 @@ func (s *Service) deploy(ctx context.Context, opt CreateOptions) op.Result[jsonm
 
 	result := app
 	if !opt.SkipUpload && strings.HasSuffix(opt.File, ".zip") {
-		slog.Info("uploading microservice binary", "id", id)
+		s.svc.Log().Info("uploading microservice binary", "id", id)
 		upload := s.Upload(ctx, id, UploadFileOptions{FilePath: opt.File})
 		if upload.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to upload file. path=%s. %w", opt.File, upload.Err), false)
 		}
 	} else {
-		slog.Info("updating microservice roles", "id", id,
+		s.svc.Log().Info("updating microservice roles", "id", id,
 			"requiredRoles", strings.Join(details.Manifest.RequiredRoles, ","),
 			"roles", strings.Join(details.Manifest.Roles, ","))
 		result = s.Update(ctx, id, &model.Microservice{
@@ -162,7 +162,7 @@ func (s *Service) deploy(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	}
 
 	if !opt.SkipSubscription {
-		slog.Info("subscribing to microservice", "id", id)
+		s.svc.Log().Info("subscribing to microservice", "id", id)
 		if sub := s.Subscribe(ctxhelpers.InternalStep(ctx), opt.TenantID, app.Data.Self()); sub.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to subscribe to the microservice. %w", sub.Err), false)
 		}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"sync"
 	"time"
 
@@ -93,7 +92,7 @@ func (c *Client) contextTokenFor(auth authentication.AuthOptions) string {
 
 	tok, err := entry.source.Token()
 	if err != nil || tok == nil || tok.AccessToken == "" {
-		slog.Debug("Context token exchange failed, falling back to basic auth", "tenant", auth.Tenant, "err", err)
+		c.Logger().Debug("Context token exchange failed, falling back to basic auth", "tenant", auth.Tenant, "err", err)
 		entry.unavailableUntil = time.Now().Add(contextTokenRetryCooldown)
 		return ""
 	}

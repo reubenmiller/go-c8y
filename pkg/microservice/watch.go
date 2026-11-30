@@ -2,7 +2,6 @@ package microservice
 
 import (
 	"context"
-	"log/slog"
 	"os"
 	"sort"
 	"strings"
@@ -59,7 +58,7 @@ func (m *Microservice) WatchSubscriptions(ctx context.Context, opts WatchOptions
 	}
 	onError := opts.OnError
 	if onError == nil {
-		onError = func(err error) { slog.Warn("Subscription watch error", "err", err) }
+		onError = func(err error) { m.Client.Logger().Warn("Subscription watch error", "err", err) }
 	}
 
 	m.watching.Store(true)
@@ -139,7 +138,7 @@ func (m *Microservice) fetchServiceUsers(ctx context.Context) ([]model.ServiceUs
 	var users []model.ServiceUser
 	for item, err := range result.Items() {
 		if err != nil {
-			slog.Warn("Error reading service user", "err", err)
+			m.Client.Logger().Warn("Error reading service user", "err", err)
 			continue
 		}
 		users = append(users, model.ServiceUser{

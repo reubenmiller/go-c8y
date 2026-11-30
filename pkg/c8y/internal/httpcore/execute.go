@@ -37,9 +37,11 @@ func ExecuteResponseOnly(ctx context.Context, req *TryRequest) (*resty.Response,
 	// the TryRequest wrapper — resty's own SetContext below does not know them.
 	req.ApplyContextRequestOptions(ctx)
 
-	resp, err := coupleAPIErrors(req.Request.
+	sent, sendErr := req.Request.
 		SetContext(ctx).
-		Send())
+		Send()
+	req.recordSent(ctx, sent)
+	resp, err := coupleAPIErrors(sent, sendErr)
 
 	if err != nil {
 		return nil, err
@@ -48,7 +50,13 @@ func ExecuteResponseOnly(ctx context.Context, req *TryRequest) (*resty.Response,
 	return resp, nil
 }
 
+// Execute sends the request and returns the typed result, with the metadata of
+// the request (see withRequestMetadata).
 func Execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
+	return withRequestMetadata(execute(ctx, req, fromBytes, extraMeta...), req)
+}
+
+func execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
 	meta := firstMeta(extraMeta)
 	if ctxhelpers.IsDeferredExecution(ctx) {
 		return deferred(ctx, req, false, meta, func(execCtx context.Context) op.Result[T] {
@@ -88,6 +96,10 @@ func Execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte)
 // arrayPath is the JSON path to the array (e.g., "managedObjects")
 // metaPath is the JSON path to pagination metadata (e.g., "statistics")
 func ExecuteCollection[T any](ctx context.Context, req *TryRequest, arrayPath, metaPath string, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
+	return withRequestMetadata(executeCollection(ctx, req, arrayPath, metaPath, fromBytes, extraMeta...), req)
+}
+
+func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, metaPath string, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
 	if ctxhelpers.IsDeferredExecution(ctx) {
 		return deferred(ctx, req, false, firstMeta(extraMeta), func(execCtx context.Context) op.Result[T] {
 			return ExecuteCollection(execCtx, req, arrayPath, metaPath, fromBytes, extraMeta...)
@@ -141,7 +153,6 @@ func ExecuteCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 	mergeMeta(&result, firstMeta(extraMeta))
 
 	result.HTTPStatus = resp.StatusCode()
-	result.RequestID = resp.Header().Get("X-Request-ID")
 	result.Duration = resp.Duration()
 	result.Request = httpReq
 	// Retain the full envelope (un-plucked) for callers that want raw output.
@@ -154,6 +165,10 @@ func ExecuteCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 
 // Execute a request which expects a binary response which allows the user to read the body
 func ExecuteBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryResponse] {
+	return withRequestMetadata(executeBinary(ctx, req), req)
+}
+
+func executeBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryResponse] {
 	if ctxhelpers.IsDeferredExecution(ctx) {
 		return deferred(ctx, req, true, nil, func(execCtx context.Context) op.Result[core.BinaryResponse] {
 			return ExecuteBinary(execCtx, req)
@@ -161,10 +176,12 @@ func ExecuteBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryRe
 	}
 
 	req.ApplyContextRequestOptions(ctx)
-	resp, err := coupleAPIErrors(req.Request.
+	sent, sendErr := req.Request.
 		SetContext(ctx).
 		SetResponseDoNotParse(true).
-		Send())
+		Send()
+	req.recordSent(ctx, sent)
+	resp, err := coupleAPIErrors(sent, sendErr)
 
 	if err != nil {
 		return op.WithHTTPStatus(op.Failed[core.BinaryResponse](err, false), getStatusCodeFromError(err))
@@ -192,6 +209,10 @@ func ExecuteBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryRe
 
 // Execute a request that doesn't any result only if there was an error or not
 func ExecuteNoContent(ctx context.Context, req *TryRequest, extraMeta ...map[string]any) op.Result[core.NoContent] {
+	return withRequestMetadata(executeNoContent(ctx, req, extraMeta...), req)
+}
+
+func executeNoContent(ctx context.Context, req *TryRequest, extraMeta ...map[string]any) op.Result[core.NoContent] {
 	if ctxhelpers.IsDeferredExecution(ctx) {
 		return deferred(ctx, req, false, firstMeta(extraMeta), func(execCtx context.Context) op.Result[core.NoContent] {
 			return ExecuteNoContent(execCtx, req, extraMeta...)

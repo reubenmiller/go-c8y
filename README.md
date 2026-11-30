@@ -67,7 +67,7 @@ func main() {
 }
 ```
 
-Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata such as duration and retry attempts.
+Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request) and `RequestID` (the `X-Request-ID` response header, when the server sends one).
 
 ## Errors
 
@@ -86,7 +86,36 @@ if code, ok := api.StatusCode(result.Err); ok {
 }
 ```
 
+What to call to find out what went wrong:
+
+| Question | Check |
+|---|---|
+| Does it not exist? | `api.IsNotFound(err)` |
+| Already exists, or a constraint is broken? | `api.IsConflict(err)` |
+| Bad credentials, or no permission? | `api.IsUnauthorized(err)`, `api.IsForbidden(err)` |
+| Too many requests? | `api.IsRateLimited(err)`; `Error.RetryAfter()` says how long to wait |
+| Did the server fail? | `api.IsServerError(err)` (5xx) |
+| Did it time out? | `api.IsTimeout(err)` (context deadline, network timeout, 408, 504) |
+| Worth sending again? | `api.IsTemporary(err)` (timeouts, 429, 5xx, connection failures; never a canceled context) |
+| Could a name or reference not be resolved? | `api.IsLookupError(err)`, `api.NameNotFound(err)` |
+
+An error is an `*api.Error`; `errors.As` finds it as `*api.Error` or as `api.Error`. For an error response `Code` is the HTTP status and `Method()`, `Path()`, `Header(key)` and `RetryAfter()` describe the request which failed. When no response was received (connection refused, timeout) `Code` is 0 and `errors.Unwrap` gives the cause. The text is for people, for example `GET /inventory/managedObjects/1: [404] inventory/notFound: No managedObject for id '1'!`; do not match it.
+
 See "Error Handling" in [API_DESIGN.md](./docs/API_DESIGN.md) for details.
+
+## Logging
+
+The SDK logs with `log/slog`. Give the client its own logger with `ClientOptions.Logger`; without one the default logger (`slog.Default()`, read when a message is logged) is used. Everything a client creates logs to it: the HTTP layer, the realtime and Notification 2.0 clients, the dry run output and the services.
+
+```go
+client, err := api.NewClient(api.ClientOptions{
+	BaseURL: "https://example.cumulocity.com",
+	Logger:  slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})),
+	Debug:   true, // log every request and response (credentials are redacted unless ShowSensitive is set)
+})
+```
+
+Protocol traces (the realtime frames, token handling) are logged at debug level; connection state and failures at info level and above. The warning about credentials sent over plain HTTP is logged once per client. Set `C8Y_LOGGER_HIDE_SENSITIVE=false` to show sensitive values in the debug output. `microservice.Options.Logger` does the same for microservices.
 
 ## Pagination
 
@@ -171,7 +200,7 @@ for message, err := range stream.Items() {
 }
 ```
 
-All three use the TLS, proxy and authentication settings of the client.
+All three use the TLS, proxy and authentication settings of the client. To give the websocket connections other settings than the HTTP requests, set `ClientOptions.Websocket` (`api.WebsocketOptions`: `InsecureSkipVerify`, `Proxy`, `HandshakeTimeout`, `IgnoreDryRun`), pass the options for one connection to `Client.DialWebsocketWith`, or give one websocket client its own connector with `client.WebsocketConnector(opts)` (for example `client.Realtime().SetConnector(...)`). The setting is called `InsecureSkipVerify` everywhere.
 
 ## Features
 

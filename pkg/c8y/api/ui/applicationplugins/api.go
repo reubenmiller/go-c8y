@@ -15,7 +15,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 
@@ -172,7 +171,7 @@ func (s *Service) ListPlugins(ctx context.Context, applicationID string) op.Resu
 	for _, installed := range app.Data.Plugins() {
 		plugin, ok := catalog.find(installed.ContextPath)
 		if !ok {
-			slog.Warn("could not find plugin", "contextPath", installed.ContextPath, "version", installed.Version)
+			s.svc.Log().Warn("could not find plugin", "contextPath", installed.ContextPath, "version", installed.Version)
 			continue
 		}
 		raw := map[string]any{}
@@ -259,7 +258,7 @@ func (s *Service) Update(ctx context.Context, applicationID string, opt UpdateOp
 		}
 		if !ok {
 			if opt.RemoveInvalid {
-				slog.Warn("removing reference to orphaned plugin", "remote", ref)
+				s.svc.Log().Warn("removing reference to orphaned plugin", "remote", ref)
 				continue
 			}
 			errs = append(errs, fmt.Errorf("plugin does not exist. name=%s, tag/version=%s", name, version))
@@ -268,7 +267,7 @@ func (s *Service) Update(ctx context.Context, applicationID string, opt UpdateOp
 		installed, err := resolveVersion(plugin, version)
 		if err != nil {
 			if opt.RemoveInvalid {
-				slog.Warn("removing reference to revoked plugin version", "name", plugin.Name(), "version", version)
+				s.svc.Log().Warn("removing reference to revoked plugin version", "name", plugin.Name(), "version", version)
 				continue
 			}
 			errs = append(errs, err)

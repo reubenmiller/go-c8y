@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"html/template"
 	"io"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -167,7 +166,7 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 		if err := oauth2_api.GetOpenIDConfiguration(ctx, httpClient, endpoint.URL, auth_endpoints.OpenIDConfigurationURL, openIDConfig); err != nil {
 			return nil, fmt.Errorf("%w. %w", ErrSSOInvalidConfiguration, err)
 		} else {
-			slog.Debug("Found OpenID Connect configuration", "url", auth_endpoints.OpenIDConfigurationURL, "config", openIDConfig)
+			c.Logger().Debug("Found OpenID Connect configuration", "url", auth_endpoints.OpenIDConfigurationURL, "config", openIDConfig)
 			if auth_endpoints.TokenURL == "" {
 				auth_endpoints.TokenURL = openIDConfig.TokenEndpoint
 			}
@@ -178,7 +177,7 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 
 		// Add default scope if none are defined, as microsoft generally requires at least one scope
 		if len(scopes) == 0 && len(openIDConfig.ScopesSupported) > 0 {
-			slog.Debug("Adding default scope", "value", openIDConfig.ScopesSupported[0])
+			c.Logger().Debug("Adding default scope", "value", openIDConfig.ScopesSupported[0])
 			scopes = append(scopes, openIDConfig.ScopesSupported[0])
 		}
 	}
@@ -186,7 +185,7 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 	deviceCodeURL := oauth2_api.GetEndpointUrl(endpoint.URL, auth_endpoints.DeviceAuthorizationURL)
 	requestCodeOptions := append([]oauth2_api.AuthRequestEditorFn{}, auth_endpoints.AuthRequestOptions...)
 	requestCodeOptions = append(requestCodeOptions, oauth2_api.WithAudience(endpoint.Audience))
-	slog.Debug("Requesting device code", "url", deviceCodeURL, "client_id", endpoint.ClientID, "scopes", scopes)
+	c.Logger().Debug("Requesting device code", "url", deviceCodeURL, "client_id", endpoint.ClientID, "scopes", scopes)
 	code, err := device.RequestCode(httpClient, deviceCodeURL, endpoint.ClientID, scopes, requestCodeOptions...)
 	if err != nil {
 		return nil, err
@@ -209,7 +208,7 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 	}
 
 	// Update client auth
-	slog.Debug("Using token from device flow")
+	c.Logger().Debug("Using token from device flow")
 	c.useToken(accessToken.Token)
 
 	return accessToken, nil
@@ -475,10 +474,10 @@ func (c *Client) AuthorizeWithBrowserFlow(ctx context.Context, initRequest strin
 	}
 
 	idpAuthURL := authReq.URL.String()
-	slog.Debug("Browser flow: opening IdP authorization URL", "url", idpAuthURL)
+	c.Logger().Debug("Browser flow: opening IdP authorization URL", "url", idpAuthURL)
 
 	if err := opts.OpenBrowser(idpAuthURL); err != nil {
-		slog.Warn("Browser flow: could not open browser", "err", err)
+		c.Logger().Warn("Browser flow: could not open browser", "err", err)
 		fmt.Fprintf(os.Stderr, "Open this URL in your browser:\n  %s\n", idpAuthURL)
 	}
 

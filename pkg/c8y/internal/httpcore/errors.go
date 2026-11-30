@@ -59,7 +59,8 @@ func coupleAPIErrors(r *resty.Response, err error) (*resty.Response, error) {
 			Code: r.StatusCode(),
 
 			Type:       apiError.ErrorType,
-			Message:    apiError.Error(),
+			Message:    apiError.MessageText(),
+			Info:       apiError.Info,
 			MessageRaw: string(buf),
 			Response:   r.RawResponse,
 			Duration:   r.Duration(),

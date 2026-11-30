@@ -627,17 +627,22 @@ The Result type tracks retry behavior:
 ```go
 result := client.Operations.Create(ctx, op)
 
-// Check if operation can be retried
+// Check if operation can be retried: a timeout, 429, 5xx or a connection failure
 if result.Err != nil && result.Retryable {
     // Safe to retry
     result = client.Operations.Create(ctx, op)
 }
 
-// Check if operation is idempotent
+// Check if operation is idempotent (GET, PUT, DELETE, ... but not POST)
 if result.Idempotent {
     // Same request can be sent multiple times safely
 }
+
+// result.Attempts counts every time the request was sent, so it is 3 after two retries.
+// result.RequestID is the X-Request-ID response header, empty if the server sent none.
 ```
+
+The client retries failed requests itself (`ClientOptions.Retry`); `Retryable` tells whether a failed result is worth sending again after that.
 
 ## Error Handling
 
@@ -653,6 +658,7 @@ var (
     ErrNotFound            = Error{Code: 404}
     ErrConflict            = Error{Code: 409}
     ErrUnprocessableEntity = Error{Code: 422}
+    ErrTooManyRequests     = Error{Code: 429}
     ErrServer500           = Error{Code: 500} // also 501, 502, 503
 )
 ```
@@ -685,7 +691,8 @@ Notes:
 * A name which matches nothing (`ManagedObjects.Get` with `ByName`, `ResolveID` of any service) returns an error for which `errors.Is(err, api.ErrNameNotFound)` is true. `api.NameNotFound(err)` returns the kind of resource and the name, or use `errors.As` with `*api.NameNotFoundError`. It is also a 404, so `api.IsNotFound` is true. The remote access `Configurations.ResolveID` returns `*remoteaccess_configurations.ConfigurationNotFoundError`, which matches `remoteaccess_configurations.ErrConfigurationNotFound` and `api.ErrNameNotFound` too.
 * A `query:` reference which matches nothing (agents, device groups, smart groups and device profiles) is a 404 as well (`api.IsNotFound`), but not a `NameNotFoundError`: there is no name to report. A reference which is empty or has an unknown scheme fails with `empty <resource> reference` or `unknown <resource> resolver scheme: "<scheme>"`, wrapped in a `*core.LookupError` like every error of a lookup. The metadata of a lookup has `source` "name" or "query".
 * An error which happens while a reference is resolved (the request which looks the name up fails, or finds nothing) is a `*api.LookupError` (`errors.As`, or `api.IsLookupError`), with the kind of resource and the reference. This tells it apart from an error of the request the caller asked for, for example a connection error while resolving the device name of `Alarms.List`. The error of the lookup stays reachable with `errors.Is` and `errors.As`, and its message does not change.
-* `api.StatusCode(err)` returns `ok == false` for errors without an HTTP status, such as a transport failure or a validation error. Use `errors.Is(err, context.DeadlineExceeded)` for timeouts.
+* `api.StatusCode(err)` returns `ok == false` for errors without an HTTP status, such as a transport failure or a validation error. Their `Code` is 0 (there is no invented code); the cause is reachable with `errors.Unwrap`. Use `api.IsTimeout(err)` for timeouts, `api.IsRateLimited(err)` for 429, `api.IsServerError(err)` for 5xx and `api.IsTemporary(err)` for anything worth sending again (timeouts, 429, 5xx, connection failures; not a canceled context).
+* `errors.As` finds the error as `*api.Error` or as `api.Error`. `Error.Method()`, `Error.Path()`, `Error.Header(key)` and `Error.RetryAfter()` describe the request which failed; `Error.Info` holds the link to the description which Cumulocity sends. The text of an error is `GET /path: [404] type: message`, with empty parts left out, and is not meant to be matched.
 * Library code never exits or panics on a runtime failure. The realtime and notification2 clients return connection and handshake errors from `Connect`. See `Client.Err()` of the realtime client for failures which stop it later.
 
 ```go

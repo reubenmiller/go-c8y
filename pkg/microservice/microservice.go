@@ -30,6 +30,10 @@ type Options struct {
 
 	// HTTPClient is an optional custom HTTP client used to control transport, proxy, and TLS settings.
 	HTTPClient *http.Client
+
+	// Logger receives the log messages of the microservice and of its API
+	// client (see api.ClientOptions.Logger). nil uses slog.Default().
+	Logger *slog.Logger
 }
 
 // New returns a new microservice instance without contacting the Cumulocity
@@ -66,7 +70,7 @@ func New(opts Options) (*Microservice, error) {
 
 	// Build a bootstrap client from C8Y_BOOTSTRAP_* environment variables.
 	// This client is used for application-level calls (e.g. listing subscriptions).
-	bootstrapOpts := api.ClientOptions{BaseURL: config.GetHost()}
+	bootstrapOpts := api.ClientOptions{BaseURL: config.GetHost(), Logger: opts.Logger}
 	if opts.HTTPClient != nil {
 		bootstrapOpts.Transport = opts.HTTPClient.Transport
 	}
@@ -89,7 +93,7 @@ func (m *Microservice) Bootstrap(ctx context.Context) error {
 	// Retrieve current application metadata.
 	currentApplication := m.Client.Microservices.Current.Get(ctx)
 	if currentApplication.Err != nil {
-		slog.Warn("Failed to get current application information", "err", currentApplication.Err)
+		m.Client.Logger().Warn("Failed to get current application information", "err", currentApplication.Err)
 	} else {
 		m.Application = &currentApplication.Data
 	}
@@ -220,7 +224,7 @@ func (m *Microservice) RefreshServiceUsers(ctx context.Context) error {
 	m.ServiceUsers = users
 	m.mu.Unlock()
 
-	slog.Info("Loaded service users", "count", len(users))
+	m.Client.Logger().Info("Loaded service users", "count", len(users))
 	return nil
 }
 
@@ -265,7 +269,7 @@ func (m *Microservice) WithServiceUser(parent context.Context, tenant ...string)
 	if user, ok := m.GetServiceUser(targetTenant); ok {
 		return api.WithServiceUser(parent, user)
 	}
-	slog.Warn("No service user found for tenant, using bootstrap credentials", "tenant", targetTenant)
+	m.Client.Logger().Warn("No service user found for tenant, using bootstrap credentials", "tenant", targetTenant)
 	return parent
 }
 
@@ -283,9 +287,9 @@ func (m *Microservice) GetServiceUser(tenant string) (model.ServiceUser, bool) {
 	if m.Client == nil || m.watching.Load() {
 		return model.ServiceUser{}, false
 	}
-	slog.Debug("Service user not found in cache, refreshing subscriptions", "tenant", tenant)
+	m.Client.Logger().Debug("Service user not found in cache, refreshing subscriptions", "tenant", tenant)
 	if err := m.RefreshServiceUsers(context.Background()); err != nil {
-		slog.Warn("Failed to refresh service users", "err", err)
+		m.Client.Logger().Warn("Failed to refresh service users", "err", err)
 		return model.ServiceUser{}, false
 	}
 	return m.lookupServiceUser(tenant)
@@ -402,8 +406,8 @@ func (s *RealtimeClientCache) LoadOrNewClient(user model.ServiceUser) (*realtime
 // GetClient returns the cached realtime.Client for the given service user, or
 // an error if none exists.
 func (s *RealtimeClientCache) GetClient(user model.ServiceUser) (*realtime.Client, error) {
-	slog.Info("Get realtime client for tenant", "tenant", user.Tenant)
-	slog.Info("Total realtime clients in cache", "total", len(s.clients))
+	slog.Default().Debug("Get realtime client for tenant", "tenant", user.Tenant)
+	slog.Default().Debug("Total realtime clients in cache", "total", len(s.clients))
 	if v, ok := s.clients[user.Tenant]; ok {
 		return v, nil
 	}
@@ -426,7 +430,7 @@ func (m *Microservice) TestClientConnection() error {
 	)
 
 	if result.Err != nil {
-		slog.Error("Could not get a list of devices", "err", result.Err)
+		m.Client.Logger().Error("Could not get a list of devices", "err", result.Err)
 	}
 	return result.Err
 }

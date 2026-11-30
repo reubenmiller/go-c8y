@@ -46,14 +46,14 @@ type Result[T any] struct {
 	Err        error  // Error if operation failed
 
 	// Operation characteristics
-	Retryable  bool // Whether the operation can be retried
-	Idempotent bool // Whether operation is idempotent
+	Retryable  bool // A failed request may succeed when sent again (timeout, 429, 5xx, connection failure; see api.IsTemporary)
+	Idempotent bool // Sending the request twice has the effect of sending it once (GET, PUT, DELETE, ...)
 	Meta       Meta // Additional metadata (collection statistics: see the Meta accessors)
 
 	// Operation tracking
-	Attempts  int           // Number of retry attempts
+	Attempts  int           // Times the request was sent, the first attempt included (3 after two retries); 0 when not sent (dry run)
 	Duration  time.Duration // Total operation duration
-	RequestID string        // Correlation ID for debugging
+	RequestID string        // The X-Request-ID response header; empty when the server sent none
 	Timestamp time.Time     // When the operation completed
 
 	// Request details for inspection (e.g., dry run, debugging)
