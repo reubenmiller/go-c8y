@@ -21,7 +21,7 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 - [x] 2.2 `ResolveID(ctx, [parent,] ref string, meta map[string]any) (string, error)` everywhere; `usergroups` and `trustedcertificates` read the tenant from the context; unexport the repository `Resolver` types and fields
 - [x] 2.3 Add `core.ErrAmbiguous`, `*core.AmbiguousError`, `api.IsAmbiguous`; return them from `internal/refresolve` and dtm with the current texts; delete `dtm.ErrAmbiguousAssetRef`; document in API_DESIGN.md "Checking errors"; tests pin the texts
 - [x] 2.4 `repository/firmware.Service` and `repository/software.Service` get `Items` instead of embedding
-- [ ] 2.5 CLI: about 125 edits (drop the ref conversions, `NewRef()` calls, `Repository.Firmware/Software.Items`, `api.WithTenant` at the 11 usergroups and trustedcertificates resolver calls)
+- [x] 2.5 CLI: 65 files edited by hand with a script check (drop the ref conversions, `NewRef()` calls, `Repository.Firmware/Software.Items`, `api.WithTenant` at the 11 usergroups and trustedcertificates resolver calls)
 
 ## 3. Option fields and one home per concept (api-10, api-11)
 

@@ -26,4 +26,4 @@ GOWORK=off go run $D/shapes.go -sdk . -uses $D/cli-uses.tsv -out $D
 
 `-mod=mod` is needed because go-c8y-cli requires golang.org/x/tools only indirectly; the run does not change its go.mod.
 
-The current files were generated after round 2 PR 1 (names and aliases) from go-c8y origin/v2 at 80ed602 plus that PR, and go-c8y-cli origin/v3 at f0b7ecad6 plus its PR.
+The current files were generated after round 2 PR 2 (references and resolvers) from go-c8y origin/v2 at a455ca6 plus that PR, and go-c8y-cli origin/v3 at 011622b58 plus its PR. api-06, api-07 and api-20 have no rows left. `shapes.go` lists the three new `core` identifiers of api-06 only until they exist.

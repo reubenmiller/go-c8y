@@ -68,6 +68,22 @@ var (
 	modelUses = map[string]int{}
 )
 
+// sourceHas reports whether a non-test file of the package below pkg/c8y/api
+// contains needle. It finds package-level vars, which the type list does not
+// hold.
+func sourceHas(pkgDir, needle string) bool {
+	files, _ := filepath.Glob(filepath.Join(rootDir(), pkgDir, "*.go"))
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		if b, err := os.ReadFile(f); err == nil && strings.Contains(string(b), needle) {
+			return true
+		}
+	}
+	return false
+}
+
 func main() {
 	sdk := flag.String("sdk", ".", "go-c8y checkout")
 	uses := flag.String("uses", "", "cli-uses.tsv written by callsites.go (optional)")
@@ -506,7 +522,8 @@ func api06() {
 		if f.namedResults {
 			reasons = append(reasons, "named-results")
 		}
-		if !isService(f.recv) {
+		// DeviceResolver stays exported: the services of other packages hold it
+		if !isService(f.recv) && f.recv != "DeviceResolver" {
 			reasons = append(reasons, "exported-resolver-type")
 		}
 		if len(reasons) == 0 {
@@ -532,10 +549,17 @@ func api06() {
 			add("api-06", t.pkg+"."+t.name, t.name, "deleted: core.ErrAmbiguous / *core.AmbiguousError")
 		}
 	}
-	// Package-level vars are not types; dtm.ErrAmbiguousAssetRef is a var.
-	add("api-06", "dtm.ErrAmbiguousAssetRef", "var ErrAmbiguousAssetRef", "deleted: errors.Is(err, core.ErrAmbiguous)")
-	add("api-06", "core.ErrAmbiguous", "-", "new: var ErrAmbiguous")
-	add("api-06", "core.AmbiguousError", "-", "new: type AmbiguousError struct{Resource, Reference string; Matches []string}")
+	// Package-level vars are not types; dtm.ErrAmbiguousAssetRef is a var. The
+	// rows disappear when the change is done.
+	if sourceHas("dtm", "ErrAmbiguousAssetRef =") {
+		add("api-06", "dtm.ErrAmbiguousAssetRef", "var ErrAmbiguousAssetRef", "deleted: errors.Is(err, core.ErrAmbiguous)")
+	}
+	if !sourceHas("core", "ErrAmbiguous =") {
+		add("api-06", "core.ErrAmbiguous", "-", "new: var ErrAmbiguous")
+	}
+	if !sourceHas("core", "type AmbiguousError struct") {
+		add("api-06", "core.AmbiguousError", "-", "new: type AmbiguousError struct{Resource, Reference string; Matches []string}")
+	}
 }
 
 // ---------------------------------------------------------------- api-07
