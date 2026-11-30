@@ -100,7 +100,7 @@ generated substrate rather than being replaced by it.
   // api.go  (hand-written)
   type ListOptions struct {
       GenAlarmListParams                       // ← generated query params
-      Source managedobjects.DeviceRef `url:"source,omitempty"` // ← ergonomic override
+      Source string `url:"source,omitempty"` // ← ergonomic override (a reference)
   }
   ```
 
