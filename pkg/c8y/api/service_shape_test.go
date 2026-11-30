@@ -200,6 +200,18 @@ func optionsName(method string) string {
 	return method + "Options"
 }
 
+// declaringType returns the struct type which declares the field f of t,
+// following embedded fields (f is a result of t.FieldByName).
+func declaringType(t reflect.Type, f reflect.StructField) reflect.Type {
+	for _, i := range f.Index[:len(f.Index)-1] {
+		t = t.Field(i).Type
+		if t.Kind() == reflect.Pointer {
+			t = t.Elem()
+		}
+	}
+	return t
+}
+
 // methodViolations returns what breaks the rule in the method m of the service
 // st (a pointer type). It returns nothing for a method that is not subject to
 // the rule (a helper, a getter, a realtime subscription).
@@ -266,7 +278,9 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 		pkg := strings.TrimPrefix(strings.TrimPrefix(st.Elem().PkgPath(), apiModulePath), "/")
 		if !shapeSingletons[pkg] {
 			for _, fn := range shapeIdentityFields {
-				if _, ok := last.FieldByName(fn); !ok || fn == "Type" {
+				f, ok := last.FieldByName(fn)
+				if !ok || declaringType(last, f).PkgPath() == corePkgPath {
+					// core.UploadFileOptions.Name is the file name of a multipart body, not an identity
 					continue
 				}
 				v = append(v, "identity is positional, not the option field "+fn)
@@ -410,6 +424,8 @@ type GetOptions struct{ ID string }
 type DeleteOptions struct{}
 type DownloadOptions struct{}
 type OtherOptions struct{}
+type UploadOptions struct{ core.UploadFileOptions }
+type UpdateOptions = core.UploadFileOptions
 
 func (*shapeProbe) Get(context.Context, GetOptions) op.Result[string] { return op.Result[string]{} }
 func (*shapeProbe) Create(context.Context, any) op.Result[string]     { return op.Result[string]{} }
@@ -430,6 +446,12 @@ func (*shapeProbe) CreateRaw(context.Context, string, ProbeOptions) op.Result[st
 }
 func (*shapeProbe) ResolveID(context.Context, string) (string, error) { return "", nil }
 func (*shapeProbe) SubscribeStream(context.Context, string) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) Upload(context.Context, string, UploadOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) Update(context.Context, string, UpdateOptions) op.Result[string] {
 	return op.Result[string]{}
 }
 func (*shapeProbe) Name() string { return "" }
@@ -455,4 +477,6 @@ func TestServiceShape_Rules(t *testing.T) {
 	assert.Empty(t, got["SubscribeStream"], "subscriptions are not request methods")
 	assert.Empty(t, got["Name"], "getters are not request methods")
 	assert.Empty(t, got["Download"], "Download returns bytes")
+	assert.Empty(t, got["Upload"], "the file name of an embedded core.UploadFileOptions is not an identity")
+	assert.Equal(t, []string{"options type is named UpdateOptions"}, got["Update"], "an alias keeps the name of core.UploadFileOptions; its Name is not an identity")
 }
