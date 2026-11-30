@@ -4,6 +4,10 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Service shape rule and drift tests
+
+The shape every service method has at v2.0.0 is written down as rules R1 to R9 in `docs/API_DESIGN.md` (marked "target, being applied") and checked by two tests in `pkg/c8y/api`: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast). What still differs is listed in an exception table per test, each entry with the PR of the change `openspec/changes/one-crud-shape` which removes it; an entry which matches nothing fails the test. There is no API change in this step.
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.
