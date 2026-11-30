@@ -112,7 +112,7 @@ func shapeServices(c *Client) []reflect.Type {
 		if t.Kind() == reflect.Struct { // a service held by value
 			t = reflect.PointerTo(t)
 		}
-		if t.Kind() != reflect.Ptr || t.Elem().Kind() != reflect.Struct {
+		if t.Kind() != reflect.Pointer || t.Elem().Kind() != reflect.Struct {
 			return
 		}
 		st := t.Elem()
@@ -152,7 +152,7 @@ func isOpResult(t reflect.Type) bool {
 }
 
 func isIterator(t reflect.Type) bool {
-	return t.Kind() == reflect.Ptr && t.Elem().PkgPath() == pagePkgPath && strings.HasPrefix(t.Elem().Name(), "Iterator[")
+	return t.Kind() == reflect.Pointer && t.Elem().PkgPath() == pagePkgPath && strings.HasPrefix(t.Elem().Name(), "Iterator[")
 }
 
 func isBinaryResult(t reflect.Type) bool {
@@ -302,7 +302,7 @@ func serviceViolations(st reflect.Type) map[string][]string {
 		switch {
 		case f.Anonymous:
 			add(f.Name, "no embedded service: use a named field")
-			if pt.Kind() == reflect.Ptr || pt.Kind() == reflect.Struct {
+			if pt.Kind() == reflect.Pointer || pt.Kind() == reflect.Struct {
 				p := pt
 				if p.Kind() == reflect.Struct {
 					p = reflect.PointerTo(p)
@@ -315,7 +315,7 @@ func serviceViolations(st reflect.Type) map[string][]string {
 			add(f.Name, "no exported resolver helper")
 		case pt.Kind() == reflect.Struct && pt.NumMethod() > 0 || pt.Kind() == reflect.Struct && reflect.PointerTo(pt).NumMethod() > 0:
 			add(f.Name, "a nested service is a named pointer field")
-		case pt.Kind() != reflect.Ptr || pt.Elem().Kind() != reflect.Struct:
+		case pt.Kind() != reflect.Pointer || pt.Elem().Kind() != reflect.Struct:
 			add(f.Name, "an exported field of a service is a pointer to a sub-service")
 		}
 	}
