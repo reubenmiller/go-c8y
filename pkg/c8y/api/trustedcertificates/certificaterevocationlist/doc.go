@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.TrustedCertificates.RevocationList.List(ctx, revocation.GetOptions{})
+//	result := client.TrustedCertificates.RevocationList.Download(ctx, certificaterevocationlist.GetOptions{})
 //	fmt.Println(result.Err)
 package certificaterevocationlist

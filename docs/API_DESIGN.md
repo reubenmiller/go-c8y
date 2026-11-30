@@ -324,10 +324,6 @@ ctx := api.WithRedactHeaders(context.Background(), false)
 result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 ```
 
-`api.ExtraHeadersFromContext(ctx)` and `api.ExtraQueryParamsFromContext(ctx)` read them back; the second return value is false when none is set.
-
-Every switch of the request context has the same two functions, `WithX(ctx, enabled bool)` and `IsX(ctx) bool`: `WithDryRun`, `WithDeferredExecution`, `WithMockResponses`, `WithRedactHeaders`, `WithNoAuth`, `WithNoAccept`, `WithConflictAsError`, `WithNotFoundAsError` and `WithApprovalScope`. A value is read back with `XFromContext(ctx) (T, bool)`: `TenantFromContext`, `ProcessingModeFromContext`, `ExtraHeadersFromContext`, `ExtraQueryParamsFromContext`. `WithProcessingModePersistent`, `WithProcessingModeTransient`, `WithProcessingModeQuiescent` and `WithProcessingModeCEP` are shortcuts of `WithProcessingMode`.
-
 See [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md) for security considerations.
 
 ## Resource Resolution
