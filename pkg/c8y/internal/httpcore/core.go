@@ -3,6 +3,7 @@ package httpcore
 import (
 	"context"
 	"io"
+	"log/slog"
 	"net/url"
 
 	"github.com/google/go-querystring/query"
@@ -28,6 +29,19 @@ type Service struct {
 	// supplied via ClientOptions.Auth. Set on the request by any service that
 	// requires mTLS (e.g. the device access-token endpoint).
 	CertChainHeader string
+	// Logger is ClientOptions.Logger of the client the service belongs to; nil
+	// uses slog.Default(). Services log through Log.
+	Logger *slog.Logger
+}
+
+// Log returns the logger of the client (ClientOptions.Logger), or the default
+// logger when none was given. The default is read on every call, so a later
+// slog.SetDefault is honoured.
+func (s *Service) Log() *slog.Logger {
+	if s != nil && s.Logger != nil {
+		return s.Logger
+	}
+	return slog.Default()
 }
 
 type TryRequest struct {
@@ -37,6 +51,12 @@ type TryRequest struct {
 	// authType overrides the per-request authentication strategy.
 	// Zero value (AuthTypeUnset) means "use client default" (token source runs normally).
 	authType authentication.AuthType
+
+	// attempts and requestID describe the request after it was sent, see
+	// ExecuteResponseOnly: the number of attempts (the first one and the
+	// retries) and the X-Request-ID header of the last response.
+	attempts  int
+	requestID string
 }
 
 func NewTryRequest(client *resty.Client, req *resty.Request, prop ...string) *TryRequest {

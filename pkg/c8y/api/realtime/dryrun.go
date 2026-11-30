@@ -34,9 +34,10 @@ const DryRunMetaChannels = "channels"
 //   - Request: the websocket upgrade request which would have been sent
 //   - Data: a stream which ends immediately, without error
 //
-// The channels are also logged (see logDryRunChannels). For any other err it
+// The channels are also logged to the logger of client, the realtime client
+// which was asked to connect (nil logs to slog.Default()). For any other err it
 // returns ok=false and the caller handles err as before.
-func DryRunStream[T any](ctx context.Context, err error, channels ...string) (result op.Result[*Stream[T]], ok bool) {
+func DryRunStream[T any](ctx context.Context, client *Client, err error, channels ...string) (result op.Result[*Stream[T]], ok bool) {
 	if !IsDryRun(err) {
 		return result, false
 	}
@@ -47,13 +48,13 @@ func DryRunStream[T any](ctx context.Context, err error, channels ...string) (re
 		return zero
 	}, nil)
 	result = op.Skipped(stream, "dry run: websocket not connected")
-	fillDryRun(ctx, &result.Request, result.Meta, err, channels)
+	fillDryRun(ctx, client, &result.Request, result.Meta, err, channels)
 	return result, true
 }
 
 // DryRunSubscribe is like DryRunStream for the Subscribe methods of the
 // services (op.Result[chan error]). It also closes out, so a reader of out ends.
-func DryRunSubscribe(ctx context.Context, err error, out chan<- *Message, channels ...string) (result op.Result[chan error], ok bool) {
+func DryRunSubscribe(ctx context.Context, client *Client, err error, out chan<- *Message, channels ...string) (result op.Result[chan error], ok bool) {
 	if !IsDryRun(err) {
 		return result, false
 	}
@@ -63,20 +64,20 @@ func DryRunSubscribe(ctx context.Context, err error, out chan<- *Message, channe
 	acks := make(chan error)
 	close(acks)
 	result = op.Skipped(acks, "dry run: websocket not connected")
-	fillDryRun(ctx, &result.Request, result.Meta, err, channels)
+	fillDryRun(ctx, client, &result.Request, result.Meta, err, channels)
 	return result, true
 }
 
-func fillDryRun(ctx context.Context, req **http.Request, meta op.Meta, err error, channels []string) {
+func fillDryRun(ctx context.Context, client *Client, req **http.Request, meta op.Meta, err error, channels []string) {
 	*req = wsdial.DryRunRequest(err)
 	meta[DryRunMetaChannels] = append([]string(nil), channels...)
-	logDryRunChannels(ctx, channels)
+	logDryRunChannels(ctx, client, channels)
 }
 
 // logDryRunChannels reports the channels a dry run would subscribe to. With a
 // dry-run handler registered the caller owns the output, so it is only logged
-// at debug level.
-func logDryRunChannels(ctx context.Context, channels []string) {
+// at debug level. It logs to the logger of client (see Client.SetLogger).
+func logDryRunChannels(ctx context.Context, client *Client, channels []string) {
 	if len(channels) == 0 {
 		return
 	}
@@ -84,5 +85,5 @@ func logDryRunChannels(ctx context.Context, channels []string) {
 	if ctxhelpers.DryRunHandler(ctx) != nil {
 		level = slog.LevelDebug
 	}
-	slog.Log(ctx, level, "DRY RUN subscribe", "channels", channels)
+	client.log().Log(ctx, level, "DRY RUN subscribe", "channels", channels)
 }

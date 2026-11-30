@@ -39,7 +39,11 @@ import (
 // holding only an op.DocumentSource needs to reach the response body without
 // reflection. The logic is in a function which is not generic, so the cost is
 // the method alone: 128 functions across the Result instantiations.
-const budget = 4100
+//
+// Raised to 4,110 for the request metadata of every result (Attempts,
+// Idempotent, RequestID, Retryable): the four Execute functions call one
+// generic function which fills it in (4,104).
+const budget = 4110
 
 func TestCompiledFunctionBudget(t *testing.T) {
 	if testing.Short() {

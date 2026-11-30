@@ -26,7 +26,7 @@ linters:
       - pkg/c8y/jsonmodels
     rules:
       # The global slog rule is for the SDK packages, not for tools, examples and tests.
-      - path-except: ^pkg/c8y/
+      - path-except: ^pkg/(c8y|microservice)/
         linters:
           - forbidigo
       - path: _test\.go$

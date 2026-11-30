@@ -92,9 +92,10 @@ type AuthFunc func(r *http.Request) (string, error)
 
 // A Client manages communication with the Cumulocity API.
 type Client struct {
-	clientMu   sync.Mutex    // clientMu protects the client during calls that modify the CheckRedirect func.
-	logger     *slog.Logger  // ClientOptions.Logger; nil uses slog.Default()
-	httpClient *resty.Client // HTTP client used to communicate with the API. See Resty().
+	clientMu   sync.Mutex       // clientMu protects the client during calls that modify the CheckRedirect func.
+	logger     *slog.Logger     // ClientOptions.Logger; nil uses slog.Default()
+	websocket  WebsocketOptions // ClientOptions.Websocket
+	httpClient *resty.Client    // HTTP client used to communicate with the API. See Resty().
 
 	// Transport chain: dryRunTransport -> middleware -> baseTransport.
 	dryRunTransport *DryRunTransport
@@ -239,8 +240,15 @@ type ClientOptions struct {
 	// Enable Keyring for saving and retrieving a token
 	UseKeyRing bool
 
-	// Not recommended
+	// InsecureSkipVerify skips the verification of the certificate of the
+	// server, for the HTTP requests and the websocket connections. Not
+	// recommended. Websockets can be set differently with Websocket.
 	InsecureSkipVerify bool
+
+	// Websocket sets the TLS, proxy, handshake timeout and dry-run behaviour of
+	// the websocket connections (realtime, notification2, remote access), which
+	// by default follow the HTTP transport. See [WebsocketOptions].
+	Websocket WebsocketOptions
 
 	Agent string
 
@@ -357,10 +365,11 @@ func (c *Client) Realtime() *realtime.Client {
 	return c.common.RealtimeClient
 }
 
-func (c *Client) newRealtimeClient(baseURL *url.URL) (*realtime.Client, error) {
+func (c *Client) newRealtimeClient(baseURL *url.URL, logger *slog.Logger) (*realtime.Client, error) {
 	return realtime.NewClient(nil, realtime.ClientOptions{
 		Host:      baseURL.String(),
 		Connector: c,
+		Logger:    logger,
 	})
 }
 
@@ -429,6 +438,10 @@ func buildCertChainHeader(auth authentication.AuthOptions) string {
 	return string(headerValue)
 }
 
+// errTLSConfigUnsupported is returned by setTLSConfig for a transport which has
+// no way to take TLS settings.
+var errTLSConfigUnsupported = errors.New("transport does not support TLS configuration")
+
 // setTLSConfig attempts to set TLS configuration on a transport.
 // It tries multiple approaches to handle different transport implementations.
 func setTLSConfig(transport http.RoundTripper, insecureSkipVerify bool) error {
@@ -447,7 +460,7 @@ func setTLSConfig(transport http.RoundTripper, insecureSkipVerify bool) error {
 		return setTLSConfig(t.BaseTransport(), insecureSkipVerify)
 	}
 
-	return fmt.Errorf("transport does not support TLS configuration")
+	return errTLSConfigUnsupported
 }
 
 func positiveOrDefault(v, def int) int {
@@ -488,7 +501,7 @@ func newRestyClient(opts ClientOptions, targetBaseURL *url.URL) *resty.Client {
 		SetRetryWaitTime(2 * time.Second).
 		SetRetryMaxWaitTime(30 * time.Second).
 		SetResultError(core.APIError{}).
-		SetLogger(restyLogger{opts.Logger})
+		SetLogger(newRestyLogger(opts.Logger))
 
 	cb := CircuitBreakerOptions{}
 	if r := opts.Retry; r != nil && r.CircuitBreaker != nil {
@@ -536,7 +549,7 @@ func loadClientKeyPair(certificate, key string) (tls.Certificate, error) {
 
 // newDefaultTransport clones the default transport and configures its TLS
 // settings, including client certificates for mTLS when supplied.
-func newDefaultTransport(opts ClientOptions) *http.Transport {
+func newDefaultTransport(opts ClientOptions, log *slog.Logger) *http.Transport {
 	defaultTransport := http.DefaultTransport.(*http.Transport).Clone()
 	tlsCfg := &tls.Config{
 		InsecureSkipVerify: opts.InsecureSkipVerify,
@@ -551,7 +564,7 @@ func newDefaultTransport(opts ClientOptions) *http.Transport {
 		if certErr == nil {
 			tlsCfg.Certificates = []tls.Certificate{cert}
 		} else {
-			slog.Debug("Failed to load client certificate onto transport", "err", certErr)
+			log.Debug("Failed to load client certificate onto transport", "err", certErr)
 		}
 	}
 	defaultTransport.TLSClientConfig = tlsCfg
@@ -560,29 +573,31 @@ func newDefaultTransport(opts ClientOptions) *http.Transport {
 
 // newBaseTransport returns the base transport: the user supplied one (with TLS
 // settings applied when supported) or a default transport with TLS config.
-func newBaseTransport(opts ClientOptions) http.RoundTripper {
+func newBaseTransport(opts ClientOptions, log *slog.Logger) http.RoundTripper {
 	if opts.Transport == nil {
 		// No custom transport, create a default one with TLS config
-		return newDefaultTransport(opts)
+		return newDefaultTransport(opts, log)
 	}
 	// User provided a custom transport, use it as the base.
 	// Try to set TLS config on the base transport if it supports it
-	if err := setTLSConfig(opts.Transport, opts.InsecureSkipVerify); err != nil {
-		slog.Debug("Could not set TLS config on custom transport", "err", err)
+	// A transport which can not take TLS settings (e.g. a test round tripper)
+	// is expected and not logged: it brings its own.
+	if err := setTLSConfig(opts.Transport, opts.InsecureSkipVerify); err != nil && !errors.Is(err, errTLSConfigUnsupported) {
+		log.Debug("Could not set TLS config on custom transport", "err", err)
 	}
 	return opts.Transport
 }
 
 // loadKeyringToken replaces the static token in auth with the one stored in the
 // system keyring, if present.
-func loadKeyringToken(auth *authentication.AuthOptions, targetBaseURL *url.URL) {
+func loadKeyringToken(auth *authentication.AuthOptions, targetBaseURL *url.URL, log *slog.Logger) {
 	tok, err := keyring.Get(KeyringName(targetBaseURL, auth.Tenant), auth.Username)
 	if err != nil {
-		slog.Warn("Failed to load token from keyring", "err", err)
+		log.Warn("Failed to load token from keyring", "err", err)
 		return
 	}
 	if tok != "" {
-		slog.Warn("loading token from keyring")
+		log.Warn("loading token from keyring")
 		auth.Token = tok
 	}
 }
@@ -674,7 +689,7 @@ func (c *Client) bootstrapAuth(auth authentication.AuthOptions, eager bool) {
 	tok, err := source.Token()
 	if err != nil {
 		// e.g. bad credentials: keep whatever static auth was supplied
-		slog.Debug("Failed to get initial token from token source", "err", err)
+		c.Logger().Debug("Failed to get initial token from token source", "err", err)
 		return
 	}
 	if tok != nil && tok.AccessToken != "" {
@@ -716,18 +731,23 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	logger := opts.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
 	rclient := newRestyClient(opts, targetBaseURL)
 
 	// Transport chain: DryRunTransport (answers dry-run and mock requests) ->
 	// user middleware -> base transport.
-	baseTransport := newBaseTransport(opts)
+	baseTransport := newBaseTransport(opts, logger)
 	dryRunTransport := &DryRunTransport{
 		Transport: chainMiddleware(baseTransport, opts.Middleware),
+		Logger:    opts.Logger,
 	}
 	rclient.SetTransport(dryRunTransport)
 
 	if opts.UseKeyRing {
-		loadKeyringToken(&opts.Auth, targetBaseURL)
+		loadKeyringToken(&opts.Auth, targetBaseURL, logger)
 	}
 
 	userAgent := defaultUserAgent
@@ -741,6 +761,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 
 	c := &Client{
 		logger:          opts.Logger,
+		websocket:       opts.Websocket,
 		httpClient:      rclient,
 		dryRunTransport: dryRunTransport,
 		baseTransport:   baseTransport,
@@ -757,8 +778,9 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	c.contextCertificateSource = opts.ContextCertificateSource
 	c.common.Client = rclient
 	c.common.MTLSPort = opts.MTLSPort
+	c.common.Logger = opts.Logger
 	c.common.CertChainHeader = buildCertChainHeader(opts.Auth)
-	realtimeClient, err := c.newRealtimeClient(targetBaseURL)
+	realtimeClient, err := c.newRealtimeClient(targetBaseURL, opts.Logger)
 	if err != nil {
 		return nil, err
 	}
@@ -776,7 +798,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	// even when C8Y_TENANT is not set in the environment.
 	if c.Auth().Tenant == "" && !opts.SkipTenantLookup {
 		if err := c.ResolveTenant(context.Background()); err != nil {
-			slog.Debug("Failed to auto-resolve tenant ID", "err", err)
+			c.Logger().Debug("Failed to auto-resolve tenant ID", "err", err)
 		}
 	}
 
@@ -932,12 +954,12 @@ func (c *Client) SetToken(v string) {
 	c.modifyAuth(func(a *authentication.AuthOptions) { a.Token = v })
 	if v != "" {
 		if c.useKeyRing {
-			slog.Warn("Trying to save token to keyring")
+			c.Logger().Warn("Trying to save token to keyring")
 			auth := c.Auth()
 			if err := keyring.Set(KeyringName(c.BaseURL(), auth.Tenant), auth.Username, auth.Token); err != nil {
-				slog.Warn("Failed to save token")
+				c.Logger().Warn("Failed to save token")
 			} else {
-				slog.Warn("Saved token in keyring")
+				c.Logger().Warn("Saved token in keyring")
 			}
 		}
 	}
@@ -979,7 +1001,7 @@ func (c *Client) SetDebugWithAuth(enable bool) {
 	c.debugEnabled = enable
 	c.showSensitive = enable
 	if enable {
-		slog.Warn("⚠️  Debug mode enabled with UNREDACTED auth headers - credentials will be visible in logs!")
+		c.Logger().Warn("⚠️  Debug mode enabled with UNREDACTED auth headers - credentials will be visible in logs!")
 	}
 }
 
@@ -1546,7 +1568,7 @@ func (c *Client) Login(ctx context.Context) (token string, err error) {
 	if err != nil {
 		return
 	}
-	slog.Debug("Updating client token")
+	c.Logger().Debug("Updating client token")
 	c.seedTokenSource(token)
 	return
 }
@@ -2109,7 +2131,7 @@ func (c *Client) newInternalTokenSource() *authentication.CachedTokenSource {
 					// failure and retries on the next request.
 					return nil, err
 				}
-				slog.Debug("OAuth2 internal token exchange failed, falling back to basic auth", "err", err)
+				c.Logger().Debug("OAuth2 internal token exchange failed, falling back to basic auth", "err", err)
 				oauth2Unavailable.Store(true)
 				return nil, nil // Let resty client-level basic auth handle it
 			}
@@ -2184,7 +2206,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 		// Handle 401 with token renewal
 		if statusCode == 401 {
 			if res.Request.Attempt > 1 {
-				slog.Warn("More than 1 401 detected, giving up", "err", res.ResultError())
+				c.Logger().Warn("More than 1 401 detected, giving up", "err", res.ResultError())
 				return false
 			}
 
@@ -2197,7 +2219,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 			if auth, ok := authentication.AuthFromContext(res.Request.Context()); ok {
 				usedExchangedToken := auth.Token == "" && auth.Username != "" && res.Request.AuthToken != ""
 				if usedExchangedToken && !ctxhelpers.IsSkipContextTokenExchange(res.Request.Context()) {
-					slog.Debug("Exchanged context token rejected, retrying with basic credentials", "tenant", auth.Tenant)
+					c.Logger().Debug("Exchanged context token rejected, retrying with basic credentials", "tenant", auth.Tenant)
 					c.invalidateContextToken(auth)
 					res.Request.SetContext(ctxhelpers.WithSkipContextTokenExchange(res.Request.Context()))
 					res.Request.Attempt = 0
@@ -2220,7 +2242,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 					case interface{ Invalidate() }:
 						inv.Invalidate()
 					}
-					slog.Warn("Token revoked, refreshing via token source")
+					c.Logger().Warn("Token revoked, refreshing via token source")
 					tok, tokErr := source.Token()
 					if tokErr != nil || tok == nil {
 						return false
@@ -2230,7 +2252,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 					return true
 				}
 				// Fallback for static-token-only clients (no token source configured)
-				slog.Warn("Token is not longer valid", "err", res.ResultError())
+				c.Logger().Warn("Token is not longer valid", "err", res.ResultError())
 				loginTok, loginErr := c.Login(res.Request.Context())
 				if loginErr != nil {
 					return false
@@ -2257,7 +2279,7 @@ func KeyringName(host *url.URL, tenant string) string {
 // slog.Default() when none was given), for clients built on it such as the
 // remote access client.
 func (c *Client) Logger() *slog.Logger {
-	if c.logger == nil {
+	if c == nil || c.logger == nil {
 		return slog.Default()
 	}
 	return c.logger

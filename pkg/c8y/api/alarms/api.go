@@ -602,7 +602,7 @@ func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
 func (s *Service) Subscribe(ctx context.Context, ID string, out chan<- *realtime.Message) op.Result[chan error] {
 	err := s.svc.RealtimeClient.ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunSubscribe(ctx, err, out, realtime.Alarms(ID)); ok {
+		if dry, ok := realtime.DryRunSubscribe(ctx, s.svc.RealtimeClient, err, out, realtime.Alarms(ID)); ok {
 			return dry
 		}
 		return op.Failed[chan error](err, false)
@@ -661,7 +661,7 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Ala
 	pattern := realtime.Alarms(ID)
 	err := s.svc.RealtimeClient.ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Alarm]](ctx, err, pattern); ok {
+		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Alarm]](ctx, s.svc.RealtimeClient, err, pattern); ok {
 			return dry
 		}
 		return op.Failed[*AlarmStream](err, false)

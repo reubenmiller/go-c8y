@@ -1,8 +1,10 @@
 package notification2
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -286,5 +288,44 @@ func TestUnsubscribeSubscriber(t *testing.T) {
 	}
 	if res.Data.Result != "DONE" {
 		t.Errorf("result = %q, want DONE", res.Data.Result)
+	}
+}
+
+// TestRenewTokenLogger verifies the token handling logs through
+// ClientOptions.Logger when it is set and through the service's logger
+// otherwise, never through the global logger.
+func TestRenewTokenLogger(t *testing.T) {
+	var bodies int
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		bodies++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"token":"abc"}`))
+	})
+	defer closeFn()
+
+	var svcBuf, optBuf bytes.Buffer
+	svc.svc.Logger = slog.New(slog.NewTextHandler(&svcBuf, nil))
+
+	if _, err := svc.RenewToken(context.Background(), ClientOptions{
+		Options: TokenOptions{Subscription: "mySub", Subscriber: "me"},
+	}); err != nil {
+		t.Fatalf("RenewToken: %v", err)
+	}
+	if !strings.Contains(svcBuf.String(), "Creating new notification2 token") {
+		t.Errorf("service logger = %q, want the token message", svcBuf.String())
+	}
+
+	svcBuf.Reset()
+	if _, err := svc.RenewToken(context.Background(), ClientOptions{
+		Options: TokenOptions{Subscription: "mySub", Subscriber: "me"},
+		Logger:  slog.New(slog.NewTextHandler(&optBuf, nil)),
+	}); err != nil {
+		t.Fatalf("RenewToken: %v", err)
+	}
+	if !strings.Contains(optBuf.String(), "Creating new notification2 token") {
+		t.Errorf("options logger = %q, want the token message", optBuf.String())
+	}
+	if svcBuf.Len() != 0 {
+		t.Errorf("service logger = %q, want nothing when the options have a logger", svcBuf.String())
 	}
 }

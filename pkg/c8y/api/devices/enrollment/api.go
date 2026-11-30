@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -349,7 +348,7 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 
 	if opts.Banner != nil && opts.Banner.Enable {
 		if err := s.WriteBanner(os.Stderr, opts.ExternalID, opts.OneTimePassword, *opts.Banner); err != nil {
-			slog.Warn("Failed to print enrollment banner", "err", err)
+			s.svc.Log().Warn("Failed to print enrollment banner", "err", err)
 		}
 	}
 

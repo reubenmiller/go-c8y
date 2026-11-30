@@ -2,7 +2,6 @@ package microservice
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -57,7 +56,7 @@ func (m *Microservice) refreshAfterUnauthorized() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		if err := m.RefreshServiceUsers(ctx); err != nil {
-			slog.Warn("Failed to refresh service users after 401", "err", err)
+			m.Client.Logger().Warn("Failed to refresh service users after 401", "err", err)
 		}
 	}()
 }

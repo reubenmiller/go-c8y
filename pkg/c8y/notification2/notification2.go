@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -41,7 +42,12 @@ type ConnectionOptions struct {
 	PingInterval time.Duration
 	PongWait     time.Duration
 	WriteWait    time.Duration
-	Insecure     bool
+
+	// InsecureSkipVerify skips the verification of the certificate of the
+	// server. It only applies to the client's own dialer (NewClient without a
+	// dialer and without a connector): a connection made through a connector
+	// follows the connector, see api.WebsocketOptions.
+	InsecureSkipVerify bool
 }
 
 func (o *ConnectionOptions) GetWriteDuration() time.Duration {
@@ -84,6 +90,9 @@ type Client struct {
 
 	hub  *Hub
 	send chan []byte
+
+	// logger receives the log messages of the client, see SetLogger.
+	logger atomic.Pointer[slog.Logger]
 
 	// writeMu serialises the writes to the websocket (the write handler and Unsubscribe)
 	writeMu sync.Mutex
@@ -159,7 +168,7 @@ func NewClient(host string, wsDialer *websocket.Dialer, subscription Subscriptio
 			HandshakeTimeout:  45 * time.Second,
 			EnableCompression: false,
 			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: options.Insecure,
+				InsecureSkipVerify: options.InsecureSkipVerify,
 			},
 		}
 	}
@@ -181,6 +190,22 @@ func NewClient(host string, wsDialer *websocket.Dialer, subscription Subscriptio
 	go client.hub.Run(client.done)
 	go client.writeHandler()
 	return client, nil
+}
+
+// SetLogger sets the logger of the client. The notification2 clients created by
+// api.Client.Notification2 use the logger of the API client
+// (api.ClientOptions.Logger). nil, the default for a client made with
+// NewClient, uses slog.Default() (read when a message is logged).
+func (c *Client) SetLogger(l *slog.Logger) {
+	c.logger.Store(l)
+}
+
+// log returns the logger of the client.
+func (c *Client) log() *slog.Logger {
+	if l := c.logger.Load(); l != nil {
+		return l
+	}
+	return slog.Default()
 }
 
 // SetConnector sets the connector used to open the websocket, for example an
@@ -234,10 +259,12 @@ func (c *Client) connectionContext() context.Context {
 	return context.Background()
 }
 
+// Endpoint returns the url of the notification2 service, without the token.
 func (c *Client) Endpoint() string {
 	return c.url.String()
 }
 
+// URL returns the url of the websocket, with the token (hidden when hideSensitive is set).
 func (c *Client) URL(hideSensitive bool) string {
 	endpoint, err := getEndpoint(c.url.String(), c.Subscription)
 	if err != nil {
@@ -290,11 +317,11 @@ func (c *Client) isClosed() bool {
 // client usable for a reconnect.
 func (c *Client) stopWorker() {
 	if err := c.disconnect(); err != nil {
-		slog.Warn("Failed to disconnect", "err", err)
+		c.log().Warn("Failed to disconnect", "err", err)
 	}
 	c.mtx.Lock()
 	if c.cancel != nil {
-		slog.Debug("Stopping worker")
+		c.log().Debug("Stopping worker")
 		c.cancel()
 		c.mtx.Unlock()
 		<-c.workerDone
@@ -328,16 +355,16 @@ func (c *Client) createWebsocket(ctx context.Context) (*websocket.Conn, error) {
 		c.Subscription.Token = token
 	}
 
-	slog.Debug(fmt.Sprintf("Establishing connection to %s", c.URL(true)))
+	c.log().Debug(fmt.Sprintf("Establishing connection to %s", c.URL(true)))
 	ws, err := c.dial(ctx)
 
 	if err != nil {
 		if !errors.Is(err, wsdial.ErrDryRun) {
-			slog.Warn("Failed to establish connection", "err", err)
+			c.log().Warn("Failed to establish connection", "err", err)
 		}
 		return ws, err
 	}
-	slog.Debug("Established websocket connection")
+	c.log().Debug("Established websocket connection")
 	return ws, nil
 }
 
@@ -367,7 +394,7 @@ func (c *Client) reconnect() error {
 	interval := MinimumRetryInterval
 
 	for !connected {
-		slog.Warn(fmt.Sprintf("Retrying in %ds", interval))
+		c.log().Warn(fmt.Sprintf("Retrying in %ds", interval))
 		select {
 		case <-c.done:
 			return ErrClientClosed
@@ -376,7 +403,7 @@ func (c *Client) reconnect() error {
 		err := c.connect(c.connectionContext())
 
 		if err != nil {
-			slog.Warn("Failed to connect", "err", err)
+			c.log().Warn("Failed to connect", "err", err)
 			interval = int64(math.Min(float64(MaximumRetryInterval), RetryBackoffFactor*float64(interval)))
 			continue
 		}
@@ -384,7 +411,7 @@ func (c *Client) reconnect() error {
 		connected = true
 	}
 
-	slog.Warn("Reestablished connection")
+	c.log().Warn("Reestablished connection")
 	return nil
 }
 
@@ -400,7 +427,7 @@ func (c *Client) connect(ctx context.Context) error {
 	// This may be overkill, but is in place to prevent unexpected errors
 	if c.ws != nil {
 		if err := c.ws.Close(); err != nil {
-			slog.Info("Error whilst closing connection before connecting", "err", err)
+			c.log().Info("Error whilst closing connection before connecting", "err", err)
 		}
 	}
 	ws, err := c.createWebsocket(ctx)
@@ -473,7 +500,7 @@ func (c *Client) writeHandler() {
 		case message, ok := <-c.send:
 			if !ok {
 				// The send channel has been closed
-				slog.Info("Channel has been closed")
+				c.log().Info("Channel has been closed")
 				return
 			}
 
@@ -485,9 +512,9 @@ func (c *Client) writeHandler() {
 				if err != nil {
 					if c.isClosed() || errors.Is(err, net.ErrClosed) {
 						// the client was closed while the message was waiting: nobody is left to read it
-						slog.Debug("Dropped message as the connection is closed", "err", err)
+						c.log().Debug("Dropped message as the connection is closed", "err", err)
 					} else {
-						slog.Warn("Failed to send message", "err", err)
+						c.log().Warn("Failed to send message", "err", err)
 					}
 				}
 			}
@@ -502,18 +529,19 @@ func (c *Client) writeHandler() {
 				err := c.ws.WriteMessage(websocket.PingMessage, nil)
 				c.writeMu.Unlock()
 				if err != nil {
-					slog.Warn("Failed to send ping message to server", "err", err)
+					c.log().Warn("Failed to send ping message to server", "err", err)
 					// go c.reconnect()
 					continue
 				}
-				slog.Debug("Sent ping successfully")
+				c.log().Debug("Sent ping successfully")
 			}
 		}
 	}
 }
 
+// Register delivers the messages which match the pattern to out.
 func (c *Client) Register(pattern string, out chan<- Message) {
-	slog.Debug(fmt.Sprintf("Subscribing to %s", pattern))
+	c.log().Debug(fmt.Sprintf("Subscribing to %s", pattern))
 
 	select {
 	case c.hub.register <- &ClientSubscription{
@@ -525,8 +553,9 @@ func (c *Client) Register(pattern string, out chan<- Message) {
 	}
 }
 
+// SendMessageAck acknowledges the message with the identifier.
 func (c *Client) SendMessageAck(messageIdentifier string) error {
-	slog.Debug("Sending message ack", "identifier", messageIdentifier)
+	c.log().Debug("Sending message ack", "identifier", messageIdentifier)
 	select {
 	case c.send <- []byte(messageIdentifier):
 		return nil
@@ -541,7 +570,7 @@ func (c *Client) worker() {
 
 	c.ws.SetReadDeadline(time.Now().Add(c.ConnectionOptions.GetPongDuration()))
 	c.ws.SetPongHandler(func(string) error {
-		slog.Debug("Received pong message")
+		c.log().Debug("Received pong message")
 		c.ws.SetReadDeadline(time.Now().Add(c.ConnectionOptions.GetPongDuration()))
 		return nil
 	})
@@ -552,15 +581,15 @@ func (c *Client) worker() {
 			messageType, rawMessage, err := c.ws.ReadMessage()
 
 			if err == nil {
-				slog.Debug("Received websocket message", "type", messageType, "len", len(rawMessage))
+				c.log().Debug("Received websocket message", "type", messageType, "len", len(rawMessage))
 			}
 
 			if err != nil {
 				// Taken from https://github.com/gorilla/websocket/blob/main/examples/chat/client.go
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-					slog.Warn("unexpected websocket error", "err", err)
+					c.log().Warn("unexpected websocket error", "err", err)
 				} else {
-					slog.Info("websocket error", "err", err)
+					c.log().Info("websocket error", "err", err)
 				}
 				if !c.isClosed() {
 					go c.reconnect()
@@ -570,12 +599,12 @@ func (c *Client) worker() {
 
 			switch messageType {
 			case websocket.TextMessage:
-				slog.Debug("Raw notification2 message", "len", len(rawMessage), "message", rawMessage)
+				c.log().Debug("Raw notification2 message", "len", len(rawMessage), "message", rawMessage)
 				message := parseMessage(rawMessage)
-				slog.Debug("message", "id", message.Identifier)
-				slog.Debug("message", "description", message.Description)
-				slog.Debug("message", "action", message.Action)
-				slog.Debug("message", "payload", message.Payload)
+				c.log().Debug("message", "id", message.Identifier)
+				c.log().Debug("message", "description", message.Description)
+				c.log().Debug("message", "action", message.Action)
+				c.log().Debug("message", "payload", message.Payload)
 				select {
 				case c.hub.broadcast <- *message:
 				case <-c.done:
@@ -583,19 +612,19 @@ func (c *Client) worker() {
 				}
 
 			case websocket.CloseMessage:
-				slog.Warn("Received close", "message", rawMessage)
+				c.log().Warn("Received close", "message", rawMessage)
 			case websocket.PingMessage:
-				slog.Debug("Received ping", "message", rawMessage)
+				c.log().Debug("Received ping", "message", rawMessage)
 
 			case websocket.PongMessage:
-				slog.Debug("Received pong", "message", rawMessage)
+				c.log().Debug("Received pong", "message", rawMessage)
 			}
 		}
 	}()
 
 	defer c.ws.Close()
 	<-c.ctx.Done()
-	slog.Info("Worker is shutting down")
+	c.log().Info("Worker is shutting down")
 }
 
 // Unsubscribe tells the server that the subscriber is done. The message is
@@ -603,7 +632,7 @@ func (c *Client) worker() {
 // does not drop it (a message queued for the write handler could be written to
 // the connection which Close has closed).
 func (c *Client) Unsubscribe() error {
-	slog.Info("unsubscribing")
+	c.log().Info("unsubscribing")
 	if c.isClosed() {
 		return ErrClientClosed
 	}

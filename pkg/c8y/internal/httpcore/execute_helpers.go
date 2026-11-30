@@ -123,3 +123,63 @@ func keepIgnorable[T any](ctx context.Context, r op.Result[T]) op.Result[T] {
 	}
 	return r
 }
+
+// recordSent remembers what the request reports about itself once it was
+// sent: how many attempts it took and the X-Request-ID of the response. Nothing
+// is recorded for a dry run: the request is not sent (a mock response is not
+// the answer of a server).
+func (r *TryRequest) recordSent(ctx context.Context, sent *resty.Response) {
+	if ctxhelpers.IsDryRun(ctx) {
+		return
+	}
+	r.attempts = r.Request.Attempt
+	if sent != nil && sent.RawResponse != nil {
+		r.requestID = sent.RawResponse.Header.Get("X-Request-ID")
+	}
+}
+
+// idempotentMethod reports whether sending a request with this method twice has
+// the effect of sending it once (RFC 9110 section 9.2.2).
+func idempotentMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace, http.MethodPut, http.MethodDelete:
+		return true
+	}
+	return false
+}
+
+// withRequestMetadata fills the metadata of a result which comes from a
+// request:
+//
+//   - Attempts: the number of times the request was sent, the first attempt
+//     included (so 3 after two retries); 0 when it was not sent (dry run)
+//   - Idempotent: the HTTP method is idempotent (GET, PUT, DELETE, ...), or the
+//     operation made it so (IgnoreNotFound, get-or-create)
+//   - RequestID: the X-Request-ID header of the response, when the server sent one
+//   - Retryable: for a failed result, sending the request again may succeed
+//     (see core.IsTemporary); never for the error of a batch request
+func withRequestMetadata[T any](result op.Result[T], req *TryRequest) op.Result[T] {
+	if req == nil || req.Request == nil {
+		return result
+	}
+	if result.Attempts == 0 {
+		result.Attempts = req.attempts
+	}
+	if idempotentMethod(req.Request.Method) {
+		result.Idempotent = true
+	}
+	if result.RequestID == "" {
+		result.RequestID = req.requestID
+	}
+	if result.RequestID == "" {
+		var apiErr core.Error
+		if errors.As(result.Err, &apiErr) {
+			result.RequestID = apiErr.Header("X-Request-ID")
+		}
+	}
+	if result.Err != nil && result.Status == op.StatusFailed {
+		var batchErr *core.BatchError
+		result.Retryable = !errors.As(result.Err, &batchErr) && core.IsTemporary(result.Err)
+	}
+	return result
+}

@@ -2,7 +2,6 @@ package microservice
 
 import (
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -117,7 +116,7 @@ func (m *Microservice) DeleteMicroserviceAgent() error {
 	if m.AgentID == "" {
 		return nil
 	}
-	slog.Info("Deleting microservice's agent managed object", "id", m.AgentID)
+	m.Client.Logger().Info("Deleting microservice's agent managed object", "id", m.AgentID)
 
 	result := m.Client.ManagedObjects.Delete(
 		m.ServiceUserContext(),
@@ -125,7 +124,7 @@ func (m *Microservice) DeleteMicroserviceAgent() error {
 		managedobjects.DeleteOptions{},
 	)
 	if result.Err != nil {
-		slog.Error("Could not delete microservice's agent managed object", "err", result.Err)
+		m.Client.Logger().Error("Could not delete microservice's agent managed object", "err", result.Err)
 	}
 	return result.Err
 }
@@ -145,7 +144,7 @@ func (m *Microservice) DeleteMicroserviceAgent() error {
 //		}
 //	}()
 func (m *Microservice) RegisterMicroserviceAgent() error {
-	slog.Info("Registering microservice agent")
+	m.Client.Logger().Info("Registering microservice agent")
 
 	mo := m.CreateMicroserviceRepresentation()
 
@@ -156,13 +155,13 @@ func (m *Microservice) RegisterMicroserviceAgent() error {
 		m.CheckForNewConfiguration()
 
 		if existingConfig, configErr := m.GetConfiguration(); configErr == nil {
-			slog.Info("Loading existing configuration from the platform")
+			m.Client.Logger().Info("Loading existing configuration from the platform")
 			m.UpdateApplicationConfiguration(existingConfig)
 		}
 
 		for _, key := range m.Config.viper.AllKeys() {
 			value := m.Config.viper.GetString(key)
-			slog.Info("property", "key", key, "value", value)
+			m.Client.Logger().Info("property", "key", key, "value", value)
 		}
 	}
 	return mo.Err
@@ -190,11 +189,11 @@ func (m *Microservice) GetOperations(status types.OperationStatus) op.Result[jso
 
 // UpdateApplicationConfiguration updates the application configuration based on a new config which is parsed from a string. Values should be in the form of "<key>=<value>" separated by a \n char
 func (m *Microservice) UpdateApplicationConfiguration(configAsString string) {
-	slog.Info("Updating application configuration")
+	m.Client.Logger().Info("Updating application configuration")
 	items := strings.Split(configAsString, "\n")
 
 	for _, item := range items {
-		slog.Info("Parsing configuration item", "value", item)
+		m.Client.Logger().Info("Parsing configuration item", "value", item)
 		parts := strings.Split(item, "=")
 
 		if len(parts) == 2 {
@@ -202,11 +201,11 @@ func (m *Microservice) UpdateApplicationConfiguration(configAsString string) {
 			value := strings.TrimSpace(parts[1])
 
 			if m.Config.isPrivateSetting(key) {
-				slog.Info("Ignoring private property", "key", key)
+				m.Client.Logger().Info("Ignoring private property", "key", key)
 			} else if strings.HasPrefix(key, "#") {
-				slog.Info("Ignore comment", "key", key)
+				m.Client.Logger().Info("Ignore comment", "key", key)
 			} else {
-				slog.Info("Setting property", "key", key, "value", value)
+				m.Client.Logger().Info("Setting property", "key", key, "value", value)
 				m.Config.viper.Set(key, value)
 			}
 		}
@@ -245,7 +244,7 @@ func (m *Microservice) onUpdateConfigurationOperation(operationID string, newCon
 		)
 
 		if m.Hooks.OnConfigurationUpdateFunc != nil {
-			slog.Info("Calling OnConfigurationUpdate lifecycle hook")
+			m.Client.Logger().Info("Calling OnConfigurationUpdate lifecycle hook")
 			go m.Hooks.OnConfigurationUpdateFunc(*m.Config)
 		}
 	}
@@ -253,11 +252,11 @@ func (m *Microservice) onUpdateConfigurationOperation(operationID string, newCon
 
 // CheckForNewConfiguration checks for any pending operations with new configuration
 func (m *Microservice) CheckForNewConfiguration() {
-	slog.Info("Checking pending operations")
+	m.Client.Logger().Info("Checking pending operations")
 	result := m.GetOperations(types.OperationStatusPending)
 
 	if result.Err != nil {
-		slog.Error("Failed to get operations", "err", result.Err)
+		m.Client.Logger().Error("Failed to get operations", "err", result.Err)
 		return
 	}
 

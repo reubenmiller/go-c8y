@@ -3,7 +3,6 @@ package firmwarepatches
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
@@ -645,7 +644,7 @@ func (s *Service) deleteBinaryFromURL(ctx context.Context, url string) {
 
 	deleteResult := s.binaries.Delete(ctxhelpers.InternalStep(ctx), binaryID)
 	if deleteResult.Err != nil {
-		slog.Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)
+		s.svc.Log().Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)
 	}
 }
 

@@ -113,7 +113,7 @@ func (d *MeasurementSeriesGroup) UnmarshalJSON(data []byte) error {
 	c8ySeries.Get("series").ForEach(func(_, item gjson.Result) bool {
 		v := &MeasurementSeriesDefinition{}
 		if err := json.Unmarshal([]byte(item.String()), &v); err != nil {
-			slog.Info("Could not unmarshal series definition", "value", item.String())
+			slog.Default().Info("Could not unmarshal series definition", "value", item.String())
 		}
 
 		seriesDefinitions = append(seriesDefinitions, *v)
@@ -178,7 +178,7 @@ func (d *MeasurementSeriesAggregateGroup) UnmarshalJSON(data []byte) error {
 	c8ySeries.Get("series").ForEach(func(_, item gjson.Result) bool {
 		v := &MeasurementSeriesDefinition{}
 		if err := json.Unmarshal([]byte(item.String()), &v); err != nil {
-			slog.Info("Could not unmarshal series definition", "value", item.String())
+			slog.Default().Info("Could not unmarshal series definition", "value", item.String())
 		}
 
 		seriesDefinitions = append(seriesDefinitions, *v)
@@ -195,8 +195,6 @@ func (d *MeasurementSeriesAggregateGroup) UnmarshalJSON(data []byte) error {
 	var parseErr error
 	c8ySeries.Get("values").ForEach(func(key, values gjson.Result) bool {
 
-		slog.Info("Series", "key", key, "values", values)
-
 		timestamp, err := time.Parse(time.RFC3339, key.Str)
 
 		if err != nil {
@@ -211,11 +209,8 @@ func (d *MeasurementSeriesAggregateGroup) UnmarshalJSON(data []byte) error {
 
 		index := 0
 		values.ForEach(func(_, value gjson.Result) bool {
-			slog.Info("Current value", "value", value)
 			v := &MeasurementAggregateValue{}
 			json.Unmarshal([]byte(value.String()), &v)
-
-			slog.Info("Full Value", "value", v)
 
 			seriesValues.Values[index] = *v
 			index++
@@ -429,7 +424,5 @@ func (m MeasurementRepresentation) MarshalJSON() ([]byte, error) {
 	}
 
 	o := []byte(fmt.Sprintf("{%s}", strings.Join(parts, ",")))
-	slog.Info(string(o))
-
 	return o, nil
 }

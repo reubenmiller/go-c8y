@@ -128,6 +128,20 @@ type ClientOptions struct {
 	Consumer          string
 	Options           TokenOptions
 	ConnectionOptions notification2.ConnectionOptions
+
+	// Logger receives the log messages of the token handling and of the client
+	// created from these options. nil uses the logger of the API client
+	// (api.ClientOptions.Logger), so it only needs to be set to log this one
+	// subscription differently from the rest of the client.
+	Logger *slog.Logger
+}
+
+// log returns the logger of the options, or the one of the API client.
+func (s *Service) log(opt ClientOptions) *slog.Logger {
+	if opt.Logger != nil {
+		return opt.Logger
+	}
+	return s.svc.Log()
 }
 
 type SubscriptionIterator = pagination.Iterator[jsonmodels.Notification2Subscription]
@@ -314,10 +328,10 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 		token, _, err := parser.ParseUnverified(opt.Token, &claims)
 
 		if err != nil {
-			slog.Info("Token is invalid", "err", err)
+			s.log(opt).Info("Token is invalid", "err", err)
 			isValid = false
 		} else if err := jwt.NewValidator(jwt.WithLeeway(5 * time.Second)).Validate(token.Claims); err != nil {
-			slog.Info("Token is invalid", "err", err)
+			s.log(opt).Info("Token is invalid", "err", err)
 			isValid = false
 		}
 
@@ -326,7 +340,7 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 			// token is nil when the token could not be parsed at all
 			alg = token.Method.Alg()
 		}
-		slog.Info("Existing token", "alg", alg, "valid", isValid, "expired", claims.HasExpired(), "issuedAt", claims.IssuedAt, "expiresAt", claims.ExpiresAt, "subscription", claims.Subscription(), "subscriber", claims.Subscriber, "shared", claims.IsShared(), "tenant", claims.Tenant())
+		s.log(opt).Info("Existing token", "alg", alg, "valid", isValid, "expired", claims.HasExpired(), "issuedAt", claims.IssuedAt, "expiresAt", claims.ExpiresAt, "subscription", claims.Subscription(), "subscriber", claims.Subscriber, "shared", claims.IsShared(), "tenant", claims.Tenant())
 
 		if opt.Options.Subscription != "" {
 			if claims.Subscription() != opt.Options.Subscription {
@@ -353,17 +367,17 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 		}
 
 		if isValid && claimMatch {
-			slog.Info("Using existing valid token")
+			s.log(opt).Info("Using existing valid token")
 			return opt.Token, nil
 		}
-		slog.Info("Token does not match claim. Invalid information will be ignored in the token")
+		s.log(opt).Info("Token does not match claim. Invalid information will be ignored in the token")
 	}
 
 	if expiresInMinutes < MinTokenMinutes {
 		expiresInMinutes = MinTokenMinutes
 	}
 
-	slog.Info("Creating new notification2 token")
+	s.log(opt).Info("Creating new notification2 token")
 	result := s.CreateToken(ctx, TokenOptions{
 		ExpiresInMinutes:  expiresInMinutes,
 		Subscription:      subscription,
@@ -392,7 +406,8 @@ func (s *Service) CreateClient(ctx context.Context, opt ClientOptions) (*notific
 	client, err := notification2.NewClient(s.svc.Client.BaseURL(), nil, notification2.Subscription{
 		TokenRenewal: func(v string) (string, error) {
 			return s.RenewToken(renewCtx, ClientOptions{
-				Token: v,
+				Token:  v,
+				Logger: opt.Logger,
 			})
 		},
 		Consumer: s.NormalizedConsumer(opt.Consumer),
@@ -400,6 +415,13 @@ func (s *Service) CreateClient(ctx context.Context, opt ClientOptions) (*notific
 	}, opt.ConnectionOptions)
 	if err != nil {
 		return nil, err
+	}
+	// without a logger the client reads the default logger when it logs, so one
+	// installed later is used
+	if opt.Logger != nil {
+		client.SetLogger(opt.Logger)
+	} else if s.svc.Logger != nil {
+		client.SetLogger(s.svc.Logger)
 	}
 	if s.svc.Connector != nil {
 		client.SetConnector(s.svc.Connector)
@@ -467,7 +489,7 @@ func (s *Service) SubscribeStream(ctx context.Context, opt ClientOptions) op.Res
 		// Unsubscribe from the realtime channel, then stop the client's
 		// goroutines.
 		if err := client.Unsubscribe(); err != nil {
-			slog.Warn("Failed to unsubscribe", "err", err)
+			s.log(opt).Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = client.Close()
 	})

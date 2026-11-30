@@ -58,58 +58,86 @@ func IsConflict(err error) bool {
 	return core.ErrHasStatus(err, http.StatusConflict)
 }
 
+// IsTimeout reports whether err is a timeout: a context deadline, a network
+// timeout, or an HTTP 408 or 504 response. A canceled context is not a timeout.
+func IsTimeout(err error) bool {
+	return core.IsTimeout(err)
+}
+
+// IsRateLimited reports whether err is a 429 Too Many Requests error. See
+// [Error.RetryAfter] for how long the server asks to wait.
+func IsRateLimited(err error) bool {
+	return core.IsRateLimited(err)
+}
+
+// IsServerError reports whether err is an HTTP 5xx error response.
+func IsServerError(err error) bool {
+	return core.IsServerError(err)
+}
+
+// IsTemporary reports whether sending the request again later may succeed: a
+// timeout, a 429, a 5xx response, or a failure to connect. A canceled context,
+// a certificate which can not be verified and 4xx responses which say the
+// request is wrong are not temporary.
+func IsTemporary(err error) bool {
+	return core.IsTemporary(err)
+}
+
 // StatusCode returns the HTTP status code carried by err (or an error it
 // wraps). The second result is false when err has no HTTP status, for example
 // a transport failure or a validation error.
 func StatusCode(err error) (int, bool) {
-	var e *core.Error
+	var e core.Error
 	if errors.As(err, &e) && e.Code >= 100 && e.Code < 600 {
 		return e.Code, true
-	}
-	var v core.Error
-	if errors.As(err, &v) && v.Code >= 100 && v.Code < 600 {
-		return v.Code, true
 	}
 	return 0, false
 }
 
+// Error is the error of a request, see [core.Error]. errors.As finds it as
+// *Error or as Error.
 type Error = core.Error
 
+// The errors below match (errors.Is) every error with the same HTTP status,
+// whatever its message, e.g. errors.Is(err, api.ErrConflict). Cumulocity
+// documents the statuses at https://cumulocity.com/api/core/#section/Error-reporting.
 var (
-	// The request was unacceptable, often due to missing a required parameter
+	// 400: the request was unacceptable, often due to a missing or invalid parameter.
 	ErrBadRequest = Error{Code: 400}
 
-	// The request was unacceptable, often due to missing a required parameter
+	// 401: authentication has failed, or credentials were required but not provided.
 	ErrUnauthorized = Error{Code: 401}
 
-	// Authentication has failed, or credentials were required but not provided.
+	// 403: the credentials are valid but do not give access to the resource.
 	ErrForbidden = Error{Code: 403}
 
-	// The employed HTTP method cannot be used on this resource (for example, using PUT on a read-only resource)
+	// 405: the HTTP method cannot be used on this resource (for example, using PUT on a read-only resource).
 	ErrMethodNotAllowed = Error{Code: 405}
 
-	// The server could not produce a response matching the list of accepted types defined in the request
+	// 406: the server could not produce a response matching the list of accepted types defined in the request.
 	ErrNotAcceptable = Error{Code: 406}
 
-	// The data is correct but it breaks some constraints (for example, application version limit is exceeded)
+	// 409: the data is correct but it breaks some constraints (for example, the application version limit is exceeded).
 	ErrConflict = Error{Code: 409}
 
-	// Invalid data was sent on the request and/or a query could not be understood.
-	ErrInvalidData = Error{Code: 422}
-
-	// The requested resource cannot be updated or mandatory fields are missing on the executed operation.
+	// 422: the data was sent in a valid form but cannot be processed: a query
+	// could not be understood, the resource cannot be updated, or mandatory
+	// fields are missing on the executed operation.
 	ErrUnprocessableEntity = Error{Code: 422}
 
-	// Something went wrong on Cumulocity's end.
+	// 429: too many requests were sent. See [Error.RetryAfter].
+	ErrTooManyRequests = Error{Code: 429}
+
+	// 500: something went wrong on Cumulocity's end.
 	ErrServer500 = Error{Code: 500}
 
-	// Something went wrong on Cumulocity's end.
+	// 501: the server does not support the requested functionality.
 	ErrServer501 = Error{Code: 501}
 
-	// Something went wrong on Cumulocity's end.
+	// 502: a gateway received an invalid response.
 	ErrServer502 = Error{Code: 502}
 
-	// Something went wrong on Cumulocity's end.
+	// 503: the service is unavailable, usually temporarily.
 	ErrServer503 = Error{Code: 503}
 )
 

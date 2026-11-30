@@ -24,7 +24,7 @@ import (
 // The handlers are plain net/http handlers so they can also be mounted
 // individually on any router (e.g. chi, gorilla, or echo via echo.WrapHandler).
 func (m *Microservice) RegisterHealthEndpoints(mux *http.ServeMux) {
-	slog.Info("Adding /prometheus, /health, /env and /logfile endpoints to the microservice")
+	m.Client.Logger().Info("Adding /prometheus, /health, /env and /logfile endpoints to the microservice")
 
 	mux.Handle("/prometheus", m.PrometheusHandler())
 	mux.HandleFunc("/health", m.HealthHandler)
@@ -119,7 +119,7 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
-		slog.Warn("Failed to encode response", "err", err)
+		slog.Default().Warn("Failed to encode response", "err", err)
 	}
 }
 

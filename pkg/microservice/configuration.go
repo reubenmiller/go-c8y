@@ -32,11 +32,11 @@ func (c *Configuration) InitConfiguration() {
 	err := config.ReadInConfig()
 
 	if err != nil {
-		slog.Warn("Could not read application.properties file", "err", err)
+		slog.Default().Warn("Could not read application.properties file", "err", err)
 	}
 
 	// Set default settings
-	slog.Debug("Setting default configuration properties")
+	slog.Default().Debug("Setting default configuration properties")
 	config.SetDefault("server.port", "80")
 	config.SetDefault("application.name", "go-microservice")
 	config.SetDefault("agent.identityType", "microservice")
@@ -56,7 +56,7 @@ func (c *Configuration) InitConfiguration() {
 	proxyPort := config.GetString("http.proxyPort")
 
 	if proxyHost != "" && proxyPort != "" {
-		slog.Info("Setting proxy")
+		slog.Default().Info("Setting proxy")
 		os.Setenv("HTTP_PROXY", fmt.Sprintf("http://%s:%s", proxyHost, proxyPort))
 		os.Setenv("HTTPS_PROXY", fmt.Sprintf("http://%s:%s", proxyHost, proxyPort))
 	}

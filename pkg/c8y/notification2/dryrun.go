@@ -51,6 +51,6 @@ func DryRunStream[T any](ctx context.Context, client *Client, err error) (result
 	if ctxhelpers.DryRunHandler(ctx) != nil {
 		level = slog.LevelDebug
 	}
-	slog.Log(ctx, level, "DRY RUN subscribe", "consumer", client.Subscription.Consumer, "url", client.URL(true))
+	client.log().Log(ctx, level, "DRY RUN subscribe", "consumer", client.Subscription.Consumer, "url", client.URL(true))
 	return result, true
 }
