@@ -22,7 +22,7 @@ func createHash(key string) string {
 var ErrCiphertextTooShort = errors.New("ciphertext too short")
 
 // EncryptString encrypts data with AES-GCM using a key derived from passphrase.
-func EncryptString(data string, passphrase string) (string, error) {
+func EncryptString(data string, passphrase string) (string, error) { //nolint:revive // named to pair with DecryptString
 	b, err := Encrypt([]byte(data), passphrase)
 	return string(b), err
 }
@@ -70,7 +70,7 @@ func Decrypt(data []byte, passphrase string) ([]byte, error) {
 
 // EncryptFile encrypts data with [Encrypt] and writes it to filename (created
 // or truncated).
-func EncryptFile(filename string, data []byte, passphrase string) error {
+func EncryptFile(filename string, data []byte, passphrase string) error { //nolint:revive // named to pair with DecryptFile
 	enc, err := Encrypt(data, passphrase)
 	if err != nil {
 		return err
