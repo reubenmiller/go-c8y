@@ -3,6 +3,7 @@ package types
 // AlarmSeverity is the severity of an alarm.
 type AlarmSeverity string
 
+// The severities of an alarm.
 const (
 	AlarmSeverityCritical AlarmSeverity = "CRITICAL"
 	AlarmSeverityMajor    AlarmSeverity = "MAJOR"
@@ -19,6 +20,7 @@ func NewAlarmSeverity(v ...AlarmSeverity) []AlarmSeverity {
 // AlarmStatus is the status of an alarm.
 type AlarmStatus string
 
+// The statuses of an alarm.
 const (
 	AlarmStatusActive       AlarmStatus = "ACTIVE"
 	AlarmStatusAcknowledged AlarmStatus = "ACKNOWLEDGED"

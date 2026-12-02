@@ -21,8 +21,6 @@ api-04	bulkoperations.Service.Create	Create(ctx context.Context, body any) op.Re
 api-04	bulkoperations.Service.Delete	Delete(ctx context.Context, ID string) op.Result[core.NoContent]	Delete(ctx, id string, opt DeleteOptions)  [no-options]
 api-04	bulkoperations.Service.Get	Get(ctx context.Context, ID string) op.Result[jsonmodels.BulkOperation]	Get(ctx, id string, opt GetOptions)  [no-options]
 api-04	bulkoperations.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.BulkOperation]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
-api-04	configuration.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
-api-04	configuration.Service.UpdateRaw	UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]	deleted: Update(ctx, ..., opt UpdateOptions{Body: body})
 api-04	databroker.Service.Get	Get(ctx context.Context, id string) op.Result[jsonmodels.DatabrokerConnector]	Get(ctx, id string, opt GetOptions)  [no-options]
 api-04	databroker.Service.Update	Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
 api-04	datahub/jobs.Service.Create	Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob]	Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options]
@@ -110,7 +108,6 @@ api-04	operations.Service.Update	Update(ctx context.Context, ID string, body any
 api-04	remoteaccess/remoteaccess_configurations.Service.Delete	Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]	Delete(ctx, managedObjectID string, configurationID string, opt DeleteOptions)  [identity-in-options]
 api-04	remoteaccess/remoteaccess_configurations.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration]	Get(ctx, managedObjectID string, configurationID string, opt GetOptions)  [identity-in-options]
 api-04	remoteaccess/remoteaccess_configurations.Service.Update	Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration]	Update(ctx, managedObjectID string, configurationID string, opt UpdateOptions)  [identity-in-options]
-api-04	repository/configuration.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Configuration]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
 api-04	repository/firmware/firmwareitems.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Firmware]	deleted: Create(ctx, ..., opt CreateOptions{Body: body})
 api-04	repository/firmware/firmwareitems.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Firmware]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
 api-04	repository/firmware/firmwarepatches.Service.Update	Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwarePatch]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options]
@@ -163,110 +160,18 @@ api-04	users.Service.Get	Get(ctx context.Context, opt GetOptions) op.Result[json
 api-04	users.Service.Update	Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.User]	Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last]
 api-04	users/currentuser.Service.Get	Get(ctx context.Context) op.Result[jsonmodels.User]	Get(ctx, opt GetOptions)  [no-options]
 api-04	users/currentuser.Service.Update	Update(ctx context.Context, body any) op.Result[jsonmodels.User]	Update(ctx, opt UpdateOptions) with opt.Body  [body-param,no-options]
-api-10	applications.ListByOwnerOptions.TenantID	TenantID string	Tenant string
-api-10	applications.ListByTenantOptions.TenantID	TenantID string	Tenant string
-api-10	bulkoperations.ListOperationsOptions.Status	Status string	Status <typed enum>
-api-10	devices/registration.UpdateOptions.Status	Status string	Status <typed enum>
-api-10	loginoptions.ListOptions.TenantID	TenantID string	Tenant string
-api-10	microservices.CreateOptions.TenantID	TenantID string	Tenant string
 api-10	remoteaccess/remoteaccess_configurations.CreateOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
 api-10	remoteaccess/remoteaccess_configurations.DeleteOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
 api-10	remoteaccess/remoteaccess_configurations.DetectOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
 api-10	remoteaccess/remoteaccess_configurations.GetOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
 api-10	remoteaccess/remoteaccess_configurations.ListOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
 api-10	remoteaccess/remoteaccess_configurations.UpdateOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
-api-10	repository/configuration.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
-api-10	repository/firmware/firmwareitems.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
-api-10	repository/firmware/firmwarepatches.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
-api-10	repository/firmware/firmwareversions.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
-api-10	repository/software/softwareitems.DeleteOptions.SkipCascade	SkipCascade bool	ForceCascade *bool (nil keeps the default forceCascade=true)
-api-10	repository/software/softwareversions.DeleteOptions.ForceCascade	ForceCascade bool	ForceCascade *bool
-api-10	tenants/devicestatistics.ListOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.ConfirmOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.CreateOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.CreateVerificationCodeOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.DeleteOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.GetOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.ListOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.ProofOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates.UpdateOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates/certificateauthority.CreateOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates/certificateauthority.CreateOptions.Status	Status string	Status <typed enum>
-api-10	trustedcertificates/certificateauthority.DeleteOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates/certificateauthority.GetOptions.TenantID	TenantID string	Tenant string
-api-10	trustedcertificates/certificateauthority.UpdateOptions.TenantID	TenantID string	Tenant string
-api-10	usergroups/users.AssignUserOptions.TenantID	TenantID string	Tenant string
-api-10	usergroups/users.ListOptions.TenantID	TenantID string	Tenant string
-api-10	usergroups/users.UnassignUserOptions.TenantID	TenantID string	Tenant string
-api-10	userroles/usergroups.AssignRoleOptions.TenantID	TenantID string	Tenant string
-api-10	userroles/usergroups.ListOptions.TenantID	TenantID string	Tenant string
-api-10	userroles/usergroups.UnassignRoleOptions.TenantID	TenantID string	Tenant string
-api-10	userroles/users.AssignRoleOptions.TenantID	TenantID string	Tenant string
-api-10	userroles/users.ListOptions.TenantID	TenantID string	Tenant string
-api-10	userroles/users.UnassignRoleOptions.TenantID	TenantID string	Tenant string
 api-10	users/devicepermissions.GetDevicePermissionsOptions.ManagedObjectID	ManagedObjectID string	unchanged type; resolved like Source (name:, ext:, query:)
-api-10	users/devicepermissions.UserScopedOptions.TenantID	TenantID string	Tenant string
-api-11	configuration.ByID	ByID(id string) string	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.ByName	ByName(name string) string	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.ScopeToConfiguration	ScopeToConfiguration(filter string) string	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.Create	Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.CreateRaw	CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.Delete	Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.Get	Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.List	List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.ListAll	ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.ResolveID	ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.Update	Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	configuration.Service.UpdateRaw	UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]	deleted: package configuration; use Client.Repository.Configuration
-api-11	api.Client.Configuration	Configuration *configuration.Service	deleted: use Client.Repository.Configuration
-api-11	configuration.CreateOptions	type CreateOptions	deleted: package configuration
-api-11	configuration.DeleteOptions	type DeleteOptions	deleted: package configuration
-api-11	configuration.GetOptions	type GetOptions	deleted: package configuration
-api-11	configuration.ListOptions	type ListOptions	deleted: package configuration
-api-11	configuration.Service	type Service	deleted: package configuration
-api-11	configuration.UpdateOptions	type UpdateOptions	deleted: package configuration
-api-11	configuration.UploadFileOptions	type UploadFileOptions	deleted: package configuration
-api-11	model.Alarm	type Alarm struct (0 uses outside model)	deleted
 api-11	model.Application	type Application struct (4 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Application
-api-11	model.ApplicationReference	type ApplicationReference struct (0 uses outside model)	deleted
-api-11	model.ApplicationVersion	type ApplicationVersion struct (0 uses outside model)	deleted
-api-11	model.AuditRecord	type AuditRecord struct (0 uses outside model)	deleted
-api-11	model.Binary	type Binary struct (0 uses outside model)	deleted
-api-11	model.BulkNewDeviceRequestDetails	type BulkNewDeviceRequestDetails struct (0 uses outside model)	deleted
-api-11	model.DeviceAccessToken	type DeviceAccessToken struct (0 uses outside model)	deleted
-api-11	model.Event	type Event struct (0 uses outside model)	deleted
-api-11	model.EventBinary	type EventBinary struct (0 uses outside model)	deleted
 api-11	model.Feature	type Feature struct (3 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Feature
-api-11	model.Identity	type Identity struct (0 uses outside model)	deleted
-api-11	model.LoginOption	type LoginOption struct (0 uses outside model)	deleted
 api-11	model.ManagedObject	type ManagedObject struct (2 uses outside model)	kept as request type, documented; or replaced by jsonmodels.ManagedObject
-api-11	model.Measurement	type Measurement struct (0 uses outside model)	deleted
 api-11	model.Microservice	type Microservice struct (6 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Microservice
-api-11	model.MicroserviceBinary	type MicroserviceBinary struct (0 uses outside model)	deleted
-api-11	model.MicroserviceSetting	type MicroserviceSetting struct (0 uses outside model)	deleted
-api-11	model.MicroserviceUser	type MicroserviceUser struct (0 uses outside model)	deleted
-api-11	model.OAIToken	type OAIToken struct (0 uses outside model)	deleted
 api-11	model.Operation	type Operation struct (3 uses outside model)	kept as request type, documented; or replaced by jsonmodels.Operation
-api-11	model.RemoteAccessConfiguration	type RemoteAccessConfiguration struct (0 uses outside model)	deleted
-api-11	model.RetentionRule	type RetentionRule struct (0 uses outside model)	deleted
-api-11	model.Software	type Software struct (0 uses outside model)	deleted
-api-11	model.SoftwareVersion	type SoftwareVersion struct (0 uses outside model)	deleted
-api-11	model.SupportedMeasurements	type SupportedMeasurements struct (0 uses outside model)	deleted
-api-11	model.SupportedSeries	type SupportedSeries struct (0 uses outside model)	deleted
-api-11	model.SystemOption	type SystemOption struct (0 uses outside model)	deleted
-api-11	model.Tenant	type Tenant struct (0 uses outside model)	deleted
-api-11	model.TenantOption	type TenantOption struct (0 uses outside model)	deleted
-api-11	model.TenantUsageStatistics	type TenantUsageStatistics struct (0 uses outside model)	deleted
-api-11	model.TenantUsageStatisticsSummary	type TenantUsageStatisticsSummary struct (0 uses outside model)	deleted
-api-11	model.TrustedCertificate	type TrustedCertificate struct (0 uses outside model)	deleted
-api-11	model.User	type User struct (0 uses outside model)	deleted
-api-11	model.UserGroup	type UserGroup struct (0 uses outside model)	deleted
-api-11	model.UserReference	type UserReference struct (0 uses outside model)	deleted
-api-11	model.TrustedCertificateStatus	enum TrustedCertificateStatus in model, spec	moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias)
-api-11	model.AlarmStatus	enum AlarmStatus in model, spec	moved: types.AlarmStatus (spec keeps its generated untyped alias)
-api-11	model.AlarmSeverity	enum AlarmSeverity in model, spec	moved: types.AlarmSeverity (spec keeps its generated untyped alias)
-api-11	model.ApplicationType	enum ApplicationType in model, spec	moved: types.ApplicationType (spec keeps its generated untyped alias)
-api-11	model.RetentionRuleDataType	enum RetentionRuleDataType in model, spec	moved: types.RetentionRuleDataType (spec keeps its generated untyped alias)
 api-15	alarms.Service.Upsert	Upsert(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm]	Upsert(ctx, [parent string,] ref string, opt CreateOptions)
 api-15	devices.Service.GetOrCreateByExternalID	GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)
 api-15	devices.Service.GetOrCreateByFragment	GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]	GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions)

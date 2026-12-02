@@ -69,7 +69,7 @@ func Test_Software_CRUD(t *testing.T) {
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.Repository.Software.Items.Update(ctx, id, configuration.UpdateOptions{Body: map[string]any{"description": "updated"}})
+	updRes := client.Repository.Software.Items.Update(ctx, id, map[string]any{"description": "updated"})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.Repository.Software.Items.List(ctx, softwareitems.ListOptions{Name: name})
@@ -111,7 +111,7 @@ func Test_SoftwareVersions_CRUD(t *testing.T) {
 	})
 	require.NoError(t, itAll.Err())
 
-	updRes := client.Repository.Software.Versions.Update(ctx, id, configuration.UpdateOptions{Body: map[string]any{"description": "updated"}})
+	updRes := client.Repository.Software.Versions.Update(ctx, id, map[string]any{"description": "updated"})
 	require.NoError(t, updRes.Err)
 
 	delRes := client.Repository.Software.Versions.Delete(ctx, id, softwareversions.DeleteOptions{})
