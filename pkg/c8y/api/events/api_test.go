@@ -32,7 +32,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "123")
+	res := svc.Get(context.Background(), "123", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -62,7 +62,7 @@ func TestCreateRawPassesRawBody(t *testing.T) {
 	defer closeFn()
 
 	raw := json.RawMessage(`{"type":"c8y_TestEvent","text":"hello","source":{"id":"12345"}}`)
-	res := svc.CreateRaw(context.Background(), raw)
+	res := svc.Create(context.Background(), CreateOptions{Body: raw})
 	if res.Err != nil {
 		t.Fatalf("CreateRaw: %v", res.Err)
 	}
@@ -130,7 +130,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), "123", map[string]any{"text": "updated"})
+	res := svc.Update(context.Background(), "123", UpdateOptions{Body: map[string]any{"text": "updated"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -152,7 +152,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), "123")
+	res := svc.Delete(context.Background(), "123", DeleteOptions{})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}

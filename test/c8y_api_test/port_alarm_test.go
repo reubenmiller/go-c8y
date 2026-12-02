@@ -28,7 +28,7 @@ func TestAlarmService_CreateAlarm(t *testing.T) {
 		"source":   model.NewSource(testDevice.Data.ID()),
 	}
 
-	alarm := client.Alarms.CreateRaw(context.Background(), value)
+	alarm := client.Alarms.Create(context.Background(), alarms.CreateOptions{Body: value})
 	assert.NoError(t, alarm.Err)
 	assert.Equal(t, http.StatusCreated, alarm.HTTPStatus)
 	assert.NotEmpty(t, alarm.Data.Length())
@@ -38,16 +38,14 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	testDevice := testcore.CreateDevice(t, client)
 
-	alarm := client.Alarms.CreateRaw(
-		context.Background(),
-		map[string]any{
+	alarm := client.Alarms.Create(
+		context.Background(), alarms.CreateOptions{Body: map[string]any{
 			"time":     time.Now(),
 			"source":   model.NewSource(testDevice.Data.ID()),
 			"severity": "MAJOR",
 			"text":     "Test Alarm 1",
 			"type":     "TestAlarm1",
-		},
-	)
+		}})
 	assert.NoError(t, alarm.Err)
 	assert.Equal(t, http.StatusCreated, alarm.HTTPStatus)
 	assert.NotEmpty(t, alarm.Data.Length())
@@ -55,10 +53,9 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 	// Update severity
 	updatedAlarm1 := client.Alarms.Update(
 		context.Background(),
-		alarm.Data.ID(),
-		model.AlarmUpdateProperties{
+		alarm.Data.ID(), alarms.UpdateOptions{Body: model.AlarmUpdateProperties{
 			Severity: "CRITICAL",
-		})
+		}})
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusCreated, alarm.HTTPStatus)
@@ -67,10 +64,9 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 	// Update Text
 	updatedAlarm1 = client.Alarms.Update(
 		context.Background(),
-		alarm.Data.ID(),
-		model.AlarmUpdateProperties{
+		alarm.Data.ID(), alarms.UpdateOptions{Body: model.AlarmUpdateProperties{
 			Text: "Updated Alarm Text 1",
-		})
+		}})
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusOK, updatedAlarm1.HTTPStatus)
@@ -79,10 +75,9 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 	// Update Status
 	updatedAlarm1 = client.Alarms.Update(
 		context.Background(),
-		alarm.Data.ID(),
-		model.AlarmUpdateProperties{
+		alarm.Data.ID(), alarms.UpdateOptions{Body: model.AlarmUpdateProperties{
 			Status: "ACKNOWLEDGED",
-		})
+		}})
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusOK, updatedAlarm1.HTTPStatus)
@@ -91,12 +86,11 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 	// Update all fields at once
 	updatedAlarm1 = client.Alarms.Update(
 		context.Background(),
-		alarm.Data.ID(),
-		model.AlarmUpdateProperties{
+		alarm.Data.ID(), alarms.UpdateOptions{Body: model.AlarmUpdateProperties{
 			Status:   "CLEARED",
 			Text:     "Alarm is cleared",
 			Severity: "MINOR",
-		})
+		}})
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusOK, updatedAlarm1.HTTPStatus)
@@ -109,18 +103,18 @@ func TestAlarmService_GetAlarmByID(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	testDevice := testcore.CreateDevice(t, client)
 
-	alarm := client.Alarms.CreateRaw(context.Background(), map[string]any{
+	alarm := client.Alarms.Create(context.Background(), alarms.CreateOptions{Body: map[string]any{
 		"time":     time.Now(),
 		"source":   model.NewSource(testDevice.Data.ID()),
 		"severity": "MAJOR",
 		"text":     "Test Alarm 1",
 		"type":     "TestAlarm1",
-	})
+	}})
 	assert.NoError(t, alarm.Err)
 	assert.Equal(t, http.StatusCreated, alarm.HTTPStatus)
 	assert.NotEmpty(t, alarm.Data)
 
-	alarm2 := client.Alarms.Get(context.Background(), alarm.Data.ID())
+	alarm2 := client.Alarms.Get(context.Background(), alarm.Data.ID(), alarms.GetOptions{})
 	assert.NoError(t, alarm2.Err)
 	assert.Equal(t, http.StatusOK, alarm2.HTTPStatus)
 	assert.Equal(t, alarm.Data.ID(), alarm2.Data.ID())
@@ -139,7 +133,7 @@ func TestAlarmService_GetAlarmCollection(t *testing.T) {
 			"type":     alarmType,
 		}
 
-		alarmObj := client.Alarms.CreateRaw(context.Background(), alarm)
+		alarmObj := client.Alarms.Create(context.Background(), alarms.CreateOptions{Body: alarm})
 		assert.NoError(t, alarmObj.Err)
 		assert.Equal(t, http.StatusCreated, alarmObj.HTTPStatus)
 		assert.NotEmpty(t, alarmObj.Data)
@@ -204,7 +198,7 @@ func TestAlarmService_BulkUpdateAlarms(t *testing.T) {
 			"type":     alarmType,
 		}
 
-		alarmObj := client.Alarms.CreateRaw(context.Background(), alarm)
+		alarmObj := client.Alarms.Create(context.Background(), alarms.CreateOptions{Body: alarm})
 		assert.NoError(t, alarmObj.Err)
 		assert.Equal(t, http.StatusCreated, alarmObj.HTTPStatus)
 		assert.NotEmpty(t, alarmObj.Data)
@@ -282,7 +276,7 @@ func TestAlarmService_RemoveAlarmCollection(t *testing.T) {
 			"type":     alarmType,
 		}
 
-		alarmObj := client.Alarms.CreateRaw(context.Background(), alarm)
+		alarmObj := client.Alarms.Create(context.Background(), alarms.CreateOptions{Body: alarm})
 		assert.NoError(t, alarmObj.Err)
 		assert.Equal(t, http.StatusCreated, alarmObj.HTTPStatus)
 		assert.NotEmpty(t, alarmObj.Data)

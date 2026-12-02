@@ -58,8 +58,11 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get an audit record. It has no fields yet.
+type GetOptions struct{}
+
 // Get an audit record
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.AuditRecord] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.AuditRecord] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewAuditRecord)
 }
 
@@ -72,9 +75,16 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create an audit record
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.AuditRecord] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewAuditRecord)
+// CreateOptions are the options to create an audit record.
+type CreateOptions struct {
+	// Body is the request body: a map, a json.RawMessage, a jsonmodels value or
+	// any value which marshals to a JSON object. It is sent as it is.
+	Body any
+}
+
+// Create an audit record. The body of the request is opt.Body.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.AuditRecord] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewAuditRecord)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {

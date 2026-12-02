@@ -42,10 +42,10 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 4b. CRUD shape, time series and files (api-04)
 
-- [ ] 4b.1 alarms, events, measurements, operations, binaries, eventbinaries, bulkoperations, auditrecords: R1 signatures; `CreateOptions.Body` replaces `CreateRaw`; `alarms.Upsert(ctx, ref, opt)`
-- [ ] 4b.2 Offline tests as 4a.3 for the typed time-series options
+- [x] 4b.1 alarms, events, measurements, operations, binaries, eventbinaries, bulkoperations, auditrecords: R1 signatures; `CreateOptions.Body` replaces `CreateRaw`; `alarms.Upsert(ctx, opt)` (the platform matches on type and source, so there is no `ref`)
+- [x] 4b.2 Offline tests as 4a.3 for the typed time-series options
 - [ ] 4b.3 `Count` for events, measurements and operations is not part of this change (after v2.0.0, additive)
-- [ ] 4b.4 CLI: 29 edits
+- [x] 4b.4 CLI: 32 files edited (go-c8y-cli#862)
 
 ## 4c. CRUD shape, the rest (api-04)
 

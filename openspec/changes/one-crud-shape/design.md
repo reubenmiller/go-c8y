@@ -114,7 +114,7 @@ ResolveID(ctx context.Context, <parent string>..., ref string, meta map[string]a
   Upsert(ctx context.Context, <parent string>..., ref string, opt CreateOptions) op.Result[T]
   ```
 
-  `ref` is the lookup (R2 forms, e.g. `managedobjects.ByName("dev01")`, `firmwareversions.ByVersion("1.0", fw)`), `opt` is what `Create` would send; `Upsert` updates the match with the same body. This replaces the 33 `GetOrCreate*`/`Upsert*` methods (`GetOrCreateByName`, `ByFragment`, `ByExternalID`, `With`, `Version`, `Patch`, `UpsertByName`, `ByVersion`, `ByVersionAndDependency`, `With`, and the annotation variadics). `devices` keeps its own two methods (they add the device fragment) and drops the four copies. CLI uses: 0.
+  `ref` is the lookup (R2 forms, e.g. `managedobjects.ByName("dev01")`, `firmwareversions.ByVersion("1.0", fw)`), `opt` is what `Create` would send; `Upsert` updates the match with the same body. This replaces the 33 `GetOrCreate*`/`Upsert*` methods (`GetOrCreateByName`, `ByFragment`, `ByExternalID`, `With`, `Version`, `Patch`, `UpsertByName`, `ByVersion`, `ByVersionAndDependency`, `With`, and the annotation variadics). `devices` keeps its own two methods (they add the device fragment) and drops the four copies. CLI uses: 0. `alarms.Upsert(ctx, opt)` has no `ref`: the platform endpoint matches an active alarm by the type and source of the body, so the SDK has nothing to look up (step 4b).
 - `alarms.Subscribe(ctx, id, chan)` is deleted (0 CLI uses); `SubscribeStream` is the realtime method of alarms, events, measurements and operations.
 - `Count(ctx, [parent,] opt)` for events, measurements and operations is additive and comes after v2.0.0 (decision 4); no PR of this change adds it.
 

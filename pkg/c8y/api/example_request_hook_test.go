@@ -59,7 +59,7 @@ func ExampleClient_Request_uploadProgress() {
 
 	data := bytes.Repeat([]byte("x"), 1000)
 	var last, total int64
-	result := client.Binaries.Create(context.Background(), binaries.UploadFileOptions{
+	result := client.Binaries.Create(context.Background(), binaries.CreateOptions{
 		Reader: bytes.NewReader(data),
 		Name:   "firmware.bin",
 		Progress: func(read, size int64) {

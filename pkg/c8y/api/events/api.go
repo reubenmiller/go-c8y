@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
@@ -119,7 +120,7 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 }
 
 // Get an event
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.Event] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Event] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewEvent)
 }
 
@@ -132,8 +133,21 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateOptions for creating an event with resolver support
+// CreateOptions are the options to create an event.
+//
+// Body is the base document of the request: a map, a json.RawMessage, a
+// jsonmodels value or any value which marshals to a JSON object. The typed
+// fields which are not empty are applied over it: Source sets "source.id",
+// the other fields set their keys and each of the Fragments is deep-merged
+// under its key. When only Body is set, the request body is Body unchanged,
+// except that a device reference at "source.id" which is not an id (for
+// example "dev01", "name:dev01", "ext:c8y_Serial:ABC") is resolved to the
+// device id first.
 type CreateOptions struct {
+	// Body is the base document of the request. Nil builds the event from the
+	// typed fields alone.
+	Body any
+
 	// Source device identifier.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
@@ -163,22 +177,36 @@ type CreateOptions struct {
 //	    Fragments: []model.Fragment{model.Frag("custom", "value")},
 //	})
 //
-// To send a fully pre-built body (struct, map, json.RawMessage, …), use CreateRaw.
-func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Event] {
-	return s.createWithOptions(ctx, opts)
+// A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
+//
+//	result := client.Events.Create(ctx, events.CreateOptions{Body: map[string]any{...}})
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Event] {
+	if opt.Body != nil {
+		return s.createFromBody(ctx, opt)
+	}
+	return s.createWithOptions(ctx, opt)
 }
 
-// CreateRaw creates an event from a pre-built body, passed through to the API as-is,
-// except that a device reference at "source.id" that is not an id (e.g. "dev01",
-// "name:dev01", "ext:c8y_Serial:ABC") is resolved to the device id first.
-//
-//	result := client.Events.CreateRaw(ctx, map[string]any{...})
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Event] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+// createFromBody creates an event from a pre-built body: its device references
+// are resolved and the typed fields go over it.
+func (s *Service) createFromBody(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Event] {
+	body, meta, retryable, err := bodydoc.Doc{
+		Resolver: s.deviceResolver,
+		Body:     opt.Body,
+		RefPath:  "source.id",
+		Ref:      opt.Source,
+		BodyRefs: []string{"source.id"},
+		Values: []bodydoc.Value{
+			{Path: "type", Value: opt.Type},
+			{Path: "text", Value: opt.Text},
+			{Path: "time", Value: opt.Time},
+		},
+		Fragments: opt.Fragments,
+	}.Build(ctx)
 	if err != nil {
-		return op.Failed[jsonmodels.Event](err, false)
+		return op.Failed[jsonmodels.Event](err, retryable)
 	}
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewEvent)
+	return bodydoc.WithMeta(httpcore.Execute(ctx, s.createB(body), jsonmodels.NewEvent), meta)
 }
 
 // createWithOptions handles the CreateOptions case with resolver support and property merging
@@ -263,9 +291,9 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Update an event
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Event] {
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewEvent)
+// Update an event. The body of the request is opt.Body.
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Event] {
+	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewEvent)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -280,7 +308,7 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 }
 
 // Delete removes an event by its ID
-func (s *Service) Delete(ctx context.Context, ID string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID)).IgnoreNotFound()
 }
 

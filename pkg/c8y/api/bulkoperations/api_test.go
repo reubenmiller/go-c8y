@@ -54,7 +54,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "42")
+	res := svc.Get(context.Background(), "42", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -79,7 +79,7 @@ func TestCreate(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Create(context.Background(), map[string]any{"groupId": "555"}); res.Err != nil {
+	if res := svc.Create(context.Background(), CreateOptions{Body: map[string]any{"groupId": "555"}}); res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
 	if method != http.MethodPost {
@@ -103,7 +103,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Update(context.Background(), "42", map[string]any{"creationRamp": 15}); res.Err != nil {
+	if res := svc.Update(context.Background(), "42", UpdateOptions{Body: map[string]any{"creationRamp": 15}}); res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
 	if method != http.MethodPut {
@@ -127,7 +127,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Delete(context.Background(), "42"); res.Err != nil {
+	if res := svc.Delete(context.Background(), "42", DeleteOptions{}); res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}
 	if method != http.MethodDelete {

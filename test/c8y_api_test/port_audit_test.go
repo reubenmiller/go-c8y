@@ -27,7 +27,7 @@ func Test_CreateAuditRecord(t *testing.T) {
 	}
 
 	// Create audit record
-	createResult := client.AuditRecords.Create(ctx, recordInput)
+	createResult := client.AuditRecords.Create(ctx, auditrecords.CreateOptions{Body: recordInput})
 
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
@@ -37,7 +37,7 @@ func Test_CreateAuditRecord(t *testing.T) {
 	auditID := createResult.Data.ID()
 
 	// Retrieve audit record by its ID
-	getResult := client.AuditRecords.Get(ctx, auditID)
+	getResult := client.AuditRecords.Get(ctx, auditID, auditrecords.GetOptions{})
 
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
@@ -65,7 +65,7 @@ func Test_GetAuditRecords(t *testing.T) {
 			"time":        time.Now(),
 			"application": testDevice.Data.Name(),
 		}
-		createResult := client.AuditRecords.Create(ctx, recordInput)
+		createResult := client.AuditRecords.Create(ctx, auditrecords.CreateOptions{Body: recordInput})
 		require.NoError(t, createResult.Err)
 	}
 

@@ -524,7 +524,7 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 		return "", nil
 	}
 
-	binaryResult := s.binaries.Create(ctx, opt)
+	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
 	if binaryResult.IsError() {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
 	}
@@ -542,7 +542,7 @@ func (s *Service) deleteBinaryFromURL(ctx context.Context, url string) {
 		return
 	}
 
-	deleteResult := s.binaries.Delete(ctxhelpers.InternalStep(ctx), binaryID)
+	deleteResult := s.binaries.Delete(ctxhelpers.InternalStep(ctx), binaryID, binaries.DeleteOptions{})
 	if deleteResult.Err != nil {
 		s.svc.Log().Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)
 	}

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -300,7 +302,7 @@ func TestRequest_FormData(t *testing.T) {
 		t.Cleanup(func() {
 			binaryID := result.Data.Get("id").String()
 			if binaryID != "" {
-				client.Binaries.Delete(context.Background(), binaryID)
+				client.Binaries.Delete(context.Background(), binaryID, binaries.DeleteOptions{})
 			}
 		})
 	}

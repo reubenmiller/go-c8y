@@ -77,7 +77,7 @@ func Test_RequestApprover_DeclineDoesNotSend(t *testing.T) {
 		return false, nil
 	})
 
-	res := client.Events.CreateRaw(ctx, map[string]any{"type": "t", "text": "x", "source": map[string]any{"id": "4242"}})
+	res := client.Events.Create(ctx, events.CreateOptions{Body: map[string]any{"type": "t", "text": "x", "source": map[string]any{"id": "4242"}}})
 	require.Error(t, res.Err)
 	assert.True(t, errors.Is(res.Err, ErrRequestNotApproved), "got %v", res.Err)
 	assert.Equal(t, []string{"POST /event/events"}, seen)
@@ -116,7 +116,7 @@ func Test_RequestApprover_ErrorIsReturned(t *testing.T) {
 	client := srv.client()
 	abort := errors.New("aborted by user")
 	ctx := WithRequestApprover(context.Background(), func(*http.Request) (bool, error) { return false, abort })
-	res := client.Events.Delete(ctx, "1")
+	res := client.Events.Delete(ctx, "1", events.DeleteOptions{})
 	require.Error(t, res.Err)
 	assert.True(t, errors.Is(res.Err, abort), "got %v", res.Err)
 	assert.Empty(t, srv.sent())
@@ -131,13 +131,13 @@ func Test_RequestApprover_ScopeAsksOnce(t *testing.T) {
 		return true, nil
 	})
 	ctx = WithApprovalScope(ctx, true)
-	require.NoError(t, client.Events.Delete(ctx, "1").Err)
-	require.NoError(t, client.Events.Delete(ctx, "2").Err)
+	require.NoError(t, client.Events.Delete(ctx, "1", events.DeleteOptions{}).Err)
+	require.NoError(t, client.Events.Delete(ctx, "2", events.DeleteOptions{}).Err)
 	assert.Equal(t, 1, calls)
 	assert.Len(t, srv.sent(), 2)
 
 	// A new scope asks again.
-	require.NoError(t, client.Events.Delete(WithApprovalScope(ctx, true), "3").Err)
+	require.NoError(t, client.Events.Delete(WithApprovalScope(ctx, true), "3", events.DeleteOptions{}).Err)
 	assert.Equal(t, 2, calls)
 }
 
@@ -149,7 +149,7 @@ func Test_RequestApprover_NotCalledForDryRun(t *testing.T) {
 		return false, nil
 	})
 	ctx = WithMockResponses(WithDryRun(ctx, true), false)
-	require.NoError(t, client.Events.Delete(ctx, "1").Err)
+	require.NoError(t, client.Events.Delete(ctx, "1", events.DeleteOptions{}).Err)
 	assert.Empty(t, srv.sent())
 }
 
@@ -161,7 +161,7 @@ func Test_RequestApprover_DeferredAsksOnExecute(t *testing.T) {
 		calls++
 		return true, nil
 	})
-	prepared := client.Events.Delete(WithDeferredExecution(ctx, true), "1")
+	prepared := client.Events.Delete(WithDeferredExecution(ctx, true), "1", events.DeleteOptions{})
 	require.True(t, prepared.IsDeferred())
 	assert.Equal(t, 0, calls, "preparing must not ask")
 	assert.Empty(t, srv.sent())

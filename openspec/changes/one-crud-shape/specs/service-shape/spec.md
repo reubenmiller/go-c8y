@@ -99,7 +99,7 @@ Configuration dumps SHALL be managed only by `Client.Repository.Configuration`. 
 - **THEN** the file is uploaded as a binary and the configuration `url` points to it, as `Client.Configuration.Update` did before
 
 ### Requirement: Method names
-A method that returns raw bytes SHALL be named `Download`, `Download<Noun>` or `Export`. `All` SHALL appear in a method name only as the prefix `ListAll`. Get-or-create and upsert SHALL be the methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`.
+A method that returns raw bytes SHALL be named `Download`, `Download<Noun>` or `Export`. `All` SHALL appear in a method name only as the prefix `ListAll`. Get-or-create and upsert SHALL be the methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`. An upsert which the platform matches on the body, with no lookup by the SDK, has no `ref`: `alarms.Upsert(ctx, opt CreateOptions)` (the platform matches an active alarm by its type and source).
 
 #### Scenario: Binary download
 - **WHEN** a caller uses `client.Binaries.Download(ctx, "77", binaries.DownloadOptions{})` against a fake server

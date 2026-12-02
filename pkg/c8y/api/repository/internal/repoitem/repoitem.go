@@ -201,7 +201,7 @@ func SetURL(body any, url string) (any, error) {
 // the url of the item must reference an uploaded binary for the rendered
 // request to be meaningful.
 func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file core.UploadFileOptions) (any, string, error) {
-	res := bins.Create(ctxhelpers.ResolutionContext(ctx), file)
+	res := bins.Create(ctxhelpers.ResolutionContext(ctx), binaries.CreateOptions(file))
 	if res.IsError() {
 		return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
 	}

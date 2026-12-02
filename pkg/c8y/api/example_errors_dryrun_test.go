@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -19,7 +21,7 @@ func ExampleIsNotFound() {
 	client, stop := examplesetup.New()
 	defer stop()
 
-	result := client.Alarms.Get(context.Background(), "999999999")
+	result := client.Alarms.Get(context.Background(), "999999999", alarms.GetOptions{})
 	fmt.Println("status:", result.HTTPStatus)
 	fmt.Println(errors.Is(result.Err, api.ErrNotFound), api.IsNotFound(result.Err))
 	if code, ok := api.StatusCode(result.Err); ok {

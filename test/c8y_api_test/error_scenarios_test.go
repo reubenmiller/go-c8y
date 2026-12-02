@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
@@ -18,7 +20,7 @@ import (
 
 func TestAlarm_Get_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Alarms.Get(context.Background(), "99999999")
+	result := client.Alarms.Get(context.Background(), "99999999", alarms.GetOptions{})
 	assert.Error(t, result.Err)
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
 	assert.True(t, core.IsNotFound(result.Err))
@@ -26,7 +28,7 @@ func TestAlarm_Get_NotFound(t *testing.T) {
 
 func TestEvent_Get_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Events.Get(context.Background(), "99999999")
+	result := client.Events.Get(context.Background(), "99999999", events.GetOptions{})
 	assert.Error(t, result.Err)
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
 	assert.True(t, core.IsNotFound(result.Err))
@@ -42,7 +44,7 @@ func TestManagedObject_Get_NotFound(t *testing.T) {
 
 func TestOperation_Get_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Operations.Get(context.Background(), "99999999")
+	result := client.Operations.Get(context.Background(), "99999999", operations.GetOptions{})
 	assert.Error(t, result.Err)
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
 	assert.True(t, core.IsNotFound(result.Err))
@@ -50,9 +52,9 @@ func TestOperation_Get_NotFound(t *testing.T) {
 
 func TestAlarm_Update_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Alarms.Update(context.Background(), "99999999", map[string]any{
+	result := client.Alarms.Update(context.Background(), "99999999", alarms.UpdateOptions{Body: map[string]any{
 		"status": "ACKNOWLEDGED",
-	})
+	}})
 	assert.Error(t, result.Err)
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
 }
@@ -151,7 +153,7 @@ func TestManagedObject_CreateAndDelete(t *testing.T) {
 
 func TestIsNotFound_TrueForMissing(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Alarms.Get(context.Background(), "00000000")
+	result := client.Alarms.Get(context.Background(), "00000000", alarms.GetOptions{})
 	assert.True(t, core.IsNotFound(result.Err), "IsNotFound should be true for missing resource")
 }
 

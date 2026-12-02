@@ -22,24 +22,24 @@ func Test_CreateBinary(t *testing.T) {
 	tempFile := filepath.Join(tempDir, "myfile.txt")
 	err := os.WriteFile(tempFile, []byte(`foo`), 0644)
 	assert.NoError(t, err)
-	binary := client.Binaries.Create(context.Background(), binaries.UploadFileOptions{
+	binary := client.Binaries.Create(context.Background(), binaries.CreateOptions{
 		FilePath: tempFile,
 	})
 	t.Cleanup(func() {
 		if !binary.IsError() {
-			client.Binaries.Delete(context.Background(), binary.Data.ID())
+			client.Binaries.Delete(context.Background(), binary.Data.ID(), binaries.DeleteOptions{})
 		}
 	})
 	assert.NoError(t, binary.Err)
 	assert.NotEmpty(t, binary.Data.Name())
 
-	resp := client.Binaries.Download(context.Background(), "0")
+	resp := client.Binaries.Download(context.Background(), "0", binaries.DownloadOptions{})
 	assert.Error(t, resp.Err)
 
 	assert.True(t, api.IsNotFound(resp.Err))
 
 	// Get but don't read the response
-	binaryFile := client.Binaries.Download(context.Background(), binary.Data.ID())
+	binaryFile := client.Binaries.Download(context.Background(), binary.Data.ID(), binaries.DownloadOptions{})
 	require.NoError(t, binaryFile.Err)
 	defer binaryFile.Data.Close()
 	assert.NotEmpty(t, binaryFile.Data.FileName())

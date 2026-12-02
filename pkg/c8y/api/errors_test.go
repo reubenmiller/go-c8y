@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -57,7 +59,7 @@ func Test_NonJSONErrorBodies_KeepStatus(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			client := newErrServer(t, tc.status, tc.contentType, tc.body)
-			result := client.Alarms.Get(context.Background(), "1")
+			result := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{})
 			require.Error(t, result.Err)
 			assert.True(t, errors.Is(result.Err, tc.sentinel), "errors.Is %v", result.Err)
 			if tc.is != nil {
@@ -74,7 +76,7 @@ func Test_NonJSONErrorBodies_KeepStatus(t *testing.T) {
 func Test_NotFoundUnification(t *testing.T) {
 	// real 404 from the server
 	client := newErrServer(t, 404, "application/json", `{"error":"inventory/notFound","message":"nope"}`)
-	err := client.Alarms.Get(context.Background(), "1").Err
+	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	assert.True(t, errors.Is(err, api.ErrNotFound))
 	assert.True(t, errors.Is(err, op.ErrNotFound))
 	assert.True(t, api.IsNotFound(err))

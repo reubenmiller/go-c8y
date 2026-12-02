@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
@@ -85,7 +86,7 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 
 		// Step 1: Upload binary if file is provided
 		if !opt.File.IsZero() {
-			binaryResult := s.binariesService.Create(execCtx, opt.File)
+			binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
 			if binaryResult.IsError() {
 				return op.Failed[jsonmodels.ManagedObject](
 					fmt.Errorf("failed to upload binary: %w", binaryResult.Err),
@@ -135,7 +136,7 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 
 					// Try to delete the binary
 					if binaryID != "" {
-						binaryDeleteResult := s.binariesService.Delete(ctxhelpers.InternalStep(execCtx), binaryID)
+						binaryDeleteResult := s.binariesService.Delete(ctxhelpers.InternalStep(execCtx), binaryID, binaries.DeleteOptions{})
 						if binaryDeleteResult.IsError() {
 							cleanupErrors = append(cleanupErrors, fmt.Errorf("binary cleanup failed: %w", binaryDeleteResult.Err))
 						}

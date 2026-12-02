@@ -27,7 +27,7 @@ func Test_CreateEventBinary(t *testing.T) {
 	assert.NoError(t, event.Err)
 	assert.NotEmpty(t, event.Data.ID())
 
-	binary := client.Events.Binaries.Upsert(context.Background(), event.Data.ID(), eventbinaries.UploadFileOptions{
+	binary := client.Events.Binaries.Upsert(context.Background(), event.Data.ID(), eventbinaries.CreateOptions{
 		FilePath: tempFile,
 	})
 	assert.NoError(t, binary.Err)

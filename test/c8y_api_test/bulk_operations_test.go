@@ -69,7 +69,7 @@ func Test_BulkOperations_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.BulkOperations.Get(ctx, "11111")
+	result := client.BulkOperations.Get(ctx, "11111", bulkoperations.GetOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusOK, result.HTTPStatus)
@@ -79,7 +79,7 @@ func Test_BulkOperations_Get_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.BulkOperations.Get(ctx, "42")
+	prepared := client.BulkOperations.Get(ctx, "42", bulkoperations.GetOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -104,7 +104,7 @@ func Test_BulkOperations_Create_DryRun(t *testing.T) {
 		},
 	}
 
-	result := client.BulkOperations.Create(ctx, body)
+	result := client.BulkOperations.Create(ctx, bulkoperations.CreateOptions{Body: body})
 
 	assert.NoError(t, result.Err)
 }
@@ -122,7 +122,7 @@ func Test_BulkOperations_Create_RequestInspection(t *testing.T) {
 		},
 	}
 
-	prepared := client.BulkOperations.Create(ctx, body)
+	prepared := client.BulkOperations.Create(ctx, bulkoperations.CreateOptions{Body: body})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -144,7 +144,7 @@ func Test_BulkOperations_Update_DryRun(t *testing.T) {
 		"status": string(types.BulkOperationCompleted),
 	}
 
-	result := client.BulkOperations.Update(ctx, "42", body)
+	result := client.BulkOperations.Update(ctx, "42", bulkoperations.UpdateOptions{Body: body})
 
 	assert.NoError(t, result.Err)
 }
@@ -157,7 +157,7 @@ func Test_BulkOperations_Update_RequestInspection(t *testing.T) {
 		"creationRamp": 2.0,
 	}
 
-	prepared := client.BulkOperations.Update(ctx, "42", body)
+	prepared := client.BulkOperations.Update(ctx, "42", bulkoperations.UpdateOptions{Body: body})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -173,7 +173,7 @@ func Test_BulkOperations_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.BulkOperations.Delete(ctx, "42")
+	result := client.BulkOperations.Delete(ctx, "42", bulkoperations.DeleteOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusNoContent, result.HTTPStatus)
@@ -183,7 +183,7 @@ func Test_BulkOperations_Delete_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.BulkOperations.Delete(ctx, "42")
+	prepared := client.BulkOperations.Delete(ctx, "42", bulkoperations.DeleteOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)

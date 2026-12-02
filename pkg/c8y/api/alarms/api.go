@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
@@ -150,8 +151,11 @@ type CountOptions struct {
 	WithSourceDevices bool `url:"withSourceDevices,omitempty"`
 }
 
+// GetOptions are the options to get an alarm. It has no fields yet.
+type GetOptions struct{}
+
 // Get an alarm
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.Alarm] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Alarm] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewAlarm)
 }
 
@@ -164,8 +168,23 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateOptions for creating an alarm with resolver support
+// CreateOptions are the options to create an alarm, and what Upsert sends.
+//
+// Body is the base document of the request: a map, a json.RawMessage, a
+// jsonmodels value or any value which marshals to a JSON object. The typed
+// fields which are not empty are applied over it: Type, Text, Severity, Status
+// and Time set their keys, Source sets "source.id" and each of the Fragments is
+// deep-merged under its key. When only Body is set, the request body is Body
+// unchanged, except that a device reference at "source.id" which is not an id
+// (for example "dev01", "name:dev01", "ext:c8y_Serial:ABC") is resolved to the
+// device id first.
+//
+// Without a Body, the alarm sent has the Time of now when Time is not set.
 type CreateOptions struct {
+	// Body is the base document of the request. Nil builds the alarm from the
+	// typed fields alone.
+	Body any
+
 	// Source device identifier.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
@@ -192,7 +211,7 @@ type CreateOptions struct {
 	Fragments []model.Fragment
 }
 
-// Create an alarm from typed, resolver-aware options.
+// Create an alarm from typed, resolver-aware options, or from a pre-built body.
 //
 //	result := client.Alarms.Create(ctx, alarms.CreateOptions{
 //	    Source: "name:myDevice",  // Resolver string
@@ -201,69 +220,55 @@ type CreateOptions struct {
 //	    Fragments: []model.Fragment{model.Frag("custom", "value")},
 //	})
 //
-// To send a fully pre-built body (struct, map, json.RawMessage, MapBuilder, …), use
-// CreateRaw instead.
-func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm] {
-	return s.createWithOptions(ctx, opts)
-}
-
-// CreateRaw creates an alarm from a pre-built body, passed through to the API as-is,
-// except that a device reference at "source.id" that is not an id (e.g. "dev01",
-// "name:dev01", "ext:c8y_Serial:ABC") is resolved to the device id first.
-// It is the explicit escape hatch for shapes the typed CreateOptions does not cover.
+// A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
 //
-//	result := client.Alarms.CreateRaw(ctx, map[string]any{...})
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+//	result := client.Alarms.Create(ctx, alarms.CreateOptions{Body: map[string]any{...}})
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Alarm] {
+	body, meta, retryable, err := s.document(ctx, opt)
 	if err != nil {
-		return op.Failed[jsonmodels.Alarm](err, false)
+		return op.Failed[jsonmodels.Alarm](err, retryable)
 	}
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewAlarm)
+	return bodydoc.WithMeta(httpcore.Execute(ctx, s.createB(body), jsonmodels.NewAlarm), meta)
 }
 
-// createWithOptions handles the CreateOptions case with resolver support and property merging
-func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm] {
-	finalJSON, meta, err := s.buildAlarmBody(ctx, opts)
-	if err != nil {
-		return op.Failed[jsonmodels.Alarm](err, true)
+// document returns the request body of opt, the resolver metadata (for example
+// the resolved source id) and, when it fails, whether the failure is retryable.
+func (s *Service) document(ctx context.Context, opt CreateOptions) (any, map[string]any, bool, error) {
+	if opt.Body == nil {
+		body, meta, err := s.buildAlarmBody(ctx, opt)
+		return body, meta, true, err
 	}
 
-	// Create the alarm with the merged JSON and add metadata
-	result := httpcore.Execute(ctx, s.createBWithJSON(finalJSON), jsonmodels.NewAlarm)
-
-	// Add resolver metadata to result
-	if result.Meta == nil {
-		result.Meta = make(map[string]any)
-	}
-	for k, v := range meta {
-		result.Meta[k] = v
-	}
-
-	return result
+	// A pre-built body: its device reference is resolved, the typed fields go over it.
+	return bodydoc.Doc{
+		Resolver: s.deviceResolver,
+		Body:     opt.Body,
+		RefPath:  "source.id",
+		Ref:      opt.Source,
+		BodyRefs: []string{"source.id"},
+		Values: []bodydoc.Value{
+			{Path: "type", Value: opt.Type},
+			{Path: "text", Value: opt.Text},
+			{Path: "severity", Value: opt.Severity},
+			{Path: "status", Value: opt.Status},
+			{Path: "time", Value: opt.Time},
+		},
+		Fragments: opt.Fragments,
+	}.Build(ctx)
 }
 
 // buildAlarmBody resolves the source device from CreateOptions and builds the
-// alarm request body as JSON. It returns the marshalled body, resolver metadata
-// (e.g. the resolved source id/name), and any error encountered.
+// alarm request body as JSON from the typed fields. It returns the marshalled
+// body, resolver metadata (e.g. the resolved source id/name), and any error
+// encountered.
 func (s *Service) buildAlarmBody(ctx context.Context, opts CreateOptions) ([]byte, map[string]any, error) {
-	// Resolve the source device and capture metadata
-	sourceID := string(opts.Source)
 	meta := make(map[string]any)
-
-	if sourceID != "" && s.deviceResolver != nil {
-		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, sourceID, meta)
-		if err != nil {
+	sourceID := opts.Source
+	if sourceID != "" {
+		var err error
+		if sourceID, err = bodydoc.ResolveRef(ctx, s.deviceResolver, sourceID, meta); err != nil {
 			return nil, meta, err
 		}
-		sourceID = resolvedID
-
-		// Populate metadata with resolved device information
-		meta["id"] = resolvedID
-	} else if sourceID != "" {
-		// Direct ID provided without resolution
-		meta["id"] = sourceID
 	}
 
 	// Build base alarm from known fields
@@ -312,16 +317,6 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodPost).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetContentType(types.MimeTypeApplicationJSON).
-		SetBody(bodyJSON).
-		SetURL(apiAlarms)
-	return httpcore.NewTryRequest(s.svc.Client, req)
-}
-
 // Upsert creates or updates an alarm.
 //
 // If a non-cleared alarm with the same type and source already exists, it is
@@ -330,7 +325,8 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 // response has HTTP status 201 (Result.Status == StatusCreated,
 // Result.Meta["found"] == false).
 //
-// It takes typed, resolver-aware options:
+// It takes what Create takes: typed, resolver-aware options, or a pre-built
+// Body:
 //
 //	result := client.Alarms.Upsert(ctx, alarms.CreateOptions{
 //	    Source:   "name:myDevice",  // Resolver string
@@ -339,37 +335,13 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 //	    Severity: "MAJOR",
 //	})
 //
-// To upsert a fully pre-built body, use UpsertRaw instead.
-func (s *Service) Upsert(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm] {
-	return s.upsertWithOptions(ctx, opts)
-}
-
-// UpsertRaw upserts an alarm from a pre-built body, passed through to the API as-is.
-//
-//	result := client.Alarms.UpsertRaw(ctx, map[string]any{...})
-func (s *Service) UpsertRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm] {
-	return markUpsertResult(httpcore.Execute(ctx, s.upsertB(body), newUpsertedAlarm))
-}
-
-// upsertWithOptions handles the CreateOptions case with resolver support and property merging
-func (s *Service) upsertWithOptions(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm] {
-	finalJSON, meta, err := s.buildAlarmBody(ctx, opts)
+//	result := client.Alarms.Upsert(ctx, alarms.CreateOptions{Body: map[string]any{...}})
+func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Alarm] {
+	body, meta, retryable, err := s.document(ctx, opt)
 	if err != nil {
-		return op.Failed[jsonmodels.Alarm](err, true)
+		return op.Failed[jsonmodels.Alarm](err, retryable)
 	}
-
-	// Upsert the alarm with the merged JSON and add metadata
-	result := markUpsertResult(httpcore.Execute(ctx, s.upsertBWithJSON(finalJSON), newUpsertedAlarm))
-
-	// Add resolver metadata to result
-	if result.Meta == nil {
-		result.Meta = make(map[string]any)
-	}
-	for k, v := range meta {
-		result.Meta[k] = v
-	}
-
-	return result
+	return bodydoc.WithMeta(markUpsertResult(httpcore.Execute(ctx, s.upsertB(body), newUpsertedAlarm)), meta)
 }
 
 func (s *Service) upsertB(body any) *httpcore.TryRequest {
@@ -378,16 +350,6 @@ func (s *Service) upsertB(body any) *httpcore.TryRequest {
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetContentType(types.MimeTypeApplicationJSON).
 		SetBody(body).
-		SetURL(apiAlarmsUpsert)
-	return httpcore.NewTryRequest(s.svc.Client, req)
-}
-
-func (s *Service) upsertBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodPost).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetContentType(types.MimeTypeApplicationJSON).
-		SetBody(bodyJSON).
 		SetURL(apiAlarmsUpsert)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -425,9 +387,16 @@ func markUpsertResult(result op.Result[jsonmodels.Alarm]) op.Result[jsonmodels.A
 	return result
 }
 
-// Update an alarm
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Alarm] {
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewAlarm)
+// UpdateOptions are the options to update an alarm.
+type UpdateOptions struct {
+	// Body is the request body: a map, a json.RawMessage, a jsonmodels value or
+	// any value which marshals to a JSON object. It is sent as it is.
+	Body any
+}
+
+// Update an alarm. The body of the request is opt.Body.
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Alarm] {
+	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewAlarm)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {

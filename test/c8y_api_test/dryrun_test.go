@@ -106,7 +106,7 @@ func Test_DryRun_Alarm_Get(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	// Get an alarm (will return mock response)
-	result := client.Alarms.Get(ctx, "54321")
+	result := client.Alarms.Get(ctx, "54321", alarms.GetOptions{})
 
 	// Should not error
 	assert.NoError(t, result.Err)
@@ -140,7 +140,7 @@ func Test_DryRun_Event_Get(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	// Get an event (will return mock response)
-	result := client.Events.Get(ctx, "98765")
+	result := client.Events.Get(ctx, "98765", events.GetOptions{})
 
 	// Should not error
 	assert.NoError(t, result.Err)
@@ -173,7 +173,7 @@ func Test_DryRun_Operation_Get(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	// Get an operation (will return mock response)
-	result := client.Operations.Get(ctx, "11111")
+	result := client.Operations.Get(ctx, "11111", operations.GetOptions{})
 
 	// Should not error
 	assert.NoError(t, result.Err)

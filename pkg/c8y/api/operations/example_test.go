@@ -29,7 +29,7 @@ func Example() {
 	}
 	fmt.Println("created:", created.Data.Status(), created.Data.Description())
 
-	done := client.Operations.Update(ctx, created.Data.ID(), map[string]any{"status": "SUCCESSFUL"})
+	done := client.Operations.Update(ctx, created.Data.ID(), operations.UpdateOptions{Body: map[string]any{"status": "SUCCESSFUL"}})
 	fmt.Println("updated:", done.Data.Status(), done.Err)
 	// Output:
 	// created: PENDING Restart device
