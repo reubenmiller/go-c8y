@@ -16,6 +16,11 @@ func TestApply_NothingSetReturnsBodyUnchanged(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, raw, got)
 
+	// a zero time with a location is empty too (time.Time.IsZero)
+	got, err = Apply(raw, []Value{{"time", time.Time{}.In(time.FixedZone("x", 3600))}}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, raw, got)
+
 	got, err = Apply(nil, nil, nil)
 	require.NoError(t, err)
 	assert.Nil(t, got)

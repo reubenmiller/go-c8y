@@ -20,7 +20,9 @@ type Value struct {
 
 // Apply returns body with the typed values and the fragments applied over it.
 //
-// A Value with the zero value of its type is skipped. The values are set in
+// A Value which is empty is skipped: nil, the zero value of its type, or a
+// value whose IsZero method reports true (a time.Time, also one with a
+// location, as the typed create paths check it). The values are set in
 // the order given, then each fragment is deep-merged under its key, so a
 // later entry wins. A nil body starts from an empty object.
 //
@@ -30,7 +32,7 @@ type Value struct {
 func Apply(body any, values []Value, fragments []model.Fragment) (any, error) {
 	set := make([]Value, 0, len(values))
 	for _, v := range values {
-		if v.Value != nil && !reflect.ValueOf(v.Value).IsZero() {
+		if !isZero(v.Value) {
 			set = append(set, v)
 		}
 	}
@@ -73,4 +75,16 @@ func rawJSON(body any) ([]byte, error) {
 	default:
 		return json.Marshal(body)
 	}
+}
+
+// isZero reports whether v is empty: nil, a value with an IsZero method which
+// returns true, or the zero value of its type.
+func isZero(v any) bool {
+	if v == nil {
+		return true
+	}
+	if z, ok := v.(interface{ IsZero() bool }); ok {
+		return z.IsZero()
+	}
+	return reflect.ValueOf(v).IsZero()
 }
