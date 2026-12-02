@@ -39,7 +39,7 @@ func (m *Microservice) PrometheusHandler() http.Handler {
 
 // HealthHandler returns the health endpoint
 func (m *Microservice) HealthHandler(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{
+	writeJSON(m.Client.Logger(), w, http.StatusOK, map[string]any{
 		"status": "UP",
 	})
 }
@@ -73,7 +73,7 @@ func (m *Microservice) EnvironmentVariablesHandler(w http.ResponseWriter, _ *htt
 		}
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	writeJSON(m.Client.Logger(), w, http.StatusOK, map[string]any{
 		"systemEnvironment": environmentVariables,
 		"systemProperties":  systemProperties,
 	})
@@ -94,7 +94,7 @@ func (m *Microservice) GetLogFileHandler(w http.ResponseWriter, r *http.Request)
 		}
 		text, err = getLastLineWithSeek(filepath, lines)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]any{
+			writeJSON(m.Client.Logger(), w, http.StatusInternalServerError, map[string]any{
 				"reason": fmt.Sprintf("Could not read log file: %s", err),
 			})
 			return
@@ -102,7 +102,7 @@ func (m *Microservice) GetLogFileHandler(w http.ResponseWriter, r *http.Request)
 	} else {
 		b, err := os.ReadFile(filepath)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]any{
+			writeJSON(m.Client.Logger(), w, http.StatusInternalServerError, map[string]any{
 				"reason": fmt.Sprintf("Could not read log file: %s", err),
 			})
 			return
@@ -115,11 +115,11 @@ func (m *Microservice) GetLogFileHandler(w http.ResponseWriter, r *http.Request)
 	fmt.Fprint(w, text)
 }
 
-func writeJSON(w http.ResponseWriter, status int, body any) {
+func writeJSON(log *slog.Logger, w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
-		slog.Default().Warn("Failed to encode response", "err", err)
+		log.Warn("Failed to encode response", "err", err)
 	}
 }
 

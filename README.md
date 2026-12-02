@@ -253,7 +253,7 @@ Every service package has a package comment with a usage snippet (see [pkg.go.de
 - [realtime under dry run](./pkg/c8y/api/example_websocket_test.go)
 - [authentication](./pkg/c8y/api/example_oauth2_test.go)
 
-Complete programs can be found under the [examples](./examples) folder.
+Complete programs can be found under the [examples](./examples) folder. An example with its own `go.mod` points at this checkout with a `replace` directive; `task check-examples` builds all of them and checks that their `go.mod` and `go.sum` are tidy (CI runs it).
 
 ## Development
 
