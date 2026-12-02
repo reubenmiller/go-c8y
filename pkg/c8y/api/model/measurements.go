@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -112,9 +111,9 @@ func (d *MeasurementSeriesGroup) UnmarshalJSON(data []byte) error {
 
 	c8ySeries.Get("series").ForEach(func(_, item gjson.Result) bool {
 		v := &MeasurementSeriesDefinition{}
-		if err := json.Unmarshal([]byte(item.String()), &v); err != nil {
-			slog.Default().Info("Could not unmarshal series definition", "value", item.String())
-		}
+		// a definition which cannot be read is kept as an empty one, so the
+		// series stay aligned with the data of the response
+		_ = json.Unmarshal([]byte(item.String()), &v)
 
 		seriesDefinitions = append(seriesDefinitions, *v)
 		return true
@@ -177,9 +176,9 @@ func (d *MeasurementSeriesAggregateGroup) UnmarshalJSON(data []byte) error {
 
 	c8ySeries.Get("series").ForEach(func(_, item gjson.Result) bool {
 		v := &MeasurementSeriesDefinition{}
-		if err := json.Unmarshal([]byte(item.String()), &v); err != nil {
-			slog.Default().Info("Could not unmarshal series definition", "value", item.String())
-		}
+		// a definition which cannot be read is kept as an empty one, so the
+		// series stay aligned with the data of the response
+		_ = json.Unmarshal([]byte(item.String()), &v)
 
 		seriesDefinitions = append(seriesDefinitions, *v)
 		return true

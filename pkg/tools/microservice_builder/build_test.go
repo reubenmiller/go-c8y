@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -280,5 +281,34 @@ func Test_ProxyEnv(t *testing.T) {
 	args := proxyBuildArgs()
 	if len(args) != 4 || args[0] != "--build-arg" || args[1] != want[0] {
 		t.Errorf("proxyBuildArgs() = %v", args)
+	}
+}
+
+func Test_NewDockerCLI_Logger(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as the docker binary")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "docker"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+
+	var buf bytes.Buffer
+	given := slog.New(slog.NewTextHandler(&buf, nil))
+	d, err := newDockerCLI(given, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.log != given {
+		t.Error("the logger of the options is used")
+	}
+
+	d, err = newDockerCLI(nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.log != slog.Default() {
+		t.Error("a nil logger falls back to slog.Default()")
 	}
 }

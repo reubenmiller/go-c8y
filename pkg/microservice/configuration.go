@@ -21,6 +21,17 @@ func NewConfiguration() *Configuration {
 // Configuration represents the microservice's configuration
 type Configuration struct {
 	viper *viper.Viper
+
+	// Logger receives the log messages of InitConfiguration. nil uses
+	// slog.Default().
+	Logger *slog.Logger
+}
+
+func (c *Configuration) log() *slog.Logger {
+	if c.Logger != nil {
+		return c.Logger
+	}
+	return slog.Default()
 }
 
 // InitConfiguration initialises the configuration (i.e. reads from file / environment variables)
@@ -32,11 +43,10 @@ func (c *Configuration) InitConfiguration() {
 	err := config.ReadInConfig()
 
 	if err != nil {
-		slog.Default().Warn("Could not read application.properties file", "err", err)
+		c.log().Warn("Could not read application.properties file", "err", err)
 	}
 
 	// Set default settings
-	slog.Default().Debug("Setting default configuration properties")
 	config.SetDefault("server.port", "80")
 	config.SetDefault("application.name", "go-microservice")
 	config.SetDefault("agent.identityType", "microservice")
@@ -56,7 +66,7 @@ func (c *Configuration) InitConfiguration() {
 	proxyPort := config.GetString("http.proxyPort")
 
 	if proxyHost != "" && proxyPort != "" {
-		slog.Default().Info("Setting proxy")
+		c.log().Info("Setting proxy")
 		os.Setenv("HTTP_PROXY", fmt.Sprintf("http://%s:%s", proxyHost, proxyPort))
 		os.Setenv("HTTPS_PROXY", fmt.Sprintf("http://%s:%s", proxyHost, proxyPort))
 	}

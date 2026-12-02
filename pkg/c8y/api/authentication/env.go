@@ -1,7 +1,6 @@
 package authentication
 
 import (
-	"log/slog"
 	"os"
 	"strings"
 )
@@ -49,7 +48,6 @@ func HostFromLookup(lookup LookupFunc) string {
 	}
 	if token := lookupValue(lookup, EnvironmentToken...); token != "" {
 		if tok, err := ParseToken(token); err == nil && tok.XSRFToken != "" && tok.Issuer != "" {
-			slog.Info("Setting host from issuer", "value", tok.Issuer)
 			return tok.Issuer
 		}
 	}
