@@ -93,9 +93,12 @@ func withName(b []byte, name string) []byte {
 	return doc.Bytes()
 }
 
+// GetOptions are the options to get a Data Preparation rule. It has no fields yet.
+type GetOptions struct{}
+
 // Get returns the deployed rule, including its smart function code
 // (JSCode) and tests. A rule that does not exist returns a 404 error.
-func (s *RuleService) Get(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule] {
+func (s *RuleService) Get(ctx context.Context, name string, opt GetOptions) op.Result[jsonmodels.DataPrepRule] {
 	return s.get(ctx, name, apiRuleDeployed)
 }
 
@@ -121,7 +124,7 @@ func (s *RuleService) get(ctx context.Context, name, url string) op.Result[jsonm
 
 // Exists reports whether a rule with this name is deployed.
 func (s *RuleService) Exists(ctx context.Context, name string) (bool, error) {
-	res := s.Get(ctx, name)
+	res := s.Get(ctx, name, GetOptions{})
 	switch {
 	case res.Err == nil:
 		return true, nil
@@ -132,10 +135,13 @@ func (s *RuleService) Exists(ctx context.Context, name string) (bool, error) {
 	}
 }
 
+// DeleteOptions are the options to delete a Data Preparation rule. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes the rule, including its draft and deployment state. It
 // cannot be undone. A rule that does not exist returns StatusSkipped
 // without an error, so Delete is safe in defer.
-func (s *RuleService) Delete(ctx context.Context, name string) op.Result[core.NoContent] {
+func (s *RuleService) Delete(ctx context.Context, name string, opt DeleteOptions) op.Result[core.NoContent] {
 	if name == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("empty rule name"), false)
 	}
@@ -237,7 +243,7 @@ func (s *RuleService) Deploy(ctx context.Context, name string, opt DeployOptions
 	return composite(ctx, meta, func(ctx context.Context) op.Result[jsonmodels.DataPrepRule] {
 		var previous *jsonmodels.DataPrepRule
 		if !opt.SkipExistsCheck {
-			res := s.Get(ctx, name)
+			res := s.Get(ctx, name, GetOptions{})
 			switch {
 			case res.Err == nil:
 				previous = &res.Data
@@ -315,7 +321,7 @@ func (s *RuleService) waitDeployed(ctx context.Context, name string, since time.
 	ctx, cancel := context.WithTimeout(ctx, opt.Timeout)
 	defer cancel()
 	for {
-		res := s.Get(ctx, name)
+		res := s.Get(ctx, name, GetOptions{})
 		if res.Err != nil && !errors.Is(res.Err, context.DeadlineExceeded) {
 			return res
 		}
@@ -363,7 +369,7 @@ func (s *RuleService) Apply(ctx context.Context, name string, opt ApplyOptions) 
 	}
 	meta := map[string]any{"operation": "apply", "rule": name, "checksum": opt.Package.Checksum()}
 	return composite(ctx, meta, func(ctx context.Context) op.Result[jsonmodels.DataPrepRule] {
-		current := s.Get(ctx, name)
+		current := s.Get(ctx, name, GetOptions{})
 		switch {
 		case core.IsNotFound(current.Err):
 			return s.deploy(ctx, name, body, false, nil, opt.Wait)
@@ -461,7 +467,7 @@ type ExportOptions struct {
 // Preparation application's exports. The AI chat history is not part of
 // the rule read endpoints and is not exported.
 func (s *RuleService) Export(ctx context.Context, name string, opt ExportOptions) op.Result[*RulePackage] {
-	res := s.Get(ctx, name)
+	res := s.Get(ctx, name, GetOptions{})
 	if opt.Draft {
 		res = s.GetDraft(ctx, name)
 	}

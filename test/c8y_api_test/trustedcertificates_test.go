@@ -68,18 +68,13 @@ func Test_TrustedCertifcates(t *testing.T) {
 	}
 
 	// create
-	cert := client.TrustedCertificates.Create(context.Background(), trustedcertificates.CreateOptions{
-		Tenant: client.Auth().Tenant,
-	}, localCert)
+	cert := client.TrustedCertificates.Create(context.Background(), trustedcertificates.CreateOptions{Tenant: client.Auth().Tenant, Body: localCert})
 	assert.NoError(t, err)
 	assert.Equal(t, cert.Data.Fingerprint(), localFingerprint)
 
 	t.Cleanup(func() {
 		// always run a cleanup in case the test fails before the cert is deleted
-		client.TrustedCertificates.Delete(context.Background(), trustedcertificates.DeleteOptions{
-			Fingerprint: cert.Data.Fingerprint(),
-			Tenant:      client.Auth().Tenant,
-		})
+		client.TrustedCertificates.Delete(context.Background(), cert.Data.Fingerprint(), trustedcertificates.DeleteOptions{Tenant: client.Auth().Tenant})
 	})
 
 	// confirm proof of possession (should fail)
@@ -107,20 +102,14 @@ func Test_TrustedCertifcates(t *testing.T) {
 	// assert.True(t, confirmedCertificate.ProofOfPossessionValid)
 
 	// update
-	updatedCert := client.TrustedCertificates.Update(context.Background(), trustedcertificates.UpdateOptions{
-		Fingerprint: cert.Data.Fingerprint(),
-		Tenant:      client.Auth().Tenant,
-	}, map[string]any{
+	updatedCert := client.TrustedCertificates.Update(context.Background(), cert.Data.Fingerprint(), trustedcertificates.UpdateOptions{Tenant: client.Auth().Tenant, Body: map[string]any{
 		"status": types.TrustedCertificateStatusDisabled,
-	})
+	}})
 	assert.NoError(t, updatedCert.Err)
 	assert.Equal(t, updatedCert.Data.Status(), string(types.TrustedCertificateStatusDisabled))
 
 	// get
-	getCert := client.TrustedCertificates.Get(context.Background(), trustedcertificates.GetOptions{
-		Fingerprint: cert.Data.Fingerprint(),
-		Tenant:      client.Auth().Tenant,
-	})
+	getCert := client.TrustedCertificates.Get(context.Background(), cert.Data.Fingerprint(), trustedcertificates.GetOptions{Tenant: client.Auth().Tenant})
 	assert.NoError(t, getCert.Err)
 	assert.Equal(t, getCert.Data.Fingerprint(), cert.Data.Fingerprint())
 
@@ -132,10 +121,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 	assert.GreaterOrEqual(t, listCerts.Data.Length(), 1)
 
 	// delete
-	result := client.TrustedCertificates.Delete(context.Background(), trustedcertificates.DeleteOptions{
-		Fingerprint: updatedCert.Data.Fingerprint(),
-		Tenant:      client.Auth().Tenant,
-	})
+	result := client.TrustedCertificates.Delete(context.Background(), updatedCert.Data.Fingerprint(), trustedcertificates.DeleteOptions{Tenant: client.Auth().Tenant})
 	assert.NoError(t, result.Err)
 
 	//

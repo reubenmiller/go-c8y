@@ -103,7 +103,7 @@ func Test_GetApplication(t *testing.T) {
 	expApp := apps[0]
 
 	// Get specific application
-	result := client.Applications.Get(ctx, expApp.ID())
+	result := client.Applications.Get(ctx, expApp.ID(), applications.GetOptions{})
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
 	assert.Equal(t, expApp.ID(), result.Data.ID())
@@ -153,7 +153,7 @@ func Test_CRUD_Application(t *testing.T) {
 	}
 
 	// Create application
-	createResult := client.Applications.Create(ctx, appInfo)
+	createResult := client.Applications.Create(ctx, applications.CreateOptions{Body: appInfo})
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
 	assert.Equal(t, appInfo["key"], createResult.Data.Get("key").String())

@@ -33,9 +33,12 @@ type Service struct {
 	svc httpcore.Service
 }
 
+// ListOptions are the options to list a feature override. It has no fields yet.
+type ListOptions struct{}
+
 // List retrieves all per-tenant value overrides for a given feature key.
 // Requires management tenant.
-func (s *Service) List(ctx context.Context, key string) op.Result[jsonmodels.Feature] {
+func (s *Service) List(ctx context.Context, key string, opt ListOptions) op.Result[jsonmodels.Feature] {
 	return httpcore.ExecuteCollection(ctx, s.listB(key), "", "", jsonmodels.NewFeature)
 }
 
@@ -74,8 +77,11 @@ func (s *Service) Disable(ctx context.Context, key string) op.Result[core.NoCont
 	return s.Set(ctx, key, false)
 }
 
+// DeleteOptions are the options to delete a feature override. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes the feature toggle override for the current tenant.
-func (s *Service) Delete(ctx context.Context, key string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, key string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(key)).IgnoreNotFound()
 }
 

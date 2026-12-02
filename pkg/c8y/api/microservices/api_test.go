@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/bootstrapuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -63,7 +64,7 @@ func TestGetByID(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "123")
+	res := svc.Get(context.Background(), "123", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -88,7 +89,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), "123", map[string]any{"availability": "MARKET"})
+	res := svc.Update(context.Background(), "123", UpdateOptions{Body: map[string]any{"availability": "MARKET"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -263,7 +264,7 @@ func TestBootstrapUserGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.BootstrapUser.Get(context.Background(), "123")
+	res := svc.BootstrapUser.Get(context.Background(), "123", bootstrapuser.GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("BootstrapUser.Get: %v", res.Err)
 	}
@@ -324,7 +325,7 @@ func TestDeploy(t *testing.T) {
 			})
 			defer closeFn()
 
-			res := svc.Deploy(context.Background(), CreateOptions{File: file, SkipSubscription: true})
+			res := svc.Deploy(context.Background(), DeployOptions{File: file, SkipSubscription: true})
 			if res.Err != nil {
 				t.Fatalf("Deploy: %v", res.Err)
 			}

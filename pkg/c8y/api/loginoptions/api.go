@@ -109,8 +109,11 @@ func (s *Service) listNoAuthB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty).WithNoAuth()
 }
 
+// GetOptions are the options to get a login option. It has no fields yet.
+type GetOptions struct{}
+
 // Get login option
-func (s *Service) Get(ctx context.Context, typeOrID string) op.Result[jsonmodels.LoginOption] {
+func (s *Service) Get(ctx context.Context, typeOrID string, opt GetOptions) op.Result[jsonmodels.LoginOption] {
 	return httpcore.Execute(ctx, s.getB(typeOrID), jsonmodels.NewLoginOption)
 }
 
@@ -123,9 +126,15 @@ func (s *Service) getB(typeOrID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateOptions are the options to create a login option.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create a login option
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.LoginOption] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewLoginOption)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.LoginOption] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewLoginOption)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -138,9 +147,15 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a login option.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update a login option
-func (s *Service) Update(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.LoginOption] {
-	return httpcore.Execute(ctx, s.updateB(typeOrID, body), jsonmodels.NewLoginOption)
+func (s *Service) Update(ctx context.Context, typeOrID string, opt UpdateOptions) op.Result[jsonmodels.LoginOption] {
+	return httpcore.Execute(ctx, s.updateB(typeOrID, opt.Body), jsonmodels.NewLoginOption)
 }
 
 func (s *Service) updateB(typeOrID string, body any) *httpcore.TryRequest {
@@ -154,8 +169,11 @@ func (s *Service) updateB(typeOrID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a login option. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete a specific login option in the tenant by a given type or ID
-func (s *Service) Delete(ctx context.Context, typeOrID string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, typeOrID string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(typeOrID)).IgnoreNotFound()
 }
 

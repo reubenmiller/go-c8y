@@ -23,10 +23,7 @@ func Test_TenantOptions(t *testing.T) {
 	require.NoError(t, err)
 
 	// get
-	option := client.Tenants.Options.Get(context.Background(), tenantoptions.GetOptions{
-		Category: firstOption.Category(),
-		Key:      firstOption.Key(),
-	})
+	option := client.Tenants.Options.Get(context.Background(), firstOption.Category(), firstOption.Key(), tenantoptions.GetOptions{})
 	assert.NoError(t, option.Err)
 	assert.Equal(t, option.Data.Category(), firstOption.Category())
 	assert.Equal(t, option.Data.Key(), firstOption.Key())

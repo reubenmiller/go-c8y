@@ -14,7 +14,7 @@ import (
 func Test_LoginTokensCreate(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
-	tok := client.Tenants.LoginTokens.Create(context.Background(), logintokens.CreateTokenOptions{
+	tok := client.Tenants.LoginTokens.Create(context.Background(), logintokens.CreateOptions{
 		Username:  authentication.GetEnvValue(authentication.EnvironmentUsername...),
 		Password:  authentication.GetEnvValue(authentication.EnvironmentPassword...),
 		GrantType: "PASSWORD",
@@ -30,7 +30,7 @@ func Test_LoginTokensCreate(t *testing.T) {
 func Test_LoginTokensCreate_PermissionDenied(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
-	tok := client.Tenants.LoginTokens.Create(context.Background(), logintokens.CreateTokenOptions{
+	tok := client.Tenants.LoginTokens.Create(context.Background(), logintokens.CreateOptions{
 		Username:  "test",
 		Password:  "invalid",
 		GrantType: "PASSWORD",

@@ -7,6 +7,8 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/features"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/features/tenantoverrides"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
@@ -40,28 +42,21 @@ func (s *Syncer) SyncTenantOptions(ctx context.Context, specs []TenantOptionSpec
 			value = resolved
 		}
 
-		existing := s.Client.Tenants.Options.Get(ctx, tenantoptions.GetOptions{
-			Category: spec.Category,
-			Key:      spec.Key,
-		})
+		existing := s.Client.Tenants.Options.Get(ctx, spec.Category, spec.Key, tenantoptions.GetOptions{})
 
 		switch {
 		case existing.Err == nil && existing.Data.Value() == value:
 			s.record(SectionTenantOptions, item, ActionUnchanged, "", nil)
 		case existing.Err == nil:
-			result := s.Client.Tenants.Options.Update(ctx, tenantoptions.UpdateOptions{
-				Category: spec.Category,
-				Key:      spec.Key,
-				Body:     map[string]any{"value": value},
-			})
+			result := s.Client.Tenants.Options.Update(ctx, spec.Category, spec.Key, tenantoptions.UpdateOptions{Body: map[string]any{"value": value}})
 			s.record(SectionTenantOptions, item, ActionUpdated, "", result.Err)
 		default:
 			// Not found (or not readable, e.g. password options): create it
-			result := s.Client.Tenants.Options.Create(ctx, map[string]any{
+			result := s.Client.Tenants.Options.Create(ctx, tenantoptions.CreateOptions{Body: map[string]any{
 				"category": spec.Category,
 				"key":      spec.Key,
 				"value":    value,
-			})
+			}})
 			s.record(SectionTenantOptions, item, ActionCreated, "", result.Err)
 		}
 	}
@@ -114,7 +109,7 @@ func (s *Syncer) SyncFeatures(ctx context.Context, specs []FeatureSpec) error {
 		}
 
 		if s.activeTarget == nil || s.activeTarget.Current {
-			existing := s.Client.Features.Get(ctx, spec.Key)
+			existing := s.Client.Features.Get(ctx, spec.Key, features.GetOptions{})
 			if existing.Err == nil && existing.Data.Active() == spec.IsEnabled() {
 				s.record(SectionFeatures, spec.Key, ActionUnchanged, desired, nil)
 				continue
@@ -152,7 +147,7 @@ func (s *Syncer) featureOverride(ctx context.Context, key, tenantID string) (act
 	states, ok := s.featureOverrides[key]
 	if !ok {
 		states = make(map[string]bool)
-		result := s.Client.Features.Tenants.List(ctx, key)
+		result := s.Client.Features.Tenants.List(ctx, key, tenantoverrides.ListOptions{})
 		if result.Err == nil {
 			for item, err := range result.Items() {
 				if err != nil {
@@ -272,7 +267,7 @@ func (s *Syncer) ensureApplication(ctx context.Context, spec ApplicationSpec) (s
 		return selfLink, true
 	}
 
-	app := s.Client.Applications.Get(ctx, s.Client.Applications.ByName(spec.Name, spec.Type))
+	app := s.Client.Applications.Get(ctx, s.Client.Applications.ByName(spec.Name, spec.Type), applications.GetOptions{})
 
 	if app.Err == nil && spec.Source == nil {
 		return s.cacheAppSelfLink(spec.Name, app.Data.Self()), true
@@ -296,12 +291,12 @@ func (s *Syncer) ensureApplication(ctx context.Context, spec ApplicationSpec) (s
 			contextPath = spec.Name
 		}
 
-		createResult := s.Client.Applications.Create(ctx, map[string]any{
+		createResult := s.Client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 			"name":        spec.Name,
 			"key":         spec.Name + "-application-key",
 			"type":        appType,
 			"contextPath": contextPath,
-		})
+		}})
 		if createResult.Err != nil {
 			s.record(SectionApplications, spec.Name, ActionFailed, "create application", createResult.Err)
 			return "", false

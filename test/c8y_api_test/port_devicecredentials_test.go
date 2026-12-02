@@ -21,7 +21,7 @@ func Test_DeviceRequest_CreateGetDelete(t *testing.T) {
 	deviceID := "TEST_DEVICE" + testingutils.RandomString(7)
 
 	// Delete the request in case it already exists
-	client.Devices.Registration.Delete(ctx, deviceID)
+	client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})
 
 	// Create device request
 	createResult := client.Devices.Registration.Create(ctx, registration.CreateOptions{
@@ -32,13 +32,13 @@ func Test_DeviceRequest_CreateGetDelete(t *testing.T) {
 	assert.Equal(t, deviceID, createResult.Data.ID())
 
 	// Get request
-	getResult := client.Devices.Registration.Get(ctx, deviceID)
+	getResult := client.Devices.Registration.Get(ctx, deviceID, registration.GetOptions{})
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
 	assert.Equal(t, deviceID, getResult.Data.ID())
 
 	// Delete request
-	deleteResult := client.Devices.Registration.Delete(ctx, deviceID)
+	deleteResult := client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})
 	require.NoError(t, deleteResult.Err)
 	assert.Equal(t, 204, deleteResult.HTTPStatus)
 }
@@ -53,7 +53,7 @@ func Test_DeviceRequest_CRUD(t *testing.T) {
 	deviceID := "TEST_DEVICE" + testingutils.RandomString(7)
 
 	// Delete the request in case it already exists
-	client.Devices.Registration.Delete(ctx, deviceID)
+	client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})
 
 	// Create device request
 	createResult := client.Devices.Registration.Create(ctx, registration.CreateOptions{
@@ -72,7 +72,7 @@ func Test_DeviceRequest_CRUD(t *testing.T) {
 	assert.Equal(t, string(types.DeviceRequestStatusPendingAccepted), updateResult.Data.Status())
 
 	// Delete request
-	deleteResult := client.Devices.Registration.Delete(ctx, deviceID)
+	deleteResult := client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})
 	require.NoError(t, deleteResult.Err)
 	assert.Equal(t, 204, deleteResult.HTTPStatus)
 }

@@ -300,7 +300,7 @@ func (s *Service) definitionStep(svc *DefinitionService, kind string, d Definiti
 		},
 		apply: func(ctx context.Context) ApplyItem {
 			it := item()
-			res := svc.Upsert(ctx, d)
+			res := svc.Upsert(ctx, CreateOptions{Body: d})
 			it.Status, it.Err = res.Status, res.Err
 			if changed, ok := res.Meta["changed"].([]string); ok {
 				it.Changed = changed
@@ -322,11 +322,11 @@ func (s *Service) definitionStep(svc *DefinitionService, kind string, d Definiti
 
 func (s *Service) assetStep(a ModelAsset, opt ApplyOptions) step {
 	key := "ext:" + a.ExternalID
-	create := AssetCreateOptions{ExternalID: a.ExternalID, Body: a.Asset, WriteOptions: opt.WriteOptions}
+	create := CreateOptions{Body: a.Asset, WriteOptions: opt.WriteOptions}
 	return step{
 		plan: func(ctx context.Context) []ApplyItem {
 			it := ApplyItem{Kind: KindAsset, Key: key}
-			desired, err := create.body()
+			desired, err := create.assetBody(a.ExternalID, false)
 			if err != nil {
 				it.Err = err
 				return []ApplyItem{it}
@@ -347,7 +347,7 @@ func (s *Service) assetStep(a ModelAsset, opt ApplyOptions) step {
 		},
 		apply: func(ctx context.Context) ApplyItem {
 			it := ApplyItem{Kind: KindAsset, Key: key}
-			res := s.Assets.Upsert(ctx, AssetUpsertOptions{AssetCreateOptions: create})
+			res := s.Assets.Upsert(ctx, a.ExternalID, create)
 			it.Status, it.Err = res.Status, res.Err
 			switch res.Status {
 			case op.StatusCreated:

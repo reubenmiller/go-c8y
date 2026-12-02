@@ -21,11 +21,11 @@ func Test_UserGroups_ResolveID(t *testing.T) {
 	ctx := context.Background()
 
 	groupName := "ci-resolve-" + testingutils.RandomString(7)
-	created := client.UserGroups.Create(ctx, map[string]any{"name": groupName})
+	created := client.UserGroups.Create(ctx, usergroups.CreateOptions{Body: map[string]any{"name": groupName}})
 	require.NoError(t, created.Err)
 	groupID := created.Data.ID()
 	t.Cleanup(func() {
-		client.UserGroups.Delete(ctx, usergroups.DeleteOptions{ID: groupID, Tenant: client.Auth().Tenant})
+		client.UserGroups.Delete(ctx, groupID, usergroups.DeleteOptions{Tenant: client.Auth().Tenant})
 	})
 
 	meta := map[string]any{}
@@ -52,15 +52,9 @@ func Test_UserGroups_ResolveID(t *testing.T) {
 	assert.True(t, errors.Is(err, core.ErrNameNotFound))
 
 	// Update and Delete accept a name reference
-	updated := client.UserGroups.Update(ctx, usergroups.UpdateOptions{
-		ID:     usergroups.ByName(groupName),
-		Tenant: client.Auth().Tenant,
-	}, map[string]any{"name": groupName, "description": "resolved by name"})
+	updated := client.UserGroups.Update(ctx, usergroups.ByName(groupName), usergroups.UpdateOptions{Tenant: client.Auth().Tenant, Body: map[string]any{"name": groupName, "description": "resolved by name"}})
 	require.NoError(t, updated.Err)
 
-	deleted := client.UserGroups.Delete(ctx, usergroups.DeleteOptions{
-		ID:     usergroups.ByName(groupName),
-		Tenant: client.Auth().Tenant,
-	})
+	deleted := client.UserGroups.Delete(ctx, usergroups.ByName(groupName), usergroups.DeleteOptions{Tenant: client.Auth().Tenant})
 	require.NoError(t, deleted.Err)
 }

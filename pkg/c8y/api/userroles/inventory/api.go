@@ -84,8 +84,11 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get an inventory role. It has no fields yet.
+type GetOptions struct{}
+
 // Get retrieves a single inventory role by its ID.
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.InventoryRole] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.InventoryRole] {
 	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewInventoryRole)
 }
 
@@ -98,12 +101,18 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateOptions are the options to create an inventory role.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any
+}
+
 // Create submits a new inventory role. The body must contain at minimum a
 // name. An optional description and permissions array may also be supplied.
 //
 // Any serialisable value (struct, map[string]any, etc.) is accepted.
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.InventoryRole] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewInventoryRole)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.InventoryRole] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewInventoryRole)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -116,10 +125,16 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update an inventory role.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any
+}
+
 // Update modifies an existing inventory role. Updatable fields include
 // name, description and permissions.
-func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jsonmodels.InventoryRole] {
-	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewInventoryRole)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.InventoryRole] {
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewInventoryRole)
 }
 
 func (s *Service) updateB(id string, body any) *httpcore.TryRequest {
@@ -133,9 +148,12 @@ func (s *Service) updateB(id string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete an inventory role. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes an inventory role by its ID. A 204 No Content
 // response indicates success.
-func (s *Service) Delete(ctx context.Context, id string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id)).IgnoreNotFound()
 }
 

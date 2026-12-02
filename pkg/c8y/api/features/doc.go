@@ -5,7 +5,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Features.List(ctx)
+//	result := client.Features.List(ctx, features.ListOptions{})
 //	for feature, err := range result.Items() {
 //		if err != nil {
 //			break

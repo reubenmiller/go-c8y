@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -75,8 +76,11 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get a device request. It has no fields yet.
+type GetOptions struct{}
+
 // Get retrieves a device request
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.DeviceRequest] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.DeviceRequest] {
 	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewDeviceRequest)
 }
 
@@ -89,7 +93,15 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateOptions are the options to create a device request.
 type CreateOptions struct {
+	// Body is the request body, sent as it is (a map, a json.RawMessage). The
+	// typed fields which are set are written over it. A device group reference
+	// in "groupId" which is not an id (for example "name:My Group") is
+	// resolved to the group id. Without a Body the typed fields are the
+	// request body.
+	Body any `json:"-"`
+
 	// External ID of the device
 	ID string `json:"id,omitempty"`
 
@@ -103,21 +115,28 @@ type CreateOptions struct {
 	EnrollmentToken string `json:"enrollmentToken,omitempty"`
 }
 
-// Create creates a new device request
+// Create creates a new device request. With opt.Body, the request body is the
+// body with the typed fields written over it, and a device group reference in
+// "groupId" that is not an id (e.g. "My Group") is resolved to the group id
+// first.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DeviceRequest] {
-	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewDeviceRequest)
-}
-
-// CreateRaw creates a new device request from a raw body (e.g. the CLI's
-// --data/--template document), bypassing the typed CreateOptions. A
-// device-group reference at "groupId" that is not an id (e.g. "My Group") is
-// resolved to the group id first.
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceRequest] {
-	body, err := source.ResolveBodyRefs(ctx, body, func(ctx context.Context, ref string) (string, error) {
-		return s.groups.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
-	}, "groupId")
-	if err != nil {
-		return op.Failed[jsonmodels.DeviceRequest](err, false)
+	var body any = opt
+	if opt.Body != nil {
+		var err error
+		body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{
+			{Path: "id", Value: opt.ID},
+			{Path: "groupId", Value: opt.GroupID},
+			{Path: "type", Value: opt.Type},
+			{Path: "enrollmentToken", Value: opt.EnrollmentToken},
+		}, nil)
+		if err == nil {
+			body, err = source.ResolveBodyRefs(ctx, body, func(ctx context.Context, ref string) (string, error) {
+				return s.groups.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
+			}, "groupId")
+		}
+		if err != nil {
+			return op.Failed[jsonmodels.DeviceRequest](err, false)
+		}
 	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewDeviceRequest)
 }
@@ -132,7 +151,13 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a device request.
 type UpdateOptions struct {
+	// Body is the request body, sent as it is (a map, a json.RawMessage). The
+	// typed fields which are set are written over it. Without a Body the typed
+	// fields are the request body.
+	Body any `json:"-"`
+
 	// Status of this new device request
 	Status types.DeviceRequestStatus `json:"status,omitempty"`
 
@@ -148,12 +173,18 @@ type UpdateOptions struct {
 
 // Update a specific new device request (by a given ID). You can only update its status
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.DeviceRequest] {
-	return httpcore.Execute(ctx, s.updateB(id, opt), jsonmodels.NewDeviceRequest)
-}
-
-// UpdateRaw updates a device request from a raw body (e.g. the CLI's
-// --data/--template document), bypassing the typed UpdateOptions.
-func (s *Service) UpdateRaw(ctx context.Context, id string, body any) op.Result[jsonmodels.DeviceRequest] {
+	var body any = opt
+	if opt.Body != nil {
+		var err error
+		body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{
+			{Path: "status", Value: opt.Status},
+			{Path: "securityToken", Value: opt.SecurityToken},
+			{Path: "enrollmentToken", Value: opt.EnrollmentToken},
+		}, nil)
+		if err != nil {
+			return op.Failed[jsonmodels.DeviceRequest](err, false)
+		}
+	}
 	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewDeviceRequest)
 }
 
@@ -168,8 +199,11 @@ func (s *Service) updateB(id string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a device request. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes a device request
-func (s *Service) Delete(ctx context.Context, id string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id)).IgnoreNotFound()
 }
 
@@ -184,7 +218,13 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 /*
 * Device Credentials
  */
+// CreateCredentialsOptions are the options to request device credentials.
 type CreateCredentialsOptions struct {
+	// Body is the request body, sent as it is (a map, a json.RawMessage). The
+	// typed fields which are set are written over it. Without a Body the typed
+	// fields are the request body.
+	Body any `json:"-"`
+
 	// External ID of the device
 	ID string `json:"id,omitempty"`
 
@@ -198,12 +238,17 @@ type CreateCredentialsOptions struct {
 // have credentials. It posts to the device-credentials endpoint, which is
 // distinct from the new-device-requests endpoint used by Create.
 func (s *Service) CreateCredentials(ctx context.Context, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials] {
-	return httpcore.Execute(ctx, s.createCredentialsB(opt), jsonmodels.NewDeviceCredentials)
-}
-
-// CreateCredentialsRaw requests device credentials from a raw body (e.g. the
-// CLI's --data/--template document), bypassing the typed CreateCredentialsOptions.
-func (s *Service) CreateCredentialsRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceCredentials] {
+	var body any = opt
+	if opt.Body != nil {
+		var err error
+		body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{
+			{Path: "id", Value: opt.ID},
+			{Path: "securityToken", Value: opt.SecurityToken},
+		}, nil)
+		if err != nil {
+			return op.Failed[jsonmodels.DeviceCredentials](err, false)
+		}
+	}
 	return httpcore.Execute(ctx, s.createCredentialsB(body), jsonmodels.NewDeviceCredentials)
 }
 
@@ -239,7 +284,7 @@ func (s *Service) PollNewDeviceRequest(ctx context.Context, id string, interval 
 
 			case <-ticker.C:
 				s.svc.Log().Info("Polling for device request")
-				result := s.Get(ctx, id)
+				result := s.Get(ctx, id, GetOptions{})
 				if result.IsError() {
 					continue
 				}

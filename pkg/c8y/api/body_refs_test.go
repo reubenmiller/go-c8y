@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
@@ -70,10 +72,10 @@ func Test_RawBodies_ResolveReferences(t *testing.T) {
 			return c.BulkOperations.Create(context.Background(), bulkoperations.CreateOptions{Body: json.RawMessage(`{"groupId":"My Group"}`)}).Err
 		},
 		"device request groupId": func(c *Client) error {
-			return c.Devices.Registration.CreateRaw(context.Background(), json.RawMessage(`{"id":"abc","groupId":"name:My Group"}`)).Err
+			return c.Devices.Registration.Create(context.Background(), registration.CreateOptions{Body: json.RawMessage(`{"id":"abc","groupId":"name:My Group"}`)}).Err
 		},
 		"subscription source.id": func(c *Client) error {
-			return c.Notification2.CreateRaw(context.Background(), json.RawMessage(`{"source":{"id":"dev01"}}`)).Err
+			return c.Notification2.Create(context.Background(), notification2.CreateOptions{Body: json.RawMessage(`{"source":{"id":"dev01"}}`)}).Err
 		},
 		"operation update agentId": func(c *Client) error {
 			return c.Operations.Update(context.Background(), "1", operations.UpdateOptions{Body: json.RawMessage(`{"agentId":"dev01"}`)}).Err

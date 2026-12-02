@@ -97,7 +97,7 @@ func (s *Service) Register(ctx context.Context, opt RegisterOptions) op.Result[j
 		}
 		return op.Failed[jsonmodels.Identity](fmt.Errorf("registration failed: %s", strings.Join(reasons, "; ")), false)
 	}
-	return s.identity.Get(ctx, identity.IdentityOptions{ExternalID: opt.ExternalID, Type: opt.ExternalIDType})
+	return s.identity.Get(ctx, opt.ExternalIDType, opt.ExternalID, identity.GetOptions{})
 }
 
 // csv returns the bulk registration file for the device: a tab separated

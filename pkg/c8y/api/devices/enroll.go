@@ -98,7 +98,7 @@ func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[enrol
 	}
 
 	if opt.RemoveRequest {
-		if result := s.Registration.Delete(ctxhelpers.InternalStep(ctx), opt.ExternalID); result.Err == nil {
+		if result := s.Registration.Delete(ctxhelpers.InternalStep(ctx), opt.ExternalID, registration.DeleteOptions{}); result.Err == nil {
 			s.svc.Log().Debug("Removed the device request", "externalID", opt.ExternalID)
 		}
 	}

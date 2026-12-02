@@ -73,7 +73,7 @@ func TestCreate(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"name": "MyCert", "status": "ENABLED", "certInPemFormat": "abc"}
-	res := svc.Create(context.Background(), CreateOptions{Tenant: "t123"}, body)
+	res := svc.Create(context.Background(), CreateOptions{Tenant: "t123", Body: body})
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
@@ -107,7 +107,8 @@ func TestCreateWithAddToTrustStore(t *testing.T) {
 	res := svc.Create(context.Background(), CreateOptions{
 		Tenant:          "t123",
 		AddToTrustStore: &addToTrustStore,
-	}, map[string]any{"name": "MyCert"})
+		Body:            map[string]any{"name": "MyCert"},
+	})
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
@@ -129,7 +130,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{Tenant: "t123", Fingerprint: fingerprintA})
+	res := svc.Get(context.Background(), fingerprintA, GetOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -153,7 +154,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), UpdateOptions{Tenant: "t123", Fingerprint: fingerprintA}, map[string]any{"status": "DISABLED"})
+	res := svc.Update(context.Background(), fingerprintA, UpdateOptions{Tenant: "t123", Body: map[string]any{"status": "DISABLED"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -177,7 +178,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), DeleteOptions{Tenant: "t123", Fingerprint: fingerprintA})
+	res := svc.Delete(context.Background(), fingerprintA, DeleteOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}

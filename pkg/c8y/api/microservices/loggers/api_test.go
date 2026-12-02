@@ -27,7 +27,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.List(context.Background(), "my-svc")
+	res := svc.List(context.Background(), "my-svc", ListOptions{})
 	if res.Err != nil {
 		t.Fatalf("List: %v", res.Err)
 	}
@@ -61,7 +61,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "my-svc", "org.example")
+	res := svc.Get(context.Background(), "my-svc", "org.example", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}

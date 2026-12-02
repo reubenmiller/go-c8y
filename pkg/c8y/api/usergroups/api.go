@@ -134,28 +134,28 @@ func (s *Service) resolveID(ctx context.Context, tenant, ref string, meta map[st
 	}
 }
 
+// GetOptions are the options to get a user group.
 type GetOptions struct {
+	// Tenant is the tenant of the group. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
-	ID     string `url:"-"`
 }
 
-// Get a user group. The id may be a plain group id or a "name:<name>" reference,
+// Get a user group. id may be a plain group id or a "name:<name>" reference,
 // which is resolved via the groupByName endpoint.
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.UserGroup] {
-	id, err := s.resolveID(ctx, opt.Tenant, opt.ID, nil)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.UserGroup] {
+	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.UserGroup](err, false)
 	}
-	opt.ID = id
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewUserGroup)
+	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewUserGroup)
 }
 
-func (s *Service) getB(target GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(id string, opt GetOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, target.Tenant).
-		SetPathParam(paramID, string(target.ID)).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
+		SetPathParam(paramID, id).
 		SetURL(apiGroup)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -180,75 +180,89 @@ func (s *Service) getByNameB(opt GetByNameOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create a user group
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.UserGroup] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewUserGroup)
+// CreateOptions are the options to create a user group.
+type CreateOptions struct {
+	// Tenant is the tenant of the group. Defaults to the tenant of the client.
+	Tenant string `url:"-"`
+
+	// Body is the request body, sent as it is (name, description, roles, ...).
+	Body any `url:"-"`
 }
 
-func (s *Service) createB(body any) *httpcore.TryRequest {
+// Create a user group. The body of the request is opt.Body.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.UserGroup] {
+	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewUserGroup)
+}
+
+func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetBody(body).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
+		SetBody(opt.Body).
 		SetURL(apiGroups)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a user group.
 type UpdateOptions struct {
+	// Tenant is the tenant of the group. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
-	ID     string `url:"-"`
+
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
 
 	ForceLogout bool `url:"forceLogout,omitempty"`
 }
 
-// Update a user group. The id may be a plain group id or a "name:<name>"
-// reference, which is resolved via the groupByName endpoint.
-func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.UserGroup] {
-	id, err := s.resolveID(ctx, opt.Tenant, opt.ID, nil)
+// Update a user group. id may be a plain group id or a "name:<name>"
+// reference, which is resolved via the groupByName endpoint. The body of the
+// request is opt.Body.
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.UserGroup] {
+	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.UserGroup](err, false)
 	}
-	opt.ID = id
-	return httpcore.Execute(ctx, s.updateB(opt, body), jsonmodels.NewUserGroup)
+	return httpcore.Execute(ctx, s.updateB(id, opt), jsonmodels.NewUserGroup)
 }
 
-func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateB(id string, opt UpdateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
-		SetBody(body).
+		SetBody(opt.Body).
 		SetURL(apiGroup)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a user group.
 type DeleteOptions struct {
+	// Tenant is the tenant of the group. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
-	ID     string `url:"-"`
 
 	ForceLogout bool `url:"forceLogout,omitempty"`
 }
 
-// Delete a user group. The id may be a plain group id or a "name:<name>"
+// Delete a user group. id may be a plain group id or a "name:<name>"
 // reference, which is resolved via the groupByName endpoint.
-func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.resolveID(ctx, opt.Tenant, opt.ID, nil)
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}
-	opt.ID = id
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt)).IgnoreNotFound()
 }
 
-func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
+func (s *Service) deleteB(id string, opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiGroup)
 	return httpcore.NewTryRequest(s.svc.Client, req)

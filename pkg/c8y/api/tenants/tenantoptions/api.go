@@ -70,9 +70,15 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// Create a tenant option
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.TenantOption] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewTenantOption)
+// CreateOptions are the options of [Service.Create].
+type CreateOptions struct {
+	// Body is the request body, sent as it is (category, key and value).
+	Body any `url:"-"`
+}
+
+// Create a tenant option. The body of the request is opt.Body.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TenantOption] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewTenantOption)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -85,22 +91,19 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
 
-// GetOptions are the options of [Service.Get].
-type GetOptions struct {
-	Key      string `url:"-"`
-	Category string `url:"-"`
-}
+// GetOptions are the options of [Service.Get]. It has no fields yet.
+type GetOptions struct{}
 
 // Get a tenant option
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TenantOption] {
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewTenantOption)
+func (s *Service) Get(ctx context.Context, category, key string, opt GetOptions) op.Result[jsonmodels.TenantOption] {
+	return httpcore.Execute(ctx, s.getB(category, key), jsonmodels.NewTenantOption)
 }
 
-func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(category, key string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
-		SetPathParam(paramCategory, opt.Category).
-		SetPathParam(paramKey, opt.Key).
+		SetPathParam(paramCategory, category).
+		SetPathParam(paramKey, key).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiTenantOption)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -108,22 +111,20 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 
 // UpdateOptions are the options of [Service.Update].
 type UpdateOptions struct {
-	Category string `url:"-"`
-	Key      string `url:"-"`
-
+	// Body is the request body, sent as it is (the value).
 	Body any `url:"-"`
 }
 
-// Update a tenant option
-func (s *Service) Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.TenantOption] {
-	return httpcore.Execute(ctx, s.updateB(opt), jsonmodels.NewTenantOption)
+// Update a tenant option. The body of the request is opt.Body.
+func (s *Service) Update(ctx context.Context, category, key string, opt UpdateOptions) op.Result[jsonmodels.TenantOption] {
+	return httpcore.Execute(ctx, s.updateB(category, key, opt), jsonmodels.NewTenantOption)
 }
 
-func (s *Service) updateB(opt UpdateOptions) *httpcore.TryRequest {
+func (s *Service) updateB(category, key string, opt UpdateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
-		SetPathParam(paramCategory, opt.Category).
-		SetPathParam(paramKey, opt.Key).
+		SetPathParam(paramCategory, category).
+		SetPathParam(paramKey, key).
 		SetBody(opt.Body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -163,22 +164,19 @@ func (s *Service) updateEditableFlagB(opt UpdateEditableFlagOptions) *httpcore.T
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// DeleteOptions options to delete a tenant
-type DeleteOptions struct {
-	Key      string `url:"-"`
-	Category string `url:"-"`
-}
+// DeleteOptions are the options of [Service.Delete]. It has no fields yet.
+type DeleteOptions struct{}
 
 // Delete a tenant option
-func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
+func (s *Service) Delete(ctx context.Context, category, key string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(category, key, opt)).IgnoreNotFound()
 }
 
-func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
+func (s *Service) deleteB(category, key string, opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(paramCategory, opt.Category).
-		SetPathParam(paramKey, opt.Key).
+		SetPathParam(paramCategory, category).
+		SetPathParam(paramKey, key).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiTenantOption)
 	return httpcore.NewTryRequest(s.svc.Client, req)

@@ -197,10 +197,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 			return st, st.err
 		}
 
-		identResult := st.service.identityService.Get(ctx, identity.IdentityOptions{
-			ExternalID: st.externalID,
-			Type:       st.externalIDType,
-		})
+		identResult := st.service.identityService.Get(ctx, st.externalIDType, st.externalID, identity.GetOptions{})
 
 		if identResult.Err != nil {
 			// Identity not found - need to create
@@ -274,7 +271,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		// The external id is bound to another managed object when this is a 409:
 		// keep the error whatever options the caller set, so the conflict
 		// branch below removes the new managed object and returns the existing one.
-		identResult := st.service.identityService.Create(ctxhelpers.WithConflictAsError(ctx, true), moID, identity.IdentityOptions{
+		identResult := st.service.identityService.Create(ctxhelpers.WithConflictAsError(ctx, true), moID, identity.CreateOptions{
 			ExternalID: st.externalID,
 			Type:       st.externalIDType,
 		})
@@ -291,10 +288,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 			_ = st.service.Delete(ctxhelpers.InternalStep(ctx), moID, DeleteOptions{})
 
 			// Fetch the existing managed object
-			lookupResult := st.service.identityService.Get(ctx, identity.IdentityOptions{
-				ExternalID: st.externalID,
-				Type:       st.externalIDType,
-			})
+			lookupResult := st.service.identityService.Get(ctx, st.externalIDType, st.externalID, identity.GetOptions{})
 			if lookupResult.Err != nil {
 				st.err = fmt.Errorf("identity conflict but failed to retrieve existing managed object: %w", identResult.Err)
 				return st, st.err

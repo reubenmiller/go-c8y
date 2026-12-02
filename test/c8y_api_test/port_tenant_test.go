@@ -118,7 +118,7 @@ func Test_CRUD_Tenant(t *testing.T) {
 	}
 
 	// Create tenant
-	createResult := client.Tenants.Create(ctx, tenantInput)
+	createResult := client.Tenants.Create(ctx, tenants.CreateOptions{Body: tenantInput})
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
 	assert.Equal(t, company, createResult.Data.Get("company").String())
@@ -127,17 +127,17 @@ func Test_CRUD_Tenant(t *testing.T) {
 	tenantID := createResult.Data.ID()
 
 	// Get tenant
-	getResult := client.Tenants.Get(ctx, tenantID)
+	getResult := client.Tenants.Get(ctx, tenantID, tenants.GetOptions{})
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
 	assert.Equal(t, company, getResult.Data.Get("company").String())
 	assert.Equal(t, domain, getResult.Data.Get("domain").String())
 
 	// Update Tenant
-	updateResult := client.Tenants.Update(ctx, tenantID, map[string]any{
+	updateResult := client.Tenants.Update(ctx, tenantID, tenants.UpdateOptions{Body: map[string]any{
 		"contactName": "Homer",
 		"status":      "SUSPENDED",
-	})
+	}})
 
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)

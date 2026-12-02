@@ -25,9 +25,7 @@ func Test_Users(t *testing.T) {
 			userID = user.ID()
 			break
 		}
-		user := client.Users.Get(context.Background(), users.GetOptions{
-			ID: users.ByID(userID),
-		})
+		user := client.Users.Get(context.Background(), users.ByID(userID), users.GetOptions{})
 		assert.NoError(t, user.Err)
 		assert.Equal(t, userID, user.Data.ID())
 	}

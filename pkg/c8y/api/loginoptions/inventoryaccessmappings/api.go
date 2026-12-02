@@ -32,8 +32,11 @@ func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
+// ListOptions are the options to list an inventory access mapping. It has no fields yet.
+type ListOptions struct{}
+
 // List returns all inventory access mappings for a login option (identified by type or id).
-func (s *Service) List(ctx context.Context, typeOrID string) op.Result[jsonmodels.InventoryAccessMapping] {
+func (s *Service) List(ctx context.Context, typeOrID string, opt ListOptions) op.Result[jsonmodels.InventoryAccessMapping] {
 	return httpcore.ExecuteCollection(ctx, s.listB(typeOrID), resultProperty, "", jsonmodels.NewInventoryAccessMapping)
 }
 
@@ -46,8 +49,11 @@ func (s *Service) listB(typeOrID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get an inventory access mapping. It has no fields yet.
+type GetOptions struct{}
+
 // Get retrieves a single inventory access mapping by id.
-func (s *Service) Get(ctx context.Context, typeOrID, id string) op.Result[jsonmodels.InventoryAccessMapping] {
+func (s *Service) Get(ctx context.Context, typeOrID, id string, opt GetOptions) op.Result[jsonmodels.InventoryAccessMapping] {
 	return httpcore.Execute(ctx, s.getB(typeOrID, id), jsonmodels.NewInventoryAccessMapping)
 }
 
@@ -61,9 +67,15 @@ func (s *Service) getB(typeOrID, id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateOptions are the options to create an inventory access mapping.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create adds a new inventory access mapping to a login option.
-func (s *Service) Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.InventoryAccessMapping] {
-	return httpcore.Execute(ctx, s.createB(typeOrID, body), jsonmodels.NewInventoryAccessMapping)
+func (s *Service) Create(ctx context.Context, typeOrID string, opt CreateOptions) op.Result[jsonmodels.InventoryAccessMapping] {
+	return httpcore.Execute(ctx, s.createB(typeOrID, opt.Body), jsonmodels.NewInventoryAccessMapping)
 }
 
 func (s *Service) createB(typeOrID string, body any) *httpcore.TryRequest {
@@ -77,9 +89,15 @@ func (s *Service) createB(typeOrID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update an inventory access mapping.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update modifies an existing inventory access mapping.
-func (s *Service) Update(ctx context.Context, typeOrID, id string, body any) op.Result[jsonmodels.InventoryAccessMapping] {
-	return httpcore.Execute(ctx, s.updateB(typeOrID, id, body), jsonmodels.NewInventoryAccessMapping)
+func (s *Service) Update(ctx context.Context, typeOrID, id string, opt UpdateOptions) op.Result[jsonmodels.InventoryAccessMapping] {
+	return httpcore.Execute(ctx, s.updateB(typeOrID, id, opt.Body), jsonmodels.NewInventoryAccessMapping)
 }
 
 func (s *Service) updateB(typeOrID, id string, body any) *httpcore.TryRequest {
@@ -94,8 +112,11 @@ func (s *Service) updateB(typeOrID, id string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete an inventory access mapping. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes an inventory access mapping.
-func (s *Service) Delete(ctx context.Context, typeOrID, id string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, typeOrID, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(typeOrID, id))
 }
 

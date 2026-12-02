@@ -31,17 +31,17 @@ func Test_Applications_Update(t *testing.T) {
 	ctx := context.Background()
 
 	appName := "appupd" + testingutils.RandomString(6)
-	createResult := client.Applications.Create(ctx, map[string]any{
+	createResult := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":        appName,
 		"key":         appName + "-key",
 		"type":        "HOSTED",
 		"contextPath": appName,
-	})
+	}})
 	require.NoError(t, createResult.Err)
 
-	updResult := client.Applications.Update(ctx, createResult.Data.ID(), map[string]any{
+	updResult := client.Applications.Update(ctx, createResult.Data.ID(), applications.UpdateOptions{Body: map[string]any{
 		"availability": "MARKET",
-	})
+	}})
 	require.NoError(t, updResult.Err)
 	assert.Equal(t, 200, updResult.HTTPStatus)
 
@@ -54,12 +54,12 @@ func Test_Applications_SubscribeUnsubscribe(t *testing.T) {
 	ctx := context.Background()
 
 	appName := "appsub" + testingutils.RandomString(6)
-	createResult := client.Applications.Create(ctx, map[string]any{
+	createResult := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":        appName,
 		"key":         appName + "-key",
 		"type":        "HOSTED",
 		"contextPath": appName,
-	})
+	}})
 	require.NoError(t, createResult.Err)
 	defer client.Applications.Delete(ctx, createResult.Data.ID(), applications.DeleteOptions{})
 
@@ -83,7 +83,7 @@ func Test_Applications_GetByResolver(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 	// Use name:cockpit which is seeded
-	result := client.Applications.Get(ctx, "name:cockpit")
+	result := client.Applications.Get(ctx, "name:cockpit", applications.GetOptions{})
 	require.NoError(t, result.Err)
 	assert.Equal(t, "cockpit", result.Data.Name())
 }

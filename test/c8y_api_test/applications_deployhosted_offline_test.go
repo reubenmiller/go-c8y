@@ -156,12 +156,12 @@ func Test_Applications_DeployHosted_UpdateExisting(t *testing.T) {
 	ctx := context.Background()
 
 	appName := "existing" + testingutils.RandomString(6)
-	existing := client.Applications.Create(ctx, map[string]any{
+	existing := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":        appName,
 		"key":         appName + "-original-key",
 		"type":        applications.TypeHosted,
 		"contextPath": appName,
-	})
+	}})
 	require.NoError(t, existing.Err)
 
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
@@ -187,12 +187,12 @@ func Test_Applications_DeployHosted_IgnoresAppOfOtherOwner(t *testing.T) {
 	ctx := context.Background()
 
 	appName := "owned" + testingutils.RandomString(6)
-	parentApp := client.Applications.Create(ctx, map[string]any{
+	parentApp := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":  appName,
 		"key":   appName + "-key",
 		"type":  applications.TypeHosted,
 		"owner": map[string]any{"tenant": map[string]any{"id": "management"}},
-	})
+	}})
 	require.NoError(t, parentApp.Err)
 
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
@@ -226,7 +226,7 @@ func Test_Applications_DeployHosted_SkipActivation(t *testing.T) {
 	assert.Equal(t, false, second.Meta["activated"])
 	assert.NotEqual(t, activeID, second.Meta["binaryId"])
 
-	app := client.Applications.Get(ctx, first.Data.ID())
+	app := client.Applications.Get(ctx, first.Data.ID(), applications.GetOptions{})
 	require.NoError(t, app.Err)
 	assert.Equal(t, activeID, app.Data.Get("activeVersionId").String())
 }

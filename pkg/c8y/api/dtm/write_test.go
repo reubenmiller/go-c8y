@@ -57,13 +57,13 @@ func TestAssetCreateAndUpdate(t *testing.T) {
 	f.handle(http.MethodPut, "/service/dtm/assets/1", reply(http.StatusOK, `{"id":"1","name":"Pump 2"}`))
 	svc := f.client()
 
-	wantStatus(t, svc.Assets.Create(context.Background(), map[string]any{"name": "Pump"}, dtm.WriteOptions{FetchTypeFromSource: true}), op.StatusCreated)
+	wantStatus(t, svc.Assets.Create(context.Background(), dtm.CreateOptions{Body: map[string]any{"name": "Pump"}, WriteOptions: dtm.WriteOptions{FetchTypeFromSource: true}}), op.StatusCreated)
 	reqs, _ := f.sent(http.MethodPost, "/service/dtm/assets")
 	if reqs[0].URL.Query().Get("fetchTypeFromSource") != "true" || reqs[0].Header.Get(dtm.HeaderUpsertMode) != "" {
 		t.Errorf("create request = %v %v", reqs[0].URL.Query(), reqs[0].Header)
 	}
 
-	wantStatus(t, svc.Assets.Update(context.Background(), "1", map[string]any{"name": "Pump 2"}, dtm.WriteOptions{}), op.StatusUpdated)
+	wantStatus(t, svc.Assets.Update(context.Background(), "1", dtm.UpdateOptions{Body: map[string]any{"name": "Pump 2"}}), op.StatusUpdated)
 }
 
 func TestAssetDelete(t *testing.T) {
@@ -112,10 +112,10 @@ func TestAssetGetOrCreate(t *testing.T) {
 	t.Run("creates", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodPost, "/service/dtm/assets", reply(http.StatusCreated, `{"id":"1","c8y_ExternalId":"pump-07"}`))
-		res := f.client().Assets.GetOrCreate(context.Background(), dtm.AssetCreateOptions{
-			ExternalID: "pump-07",
-			Body:       map[string]any{"name": "Pump 07"},
-		}, model.Frag("c8y_ExternalAsset", map[string]any{"system": "SAP"}))
+		res := f.client().Assets.GetOrCreate(context.Background(), "pump-07", dtm.CreateOptions{
+			Body:        map[string]any{"name": "Pump 07"},
+			Annotations: []model.Fragment{model.Frag("c8y_ExternalAsset", map[string]any{"system": "SAP"})},
+		})
 		wantStatus(t, res, op.StatusCreated)
 		_, bodies := f.sent(http.MethodPost, "/service/dtm/assets")
 		body := decode(t, bodies[0])
@@ -127,7 +127,7 @@ func TestAssetGetOrCreate(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodPost, "/service/dtm/assets", reply(http.StatusConflict, errExternalIDUsed))
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/pump-07", reply(http.StatusOK, `{"id":"535469","c8y_ExternalId":"pump-07"}`))
-		res := f.client().Assets.GetOrCreate(context.Background(), dtm.AssetCreateOptions{ExternalID: "pump-07", Body: map[string]any{"name": "x"}})
+		res := f.client().Assets.GetOrCreate(context.Background(), "pump-07", dtm.CreateOptions{Body: map[string]any{"name": "x"}})
 		wantStatus(t, res, op.StatusOK)
 		if res.Data.ID() != "535469" || res.Meta["existing"] != true {
 			t.Errorf("result = %s %v", res.Data.Bytes(), res.Meta)
@@ -136,12 +136,11 @@ func TestAssetGetOrCreate(t *testing.T) {
 	t.Run("validates before sending", func(t *testing.T) {
 		f := newFakeDTM(t)
 		svc := f.client()
-		if res := svc.Assets.GetOrCreate(context.Background(), dtm.AssetCreateOptions{Body: map[string]any{}}); res.Err == nil {
+		if res := svc.Assets.GetOrCreate(context.Background(), "", dtm.CreateOptions{Body: map[string]any{}}); res.Err == nil {
 			t.Error("expected an error without ExternalID")
 		}
-		if res := svc.Assets.GetOrCreate(context.Background(), dtm.AssetCreateOptions{
-			ExternalID: "a",
-			Body:       map[string]any{"c8y_ExternalId": "b"},
+		if res := svc.Assets.GetOrCreate(context.Background(), "a", dtm.CreateOptions{
+			Body: map[string]any{"c8y_ExternalId": "b"},
 		}); res.Err == nil {
 			t.Error("expected an error for a conflicting c8y_ExternalId")
 		}
@@ -158,9 +157,10 @@ func TestAssetUpsert(t *testing.T) {
 	t.Run("skips when unchanged, ignoring annotations", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/pump-07", reply(http.StatusOK, existing))
-		res := f.client().Assets.Upsert(context.Background(), dtm.AssetUpsertOptions{
-			AssetCreateOptions: dtm.AssetCreateOptions{ExternalID: "pump-07", Body: map[string]any{"name": "Pump 07", "maxFlow": 120}},
-		}, syncFrag)
+		res := f.client().Assets.Upsert(context.Background(), "pump-07", dtm.CreateOptions{
+			Body:        map[string]any{"name": "Pump 07", "maxFlow": 120},
+			Annotations: []model.Fragment{syncFrag},
+		})
 		wantStatus(t, res, op.StatusSkipped)
 		if reqs, _ := f.sent(http.MethodPost, "/service/dtm/assets"); len(reqs) != 0 {
 			t.Error("POST sent for an unchanged asset")
@@ -170,9 +170,10 @@ func TestAssetUpsert(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/pump-07", reply(http.StatusOK, existing))
 		f.handle(http.MethodPost, "/service/dtm/assets", reply(http.StatusOK, `{"id":"1","maxFlow":150}`))
-		res := f.client().Assets.Upsert(context.Background(), dtm.AssetUpsertOptions{
-			AssetCreateOptions: dtm.AssetCreateOptions{ExternalID: "pump-07", Body: map[string]any{"maxFlow": 150}},
-		}, syncFrag)
+		res := f.client().Assets.Upsert(context.Background(), "pump-07", dtm.CreateOptions{
+			Body:        map[string]any{"maxFlow": 150},
+			Annotations: []model.Fragment{syncFrag},
+		})
 		wantStatus(t, res, op.StatusUpdated)
 		reqs, bodies := f.sent(http.MethodPost, "/service/dtm/assets")
 		if reqs[0].Header.Get(dtm.HeaderUpsertMode) != "true" {
@@ -186,17 +187,17 @@ func TestAssetUpsert(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/pump-07", reply(http.StatusNotFound, `{"messages":["not found"]}`))
 		f.handle(http.MethodPost, "/service/dtm/assets", reply(http.StatusCreated, `{"id":"1"}`))
-		res := f.client().Assets.Upsert(context.Background(), dtm.AssetUpsertOptions{
-			AssetCreateOptions: dtm.AssetCreateOptions{ExternalID: "pump-07", Body: map[string]any{"name": "Pump 07"}},
+		res := f.client().Assets.Upsert(context.Background(), "pump-07", dtm.CreateOptions{
+			Body: map[string]any{"name": "Pump 07"},
 		})
 		wantStatus(t, res, op.StatusCreated)
 	})
 	t.Run("skip compare sends one request", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodPost, "/service/dtm/assets", reply(http.StatusOK, `{"id":"1"}`))
-		res := f.client().Assets.Upsert(context.Background(), dtm.AssetUpsertOptions{
-			AssetCreateOptions: dtm.AssetCreateOptions{ExternalID: "pump-07", Body: map[string]any{"name": "Pump 07"}},
-			SkipCompare:        true,
+		res := f.client().Assets.Upsert(context.Background(), "pump-07", dtm.CreateOptions{
+			Body:        map[string]any{"name": "Pump 07"},
+			SkipCompare: true,
 		})
 		wantStatus(t, res, op.StatusUpdated)
 		if n := len(f.reqs()); n != 1 {
@@ -207,8 +208,8 @@ func TestAssetUpsert(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/pump-07", reply(http.StatusOK, existing))
 		ctx := api.WithDeferredExecution(context.Background(), true)
-		prepared := f.client().Assets.Upsert(ctx, dtm.AssetUpsertOptions{
-			AssetCreateOptions: dtm.AssetCreateOptions{ExternalID: "pump-07", Body: map[string]any{"name": "Pump 07"}},
+		prepared := f.client().Assets.Upsert(ctx, "pump-07", dtm.CreateOptions{
+			Body: map[string]any{"name": "Pump 07"},
 		})
 		if !prepared.IsDeferred() || len(f.reqs()) != 0 {
 			t.Fatalf("deferred=%v requests=%d", prepared.IsDeferred(), len(f.reqs()))
@@ -272,7 +273,7 @@ func TestSubAssetGetOrCreate(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/hall-1", reply(http.StatusOK, `{"id":"20","c8y_ExternalId":"hall-1"}`))
 		f.handle(http.MethodPost, "/service/dtm/assets/10/subAssets/20", reply(http.StatusCreated, `{"id":"10"}`))
-		res := f.client().Assets.SubAssets.GetOrCreate(context.Background(), "10", dtm.AssetCreateOptions{ExternalID: "hall-1", Body: map[string]any{"name": "Hall 1"}})
+		res := f.client().Assets.SubAssets.GetOrCreate(context.Background(), "10", "hall-1", dtm.CreateOptions{Body: map[string]any{"name": "Hall 1"}})
 		wantStatus(t, res, op.StatusOK)
 		if res.Data.ID() != "20" {
 			t.Errorf("data = %s, want the sub-asset", res.Data.Bytes())
@@ -293,7 +294,7 @@ func TestSubAssetGetOrCreate(t *testing.T) {
 			writeJSON(w, http.StatusOK, `{"id":"20","c8y_ExternalId":"hall-1"}`)
 		})
 		f.handle(http.MethodPost, "/service/dtm/assets/10/subAssets", reply(http.StatusCreated, `{"id":"10"}`))
-		res := f.client().Assets.SubAssets.GetOrCreate(context.Background(), "10", dtm.AssetCreateOptions{ExternalID: "hall-1", Body: map[string]any{"name": "Hall 1"}})
+		res := f.client().Assets.SubAssets.GetOrCreate(context.Background(), "10", "hall-1", dtm.CreateOptions{Body: map[string]any{"name": "Hall 1"}})
 		wantStatus(t, res, op.StatusCreated)
 		if res.Data.ID() != "20" {
 			t.Errorf("data = %s, want the new sub-asset", res.Data.Bytes())
@@ -370,7 +371,7 @@ func TestLinkedSeriesDeleteAndLabel(t *testing.T) {
 	f.handle(http.MethodPut, "/service/dtm/assets/1/linkedSeries/c8y_Flow/F/label", reply(http.StatusOK, `{"fragment":"c8y_Flow","series":"F","label":"Flow"}`))
 	svc := f.client()
 
-	wantStatus(t, svc.Assets.LinkedSeries.Delete(context.Background(), "1", "c8y_Flow", "F"), op.StatusSkipped)
+	wantStatus(t, svc.Assets.LinkedSeries.Delete(context.Background(), "1", "c8y_Flow", "F", dtm.DeleteOptions{}), op.StatusSkipped)
 	q := f.last("/service/dtm/assets/1/linkedSeries").URL.Query()
 	if q.Get("fragment") != "c8y_Flow" || q.Get("series") != "F" {
 		t.Errorf("delete query = %v", q)
@@ -404,12 +405,12 @@ func TestDefinitionErrors(t *testing.T) {
 
 	wantStatus(t, svc.Definitions.Assets.Delete(context.Background(), "gone", dtm.DeleteDefinitionOptions{}), op.StatusSkipped)
 
-	res2 := svc.Definitions.Properties.Create(context.Background(), dtm.Definition{Identifier: "newId", JSONSchema: map[string]any{"title": "Maximum flow"}})
+	res2 := svc.Definitions.Properties.Create(context.Background(), dtm.CreateOptions{Body: dtm.Definition{Identifier: "newId", JSONSchema: map[string]any{"title": "Maximum flow"}}})
 	if !errors.Is(res2.Err, dtm.ErrDuplicateTitle) {
 		t.Errorf("title err = %v", res2.Err)
 	}
 	// Identifier and title both taken: not a title-only conflict.
-	res3 := svc.Definitions.Events.Create(context.Background(), dtm.Definition{Identifier: "maxFlow"})
+	res3 := svc.Definitions.Events.Create(context.Background(), dtm.CreateOptions{Body: dtm.Definition{Identifier: "maxFlow"}})
 	if errors.Is(res3.Err, dtm.ErrDuplicateTitle) || !core.ErrHasStatus(res3.Err, http.StatusConflict) {
 		t.Errorf("both-taken err = %v", res3.Err)
 	}
@@ -421,12 +422,12 @@ func TestDefinitionUpdatePaths(t *testing.T) {
 	f.handle(http.MethodPut, "/service/dtm/definitions/alarms", reply(http.StatusOK, `{"identifier":"overheat"}`))
 	svc := f.client()
 
-	mustOK(t, svc.Definitions.Properties.Update(context.Background(), "maxFlow", map[string]any{"tags": []string{"a"}}, dtm.UpdateDefinitionOptions{Contexts: []string{"asset"}}))
+	mustOK(t, svc.Definitions.Properties.Update(context.Background(), "maxFlow", dtm.UpdateDefinitionOptions{Body: map[string]any{"tags": []string{"a"}}, Contexts: []string{"asset"}}))
 	if got := f.last("/service/dtm/definitions/properties/maxFlow").URL.Query().Get("contexts"); got != "asset" {
 		t.Errorf("contexts = %q", got)
 	}
 
-	mustOK(t, svc.Definitions.Alarms.Update(context.Background(), "overheat", map[string]any{"tags": []string{"a"}}, dtm.UpdateDefinitionOptions{}))
+	mustOK(t, svc.Definitions.Alarms.Update(context.Background(), "overheat", dtm.UpdateDefinitionOptions{Body: map[string]any{"tags": []string{"a"}}}))
 	_, bodies := f.sent(http.MethodPut, "/service/dtm/definitions/alarms")
 	if body := decode(t, bodies[0]); body["identifier"] != "overheat" {
 		t.Errorf("alarm update body must carry the identifier: %v", body)
@@ -452,7 +453,7 @@ func TestDefinitionUpsert(t *testing.T) {
 	t.Run("server defaults and order are not changes", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/definitions/assets/Pump", reply(http.StatusOK, storedAsset))
-		wantStatus(t, f.client().Definitions.Assets.Upsert(context.Background(), pump), op.StatusSkipped)
+		wantStatus(t, f.client().Definitions.Assets.Upsert(context.Background(), dtm.CreateOptions{Body: pump}), op.StatusSkipped)
 		if reqs, _ := f.sent(http.MethodPut, "/service/dtm/definitions/assets"); len(reqs) != 0 {
 			t.Error("PUT sent for an unchanged definition")
 		}
@@ -463,7 +464,7 @@ func TestDefinitionUpsert(t *testing.T) {
 		f.handle(http.MethodPut, "/service/dtm/definitions/assets", reply(http.StatusOK, `{"identifier":"Pump"}`))
 		changed := pump
 		changed.Composition = &dtm.Composition{AllowedProperties: []dtm.AllowedItem{{Identifier: "rpm", MinOccurs: "1"}}}
-		res := f.client().Definitions.Assets.Upsert(context.Background(), changed)
+		res := f.client().Definitions.Assets.Upsert(context.Background(), dtm.CreateOptions{Body: changed})
 		wantStatus(t, res, op.StatusUpdated)
 		if got := res.Meta["changed"]; !slices.Equal(got.([]string), []string{"composition"}) {
 			t.Errorf("changed = %v", got)
@@ -479,10 +480,10 @@ func TestDefinitionUpsert(t *testing.T) {
 		f.handle(http.MethodGet, "/service/dtm/definitions/measurements/flow", reply(http.StatusOK,
 			`{"identifier":"flow","c8y_AvailableActions":{"editAllowed":true},"jsonSchema":{"title":"Flow","required":["source"],"properties":{"source":{"$ref":"#/definitions/source"}}}}`))
 		f.handle(http.MethodPut, "/service/dtm/definitions/measurements", reply(http.StatusOK, `{"identifier":"flow"}`))
-		res := f.client().Definitions.Measurements.Upsert(context.Background(), dtm.Definition{
+		res := f.client().Definitions.Measurements.Upsert(context.Background(), dtm.CreateOptions{Body: dtm.Definition{
 			Identifier: "flow",
 			JSONSchema: map[string]any{"title": "Flow", "description": "Litres per minute"},
-		})
+		}})
 		wantStatus(t, res, op.StatusUpdated)
 		_, bodies := f.sent(http.MethodPut, "/service/dtm/definitions/measurements")
 		schema, _ := decode(t, bodies[0])["jsonSchema"].(map[string]any)
@@ -496,8 +497,8 @@ func TestDefinitionUpsert(t *testing.T) {
 		f.handle(http.MethodGet, "/service/dtm/definitions/alarms/c8y_Overheat", reply(http.StatusOK,
 			`{"identifier":"c8y_Overheat","c8y_Origin":"library","c8y_AvailableActions":{"editAllowed":false,"editMetadataAllowed":true},"jsonSchema":{"title":"Overheat"}}`))
 		svc := f.client()
-		wantStatus(t, svc.Definitions.Alarms.Upsert(context.Background(), dtm.Definition{Identifier: "c8y_Overheat", JSONSchema: map[string]any{"title": "Overheat"}}), op.StatusSkipped)
-		res := svc.Definitions.Alarms.Upsert(context.Background(), dtm.Definition{Identifier: "c8y_Overheat", JSONSchema: map[string]any{"title": "Too hot"}})
+		wantStatus(t, svc.Definitions.Alarms.Upsert(context.Background(), dtm.CreateOptions{Body: dtm.Definition{Identifier: "c8y_Overheat", JSONSchema: map[string]any{"title": "Overheat"}}}), op.StatusSkipped)
+		res := svc.Definitions.Alarms.Upsert(context.Background(), dtm.CreateOptions{Body: dtm.Definition{Identifier: "c8y_Overheat", JSONSchema: map[string]any{"title": "Too hot"}}})
 		if !errors.Is(res.Err, dtm.ErrReadOnlyDefinition) {
 			t.Errorf("err = %v", res.Err)
 		}
@@ -510,11 +511,11 @@ func TestDefinitionUpsert(t *testing.T) {
 		f.handle(http.MethodGet, "/service/dtm/definitions/properties", reply(http.StatusOK,
 			`{"definitions":[{"identifier":"maxFlow","contexts":["event"],"jsonSchema":{"title":"Max flow (event)"}}],"statistics":{"currentPage":1,"pageSize":100}}`))
 		f.handle(http.MethodPost, "/service/dtm/definitions/properties", reply(http.StatusCreated, `{"identifier":"maxFlow","contexts":["asset"]}`))
-		res := f.client().Definitions.Properties.Upsert(context.Background(), dtm.Definition{
+		res := f.client().Definitions.Properties.Upsert(context.Background(), dtm.CreateOptions{Body: dtm.Definition{
 			Identifier: "maxFlow",
 			Contexts:   []string{"asset"},
 			JSONSchema: map[string]any{"title": "Maximum flow", "type": "number"},
-		})
+		}})
 		wantStatus(t, res, op.StatusCreated)
 		gets, _ := f.sent(http.MethodGet, "/service/dtm/definitions/properties")
 		if q := gets[0].URL.Query(); q.Get("identifiers") != "maxFlow" {
@@ -538,8 +539,8 @@ func TestDefinitionUpsertCreatesMissing(t *testing.T) {
 				"events": svc.Definitions.Events, "alarms": svc.Definitions.Alarms,
 			}
 			def := dtm.Definition{Identifier: "new", JSONSchema: map[string]any{"title": "New"}}
-			wantStatus(t, byKind[kind].Upsert(context.Background(), def), op.StatusCreated)
-			wantStatus(t, byKind[kind].GetOrCreate(context.Background(), def), op.StatusCreated)
+			wantStatus(t, byKind[kind].Upsert(context.Background(), dtm.CreateOptions{Body: def}), op.StatusCreated)
+			wantStatus(t, byKind[kind].GetOrCreate(context.Background(), dtm.CreateOptions{Body: def}), op.StatusCreated)
 		})
 	}
 }
@@ -572,7 +573,7 @@ func TestDefinitionFind(t *testing.T) {
 func TestDefinitionGetOrCreate(t *testing.T) {
 	f := newFakeDTM(t)
 	f.handle(http.MethodGet, "/service/dtm/definitions/events/door", reply(http.StatusOK, `{"identifier":"door","jsonSchema":{"title":"Door"}}`))
-	res := f.client().Definitions.Events.GetOrCreate(context.Background(), dtm.Definition{Identifier: "door", JSONSchema: map[string]any{"title": "Changed"}})
+	res := f.client().Definitions.Events.GetOrCreate(context.Background(), dtm.CreateOptions{Body: dtm.Definition{Identifier: "door", JSONSchema: map[string]any{"title": "Changed"}}})
 	wantStatus(t, res, op.StatusOK)
 	if reqs, _ := f.sent(http.MethodPost, "/service/dtm/definitions/events"); len(reqs) != 0 {
 		t.Error("GetOrCreate must not write an existing definition")

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 )
 
 // ResolveID turns a user name into a user id. A name without a wildcard is
@@ -14,8 +15,8 @@ func Example() {
 	defer stop()
 	ctx := context.Background()
 
-	client.Users.Create(ctx, map[string]any{"userName": "alice.smith", "email": "alice@example.com", "password": "Passw0rd!2345"})
-	client.Users.Create(ctx, map[string]any{"userName": "bob.jones", "email": "bob@example.com", "password": "Passw0rd!2345"})
+	client.Users.Create(ctx, users.CreateOptions{Body: map[string]any{"userName": "alice.smith", "email": "alice@example.com", "password": "Passw0rd!2345"}})
+	client.Users.Create(ctx, users.CreateOptions{Body: map[string]any{"userName": "bob.jones", "email": "bob@example.com", "password": "Passw0rd!2345"}})
 
 	id, err := client.Users.ResolveID(ctx, "alice*", nil)
 	fmt.Println(id, err)

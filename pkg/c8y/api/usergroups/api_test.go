@@ -42,7 +42,7 @@ func TestGetByNameResolves(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{ID: ByName("mygroup")})
+	res := svc.Get(context.Background(), ByName("mygroup"), GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -69,7 +69,7 @@ func TestGetByIDSkipsResolution(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{ID: ByID("42")})
+	res := svc.Get(context.Background(), ByID("42"), GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}

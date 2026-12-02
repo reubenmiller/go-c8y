@@ -30,7 +30,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background())
+	res := svc.Get(context.Background(), GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -58,7 +58,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), map[string]any{"name": "my-app", "contextPath": "demo"})
+	res := svc.Update(context.Background(), UpdateOptions{Body: map[string]any{"name": "my-app", "contextPath": "demo"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}

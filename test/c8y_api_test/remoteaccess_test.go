@@ -49,17 +49,13 @@ func Test_RemoteAccess(t *testing.T) {
 	assert.NotEmpty(t, createResult.Data.ID())
 
 	// update
-	updateResult := client.RemoteAccess.Configurations.Update(ctx, remoteaccess_configurations.UpdateOptions{
-		ManagedObjectID: mo.Data.ID(),
-		ConfigurationID: createResult.Data.ID(),
-		Body: map[string]any{
-			"name":            "test",
-			"hostname":        "127.0.1.1",
-			"port":            22,
-			"credentialsType": model.RemoteAccessCredentialsTypeNone,
-			"protocol":        model.RemoteAccessProtocolPassthrough,
-		},
-	})
+	updateResult := client.RemoteAccess.Configurations.Update(ctx, mo.Data.ID(), createResult.Data.ID(), remoteaccess_configurations.UpdateOptions{Body: map[string]any{
+		"name":            "test",
+		"hostname":        "127.0.1.1",
+		"port":            22,
+		"credentialsType": model.RemoteAccessCredentialsTypeNone,
+		"protocol":        model.RemoteAccessProtocolPassthrough,
+	}})
 	assert.NoError(t, updateResult.Err)
 	assert.NotEmpty(t, updateResult.Data.ID())
 
@@ -74,9 +70,6 @@ func Test_RemoteAccess(t *testing.T) {
 	}
 
 	// delete
-	deleteResult := client.RemoteAccess.Configurations.Delete(ctx, remoteaccess_configurations.DeleteOptions{
-		ManagedObjectID: mo.Data.ID(),
-		ConfigurationID: createResult.Data.ID(),
-	})
+	deleteResult := client.RemoteAccess.Configurations.Delete(ctx, mo.Data.ID(), createResult.Data.ID(), remoteaccess_configurations.DeleteOptions{})
 	assert.NoError(t, deleteResult.Err)
 }

@@ -63,8 +63,11 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get a data broker connector. It has no fields yet.
+type GetOptions struct{}
+
 // Get returns a data-broker connector by id.
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.DatabrokerConnector] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.DatabrokerConnector] {
 	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewDatabrokerConnector)
 }
 
@@ -77,9 +80,15 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a data broker connector.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update updates a data-broker connector by id (e.g. its status).
-func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector] {
-	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewDatabrokerConnector)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.DatabrokerConnector] {
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewDatabrokerConnector)
 }
 
 func (s *Service) updateB(id string, body any) *httpcore.TryRequest {

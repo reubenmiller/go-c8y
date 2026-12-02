@@ -7,7 +7,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Identity.Get(ctx, identity.IdentityOptions{Type: "c8y_Serial", ExternalID: "ABC-123"})
+//	result := client.Identity.Get(ctx, "c8y_Serial", "ABC-123", identity.GetOptions{})
 //	if api.IsNotFound(result.Err) {
 //		fmt.Println("not registered")
 //	}

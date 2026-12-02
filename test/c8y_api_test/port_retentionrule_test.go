@@ -15,10 +15,10 @@ func Test_CRUD_RetentionRule(t *testing.T) {
 	ctx := context.Background()
 
 	// Create Retention rule
-	createResult := client.RetentionRules.Create(ctx, map[string]any{
+	createResult := client.RetentionRules.Create(ctx, retentionrules.CreateOptions{Body: map[string]any{
 		"dataType":   "ALARM",
 		"maximumAge": 10,
-	})
+	}})
 
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
@@ -27,11 +27,11 @@ func Test_CRUD_RetentionRule(t *testing.T) {
 	retentionRuleID := createResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.RetentionRules.Delete(ctx, retentionRuleID)
+		client.RetentionRules.Delete(ctx, retentionRuleID, retentionrules.DeleteOptions{})
 	})
 
 	// Get retention rule by id
-	getResult := client.RetentionRules.Get(ctx, retentionRuleID)
+	getResult := client.RetentionRules.Get(ctx, retentionRuleID, retentionrules.GetOptions{})
 
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
@@ -48,7 +48,7 @@ func Test_CRUD_RetentionRule(t *testing.T) {
 	assert.Greater(t, len(rules), 0, "Should have at least 1 data retention rule")
 
 	// Delete retention rule
-	deleteResult := client.RetentionRules.Delete(ctx, retentionRuleID)
+	deleteResult := client.RetentionRules.Delete(ctx, retentionRuleID, retentionrules.DeleteOptions{})
 
 	require.NoError(t, deleteResult.Err)
 	assert.Equal(t, 204, deleteResult.HTTPStatus)

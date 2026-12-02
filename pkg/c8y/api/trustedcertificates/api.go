@@ -93,6 +93,10 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 type CreateOptions struct {
 	Tenant string `url:"-"`
 
+	// Body is the request body of Create, sent as it is (the certificate).
+	// CreateMultiple and CreateBulk take their body as a parameter and ignore it.
+	Body any `url:"-"`
+
 	// If set to true the certificate is added to the truststore
 	// The truststore contains all trusted certificates. A connection to a device is only established if it connects to Cumulocity with a certificate in the truststore.
 	// Default: true
@@ -101,8 +105,8 @@ type CreateOptions struct {
 
 // Create a trusted certificate.
 // A 409 response (certificate already trusted) is treated as a duplicate (StatusDuplicate, Idempotent: true).
-func (s *Service) Create(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.createB(opt, body), jsonmodels.NewTrustedCertificate).IgnoreConflict()
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.Execute(ctx, s.createB(opt, opt.Body), jsonmodels.NewTrustedCertificate).IgnoreConflict()
 }
 
 func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
@@ -201,67 +205,69 @@ func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any
 	return "", core.NewNameNotFoundError("trusted certificate", name, "trusted certificate not found: %s", name)
 }
 
+// GetOptions are the options to get a trusted certificate.
 type GetOptions struct {
+	// Tenant is the tenant of the certificate. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
-
-	Fingerprint string `url:"-"`
 }
 
 // Get a trusted certificate
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewTrustedCertificate)
+func (s *Service) Get(ctx context.Context, fingerprint string, opt GetOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.Execute(ctx, s.getB(fingerprint, opt), jsonmodels.NewTrustedCertificate)
 }
 
-func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(fingerprint string, opt GetOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramFingerprint, opt.Fingerprint).
+		SetPathParam(paramFingerprint, fingerprint).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiTrustedCertificate)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a trusted certificate.
 type UpdateOptions struct {
+	// Tenant is the tenant of the certificate. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
 
-	Fingerprint string `url:"-"`
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
 }
 
 // Update a trusted certificate
-func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.updateB(opt, body), jsonmodels.NewTrustedCertificate)
+func (s *Service) Update(ctx context.Context, fingerprint string, opt UpdateOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.Execute(ctx, s.updateB(fingerprint, opt), jsonmodels.NewTrustedCertificate)
 }
 
-func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateB(fingerprint string, opt UpdateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramFingerprint, opt.Fingerprint).
-		SetBody(body).
+		SetPathParam(paramFingerprint, fingerprint).
+		SetBody(opt.Body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiTrustedCertificate)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// DeleteOptions options to delete a tenant
+// DeleteOptions are the options to delete a trusted certificate.
 type DeleteOptions struct {
+	// Tenant is the tenant of the certificate. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
-
-	Fingerprint string `url:"-"`
 }
 
 // Delete a trusted certificate
-func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
+func (s *Service) Delete(ctx context.Context, fingerprint string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(fingerprint, opt)).IgnoreNotFound()
 }
 
-func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
+func (s *Service) deleteB(fingerprint string, opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramFingerprint, opt.Fingerprint).
+		SetPathParam(paramFingerprint, fingerprint).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiTrustedCertificate)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -294,10 +300,7 @@ func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result
 			return op.Failed[jsonmodels.TrustedCertificate](fmt.Errorf("failed to create signer for private key. %w", err), false)
 		}
 
-		certResult := s.Get(ctx, GetOptions{
-			Tenant:      opt.Tenant,
-			Fingerprint: opt.Fingerprint,
-		})
+		certResult := s.Get(ctx, opt.Fingerprint, GetOptions{Tenant: opt.Tenant})
 		if certResult.IsError() {
 			return certResult
 		}

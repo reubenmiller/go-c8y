@@ -5,157 +5,25 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Item | Changes | CLI uses | CLI edits |
 |---|---:|---:|---:|
-| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 135 | 115 | 109 |
+| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 3 | 0 | 0 |
 | api-06 ResolveID signature and ambiguity error | 0 | 0 | 0 |
 | api-07 References are strings | 0 | 0 | 0 |
 | api-08 Iterator aliases | 0 | 0 | 0 |
-| api-10 Same concept, same option field | 7 | 10 | 0 |
+| api-10 Same concept, same option field | 4 | 7 | 0 |
 | api-11 One Configuration service, one model type, one enum home | 5 | 0 | 0 |
-| api-15 Method names | 15 | 0 | 0 |
+| api-15 Method names | 11 | 0 | 0 |
 | api-18 Context option helpers | 0 | 0 | 0 |
 | api-20 Sub-service shape and constructors | 0 | 0 | 0 |
-| api-21 Request methods outside the core verbs (round 3) | 142 | 78 | 78 |
-| All items (each key once) | 304 | 203 | 187 |
+| api-21 Request methods outside the core verbs (round 3) | 142 | 80 | 80 |
+| All items (each key once) | 165 | 87 | 80 |
 
 ## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `alarms.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `alarms.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Alarm]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `alarms.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Alarm]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `alarms.Service.UpsertRaw` | `UpsertRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm]` | deleted: Upsert(ctx, ..., opt UpsertOptions{Body: body}) | yes | 0 |
-| `applications.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.Application]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
-| `applications.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.Application]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `applications.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.Application]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `applications/currentapplication.Service.Get` | `Get(ctx context.Context) op.Result[jsonmodels.Application]` | Get(ctx, opt GetOptions)  [no-options] | yes | 1 |
-| `applications/currentapplication.Service.Update` | `Update(ctx context.Context, body any) op.Result[jsonmodels.Application]` | Update(ctx, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `applications/versions.Service.Update` | `Update(ctx context.Context, applicationID string, version string, tags []string) op.Result[jsonmodels.ApplicationVersion]` | Update(ctx, applicationID string, version string, opt UpdateOptions)  [extra-param:tags,no-options] | yes | 2 |
-| `auditrecords.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.AuditRecord]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `auditrecords.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.AuditRecord]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `binaries.Service.Create` | `Create(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.Binary]` | Create(ctx, opt CreateOptions)  [options-name] | no | 2 |
-| `binaries.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `binaries.Service.Download` | `Download(ctx context.Context, ID string) op.Result[core.BinaryResponse]` | Download(ctx, id string, opt DownloadOptions)  [no-options] | yes | 1 |
-| `binaries.Service.Update` | `Update(ctx context.Context, ID string, opt UploadFileOptions) op.Result[jsonmodels.Binary]` | Update(ctx, id string, opt UpdateOptions)  [options-name] | no | 1 |
-| `bulkoperations.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.BulkOperation]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `bulkoperations.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `bulkoperations.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.BulkOperation]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `bulkoperations.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.BulkOperation]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `databroker.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DatabrokerConnector]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `databroker.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `datahub/jobs.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `datahub/jobs.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DataHubJob]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `dataprep.DiagnosticsService.Download` | `Download(ctx context.Context) op.Result[core.BinaryResponse]` | Download(ctx, opt DownloadOptions)  [no-options] | yes | 0 |
-| `dataprep.RuleService.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `dataprep.RuleService.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
-| `devices/registration.Service.CreateCredentialsRaw` | `CreateCredentialsRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceCredentials]` | deleted: CreateCredentials(ctx, ..., opt CreateCredentialsOptions{Body: body}) | yes | 1 |
-| `devices/registration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceRequest]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `devices/registration.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `devices/registration.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DeviceRequest]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `devices/registration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, id string, body any) op.Result[jsonmodels.DeviceRequest]` | deleted: Update(ctx, ..., opt UpdateOptions{Body: body}) | yes | 1 |
-| `dtm.AssetService.Create` | `Create(ctx context.Context, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,options-name] | yes | 0 |
-| `dtm.AssetService.Update` | `Update(ctx context.Context, ref string, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name] | yes | 0 |
-| `dtm.DefinitionService.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `dtm.DefinitionService.Delete` | `Delete(ctx context.Context, identifier string, opt DeleteDefinitionOptions) op.Result[core.NoContent]` | Delete(ctx, ref string, opt DeleteOptions)  [options-name] | no | 0 |
 | `dtm.DefinitionService.Get` | `Get(ctx context.Context, identifier string, opt GetDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | Get(ctx, ref string, opt GetOptions)  [options-name] | no | 0 |
-| `dtm.DefinitionService.Update` | `Update(ctx context.Context, identifier string, body any, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,options-name] | yes | 0 |
-| `dtm.LinkedSeriesService.Delete` | `Delete(ctx context.Context, asset string, fragment string, series string) op.Result[core.NoContent]` | Delete(ctx, asset string, fragment string, series string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `dtm.SubAssetService.Create` | `Create(ctx context.Context, parent string, body any) op.Result[jsonmodels.DigitalTwinAsset]` | Create(ctx, parent string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `events.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Event]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `events.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `events.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Event]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `events.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Event]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `events/eventbinaries.Service.Create` | `Create(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Create(ctx, eventID string, opt CreateOptions)  [options-name] | no | 1 |
-| `events/eventbinaries.Service.Delete` | `Delete(ctx context.Context, eventID string) op.Result[core.NoContent]` | Delete(ctx, eventID string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `events/eventbinaries.Service.Download` | `Download(ctx context.Context, eventID string) op.Result[core.BinaryResponse]` | Download(ctx, eventID string, opt DownloadOptions)  [no-options] | yes | 1 |
-| `events/eventbinaries.Service.Update` | `Update(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Update(ctx, eventID string, opt UpdateOptions)  [options-name] | no | 1 |
-| `features.Service.Delete` | `Delete(ctx context.Context, key string) op.Result[core.NoContent]` | Delete(ctx, key string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `features.Service.Get` | `Get(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | Get(ctx, key string, opt GetOptions)  [no-options] | yes | 1 |
-| `features.Service.List` | `List(ctx context.Context) op.Result[jsonmodels.Feature]` | List(ctx, opt ListOptions)  [no-options] | yes | 2 |
-| `features.Service.Update` | `Update(ctx context.Context, key string, body any) op.Result[jsonmodels.Feature]` | Update(ctx, key string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 3 |
-| `features/tenantoverrides.Service.Delete` | `Delete(ctx context.Context, key string) op.Result[core.NoContent]` | Delete(ctx, key string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `features/tenantoverrides.Service.List` | `List(ctx context.Context, key string) op.Result[jsonmodels.Feature]` | List(ctx, key string, opt ListOptions)  [no-options] | yes | 1 |
-| `identity.Service.Create` | `Create(ctx context.Context, id string, opts IdentityOptions) op.Result[jsonmodels.Identity]` | Create(ctx, id string, opt CreateOptions)  [options-name] | no | 1 |
-| `identity.Service.Delete` | `Delete(ctx context.Context, opts IdentityOptions) op.Result[core.NoContent]` | Delete(ctx, externalType string, externalID string, opt DeleteOptions)  [identity-in-options,options-name] | yes | 1 |
-| `identity.Service.Get` | `Get(ctx context.Context, opts IdentityOptions) op.Result[jsonmodels.Identity]` | Get(ctx, externalType string, externalID string, opt GetOptions)  [identity-in-options,options-name] | yes | 1 |
-| `identity.Service.List` | `List(ctx context.Context, id string) op.Result[jsonmodels.Identity]` | List(ctx, id string, opt ListOptions)  [no-options] | yes | 1 |
-| `loginoptions.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.LoginOption]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `loginoptions.Service.Delete` | `Delete(ctx context.Context, typeOrID string) op.Result[core.NoContent]` | Delete(ctx, typeOrID string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `loginoptions.Service.Get` | `Get(ctx context.Context, typeOrID string) op.Result[jsonmodels.LoginOption]` | Get(ctx, typeOrID string, opt GetOptions)  [no-options] | yes | 0 |
-| `loginoptions.Service.Update` | `Update(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.LoginOption]` | Update(ctx, typeOrID string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `loginoptions/accessmappings.Service.Create` | `Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.AccessMapping]` | Create(ctx, typeOrID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `loginoptions/accessmappings.Service.Delete` | `Delete(ctx context.Context, typeOrID string, id string) op.Result[core.NoContent]` | Delete(ctx, typeOrID string, id string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `loginoptions/accessmappings.Service.Get` | `Get(ctx context.Context, typeOrID string, id string) op.Result[jsonmodels.AccessMapping]` | Get(ctx, typeOrID string, id string, opt GetOptions)  [no-options] | yes | 0 |
-| `loginoptions/accessmappings.Service.List` | `List(ctx context.Context, typeOrID string) op.Result[jsonmodels.AccessMapping]` | List(ctx, typeOrID string, opt ListOptions)  [no-options] | yes | 0 |
-| `loginoptions/accessmappings.Service.Update` | `Update(ctx context.Context, typeOrID string, id string, body any) op.Result[jsonmodels.AccessMapping]` | Update(ctx, typeOrID string, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `loginoptions/inventoryaccessmappings.Service.Create` | `Create(ctx context.Context, typeOrID string, body any) op.Result[jsonmodels.InventoryAccessMapping]` | Create(ctx, typeOrID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `loginoptions/inventoryaccessmappings.Service.Delete` | `Delete(ctx context.Context, typeOrID string, id string) op.Result[core.NoContent]` | Delete(ctx, typeOrID string, id string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `loginoptions/inventoryaccessmappings.Service.Get` | `Get(ctx context.Context, typeOrID string, id string) op.Result[jsonmodels.InventoryAccessMapping]` | Get(ctx, typeOrID string, id string, opt GetOptions)  [no-options] | yes | 0 |
-| `loginoptions/inventoryaccessmappings.Service.List` | `List(ctx context.Context, typeOrID string) op.Result[jsonmodels.InventoryAccessMapping]` | List(ctx, typeOrID string, opt ListOptions)  [no-options] | yes | 0 |
-| `loginoptions/inventoryaccessmappings.Service.Update` | `Update(ctx context.Context, typeOrID string, id string, body any) op.Result[jsonmodels.InventoryAccessMapping]` | Update(ctx, typeOrID string, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `measurements.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Measurement]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `measurements.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `measurements.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Measurement]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `microservices.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.Microservice]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `microservices.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.Microservice]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `microservices.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.Microservice]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `microservices/bootstrapuser.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.BootstrapUser]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `microservices/currentmicroservice.Service.Get` | `Get(ctx context.Context) op.Result[jsonmodels.Microservice]` | Get(ctx, opt GetOptions)  [no-options] | yes | 0 |
-| `microservices/loggers.Service.Get` | `Get(ctx context.Context, name string, loggerName string) op.Result[jsonmodels.MicroserviceLogger]` | Get(ctx, name string, loggerName string, opt GetOptions)  [no-options] | yes | 1 |
-| `microservices/loggers.Service.List` | `List(ctx context.Context, name string) op.Result[jsonmodels.MicroserviceLogger]` | List(ctx, name string, opt ListOptions)  [no-options] | yes | 2 |
-| `notification2.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Subscription]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `notification2.Service.CreateTokenRaw` | `CreateTokenRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Token]` | deleted: CreateToken(ctx, ..., opt CreateTokenOptions{Body: body}) | yes | 1 |
-| `notification2.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `notification2.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.Notification2Subscription]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `operations.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Operation]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 5 |
-| `operations.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Operation]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 2 |
-| `operations.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Operation]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
-| `remoteaccess/remoteaccess_configurations.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, managedObjectID string, configurationID string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
-| `remoteaccess/remoteaccess_configurations.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration]` | Get(ctx, managedObjectID string, configurationID string, opt GetOptions)  [identity-in-options] | yes | 1 |
-| `remoteaccess/remoteaccess_configurations.Service.Update` | `Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration]` | Update(ctx, managedObjectID string, configurationID string, opt UpdateOptions)  [identity-in-options] | yes | 1 |
-| `retentionrules.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.RetentionRule]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `retentionrules.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `retentionrules.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.RetentionRule]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `retentionrules.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.RetentionRule]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `smartresttemplates.Service.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `smartresttemplates.Service.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.SmartRestTemplateCollection]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
-| `tenants.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.Tenant]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `tenants.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Tenant]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 2 |
-| `tenants.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Tenant]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 3 |
-| `tenants/logintokens.Service.Create` | `Create(ctx context.Context, opt CreateTokenOptions) op.Result[jsonmodels.OAIToken]` | Create(ctx, opt CreateOptions)  [options-name] | no | 0 |
-| `tenants/systemoptions.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.SystemOption]` | Get(ctx, category string, key string, opt GetOptions)  [identity-in-options] | yes | 2 |
-| `tenants/tenantoptions.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.TenantOption]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `tenants/tenantoptions.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, category string, key string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
-| `tenants/tenantoptions.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TenantOption]` | Get(ctx, category string, key string, opt GetOptions)  [identity-in-options] | yes | 1 |
-| `tenants/tenantoptions.Service.Update` | `Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.TenantOption]` | Update(ctx, category string, key string, opt UpdateOptions)  [identity-in-options] | yes | 1 |
-| `tenants/usagestatisticsfiles.Service.Create` | `Create(ctx context.Context, opt ListOptions) op.Result[jsonmodels.UsageStatisticsFile]` | Create(ctx, opt CreateOptions)  [options-name] | no | 0 |
-| `tenants/usagestatisticsfiles.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.UsageStatisticsFile]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 0 |
-| `trustedcertificates.Service.Create` | `Create(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,options-not-last] | yes | 1 |
-| `trustedcertificates.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, fingerprint string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
-| `trustedcertificates.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate]` | Get(ctx, fingerprint string, opt GetOptions)  [identity-in-options] | yes | 1 |
-| `trustedcertificates.Service.Update` | `Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | Update(ctx, fingerprint string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 1 |
-| `trustedcertificates/certificateauthority.Service.Update` | `Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate]` | Update(ctx, opt UpdateOptions) with opt.Body  [body-param,options-not-last] | yes | 1 |
-| `ui/applicationplugins.Service.Delete` | `Delete(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins]` | Delete(ctx, applicationID string, opt DeleteOptions)  [extra-param:plugins,no-options] | yes | 0 |
-| `ui/applicationplugins.Service.List` | `List(ctx context.Context, applicationID string) op.Result[ApplicationWithPlugins]` | List(ctx, applicationID string, opt ListOptions)  [no-options] | yes | 0 |
-| `ui/plugins.Service.Create` | `Create(ctx context.Context, plugin *Plugin) op.Result[jsonmodels.UIPlugin]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `ui/plugins.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
-| `ui/plugins.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.UIPlugin]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `ui/plugins.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.UIPlugin]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
-| `usergroups.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.UserGroup]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `usergroups.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
-| `usergroups.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.UserGroup]` | Get(ctx, id string, opt GetOptions)  [identity-in-options] | yes | 1 |
-| `usergroups.Service.Update` | `Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.UserGroup]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 1 |
-| `userroles.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.Role]` | Get(ctx, name string, opt GetOptions)  [identity-in-options] | yes | 0 |
-| `userroles/inventory.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.InventoryRole]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `userroles/inventory.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 0 |
-| `userroles/inventory.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.InventoryRole]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
-| `userroles/inventory.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.InventoryRole]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `users.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.User]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `users.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
-| `users.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.User]` | Get(ctx, id string, opt GetOptions)  [identity-in-options] | yes | 1 |
-| `users.Service.Update` | `Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.User]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,identity-in-options,options-not-last] | yes | 2 |
-| `users/currentuser.Service.Get` | `Get(ctx context.Context) op.Result[jsonmodels.User]` | Get(ctx, opt GetOptions)  [no-options] | yes | 2 |
-| `users/currentuser.Service.Update` | `Update(ctx context.Context, body any) op.Result[jsonmodels.User]` | Update(ctx, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
+| `dtm.DefinitionService.Update` | `Update(ctx context.Context, identifier string, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | Update(ctx, ref string, opt UpdateOptions)  [options-name] | no | 0 |
 
 ## api-06 ResolveID signature and ambiguity error
 
@@ -177,11 +45,8 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
 | `remoteaccess/remoteaccess_configurations.CreateOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 4 |
-| `remoteaccess/remoteaccess_configurations.DeleteOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
 | `remoteaccess/remoteaccess_configurations.DetectOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
-| `remoteaccess/remoteaccess_configurations.GetOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
 | `remoteaccess/remoteaccess_configurations.ListOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 2 |
-| `remoteaccess/remoteaccess_configurations.UpdateOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
 | `users/devicepermissions.GetDevicePermissionsOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 0 |
 
 ## api-11 One Configuration service, one model type, one enum home
@@ -198,13 +63,9 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `alarms.Service.Upsert` | `Upsert(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `dtm.AssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `dtm.AssetService.Upsert` | `Upsert(ctx context.Context, opt AssetUpsertOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `dtm.DefinitionService.GetOrCreate` | `GetOrCreate(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `dtm.DefinitionService.Upsert` | `Upsert(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent string, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `events/eventbinaries.Service.Upsert` | `Upsert(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `alarms.Service.Upsert` | `Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Alarm]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `dtm.DefinitionService.GetOrCreate` | `GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `dtm.DefinitionService.Upsert` | `Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinDefinition]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `repository/firmware/firmwarepatches.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `repository/firmware/firmwarepatches.Service.Upsert` | `Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `repository/firmware/firmwareversions.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
@@ -212,7 +73,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `repository/software/softwareversions.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `repository/software/softwareversions.Service.Upsert` | `Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `smartresttemplates.Service.Upsert` | `Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `trustedcertificates/certificateauthority.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `trustedcertificates/certificateauthority.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 
 ## api-18 Context option helpers
 
@@ -258,7 +119,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `devices.Service.ListSupportedSeries` | `ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries]` | ListSupportedSeries(ctx, id string, opt ListSupportedSeriesOptions)  [no-options] | yes | 1 |
 | `devices/enrollment.Service.Enroll` | `Enroll(ctx context.Context, opt EnrollOptions) op.Result[X509Certificate]` | Enroll(ctx, externalID string, opt EnrollOptions)  [identity-in-options] | yes | 0 |
 | `devices/registration.Service.CreateBulk` | `CreateBulk(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.BulkNewDeviceRequests]` | CreateBulk(ctx, opt CreateBulkOptions)  [options-name] | yes | 0 |
-| `devices/registration.Service.CreateCredentials` | `CreateCredentials(ctx context.Context, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials]` | CreateCredentials(ctx, id string, opt CreateCredentialsOptions)  [identity-in-options] | yes | 0 |
+| `devices/registration.Service.CreateCredentials` | `CreateCredentials(ctx context.Context, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials]` | CreateCredentials(ctx, id string, opt CreateCredentialsOptions)  [identity-in-options] | yes | 1 |
 | `devices/registration.Service.Register` | `Register(ctx context.Context, opt RegisterOptions) op.Result[jsonmodels.Identity]` | Register(ctx, externalType string, externalID string, name string, opt RegisterOptions)  [identity-in-options] | yes | 1 |
 | `dtm.AssetDeviceService.Assign` | `Assign(ctx context.Context, asset string, device string) op.Result[jsonmodels.DigitalTwinAsset]` | Assign(ctx, asset string, device string, opt AssignOptions)  [no-options] | yes | 0 |
 | `dtm.AssetDeviceService.Unassign` | `Unassign(ctx context.Context, asset string, device string) op.Result[core.NoContent]` | Unassign(ctx, asset string, device string, opt UnassignOptions)  [no-options] | yes | 0 |
@@ -304,7 +165,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `loginoptions.Service.UpdateAccess` | `UpdateAccess(ctx context.Context, opt UpdateAccessOptions, body LoginOptionTenantAccess) op.Result[jsonmodels.LoginOption]` | UpdateAccess(ctx, opt UpdateAccessOptions)  [extra-param:body,options-not-last] | yes | 0 |
 | `measurements.Service.CreateList` | `CreateList(ctx context.Context, body any) op.Result[jsonmodels.Measurement]` | CreateList(ctx, opt CreateListOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `measurements.Service.Export` | `Export(ctx context.Context, opt ListOptions, accept string) op.Result[core.BinaryResponse]` | Export(ctx, accept string, opt ExportOptions)  [options-not-last] | yes | 1 |
-| `microservices.Service.Deploy` | `Deploy(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Microservice]` | Deploy(ctx, key string, name string, opt DeployOptions)  [identity-in-options,options-name] | yes | 1 |
+| `microservices.Service.Deploy` | `Deploy(ctx context.Context, opt DeployOptions) op.Result[jsonmodels.Microservice]` | Deploy(ctx, key string, name string, opt DeployOptions)  [identity-in-options] | yes | 1 |
 | `microservices.Service.Enable` | `Enable(ctx context.Context, tenantID string, body any) op.Result[jsonmodels.ApplicationReference]` | Enable(ctx, tenantID string, opt EnableOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `microservices.Service.GetStatus` | `GetStatus(ctx context.Context, id string) op.Result[jsonmodels.ManagedObject]` | GetStatus(ctx, id string, opt GetStatusOptions)  [no-options] | yes | 1 |
 | `microservices.Service.ListServiceUsers` | `ListServiceUsers(ctx context.Context, id string) op.Result[jsonmodels.ApplicationUser]` | ListServiceUsers(ctx, id string, opt ListServiceUsersOptions)  [no-options] | yes | 1 |
@@ -313,7 +174,7 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `microservices/currentmicroservice.Service.ListSettings` | `ListSettings(ctx context.Context) op.Result[jsonmodels.MicroserviceSettings]` | ListSettings(ctx, opt ListSettingsOptions)  [no-options] | yes | 0 |
 | `microservices/currentmicroservice.Service.ListUsers` | `ListUsers(ctx context.Context) op.Result[jsonmodels.MicroserviceUser]` | ListUsers(ctx, opt ListUsersOptions)  [no-options] | yes | 0 |
 | `microservices/loggers.Service.Set` | `Set(ctx context.Context, name string, loggerName string, body any) op.Result[jsonmodels.MicroserviceLogger]` | Set(ctx, name string, loggerName string, opt SetOptions) with opt.Body  [body-param,no-options] | yes | 2 |
-| `notification2.Service.CreateToken` | `CreateToken(ctx context.Context, opt TokenOptions) op.Result[jsonmodels.Notification2Token]` | CreateToken(ctx, opt CreateTokenOptions)  [options-name] | yes | 0 |
+| `notification2.Service.CreateToken` | `CreateToken(ctx context.Context, opt TokenOptions) op.Result[jsonmodels.Notification2Token]` | CreateToken(ctx, opt CreateTokenOptions)  [options-name] | yes | 1 |
 | `notification2.Service.UnsubscribeSubscriber` | `UnsubscribeSubscriber(ctx context.Context, token string) op.Result[UnsubscribeResponse]` | UnsubscribeSubscriber(ctx, token string, opt UnsubscribeSubscriberOptions)  [no-options] | yes | 1 |
 | `repository/firmware/firmwareversions.Service.DeleteAndCreate` | `DeleteAndCreate(ctx context.Context, versionID string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | DeleteAndCreate(ctx, versionID string, opt DeleteAndCreateOptions)  [options-name] | yes | 0 |
 | `repository/software/softwareversions.Service.DeleteAndCreate` | `DeleteAndCreate(ctx context.Context, versionID string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | DeleteAndCreate(ctx, versionID string, opt DeleteAndCreateOptions)  [options-name] | yes | 0 |

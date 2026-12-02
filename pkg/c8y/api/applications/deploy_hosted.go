@@ -159,7 +159,7 @@ func (s *Service) deployHosted(ctx context.Context, opt DeployHostedOptions) op.
 			return withDeployMeta(op.Failed[jsonmodels.Application](errors.New("failed to activate the new application version because the binary id is empty"), false), created, "", false)
 		}
 		// An already active version (409) is not an error, also with api.WithConflictAsError
-		result = s.Update(ctxhelpers.InternalStep(ctx), app.ID(), &model.Application{ActiveVersionID: binaryID}).IgnoreConflict()
+		result = s.Update(ctxhelpers.InternalStep(ctx), app.ID(), UpdateOptions{Body: &model.Application{ActiveVersionID: binaryID}}).IgnoreConflict()
 		if result.Err != nil {
 			result.Err = fmt.Errorf("failed to activate application binary. binaryId=%s. %w", binaryID, result.Err)
 			return withDeployMeta(result, created, binaryID, false)
@@ -232,10 +232,10 @@ func (s *Service) findOrCreateHosted(ctx context.Context, details *model.Applica
 		if owner != "" && app.Get("owner.tenant.id").String() != owner {
 			continue
 		}
-		return s.Get(ctx, app.ID()), false
+		return s.Get(ctx, app.ID(), GetOptions{}), false
 	}
 
-	created := s.Create(ctx, details)
+	created := s.Create(ctx, CreateOptions{Body: details})
 	if created.Err != nil {
 		created.Err = fmt.Errorf("failed to create hosted application. name=%s. %w", details.Name, created.Err)
 	}

@@ -34,7 +34,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "123")
+	res := svc.Get(context.Background(), "123", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -150,7 +150,7 @@ func TestCreateRawPassesRawBody(t *testing.T) {
 	defer closeFn()
 
 	raw := json.RawMessage(`{"context":"mo","subscription":"mySub","source":{"id":"12345"},"subscriptionFilter":{"apis":["operations"]}}`)
-	res := svc.CreateRaw(context.Background(), raw)
+	res := svc.Create(context.Background(), CreateOptions{Body: raw})
 	if res.Err != nil {
 		t.Fatalf("CreateRaw: %v", res.Err)
 	}
@@ -175,7 +175,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), "123")
+	res := svc.Delete(context.Background(), "123", DeleteOptions{})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}
@@ -230,7 +230,7 @@ func TestCreateTokenRawPassesRawBody(t *testing.T) {
 	defer closeFn()
 
 	raw := json.RawMessage(`{"subscriber":"sub1","subscription":"mySub","type":"notification","signed":true}`)
-	res := svc.CreateTokenRaw(context.Background(), raw)
+	res := svc.CreateToken(context.Background(), TokenOptions{Body: raw})
 	if res.Err != nil {
 		t.Fatalf("CreateTokenRaw: %v", res.Err)
 	}

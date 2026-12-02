@@ -6,7 +6,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Microservices.Get(ctx, client.Microservices.ByName("my-service"))
+//	result := client.Microservices.Get(ctx, client.Microservices.ByName("my-service"), microservices.GetOptions{})
 //	if api.IsNotFound(result.Err) {
 //		fmt.Println("not deployed")
 //	}

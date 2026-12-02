@@ -38,10 +38,13 @@ func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
+// ListOptions are the options to list a microservice logger. It has no fields yet.
+type ListOptions struct{}
+
 // List returns the configured loggers of a microservice. The server answers
 // with {levels, loggers, groups}; the "loggers" map is plucked and rendered
 // as-is (it is keyed by logger name, not an array).
-func (s *Service) List(ctx context.Context, name string) op.Result[jsonmodels.MicroserviceLogger] {
+func (s *Service) List(ctx context.Context, name string, opt ListOptions) op.Result[jsonmodels.MicroserviceLogger] {
 	return httpcore.ExecuteCollection(ctx, s.listB(name), resultProperty, "", jsonmodels.NewMicroserviceLogger)
 }
 
@@ -54,9 +57,12 @@ func (s *Service) listB(name string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get a microservice logger. It has no fields yet.
+type GetOptions struct{}
+
 // Get returns the configured/effective log level of a single logger (a
 // qualified package or class name).
-func (s *Service) Get(ctx context.Context, name string, loggerName string) op.Result[jsonmodels.MicroserviceLogger] {
+func (s *Service) Get(ctx context.Context, name string, loggerName string, opt GetOptions) op.Result[jsonmodels.MicroserviceLogger] {
 	return httpcore.Execute(ctx, s.getB(name, loggerName), jsonmodels.NewMicroserviceLogger)
 }
 

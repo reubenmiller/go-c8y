@@ -46,7 +46,7 @@ func (s *Syncer) SyncUserGroups(ctx context.Context, specs []UserGroupSpec) erro
 			if spec.Description != "" {
 				body["description"] = spec.Description
 			}
-			created := s.Client.UserGroups.Create(ctx, body)
+			created := s.Client.UserGroups.Create(ctx, usergroups.CreateOptions{Body: body})
 			if created.Err != nil {
 				s.record(SectionUserGroups, spec.Name, ActionFailed, "create group", created.Err)
 				continue
@@ -56,10 +56,10 @@ func (s *Syncer) SyncUserGroups(ctx context.Context, specs []UserGroupSpec) erro
 		} else {
 			groupID = group.Data.ID()
 			if spec.Description != "" && group.Data.Get("description").String() != spec.Description {
-				result := s.Client.UserGroups.Update(ctx, usergroups.UpdateOptions{ID: usergroups.ByID(groupID)}, map[string]any{
+				result := s.Client.UserGroups.Update(ctx, usergroups.ByID(groupID), usergroups.UpdateOptions{Body: map[string]any{
 					"name":        spec.Name,
 					"description": spec.Description,
-				})
+				}})
 				if result.Err != nil {
 					s.record(SectionUserGroups, spec.Name, ActionFailed, "update group", result.Err)
 					continue
@@ -114,7 +114,7 @@ func (s *Syncer) ensureGroupRoles(ctx context.Context, groupID string, created b
 		}
 		selfLink, ok := roleSelfLinks[roleName]
 		if !ok {
-			role := s.Client.UserRoles.Get(ctx, userroles.GetOptions{Name: roleName})
+			role := s.Client.UserRoles.Get(ctx, roleName, userroles.GetOptions{})
 			if role.Err != nil {
 				return nil, fmt.Errorf("role %q: %w", roleName, role.Err)
 			}
@@ -161,7 +161,7 @@ func (s *Syncer) SyncUsers(ctx context.Context, specs []UserSpec) error {
 
 		if existing.Err != nil {
 			// Not found: create it
-			created := s.Client.Users.Create(ctx, userCreateBody(spec))
+			created := s.Client.Users.Create(ctx, users.CreateOptions{Body: userCreateBody(spec)})
 			if created.Err != nil {
 				s.record(SectionUsers, spec.Username, ActionFailed, "create user", created.Err)
 				continue
@@ -173,7 +173,7 @@ func (s *Syncer) SyncUsers(ctx context.Context, specs []UserSpec) error {
 			userID = existing.Data.ID()
 			userSelf = existing.Data.Self()
 			if changes := userDiff(spec, existing.Data); len(changes) > 0 {
-				result := s.Client.Users.Update(ctx, users.UpdateOptions{ID: users.ByID(userID)}, changes)
+				result := s.Client.Users.Update(ctx, users.ByID(userID), users.UpdateOptions{Body: changes})
 				if result.Err != nil {
 					s.record(SectionUsers, spec.Username, ActionFailed, "update user", result.Err)
 					continue

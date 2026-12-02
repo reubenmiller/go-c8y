@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/enrollment"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
@@ -79,23 +80,17 @@ func Test_Enrollment_Register(t *testing.T) {
 	require.NoError(t, err)
 
 	// Delete any pre-existing values, but ignore any errors
-	client.Devices.Registration.Delete(ctx, deviceID)
+	client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})
 
 	// Cleanup all of the artefacts afterwards
 	t.Cleanup(func() {
-		xidResult := client.Identity.Get(ctx, identity.IdentityOptions{
-			Type:       "c8y_Serial",
-			ExternalID: deviceID,
-		})
+		xidResult := client.Identity.Get(ctx, "c8y_Serial", deviceID, identity.GetOptions{})
 		if xidResult.Err == nil {
 			client.ManagedObjects.Delete(ctx, xidResult.Data.ManagedObjectID(), managedobjects.DeleteOptions{
 				Cascade: true,
 			})
 		}
-		client.Users.Delete(ctx, users.DeleteOptions{
-			ID:     users.ByDeviceUser(deviceID),
-			Tenant: client.Auth().Tenant,
-		})
+		client.Users.Delete(ctx, users.ByDeviceUser(deviceID), users.DeleteOptions{Tenant: client.Auth().Tenant})
 	})
 
 	client.SetDebug(true)

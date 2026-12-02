@@ -34,11 +34,11 @@ func Test_ApplicationVersions_FullLifecycle(t *testing.T) {
 
 	name := "vplug" + testingutils.RandomString(6)
 	p := plugins.NewPlugin(name)
-	pluginRes := client.UIPlugins.Create(ctx, p)
+	pluginRes := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: p})
 	require.NoError(t, pluginRes.Err)
 	pluginID := pluginRes.Data.ID()
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(ctx, pluginID)
+		client.UIPlugins.Delete(ctx, pluginID, plugins.DeleteOptions{})
 	})
 
 	// Use Create() directly with an in-memory reader to avoid needing a file
@@ -66,7 +66,7 @@ func Test_ApplicationVersions_FullLifecycle(t *testing.T) {
 	byTag := client.Applications.Versions.ListByTag(ctx, pluginID, "latest")
 	require.NoError(t, byTag.Err)
 
-	upd := client.Applications.Versions.Update(ctx, pluginID, "1.0.0", []string{"latest"})
+	upd := client.Applications.Versions.Update(ctx, pluginID, "1.0.0", appversions.UpdateOptions{Tags: []string{"latest"}})
 	require.NoError(t, upd.Err)
 
 	// Create a second version so we can exercise DeleteByTag while a tag
@@ -94,11 +94,11 @@ func Test_ApplicationVersions_CreateFromFile_LocalPath(t *testing.T) {
 	ctx := context.Background()
 
 	name := "vplug2" + testingutils.RandomString(6)
-	pluginRes := client.UIPlugins.Create(ctx, plugins.NewPlugin(name))
+	pluginRes := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: plugins.NewPlugin(name)})
 	require.NoError(t, pluginRes.Err)
 	pluginID := pluginRes.Data.ID()
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(ctx, pluginID)
+		client.UIPlugins.Delete(ctx, pluginID, plugins.DeleteOptions{})
 	})
 
 	// Write a small dummy file to disk
@@ -124,11 +124,11 @@ func Test_ApplicationVersions_CreateFromFile_URL(t *testing.T) {
 	ctx := context.Background()
 
 	name := "vplug3" + testingutils.RandomString(6)
-	pluginRes := client.UIPlugins.Create(ctx, plugins.NewPlugin(name))
+	pluginRes := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: plugins.NewPlugin(name)})
 	require.NoError(t, pluginRes.Err)
 	pluginID := pluginRes.Data.ID()
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(ctx, pluginID)
+		client.UIPlugins.Delete(ctx, pluginID, plugins.DeleteOptions{})
 	})
 
 	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, httpSrv.URL+"/plugin.zip", "2.0.0", []string{"latest"})
@@ -141,11 +141,11 @@ func Test_ApplicationVersions_CreateFromFile_MissingFile(t *testing.T) {
 	ctx := context.Background()
 
 	name := "vplug4" + testingutils.RandomString(6)
-	pluginRes := client.UIPlugins.Create(ctx, plugins.NewPlugin(name))
+	pluginRes := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: plugins.NewPlugin(name)})
 	require.NoError(t, pluginRes.Err)
 	pluginID := pluginRes.Data.ID()
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(ctx, pluginID)
+		client.UIPlugins.Delete(ctx, pluginID, plugins.DeleteOptions{})
 	})
 
 	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, "/nonexistent/file/path.zip", "0.0.0", nil)
@@ -158,12 +158,12 @@ func Test_Applications_Upload(t *testing.T) {
 	ctx := context.Background()
 
 	name := "upapp" + testingutils.RandomString(6)
-	createRes := client.Applications.Create(ctx, map[string]any{
+	createRes := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":        name,
 		"key":         name + "-key",
 		"type":        "HOSTED",
 		"contextPath": name,
-	})
+	}})
 	require.NoError(t, createRes.Err)
 	id := createRes.Data.ID()
 	t.Cleanup(func() {

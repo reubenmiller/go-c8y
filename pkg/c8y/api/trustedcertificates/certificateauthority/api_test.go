@@ -85,7 +85,7 @@ func TestUpdate(t *testing.T) {
 	svc, closeFn := testService(ca.handler)
 	defer closeFn()
 
-	res := svc.Update(context.Background(), UpdateOptions{Tenant: "t123"}, map[string]any{"status": "DISABLED"})
+	res := svc.Update(context.Background(), UpdateOptions{Tenant: "t123", Body: map[string]any{"status": "DISABLED"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}

@@ -48,7 +48,7 @@ func (s *Syncer) SyncRetentionRules(ctx context.Context, specs []RetentionRuleSp
 
 		rule, found := existing[selector]
 		if !found {
-			result := s.Client.RetentionRules.Create(ctx, body)
+			result := s.Client.RetentionRules.Create(ctx, retentionrules.CreateOptions{Body: body})
 			s.record(SectionRetentionRules, selector, ActionCreated, detail, result.Err)
 			continue
 		}
@@ -60,7 +60,7 @@ func (s *Syncer) SyncRetentionRules(ctx context.Context, specs []RetentionRuleSp
 			continue
 		}
 
-		result := s.Client.RetentionRules.Update(ctx, rule.ID(), body)
+		result := s.Client.RetentionRules.Update(ctx, rule.ID(), retentionrules.UpdateOptions{Body: body})
 		s.record(SectionRetentionRules, selector, ActionUpdated, detail, retentionUpdateErrorHint(result.Err, rule))
 	}
 	return nil

@@ -73,8 +73,9 @@ type seriesKey struct {
 }
 
 // Delete removes the linked series fragment.series from asset. A linked
-// series or asset that does not exist returns StatusSkipped.
-func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment, series string) op.Result[core.NoContent] {
+// series or asset that does not exist returns StatusSkipped. The options are
+// those of the assets; Cascade is not used.
+func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment, series string, opt DeleteOptions) op.Result[core.NoContent] {
 	if fragment == "" || series == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
 	}

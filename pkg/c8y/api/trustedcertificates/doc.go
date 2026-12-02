@@ -7,6 +7,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.TrustedCertificates.Get(ctx, trustedcertificates.GetOptions{Fingerprint: "ab12cd34"})
+//	result := client.TrustedCertificates.Get(ctx, "ab12cd34", trustedcertificates.GetOptions{})
 //	fmt.Println(result.Data.Get("name").String(), result.Err)
 package trustedcertificates

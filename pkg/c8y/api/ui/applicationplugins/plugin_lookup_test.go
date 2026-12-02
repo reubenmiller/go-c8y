@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/applicationplugins"
 )
 
 const (
@@ -62,7 +63,7 @@ func TestPluginById(t *testing.T) {
 			return c.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", "12").Err
 		},
 		"delete": func(c *api.Client) error {
-			return c.UIApplicationPlugins.Delete(api.WithDryRun(context.Background(), true), "11", "12").Err
+			return c.UIApplicationPlugins.Delete(api.WithDryRun(context.Background(), true), "11", applicationplugins.DeleteOptions{Plugins: []string{"12"}}).Err
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

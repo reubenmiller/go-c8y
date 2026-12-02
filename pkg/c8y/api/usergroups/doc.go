@@ -6,6 +6,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	group := client.UserGroups.Get(ctx, usergroups.GetOptions{ID: usergroups.ByName("admins")})
+//	group := client.UserGroups.Get(ctx, usergroups.ByName("admins"), usergroups.GetOptions{})
 //	fmt.Println(group.Data.Get("id").String(), group.Err)
 package usergroups

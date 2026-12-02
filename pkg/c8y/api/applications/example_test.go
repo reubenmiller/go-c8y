@@ -14,9 +14,9 @@ func Example() {
 	defer stop()
 	ctx := context.Background()
 
-	created := client.Applications.Create(ctx, map[string]any{
+	created := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name": "example-app", "key": "example-app-key", "type": "HOSTED", "contextPath": "example-app",
-	})
+	}})
 	if created.Err != nil {
 		fmt.Println("create failed:", created.Err)
 		return

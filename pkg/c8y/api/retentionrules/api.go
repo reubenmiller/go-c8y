@@ -64,8 +64,11 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get a retention rule. It has no fields yet.
+type GetOptions struct{}
+
 // Get a retention rule
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.RetentionRule] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.RetentionRule] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewRetentionRule)
 }
 
@@ -78,9 +81,15 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateOptions are the options to create a retention rule.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create a retention rule
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.RetentionRule] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewRetentionRule)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.RetentionRule] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewRetentionRule)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -93,9 +102,15 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a retention rule.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update a retention rule
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.RetentionRule] {
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewRetentionRule)
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.RetentionRule] {
+	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewRetentionRule)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -109,8 +124,11 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a retention rule. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete a retention rule
-func (s *Service) Delete(ctx context.Context, ID string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID)).IgnoreNotFound()
 }
 

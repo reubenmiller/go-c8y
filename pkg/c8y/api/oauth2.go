@@ -494,7 +494,7 @@ func (c *Client) AuthorizeWithBrowserFlow(ctx context.Context, initRequest strin
 			return nil, err
 		}
 		tokenClient.SetDebug(c.debugEnabled)
-		tok := tokenClient.Tenants.LoginTokens.Create(ctx, logintokens.CreateTokenOptions{
+		tok := tokenClient.Tenants.LoginTokens.Create(ctx, logintokens.CreateOptions{
 			GrantType:     logintokens.GrantTypeAuthorizationCode,
 			Code:          code,
 			RequestOrigin: callbackURL,

@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -15,14 +14,15 @@ import (
 
 // Create creates an asset and assigns it to parent in one request
 // (POST /assets/{id}/subAssets). The response, and so result.Data, is the
-// parent asset.
-func (s *SubAssetService) Create(ctx context.Context, parent string, body any) op.Result[jsonmodels.DigitalTwinAsset] {
+// parent asset. The body of the request is opt.Body; the other fields of opt
+// are not used.
+func (s *SubAssetService) Create(ctx context.Context, parent string, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, parent, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 	}
-	return httpcore.Execute(ctx, s.createB(id, body), jsonmodels.NewDigitalTwinAsset, meta)
+	return httpcore.Execute(ctx, s.createB(id, opt.Body), jsonmodels.NewDigitalTwinAsset, meta)
 }
 
 func (s *SubAssetService) createB(parentID string, body any) *httpcore.TryRequest {
@@ -36,15 +36,15 @@ func (s *SubAssetService) createB(parentID string, body any) *httpcore.TryReques
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// GetOrCreate returns the asset with opt.ExternalID and makes sure it is a
-// sub-asset of parent. A missing asset is created from opt.Body and assigned
+// GetOrCreate returns the asset with the external id externalID and makes sure
+// it is a sub-asset of parent. A missing asset is created from opt.Body and assigned
 // in one request; an existing asset is assigned (the server ignores a repeat
 // assignment) but not updated. result.Data is the sub-asset.
 //
 // Status: StatusCreated (new) or StatusOK (existed).
-func (s *SubAssetService) GetOrCreate(ctx context.Context, parent string, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) GetOrCreate(ctx context.Context, parent, externalID string, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	return deferrable(ctx, "getOrCreateSubAsset", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinAsset] {
-		body, err := opt.body(annotations...)
+		body, err := opt.assetBody(externalID, true)
 		if err != nil {
 			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 		}
@@ -53,7 +53,7 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent string, opt As
 			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 		}
 
-		existing := s.assets.GetByExternalID(ctx, opt.ExternalID, GetOptions{})
+		existing := s.assets.GetByExternalID(ctx, externalID, GetOptions{})
 		switch {
 		case existing.Err == nil:
 			if res := s.Assign(ctx, ByID(parentID), ByID(existing.Data.ID())); res.Err != nil {
@@ -64,10 +64,10 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent string, opt As
 			return existing
 		}
 
-		if res := s.Create(ctx, ByID(parentID), body); res.Err != nil {
+		if res := s.Create(ctx, ByID(parentID), CreateOptions{Body: body}); res.Err != nil {
 			return res
 		}
-		created := s.assets.GetByExternalID(ctx, opt.ExternalID, GetOptions{})
+		created := s.assets.GetByExternalID(ctx, externalID, GetOptions{})
 		if created.Err != nil {
 			return created
 		}

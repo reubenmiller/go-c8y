@@ -24,7 +24,7 @@ func Test_Registration_CreateBulk(t *testing.T) {
 	ids := []string{"bulk" + testingutils.RandomString(10), "bulk" + testingutils.RandomString(10)}
 	t.Cleanup(func() {
 		for _, id := range ids {
-			ident := client.Identity.Get(ctx, identity.IdentityOptions{ExternalID: id, Type: "c8y_Serial"})
+			ident := client.Identity.Get(ctx, "c8y_Serial", id, identity.GetOptions{})
 			if ident.Err == nil {
 				client.ManagedObjects.Delete(ctx, ident.Data.ManagedObjectID(), managedobjects.DeleteOptions{})
 			}
@@ -50,7 +50,7 @@ func Test_Registration_CreateBulk(t *testing.T) {
 	}
 
 	for _, id := range ids {
-		ident := client.Identity.Get(ctx, identity.IdentityOptions{ExternalID: id, Type: "c8y_Serial"})
+		ident := client.Identity.Get(ctx, "c8y_Serial", id, identity.GetOptions{})
 		require.NoError(t, ident.Err, "each device gets its external id")
 		mo := client.ManagedObjects.Get(ctx, ident.Data.ManagedObjectID(), managedobjects.GetOptions{})
 		require.NoError(t, mo.Err)

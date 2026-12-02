@@ -29,7 +29,7 @@ func Test_TrustedCertificatesCertificateAuthority(t *testing.T) {
 	assert.True(t, cert2.Idempotent)
 
 	// get or create
-	cert3 := client.TrustedCertificates.CertificateAuthority.GetOrCreate(context.Background(), certificateauthority.GetOptions{})
+	cert3 := client.TrustedCertificates.CertificateAuthority.GetOrCreate(context.Background(), certificateauthority.CreateOptions{})
 	assert.NoError(t, cert3.Err)
 	assert.NotEmpty(t, cert3.Data.Self())
 	assert.Equal(t, cert3.Data.TenantCertificateAuthority(), true)

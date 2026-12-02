@@ -24,7 +24,7 @@ func Test_IdentityCRUD(t *testing.T) {
 	externalID := testingutils.RandomString(16)
 
 	// Create identity
-	createResult := client.Identity.Create(ctx, id, identity.IdentityOptions{
+	createResult := client.Identity.Create(ctx, id, identity.CreateOptions{
 		ExternalID: externalID,
 	})
 	assert.NoError(t, createResult.Err)
@@ -33,7 +33,7 @@ func Test_IdentityCRUD(t *testing.T) {
 	assert.Equal(t, id, createResult.Data.ManagedObjectID())
 
 	// List identities
-	listResult := client.Identity.List(ctx, id)
+	listResult := client.Identity.List(ctx, id, identity.ListOptions{})
 	assert.NoError(t, listResult.Err)
 	assert.Equal(t, "OK", string(listResult.Status))
 
@@ -50,18 +50,14 @@ func Test_IdentityCRUD(t *testing.T) {
 	assert.True(t, foundIdentity, "Created identity should be in list")
 
 	// Get identity
-	getResult := client.Identity.Get(ctx, identity.IdentityOptions{
-		ExternalID: externalID,
-	})
+	getResult := client.Identity.Get(ctx, "", externalID, identity.GetOptions{})
 	assert.NoError(t, getResult.Err)
 	assert.Equal(t, "OK", string(getResult.Status))
 	assert.Equal(t, externalID, getResult.Data.ExternalID())
 	assert.Equal(t, id, getResult.Data.ManagedObjectID())
 
 	// Delete identity
-	deleteResult := client.Identity.Delete(ctx, identity.IdentityOptions{
-		ExternalID: externalID,
-	})
+	deleteResult := client.Identity.Delete(ctx, "", externalID, identity.DeleteOptions{})
 	assert.NoError(t, deleteResult.Err)
 
 	// Cleanup managed object

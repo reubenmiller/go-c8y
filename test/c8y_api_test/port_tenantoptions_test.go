@@ -22,11 +22,11 @@ func Test_CRUD_TenantOption(t *testing.T) {
 	optionValue := "value1"
 
 	// Create option
-	createResult := client.Tenants.Options.Create(ctx, map[string]any{
+	createResult := client.Tenants.Options.Create(ctx, tenantoptions.CreateOptions{Body: map[string]any{
 		"category": category,
 		"key":      optionKey,
 		"value":    optionValue,
-	})
+	}})
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 200, createResult.HTTPStatus)
 	assert.Equal(t, category, createResult.Data.Get("category").String())
@@ -34,17 +34,11 @@ func Test_CRUD_TenantOption(t *testing.T) {
 	assert.Equal(t, optionValue, createResult.Data.Get("value").String())
 
 	t.Cleanup(func() {
-		client.Tenants.Options.Delete(ctx, tenantoptions.DeleteOptions{
-			Category: category,
-			Key:      optionKey,
-		})
+		client.Tenants.Options.Delete(ctx, category, optionKey, tenantoptions.DeleteOptions{})
 	})
 
 	// Get option
-	getResult := client.Tenants.Options.Get(ctx, tenantoptions.GetOptions{
-		Category: category,
-		Key:      optionKey,
-	})
+	getResult := client.Tenants.Options.Get(ctx, category, optionKey, tenantoptions.GetOptions{})
 
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
@@ -54,13 +48,9 @@ func Test_CRUD_TenantOption(t *testing.T) {
 
 	// Update option
 	optionValue2 := "value2"
-	updateResult := client.Tenants.Options.Update(ctx, tenantoptions.UpdateOptions{
-		Category: category,
-		Key:      optionKey,
-		Body: map[string]any{
-			"value": optionValue2,
-		},
-	})
+	updateResult := client.Tenants.Options.Update(ctx, category, optionKey, tenantoptions.UpdateOptions{Body: map[string]any{
+		"value": optionValue2,
+	}})
 
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)
@@ -95,10 +85,7 @@ func Test_CRUD_TenantOptions(t *testing.T) {
 
 	t.Cleanup(func() {
 		for key := range settings {
-			client.Tenants.Options.Delete(ctx, tenantoptions.DeleteOptions{
-				Category: category,
-				Key:      key,
-			})
+			client.Tenants.Options.Delete(ctx, category, key, tenantoptions.DeleteOptions{})
 		}
 	})
 
@@ -134,10 +121,7 @@ func Test_GetTenantOptions(t *testing.T) {
 
 	t.Cleanup(func() {
 		for key := range settings {
-			client.Tenants.Options.Delete(ctx, tenantoptions.DeleteOptions{
-				Category: category,
-				Key:      key,
-			})
+			client.Tenants.Options.Delete(ctx, category, key, tenantoptions.DeleteOptions{})
 		}
 	})
 

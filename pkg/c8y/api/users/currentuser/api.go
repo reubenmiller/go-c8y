@@ -29,8 +29,11 @@ type Service struct {
 	TOTP *totp.Service
 }
 
+// GetOptions are the options to get the current user. It has no fields yet.
+type GetOptions struct{}
+
 // Get the current user
-func (s *Service) Get(ctx context.Context) op.Result[jsonmodels.User] {
+func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.User] {
 	return httpcore.Execute(ctx, s.getB(), jsonmodels.NewUser)
 }
 
@@ -42,9 +45,15 @@ func (s *Service) getB() *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Update the current user
-func (s *Service) Update(ctx context.Context, body any) op.Result[jsonmodels.User] {
-	return httpcore.Execute(ctx, s.updateB(body), jsonmodels.NewUser)
+// UpdateOptions are the options to update the current user.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any
+}
+
+// Update the current user. The body of the request is opt.Body.
+func (s *Service) Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.User] {
+	return httpcore.Execute(ctx, s.updateB(opt.Body), jsonmodels.NewUser)
 }
 
 func (s *Service) updateB(body any) *httpcore.TryRequest {

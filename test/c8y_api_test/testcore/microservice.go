@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/bootstrapuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/microservice"
 	"github.com/spf13/viper"
@@ -146,7 +147,7 @@ func BootstrapApplication(t *testing.T, appName ...string) *microservice.Microse
 
 	app := client.Microservices.Create(
 		context.Background(),
-		model.NewMicroservice(applicationName),
+		microservices.CreateOptions{Body: model.NewMicroservice(applicationName)},
 	)
 
 	if app.Err != nil {
@@ -164,7 +165,7 @@ func BootstrapApplication(t *testing.T, appName ...string) *microservice.Microse
 	appUpdate := client.Applications.Update(
 		context.Background(),
 		app.Data.ID(),
-		&model.Application{
+		applications.UpdateOptions{Body: &model.Application{
 			RequiredRoles: []string{
 				"ROLE_INVENTORY_READ",
 				"ROLE_INVENTORY_CREATE",
@@ -182,7 +183,7 @@ func BootstrapApplication(t *testing.T, appName ...string) *microservice.Microse
 				"ROLE_DEVICE_CONTROL_READ",
 				"ROLE_DEVICE_CONTROL_ADMIN",
 			},
-		},
+		}},
 	)
 
 	if appUpdate.Err != nil {
@@ -206,6 +207,7 @@ func BootstrapApplication(t *testing.T, appName ...string) *microservice.Microse
 	appCredentials := client.Microservices.BootstrapUser.Get(
 		context.Background(),
 		app.Data.ID(),
+		bootstrapuser.GetOptions{},
 	)
 
 	if appCredentials.Err != nil {

@@ -26,7 +26,7 @@ func createTestPlugin(t *testing.T, client *api.Client, version string, tags []s
 	plugin.Key = appName + "-key"
 	plugin.ContextPath = appName
 
-	createResult := client.UIPlugins.Create(ctx, plugin)
+	createResult := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: plugin})
 	require.NoError(t, createResult.Err)
 	pluginID := createResult.Data.ID()
 
@@ -35,7 +35,7 @@ func createTestPlugin(t *testing.T, client *api.Client, version string, tags []s
 	require.NoError(t, versionResult.Err)
 
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(context.Background(), pluginID)
+		client.UIPlugins.Delete(context.Background(), pluginID, plugins.DeleteOptions{})
 	})
 
 	return pluginID
@@ -120,12 +120,12 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	plugin.Key = appName + "-key"
 	plugin.ContextPath = appName
 
-	createResult := client.UIPlugins.Create(ctx, plugin)
+	createResult := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: plugin})
 	require.NoError(t, createResult.Err)
 	pluginID := createResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(context.Background(), pluginID)
+		client.UIPlugins.Delete(context.Background(), pluginID, plugins.DeleteOptions{})
 	})
 
 	// Create first version
@@ -155,7 +155,7 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	assert.True(t, containsTagA, "Should contain tag 'taga' or 'tagA'")
 
 	// Update tags on first version
-	updatedResult := client.Applications.Versions.Update(ctx, pluginID, "2.5.0", []string{"tag2", "tag3", "latest"})
+	updatedResult := client.Applications.Versions.Update(ctx, pluginID, "2.5.0", appversions.UpdateOptions{Tags: []string{"tag2", "tag3", "latest"}})
 	require.NoError(t, updatedResult.Err)
 	assert.Equal(t, 200, updatedResult.HTTPStatus)
 	assert.Len(t, updatedResult.Data.Tags(), 3)

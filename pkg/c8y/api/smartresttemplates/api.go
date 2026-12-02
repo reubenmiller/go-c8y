@@ -213,10 +213,13 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
+// GetOptions are the options to get a template collection. It has no fields yet.
+type GetOptions struct{}
+
 // Get retrieves a template collection by name, resolved via its external identity
-func (s *Service) Get(ctx context.Context, name string) op.Result[jsonmodels.SmartRestTemplateCollection] {
+func (s *Service) Get(ctx context.Context, name string, opt GetOptions) op.Result[jsonmodels.SmartRestTemplateCollection] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.SmartRestTemplateCollection]{}, func(execCtx context.Context) op.Result[jsonmodels.SmartRestTemplateCollection] {
-		ref := s.identity.Get(execCtx, identity.IdentityOptions{Type: ExternalIDType, ExternalID: name})
+		ref := s.identity.Get(execCtx, ExternalIDType, name, identity.GetOptions{})
 		if ref.Err != nil {
 			return op.Failed[jsonmodels.SmartRestTemplateCollection](ref.Err, ref.IsRetryable())
 		}
@@ -248,7 +251,7 @@ func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	// A 409 means the name is bound to another collection: always keep it as an
 	// error here (not ignored as a duplicate), so the new managed object is
 	// removed instead of being returned as if it was registered.
-	identityResult := s.identity.Create(ctxhelpers.WithConflictAsError(ctx, true), created.Data.ID(), identity.IdentityOptions{
+	identityResult := s.identity.Create(ctxhelpers.WithConflictAsError(ctx, true), created.Data.ID(), identity.CreateOptions{
 		Type:       ExternalIDType,
 		ExternalID: opt.Name,
 	})
@@ -257,7 +260,7 @@ func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 		s.managedObjects.Delete(ctxhelpers.InternalStep(ctx), created.Data.ID(), managedobjects.DeleteOptions{})
 		if identityResult.HTTPStatus == http.StatusConflict && !ctxhelpers.ConflictAsError(ctx) {
 			// Another client registered the name first: return its collection
-			existing := s.Get(ctxhelpers.InternalStep(ctx), opt.Name)
+			existing := s.Get(ctxhelpers.InternalStep(ctx), opt.Name, GetOptions{})
 			if existing.Err == nil {
 				result := op.Duplicate(existing.Data)
 				result.Meta["name"] = opt.Name
@@ -284,7 +287,7 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			return op.Failed[jsonmodels.SmartRestTemplateCollection](fmt.Errorf("name is required"), false)
 		}
 
-		ref := s.identity.Get(execCtx, identity.IdentityOptions{Type: ExternalIDType, ExternalID: opt.Name})
+		ref := s.identity.Get(execCtx, ExternalIDType, opt.Name, identity.GetOptions{})
 		if ref.Err != nil {
 			if !core.IsNotFound(ref.Err) {
 				return op.Failed[jsonmodels.SmartRestTemplateCollection](
@@ -320,12 +323,15 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	}), "operation", "upsert"))
 }
 
+// DeleteOptions are the options to delete a template collection. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes a template collection by name. A missing collection counts
 // as the desired state being reached. The external identity is removed
 // together with the managed object.
-func (s *Service) Delete(ctx context.Context, name string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, name string, opt DeleteOptions) op.Result[core.NoContent] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[core.NoContent]{}, func(execCtx context.Context) op.Result[core.NoContent] {
-		ref := s.identity.Get(execCtx, identity.IdentityOptions{Type: ExternalIDType, ExternalID: name})
+		ref := s.identity.Get(execCtx, ExternalIDType, name, identity.GetOptions{})
 		if ref.Err != nil {
 			if core.IsNotFound(ref.Err) {
 				return op.Skipped(core.NoContent{}, "not found")

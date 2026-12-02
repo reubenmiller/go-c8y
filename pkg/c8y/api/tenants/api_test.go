@@ -63,7 +63,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), "t1", map[string]any{"status": "SUSPENDED"})
+	res := svc.Update(context.Background(), "t1", UpdateOptions{Body: map[string]any{"status": "SUSPENDED"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}

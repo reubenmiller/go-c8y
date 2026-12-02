@@ -98,9 +98,15 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// CreateOptions are the options to create a tenant.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create a tenant
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewTenant)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewTenant)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -113,8 +119,11 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
 
+// GetOptions are the options to get a tenant. It has no fields yet.
+type GetOptions struct{}
+
 // Get a tenant
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.Tenant] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Tenant] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewTenant)
 }
 
@@ -127,9 +136,15 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a tenant.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update a tenant
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewTenant)
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewTenant)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {

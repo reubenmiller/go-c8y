@@ -25,8 +25,11 @@ func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
+// GetOptions are the options to get a bootstrap user. It has no fields yet.
+type GetOptions struct{}
+
 // Get an microservice bootstrap user
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.BootstrapUser] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.BootstrapUser] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewBootstrapUser)
 }
 

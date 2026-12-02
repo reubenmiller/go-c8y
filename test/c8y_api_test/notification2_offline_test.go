@@ -86,7 +86,7 @@ func TestNotification2Offline_CreateSubscription(t *testing.T) {
 	})
 	require.NoError(t, created.Err)
 
-	got := client.Notification2.Get(ctx, created.Data.ID())
+	got := client.Notification2.Get(ctx, created.Data.ID(), notif.GetOptions{})
 	require.NoError(t, got.Err)
 	assert.Equal(t, created.Data.ID(), got.Data.ID())
 
@@ -96,7 +96,7 @@ func TestNotification2Offline_CreateSubscription(t *testing.T) {
 	itAll := client.Notification2.ListAll(ctx, notif.ListOptions{})
 	require.NoError(t, itAll.Err())
 
-	del := client.Notification2.Delete(ctx, created.Data.ID())
+	del := client.Notification2.Delete(ctx, created.Data.ID(), notif.DeleteOptions{})
 	require.NoError(t, del.Err)
 }
 
