@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // globalLog redirects the default slog logger to a buffer for the test, to
@@ -51,4 +53,27 @@ func TestWriteJSONLogsEncodeErrorsToTheGivenLogger(t *testing.T) {
 
 	assert.True(t, strings.Contains(buf.String(), "Failed to encode response"), buf.String())
 	assert.Empty(t, global.String())
+}
+
+func TestNewPassesItsLoggerToTheConfiguration(t *testing.T) {
+	// no application.properties in the working directory
+	t.Chdir(t.TempDir())
+	t.Setenv("C8Y_BASEURL", "http://127.0.0.1:1")
+	global := globalLog(t)
+
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	ms, err := New(Options{Logger: logger})
+	require.NoError(t, err)
+
+	assert.Same(t, logger, ms.Config.Logger)
+	assert.Contains(t, buf.String(), "Could not read application.properties file")
+	assert.Empty(t, global.String(), "nothing is logged through the global logger")
+}
+
+func TestNewMicroservicePassesItsLoggerToTheConfiguration(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
+	ms, err := NewMicroservice("http://127.0.0.1:1", func(o *api.ClientOptions) { o.Logger = logger })
+	require.NoError(t, err)
+	assert.Same(t, logger, ms.Config.Logger)
 }

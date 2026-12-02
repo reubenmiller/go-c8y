@@ -55,6 +55,7 @@ type Options struct {
 // It returns an error when the host is missing or not a valid URL.
 func New(opts Options) (*Microservice, error) {
 	config := NewConfiguration()
+	config.Logger = opts.Logger
 	config.InitConfiguration()
 
 	// c8y_Configuration is always included so operators can update the config
@@ -125,9 +126,11 @@ func NewMicroservice(host string, clientOpts ...func(*api.ClientOptions)) (*Micr
 		return nil, err
 	}
 
+	config := NewConfiguration()
+	config.Logger = opts.Logger
 	ms := &Microservice{
 		Client:              client,
-		Config:              NewConfiguration(),
+		Config:              config,
 		RealtimeClientCache: NewRealtimeClientCache(host),
 	}
 	ms.RealtimeClientCache.Logger = opts.Logger
