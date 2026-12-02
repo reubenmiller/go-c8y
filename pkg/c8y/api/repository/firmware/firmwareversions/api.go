@@ -187,8 +187,9 @@ type GetOptions = managedobjects.GetOptions
 
 // DeleteOptions options to delete a firmware version
 type DeleteOptions struct {
-	// Delete options
-	ForceCascade bool `url:"forceCascade,omitempty"`
+	// ForceCascade deletes the whole hierarchy without checking the type of the managed object.
+	// Nil sends forceCascade=false.
+	ForceCascade *bool `url:"forceCascade,omitempty"`
 }
 
 // resolver handles firmware version resolution from various identifier formats
@@ -827,8 +828,12 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 }
 
 func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
+	forceCascade := false
+	if opt.ForceCascade != nil {
+		forceCascade = *opt.ForceCascade
+	}
 	deleteOpts := managedobjects.DeleteOptions{
-		ForceCascade: &opt.ForceCascade,
+		ForceCascade: &forceCascade,
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).

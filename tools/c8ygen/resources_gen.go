@@ -182,8 +182,12 @@ func optionFields(doc *OAS, spec optionSpec, op opWithParams) ([]optionField, []
 		if t, has := spec.FieldTag[p.Name]; has {
 			tag = t
 		}
+		fieldName := pascalAll(p.Name)
+		if n, has := spec.FieldName[p.Name]; has {
+			fieldName = n
+		}
 		fields = append(fields, optionField{
-			Name:    pascalAll(p.Name),
+			Name:    fieldName,
 			Type:    goType,
 			Tag:     tag,
 			Layout:  layout,

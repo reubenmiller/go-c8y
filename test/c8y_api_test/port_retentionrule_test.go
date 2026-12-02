@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/retentionrules"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -16,9 +15,9 @@ func Test_CRUD_RetentionRule(t *testing.T) {
 	ctx := context.Background()
 
 	// Create Retention rule
-	createResult := client.RetentionRules.Create(ctx, model.RetentionRule{
-		DataType:   "ALARM",
-		MaximumAge: 10,
+	createResult := client.RetentionRules.Create(ctx, map[string]any{
+		"dataType":   "ALARM",
+		"maximumAge": 10,
 	})
 
 	require.NoError(t, createResult.Err)

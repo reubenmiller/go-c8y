@@ -11,7 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 func main() {
@@ -32,8 +32,8 @@ func main() {
 	alarmResult := client.Alarms.List(
 		context.Background(),
 		alarms.ListOptions{
-			Severity: []model.AlarmSeverity{
-				model.AlarmSeverityMajor,
+			Severity: []types.AlarmSeverity{
+				types.AlarmSeverityMajor,
 			},
 		},
 	)
@@ -59,8 +59,8 @@ func main() {
 	alarmResult2 := client.Alarms.List(
 		context.Background(),
 		alarms.ListOptions{
-			Severity: []model.AlarmSeverity{
-				model.AlarmSeverityMajor,
+			Severity: []types.AlarmSeverity{
+				types.AlarmSeverityMajor,
 			},
 		},
 	)

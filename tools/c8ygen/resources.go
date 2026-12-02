@@ -37,7 +37,8 @@ type optionSpec struct {
 	Doc       string            // type doc comment (without the leading name)
 	Path      string            // OAS path
 	Method    string            // HTTP method (GET, PUT, ...)
-	FieldType map[string]string // param name -> Go type override (e.g. "[]model.AlarmStatus")
+	FieldType map[string]string // param name -> Go type override (e.g. "[]types.AlarmStatus")
+	FieldName map[string]string // param name -> Go field name override (e.g. "tenantId" -> "Tenant")
 	FieldDoc  map[string]string // param name -> doc-comment override
 	FieldTag  map[string]string // param name -> full url tag body override (e.g. "status,comma,omitempty")
 	Embeds    []embedSpec       // structs to embed (e.g. pagination.PaginationOptions)

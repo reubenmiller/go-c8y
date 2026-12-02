@@ -21,9 +21,6 @@ type Application struct {
 	// Microservice roles
 	RequiredRoles []string `json:"requiredRoles,omitempty"`
 	Roles         []string `json:"roles,omitempty"`
-
-	// Application versions
-	ApplicationVersions []ApplicationVersion `json:"applicationVersions,omitempty"`
 }
 
 // ApplicationOwner application owner
@@ -42,33 +39,4 @@ type ApplicationCollection struct {
 	*BaseResponse
 
 	Applications []Application `json:"applications"`
-}
-
-// Application version
-type ApplicationVersion struct {
-	Version  string   `json:"version,omitempty"`
-	BinaryID string   `json:"binaryId,omitempty"`
-	Tags     []string `json:"tags,omitempty"`
-
-	Application *Application `json:"-"`
-}
-
-// ApplicationVersionsCollection a list of versions related to an application
-type ApplicationVersionsCollection struct {
-	*BaseResponse
-
-	Versions []ApplicationVersion `json:"applicationVersions"`
-}
-
-type ApplicationReference struct {
-	Self        string       `json:"self,omitempty"`
-	Application *Application `json:"application,omitempty"`
-}
-
-func NewApplicationReference(selfURL string) *ApplicationReference {
-	return &ApplicationReference{
-		Application: &Application{
-			Self: selfURL,
-		},
-	}
 }

@@ -12,8 +12,8 @@ package alarms
 import (
 	"time"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // ListOptions to use when searching for alarms.
@@ -44,7 +44,7 @@ type ListOptions struct {
 	Resolved bool `url:"resolved,omitempty"`
 
 	// The severity of the alarm to search for.
-	Severity []model.AlarmSeverity `url:"severity,comma,omitempty"`
+	Severity []types.AlarmSeverity `url:"severity,comma,omitempty"`
 
 	// Source device to filter alarms by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
@@ -52,7 +52,7 @@ type ListOptions struct {
 	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when `resolved` parameter is provided.
-	Status []model.AlarmStatus `url:"status,comma,omitempty"`
+	Status []types.AlarmStatus `url:"status,comma,omitempty"`
 
 	// The types of alarm to search for.
 	Type []string `url:"type,comma,omitempty"`

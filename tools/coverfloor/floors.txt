@@ -11,7 +11,6 @@ github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/auditrecords 76
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication 49
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries 37
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations 55
-github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration 0
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core 44
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core/artifact 98
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/databroker 5

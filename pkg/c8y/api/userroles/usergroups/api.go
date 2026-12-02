@@ -37,8 +37,8 @@ type Service struct {
 
 // ListOptions to list the role references assigned to a specific user group.
 type ListOptions struct {
-	// TenantID is the tenant the group belongs to. Defaults to the current tenant.
-	TenantID string `url:"-"`
+	// Tenant is the tenant the group belongs to. Defaults to the current tenant.
+	Tenant string `url:"-"`
 	// GroupID is the ID of the group whose role references are listed.
 	GroupID string `url:"-"`
 	pagination.PaginationOptions
@@ -68,7 +68,7 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiGroupRoles)
@@ -76,8 +76,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 type AssignRoleOptions struct {
-	TenantID string `url:"-"`
-	GroupID  string `url:"-"`
+	Tenant  string `url:"-"`
+	GroupID string `url:"-"`
 }
 
 // AssignRole assigns a role to a user group. The body is the role reference document
@@ -92,7 +92,7 @@ func (s *Service) assignRoleB(opt AssignRoleOptions, body any) *httpcore.TryRequ
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
 		SetBody(body).
 		SetURL(apiGroupRoles)
@@ -100,9 +100,9 @@ func (s *Service) assignRoleB(opt AssignRoleOptions, body any) *httpcore.TryRequ
 }
 
 type UnassignRoleOptions struct {
-	TenantID string `url:"-"`
-	GroupID  string `url:"-"`
-	RoleID   string `url:"-"`
+	Tenant  string `url:"-"`
+	GroupID string `url:"-"`
+	RoleID  string `url:"-"`
 }
 
 // UnassignRole removes a role from a user group. A missing role reference (404) is
@@ -114,7 +114,7 @@ func (s *Service) UnassignRole(ctx context.Context, opt UnassignRoleOptions) op.
 func (s *Service) unassignRoleB(opt UnassignRoleOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramRoleId, opt.RoleID).
 		SetPathParam(paramGroupId, opt.GroupID).
 		SetURL(apiGroupRole)

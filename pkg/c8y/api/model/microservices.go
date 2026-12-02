@@ -1,5 +1,7 @@
 package model
 
+import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+
 // ServiceUser has the service user credentials for a given application subscription
 type ServiceUser struct {
 	Username string `json:"name"`
@@ -49,42 +51,10 @@ type MicroserviceReference struct {
 	Application *Microservice `json:"application,omitempty"`
 }
 
-// MicroserviceUser containers the credentials to access a given tenant
-type MicroserviceUser struct {
-	Username string `json:"name,omitempty"`
-	Password string `json:"password,omitempty"`
-	Tenant   string `json:"tenant,omitempty"`
-}
-
-type MicroserviceUserCollection struct {
-	Users []MicroserviceUser `json:"users"`
-}
-
-// MicroserviceSetting is a settings entry as declared in a microservice
-// manifest (cumulocity.json).
-type MicroserviceSetting struct {
-	Key string `json:"key,omitempty"`
-	// DefaultValue must be a non-empty string: Cumulocity rejects the upload
-	// of a manifest whose settings entry has an empty or missing defaultValue.
-	DefaultValue     string `json:"defaultValue,omitempty"`
-	Editable         bool   `json:"editable,omitempty"`
-	InheritFromOwner bool   `json:"inheritFromOwner,omitempty"`
-	ValueSchema      struct {
-		Type string `json:"type,omitempty"`
-	} `json:"valueSchema,omitempty"`
-}
-
 func NewMicroservice(name string) *Microservice {
 	return &Microservice{
 		Name: name,
 		Key:  name + "-microservice-key",
-		Type: string(ApplicationTypeMicroservice),
+		Type: string(types.ApplicationTypeMicroservice),
 	}
 }
-
-type ApplicationType string
-
-var (
-	ApplicationTypeMicroservice ApplicationType = "MICROSERVICE"
-	ApplicationTypeHosted       ApplicationType = "HOSTED"
-)

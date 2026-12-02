@@ -5,17 +5,17 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Item | Changes | CLI uses | CLI edits |
 |---|---:|---:|---:|
-| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 164 | 141 | 134 |
+| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 161 | 139 | 132 |
 | api-06 ResolveID signature and ambiguity error | 0 | 0 | 0 |
 | api-07 References are strings | 0 | 0 | 0 |
 | api-08 Iterator aliases | 0 | 0 | 0 |
-| api-10 Same concept, same option field | 43 | 33 | 23 |
-| api-11 One Configuration service, one model type, one enum home | 61 | 40 | 40 |
+| api-10 Same concept, same option field | 7 | 10 | 0 |
+| api-11 One Configuration service, one model type, one enum home | 5 | 0 | 0 |
 | api-15 Method names | 33 | 0 | 0 |
 | api-18 Context option helpers | 0 | 0 | 0 |
 | api-20 Sub-service shape and constructors | 0 | 0 | 0 |
 | api-21 Request methods outside the core verbs (round 3) | 142 | 78 | 78 |
-| All items (each key once) | 441 | 290 | 273 |
+| All items (each key once) | 348 | 227 | 210 |
 
 ## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)
 
@@ -43,8 +43,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `bulkoperations.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
 | `bulkoperations.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.BulkOperation]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `bulkoperations.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.BulkOperation]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `configuration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | deleted: Update(ctx, ..., opt UpdateOptions{Body: body}) | yes | 1 |
 | `databroker.Service.Get` | `Get(ctx context.Context, id string) op.Result[jsonmodels.DatabrokerConnector]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `databroker.Service.Update` | `Update(ctx context.Context, id string, body any) op.Result[jsonmodels.DatabrokerConnector]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `datahub/jobs.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -132,7 +130,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `remoteaccess/remoteaccess_configurations.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, managedObjectID string, configurationID string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
 | `remoteaccess/remoteaccess_configurations.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration]` | Get(ctx, managedObjectID string, configurationID string, opt GetOptions)  [identity-in-options] | yes | 1 |
 | `remoteaccess/remoteaccess_configurations.Service.Update` | `Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration]` | Update(ctx, managedObjectID string, configurationID string, opt UpdateOptions)  [identity-in-options] | yes | 1 |
-| `repository/configuration.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Configuration]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `repository/firmware/firmwareitems.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Firmware]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `repository/firmware/firmwareitems.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Firmware]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `repository/firmware/firmwarepatches.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwarePatch]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
@@ -205,115 +202,23 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `applications.ListByOwnerOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `applications.ListByTenantOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `bulkoperations.ListOperationsOptions.Status` | `Status string` | Status <typed enum> | yes | 1 |
-| `devices/registration.UpdateOptions.Status` | `Status string` | Status <typed enum> | yes | 0 |
-| `loginoptions.ListOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `microservices.CreateOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
 | `remoteaccess/remoteaccess_configurations.CreateOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 4 |
 | `remoteaccess/remoteaccess_configurations.DeleteOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
 | `remoteaccess/remoteaccess_configurations.DetectOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
 | `remoteaccess/remoteaccess_configurations.GetOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
 | `remoteaccess/remoteaccess_configurations.ListOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 2 |
 | `remoteaccess/remoteaccess_configurations.UpdateOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 1 |
-| `repository/configuration.DeleteOptions.ForceCascade` | `ForceCascade bool` | ForceCascade *bool | yes | 0 |
-| `repository/firmware/firmwareitems.DeleteOptions.ForceCascade` | `ForceCascade bool` | ForceCascade *bool | yes | 1 |
-| `repository/firmware/firmwarepatches.DeleteOptions.ForceCascade` | `ForceCascade bool` | ForceCascade *bool | yes | 1 |
-| `repository/firmware/firmwareversions.DeleteOptions.ForceCascade` | `ForceCascade bool` | ForceCascade *bool | yes | 1 |
-| `repository/software/softwareitems.DeleteOptions.SkipCascade` | `SkipCascade bool` | ForceCascade *bool (nil keeps the default forceCascade=true) | yes | 1 |
-| `repository/software/softwareversions.DeleteOptions.ForceCascade` | `ForceCascade bool` | ForceCascade *bool | yes | 1 |
-| `tenants/devicestatistics.ListOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `trustedcertificates.ConfirmOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `trustedcertificates.CreateOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `trustedcertificates.CreateVerificationCodeOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `trustedcertificates.DeleteOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `trustedcertificates.GetOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `trustedcertificates.ListOptions.TenantID` | `TenantID string` | Tenant string | yes | 2 |
-| `trustedcertificates.ProofOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `trustedcertificates.UpdateOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `trustedcertificates/certificateauthority.CreateOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `trustedcertificates/certificateauthority.CreateOptions.Status` | `Status string` | Status <typed enum> | yes | 1 |
-| `trustedcertificates/certificateauthority.DeleteOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `trustedcertificates/certificateauthority.GetOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `trustedcertificates/certificateauthority.UpdateOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
-| `usergroups/users.AssignUserOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `usergroups/users.ListOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `usergroups/users.UnassignUserOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `userroles/usergroups.AssignRoleOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `userroles/usergroups.ListOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `userroles/usergroups.UnassignRoleOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `userroles/users.AssignRoleOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `userroles/users.ListOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
-| `userroles/users.UnassignRoleOptions.TenantID` | `TenantID string` | Tenant string | yes | 1 |
 | `users/devicepermissions.GetDevicePermissionsOptions.ManagedObjectID` | `ManagedObjectID string` | unchanged type; resolved like Source (name:, ext:, query:) | no | 0 |
-| `users/devicepermissions.UserScopedOptions.TenantID` | `TenantID string` | Tenant string | yes | 0 |
 
 ## api-11 One Configuration service, one model type, one enum home
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `configuration.ByID` | `ByID(id string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.ByName` | `ByName(name string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.ScopeToConfiguration` | `ScopeToConfiguration(filter string) string` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.Service.Create` | `Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.Delete` | `Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.Get` | `Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 2 |
-| `configuration.Service.List` | `List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.Service.ListAll` | `ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.ResolveID` | `ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error)` | deleted: package configuration; use Client.Repository.Configuration | yes | 0 |
-| `configuration.Service.Update` | `Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `configuration.Service.UpdateRaw` | `UpdateRaw(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | deleted: package configuration; use Client.Repository.Configuration | yes | 1 |
-| `api.Client.Configuration` | `Configuration *configuration.Service` | deleted: use Client.Repository.Configuration | yes | 8 |
-| `configuration.CreateOptions` | `type CreateOptions` | deleted: package configuration | yes | 1 |
-| `configuration.DeleteOptions` | `type DeleteOptions` | deleted: package configuration | yes | 1 |
-| `configuration.GetOptions` | `type GetOptions` | deleted: package configuration | yes | 2 |
-| `configuration.ListOptions` | `type ListOptions` | deleted: package configuration | yes | 1 |
-| `configuration.Service` | `type Service` | deleted: package configuration | yes | 0 |
-| `configuration.UpdateOptions` | `type UpdateOptions` | deleted: package configuration | yes | 1 |
-| `configuration.UploadFileOptions` | `type UploadFileOptions` | deleted: package configuration | yes | 2 |
-| `model.Alarm` | `type Alarm struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.Application` | `type Application struct (4 uses outside model)` | kept as request type, documented; or replaced by jsonmodels.Application | yes | 0 |
-| `model.ApplicationReference` | `type ApplicationReference struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.ApplicationVersion` | `type ApplicationVersion struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.AuditRecord` | `type AuditRecord struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.Binary` | `type Binary struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.BulkNewDeviceRequestDetails` | `type BulkNewDeviceRequestDetails struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.DeviceAccessToken` | `type DeviceAccessToken struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.Event` | `type Event struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.EventBinary` | `type EventBinary struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.Feature` | `type Feature struct (3 uses outside model)` | kept as request type, documented; or replaced by jsonmodels.Feature | yes | 0 |
-| `model.Identity` | `type Identity struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.LoginOption` | `type LoginOption struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.ManagedObject` | `type ManagedObject struct (2 uses outside model)` | kept as request type, documented; or replaced by jsonmodels.ManagedObject | yes | 0 |
-| `model.Measurement` | `type Measurement struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.Microservice` | `type Microservice struct (6 uses outside model)` | kept as request type, documented; or replaced by jsonmodels.Microservice | yes | 0 |
-| `model.MicroserviceBinary` | `type MicroserviceBinary struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.MicroserviceSetting` | `type MicroserviceSetting struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.MicroserviceUser` | `type MicroserviceUser struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.OAIToken` | `type OAIToken struct (0 uses outside model)` | deleted | yes | 0 |
 | `model.Operation` | `type Operation struct (3 uses outside model)` | kept as request type, documented; or replaced by jsonmodels.Operation | yes | 0 |
-| `model.RemoteAccessConfiguration` | `type RemoteAccessConfiguration struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.RetentionRule` | `type RetentionRule struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.Software` | `type Software struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.SoftwareVersion` | `type SoftwareVersion struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.SupportedMeasurements` | `type SupportedMeasurements struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.SupportedSeries` | `type SupportedSeries struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.SystemOption` | `type SystemOption struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.Tenant` | `type Tenant struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.TenantOption` | `type TenantOption struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.TenantUsageStatistics` | `type TenantUsageStatistics struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.TenantUsageStatisticsSummary` | `type TenantUsageStatisticsSummary struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.TrustedCertificate` | `type TrustedCertificate struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.User` | `type User struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.UserGroup` | `type UserGroup struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.UserReference` | `type UserReference struct (0 uses outside model)` | deleted | yes | 0 |
-| `model.TrustedCertificateStatus` | `enum TrustedCertificateStatus in model, spec` | moved: types.TrustedCertificateStatus (spec keeps its generated untyped alias) | yes | 0 |
-| `model.AlarmStatus` | `enum AlarmStatus in model, spec` | moved: types.AlarmStatus (spec keeps its generated untyped alias) | yes | 6 |
-| `model.AlarmSeverity` | `enum AlarmSeverity in model, spec` | moved: types.AlarmSeverity (spec keeps its generated untyped alias) | yes | 10 |
-| `model.ApplicationType` | `enum ApplicationType in model, spec` | moved: types.ApplicationType (spec keeps its generated untyped alias) | yes | 0 |
-| `model.RetentionRuleDataType` | `enum RetentionRuleDataType in model, spec` | moved: types.RetentionRuleDataType (spec keeps its generated untyped alias) | yes | 0 |
 
 ## api-15 Method names
 

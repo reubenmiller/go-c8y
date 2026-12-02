@@ -85,7 +85,7 @@ func Test_SoftwareVersion(t *testing.T) {
 			context.Background(),
 			softwareversions.ByVersionAndName(version, softwareName),
 			softwareversions.DeleteOptions{
-				ForceCascade: true,
+				ForceCascade: new(true),
 			})
 		assert.NoError(t, deleteResult.Err)
 	})
@@ -111,7 +111,7 @@ func Test_SoftwareVersionResolver_ByID(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	// Test direct ID resolution
@@ -154,7 +154,7 @@ func Test_SoftwareVersionResolver_ByVersion(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	// Get software item to retrieve its ID
@@ -199,7 +199,7 @@ func Test_SoftwareVersionResolver_ByVersionAndName(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	// Test version + name resolution (without type)
@@ -281,7 +281,7 @@ func Test_SoftwareVersionUpdate_WithResolver(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	// Update by version and name
@@ -322,7 +322,7 @@ func Test_SoftwareVersionDelete_WithResolver(t *testing.T) {
 	deleteResult := client.Repository.Software.Versions.Delete(
 		context.Background(),
 		softwareversions.ByVersionAndName(version, softwareName, softwareType),
-		softwareversions.DeleteOptions{ForceCascade: true},
+		softwareversions.DeleteOptions{ForceCascade: new(true)},
 	)
 	assert.NoError(t, deleteResult.Err)
 	assert.Equal(t, "version", deleteResult.Meta["resolverType"])
@@ -356,7 +356,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	t.Run("Get deferred by version and name", func(t *testing.T) {
@@ -440,7 +440,7 @@ func Test_SoftwareVersionMetadata(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	// Get with version resolver - check metadata
@@ -505,7 +505,7 @@ func Test_SoftwareVersionGetOrCreate_MultipleVersions(t *testing.T) {
 	assert.Equal(t, v1Result.Data.ID(), v1AgainResult.Data.ID())
 
 	t.Cleanup(func() {
-		client.Repository.Software.Versions.Delete(context.Background(), v1Result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: false})
-		client.Repository.Software.Versions.Delete(context.Background(), v2Result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Software.Versions.Delete(context.Background(), v1Result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(false)})
+		client.Repository.Software.Versions.Delete(context.Background(), v2Result.Data.ID(), softwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 }

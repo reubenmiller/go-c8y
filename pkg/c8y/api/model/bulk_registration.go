@@ -6,25 +6,6 @@ import (
 	"io"
 )
 
-// BulkNewDeviceRequest response which details the results of the bulk registration
-type BulkNewDeviceRequest struct {
-	NumberOfAll        int64 `json:"numberOfAll,omitempty"`
-	NumberOfCreated    int64 `json:"numberOfCreated,omitempty"`
-	NumberOfFailed     int64 `json:"numberOfFailed,omitempty"`
-	NumberOfSuccessful int64 `json:"numberOfSuccessful,omitempty"`
-
-	CredentialUpdatedList []BulkNewDeviceRequestDetails `json:"credentialUpdatedList,omitempty"`
-	FailedCreationList    []BulkNewDeviceRequestDetails `json:"failedCreationList,omitempty"`
-}
-
-type BulkNewDeviceRequestDetails struct {
-	BulkNewDeviceStatus string `json:"bulkNewDeviceStatus,omitempty"`
-	DeviceID            string `json:"deviceId,omitempty"`
-
-	FailureReason string `json:"failureReason,omitempty"`
-	Line          string `json:"line,omitempty"`
-}
-
 type BulkRegistrationAuthType string
 
 const (

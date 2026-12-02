@@ -108,6 +108,6 @@ func Test_ApplicationDownloadBinaryAndListByOwner(t *testing.T) {
 	_ = bin.Data.Close()
 	assert.Equal(t, "binary-content", string(content))
 
-	require.NoError(t, client.Applications.ListByOwner(context.Background(), applications.ListByOwnerOptions{TenantID: "t100"}).Err)
+	require.NoError(t, client.Applications.ListByOwner(context.Background(), applications.ListByOwnerOptions{Tenant: "t100"}).Err)
 	assert.Len(t, ss.matching(http.MethodGet, "/application/applicationsByOwner/t100"), 1, "ListByOwner must call applicationsByOwner")
 }

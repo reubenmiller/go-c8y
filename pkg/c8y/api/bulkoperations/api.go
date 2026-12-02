@@ -208,7 +208,7 @@ type ListOperationsOptions struct {
 
 	// Status filters by operation status: one of PENDING, EXECUTING,
 	// SUCCESSFUL or FAILED.
-	Status string `url:"status,omitempty"`
+	Status types.OperationStatus `url:"status,omitempty"`
 
 	// Revert sorts operations newest-to-oldest. Only meaningful together with
 	// DateFrom and/or DateTo.

@@ -139,7 +139,7 @@ func TestOptionFieldsOverridesAndSkips(t *testing.T) {
 	}
 	spec := optionSpec{
 		Path: "/alarm/alarms", Method: "GET",
-		FieldType: map[string]string{"source": "custom.Ref", "status": "[]model.AlarmStatus"},
+		FieldType: map[string]string{"source": "custom.Ref", "status": "[]types.AlarmStatus"},
 	}
 	op, _ := doc.operation("/alarm/alarms", "GET")
 	fields, _, err := optionFields(doc, spec, op)
@@ -156,7 +156,7 @@ func TestOptionFieldsOverridesAndSkips(t *testing.T) {
 	if byName["Source"].Type != "custom.Ref" || byName["Source"].Tag != "source,omitempty" {
 		t.Errorf("source override wrong: %+v", byName["Source"])
 	}
-	if byName["Status"].Type != "[]model.AlarmStatus" {
+	if byName["Status"].Type != "[]types.AlarmStatus" {
 		t.Errorf("status override wrong: %+v", byName["Status"])
 	}
 }
@@ -209,7 +209,7 @@ resources:
             type: custom.Ref
             doc: Source device.
           status:
-            type: "[]model.AlarmStatus"
+            type: "[]types.AlarmStatus"
         embeds:
           - import: x/pagination
             type: pagination.PaginationOptions
@@ -234,7 +234,7 @@ resources:
 	if opt.TypeName != "ListOptions" || opt.Path != "/alarm/alarms" || opt.Method != "GET" {
 		t.Errorf("option header wrong: %+v", opt)
 	}
-	if opt.FieldType["source"] != "custom.Ref" || opt.FieldType["status"] != "[]model.AlarmStatus" {
+	if opt.FieldType["source"] != "custom.Ref" || opt.FieldType["status"] != "[]types.AlarmStatus" {
 		t.Errorf("field type overrides wrong: %+v", opt.FieldType)
 	}
 	if opt.FieldDoc["source"] != "Source device." {

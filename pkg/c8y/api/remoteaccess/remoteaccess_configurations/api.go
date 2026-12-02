@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"strings"
 
+	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -25,35 +28,48 @@ var paramID = "id"
 var paramManagedObjectID = "managedObjectID"
 
 // Service provides api to managed Cloud Remote Access configurations
-type Service struct{ svc httpcore.Service }
-
-func newService(common *httpcore.Service) *Service {
-	return &Service{svc: *common}
+//
+// Every ManagedObjectID option field accepts the resolver forms of the Source
+// fields of the other services, besides a plain id:
+//   - "12345" - direct ID
+//   - "name:deviceName" - lookup by device name
+//   - "ext:c8y_Serial:ABC123" - lookup by external ID
+//   - "query:type eq 'c8y_Device'" - lookup by inventory query
+type Service struct {
+	svc            httpcore.Service
+	deviceResolver *managedobjects.DeviceResolver
 }
 
-type ListOptions struct {
-	ManagedObjectID  string `url:"-"`
-	ManagedObjectRef source.Resolver
-}
-
-// Resolve resolves all reference fields (ApplicationRef) to their concrete values.
-// Only resolves if the direct field (ID) is not already set.
-func (opt *ListOptions) Resolve(ctx context.Context) error {
-	if opt.ManagedObjectRef != nil && opt.ManagedObjectID == "" {
-		result, err := opt.ManagedObjectRef.ResolveID(ctx)
-		if err != nil {
-			return err
-		}
-		opt.ManagedObjectID = result.ID
+func newService(common *httpcore.Service, moService *managedobjects.Service) *Service {
+	s := &Service{svc: *common}
+	if moService != nil {
+		s.deviceResolver = managedobjects.NewDeviceResolver(moService)
 	}
-	return nil
+	return s
+}
+
+// resolveDevice resolves the ManagedObjectID of an options struct. An id and
+// an empty value pass through without a lookup.
+func (s *Service) resolveDevice(ctx context.Context, ref string) (string, error) {
+	if ref == "" || s.deviceResolver == nil {
+		return ref, nil
+	}
+	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
+}
+
+// ListOptions are the options to list the configurations of a device.
+type ListOptions struct {
+	// ManagedObjectID is the device: an id or a resolver form (name:, ext:, query:).
+	ManagedObjectID string `url:"-"`
 }
 
 // List remote access configurations
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
-	if err := opt.Resolve(ctx); err != nil {
+	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+	if err != nil {
 		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
 	}
+	opt.ManagedObjectID = id
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), "", "", jsonmodels.NewRemoteAccessConfiguration)
 }
 
@@ -73,6 +89,11 @@ type GetOptions struct {
 
 // Get remote access configuration
 func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+	if err != nil {
+		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+	}
+	opt.ManagedObjectID = id
 	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewRemoteAccessConfiguration)
 }
 
@@ -101,6 +122,10 @@ func (s *Service) resolveID(ctx context.Context, managedObjectID, ref string, me
 	name, isName := strings.CutPrefix(ref, "name:")
 	if !isName {
 		return ref, nil
+	}
+	managedObjectID, err := s.resolveDevice(ctx, managedObjectID)
+	if err != nil {
+		return "", err
 	}
 	res := s.List(ctx, ListOptions{ManagedObjectID: managedObjectID})
 	if res.Err != nil {
@@ -178,9 +203,14 @@ type DetectOptions struct {
 // passthrough configuration with that name, else the first whose name matches
 // the Name as a wildcard pattern. Without a Name, it returns the only
 // passthrough configuration, else the first on port 22, else the first with
-// "ssh" in its name, else the first one. The managedObjectID must already be
-// a concrete id.
+// "ssh" in its name, else the first one. The ManagedObjectID is an id or a
+// resolver form.
 func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.RemoteAccessConfiguration, error) {
+	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+	if err != nil {
+		return jsonmodels.RemoteAccessConfiguration{}, err
+	}
+	opt.ManagedObjectID = id
 	if source.IsID(opt.Name) {
 		res := s.Get(ctx, GetOptions{ManagedObjectID: opt.ManagedObjectID, ConfigurationID: opt.Name})
 		if res.Err == nil {
@@ -243,6 +273,11 @@ type CreateOptions struct {
 
 // Create remote access configuration
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+	if err != nil {
+		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+	}
+	opt.ManagedObjectID = id
 	return httpcore.Execute(ctx, s.createB(opt, opt.Body), jsonmodels.NewRemoteAccessConfiguration)
 }
 
@@ -265,6 +300,11 @@ type UpdateOptions struct {
 
 // Update remote access configuration
 func (s *Service) Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+	if err != nil {
+		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+	}
+	opt.ManagedObjectID = id
 	return httpcore.Execute(ctx, s.updateB(opt), jsonmodels.NewRemoteAccessConfiguration)
 }
 
@@ -287,6 +327,11 @@ type DeleteOptions struct {
 
 // Delete remote access configuration
 func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+	if err != nil {
+		return op.Failed[core.NoContent](err, true)
+	}
+	opt.ManagedObjectID = id
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
 }
 
@@ -299,4 +344,4 @@ func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func init() { servicefactory.Register(newService) }
+func init() { servicefactory.Register1(newService) }

@@ -19,7 +19,7 @@ type ListOptions struct {
 	Management bool `url:"management,omitempty"`
 
 	// Unique identifier of a Cumulocity tenant.
-	TenantID string `url:"tenantId,omitempty"`
+	Tenant string `url:"tenantId,omitempty"`
 
 	pagination.PaginationOptions
 }

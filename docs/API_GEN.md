@@ -92,7 +92,7 @@ generated substrate rather than being replaced by it.
   // zz_generated_options.go  (generated)
   type GenAlarmListParams struct {
       CreatedFrom time.Time `url:"createdFrom,omitempty,omitzero"`
-      Status      []model.AlarmStatus `url:"status,omitempty"`
+      Status      []types.AlarmStatus `url:"status,omitempty"`
       // …every query param from the OAS…
       pagination.PaginationOptions
   }
@@ -134,7 +134,7 @@ add a small, SDK-specific set:
 | `x-c8y-sdk-skip` | operation | Generate nothing (hand-written only) |
 | `x-c8y-sdk-raw-only` | operation | Emit Layer-0 raw method + B-builder, **no** public method (human curates) |
 | `x-c8y-sdk-resolver` | parameter/property | Emit field type as a resolver reference (a `string`, e.g. the `Source` of alarms) |
-| `x-c8y-sdk-rename` | param/field | Override generated Go identifier |
+| `x-c8y-sdk-rename` | param/field | Override generated Go identifier (in the overlay file: `fields: <param>: {name: Tenant}`) |
 
 To avoid bloating the upstream OAS, these can live in a **separate overlay file**
 (`docs/c8y-oas.overlay.yml`, [OpenAPI Overlay 1.0](https://spec.openapis.org/overlay/v1.0.0.html))
@@ -244,7 +244,7 @@ for option structs is instead:
 - **Layer 1 owns *behavior*** (the resolver step in `List`, `Upsert`, iterators, …).
 
 Type/doc **overrides** in the registry (later: overlay) express the deliberate
-divergences — `source → string` (a resolver reference, with a doc comment), `status → []model.AlarmStatus` — so
+divergences — `source → string` (a resolver reference, with a doc comment), `status → []types.AlarmStatus` — so
 the generated struct is API-compatible with the hand-written one it replaced. Façade
 **models** compose the opposite way (generated methods + hand-written methods on the same
 type), which has no literal-initialization constraint.
@@ -278,7 +278,7 @@ Triaging the remaining resources against that invariant:
 - **Migrated (9):** `alarms`, `events`, `measurements`, `operations` (resolver/enum-heavy —
   the highest-value cases), `tenants`, `auditrecords`, `binaries`, `notification2`
   (additive — gained `subscription`/`typeFilter`), and `loginoptions` (also fixed a bug:
-  `TenantID` was typed `bool`, now `string`).
+  the tenant was typed `bool`, now `string`, and named `Tenant` with the overlay's `name:` key).
 - **Resolved non-OAS-field cases:** `auditrecords.Revert` is a real server parameter the
   vendored OAS omits — kept via the overlay's **`extraFields:`** directive. `binaries.Text`
   was a copy-paste from the inventory options (unsupported by the endpoint) and was dropped.

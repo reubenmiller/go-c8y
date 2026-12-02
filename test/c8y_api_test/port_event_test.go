@@ -188,11 +188,11 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 	device := testcore.CreateDevice(t, client).Data
 
 	// Create event
-	value1 := model.Event{
-		Time:   time.Now(),
-		Type:   "testEvent",
-		Text:   "Test Event",
-		Source: model.NewSource(device.ID()),
+	value1 := map[string]any{
+		"time":   time.Now(),
+		"type":   "testEvent",
+		"text":   "Test Event",
+		"source": model.NewSource(device.ID()),
 	}
 
 	event1 := client.Events.CreateRaw(ctx, value1)

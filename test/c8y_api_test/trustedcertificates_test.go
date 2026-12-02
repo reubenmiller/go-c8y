@@ -3,8 +3,10 @@ package api_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha1"
 	"crypto/x509"
-	"encoding/json"
+	"encoding/base64"
+	"fmt"
 	"io"
 	"path"
 	"testing"
@@ -13,7 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificaterevocationlist"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -23,13 +25,14 @@ func Test_TrustedCertificateListWithCACertificateOnly(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	client.SetDebug(true)
 	certs := client.TrustedCertificates.List(context.Background(), trustedcertificates.ListOptions{
-		TenantID:             client.Auth().Tenant,
+		Tenant:               client.Auth().Tenant,
 		CertificateAuthority: true,
 	})
 	assert.NoError(t, certs.Err)
 	if certs.Data.Length() > 0 {
-		for item := range jsondoc.DecodeIter[model.TrustedCertificate](certs.Data.Iter()) {
-			assert.Equal(t, item.TenantCertificateAuthority, true)
+		for item, err := range certs.Items() {
+			assert.NoError(t, err)
+			assert.Equal(t, item.Get("tenantCertificateAuthority").Bool(), true)
 			break
 		}
 	}
@@ -55,22 +58,27 @@ func Test_TrustedCertifcates(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, x509Cert.Subject.CommonName, commonName)
 
-	localCert, err := model.NewTrustedCertificate(rootCert.Raw)
-	assert.NoError(t, err)
-	assert.NotEmpty(t, localCert.Fingerprint)
+	localFingerprint := fmt.Sprintf("%x", sha1.Sum(rootCert.Raw))
+	localCert := map[string]any{
+		"name":                    x509Cert.Subject.CommonName,
+		"certInPemFormat":         base64.StdEncoding.EncodeToString(rootCert.Raw),
+		"autoRegistrationEnabled": false,
+		"status":                  types.TrustedCertificateStatusEnabled,
+		"fingerprint":             localFingerprint,
+	}
 
 	// create
 	cert := client.TrustedCertificates.Create(context.Background(), trustedcertificates.CreateOptions{
-		TenantID: client.Auth().Tenant,
+		Tenant: client.Auth().Tenant,
 	}, localCert)
 	assert.NoError(t, err)
-	assert.Equal(t, cert.Data.Fingerprint(), localCert.Fingerprint)
+	assert.Equal(t, cert.Data.Fingerprint(), localFingerprint)
 
 	t.Cleanup(func() {
 		// always run a cleanup in case the test fails before the cert is deleted
 		client.TrustedCertificates.Delete(context.Background(), trustedcertificates.DeleteOptions{
 			Fingerprint: cert.Data.Fingerprint(),
-			TenantID:    client.Auth().Tenant,
+			Tenant:      client.Auth().Tenant,
 		})
 	})
 
@@ -85,7 +93,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 	// proof of possession
 	verifiedCertificate := client.TrustedCertificates.ProofEndToEnd(context.Background(), trustedcertificates.ProofOptions{
 		Fingerprint: cert.Data.Fingerprint(),
-		TenantID:    client.Auth().Tenant,
+		Tenant:      client.Auth().Tenant,
 		PrivateKey:  keyFile,
 	})
 	assert.NoError(t, verifiedCertificate.Err)
@@ -101,24 +109,24 @@ func Test_TrustedCertifcates(t *testing.T) {
 	// update
 	updatedCert := client.TrustedCertificates.Update(context.Background(), trustedcertificates.UpdateOptions{
 		Fingerprint: cert.Data.Fingerprint(),
-		TenantID:    client.Auth().Tenant,
-	}, model.TrustedCertificate{
-		Status: model.TrustedCertificateStatusDisabled,
+		Tenant:      client.Auth().Tenant,
+	}, map[string]any{
+		"status": types.TrustedCertificateStatusDisabled,
 	})
 	assert.NoError(t, updatedCert.Err)
-	assert.Equal(t, updatedCert.Data.Status(), string(model.TrustedCertificateStatusDisabled))
+	assert.Equal(t, updatedCert.Data.Status(), string(types.TrustedCertificateStatusDisabled))
 
 	// get
 	getCert := client.TrustedCertificates.Get(context.Background(), trustedcertificates.GetOptions{
 		Fingerprint: cert.Data.Fingerprint(),
-		TenantID:    client.Auth().Tenant,
+		Tenant:      client.Auth().Tenant,
 	})
 	assert.NoError(t, getCert.Err)
 	assert.Equal(t, getCert.Data.Fingerprint(), cert.Data.Fingerprint())
 
 	// list
 	listCerts := client.TrustedCertificates.List(context.Background(), trustedcertificates.ListOptions{
-		TenantID: client.Auth().Tenant,
+		Tenant: client.Auth().Tenant,
 	})
 	assert.NoError(t, listCerts.Err)
 	assert.GreaterOrEqual(t, listCerts.Data.Length(), 1)
@@ -126,7 +134,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 	// delete
 	result := client.TrustedCertificates.Delete(context.Background(), trustedcertificates.DeleteOptions{
 		Fingerprint: updatedCert.Data.Fingerprint(),
-		TenantID:    client.Auth().Tenant,
+		Tenant:      client.Auth().Tenant,
 	})
 	assert.NoError(t, result.Err)
 
@@ -134,11 +142,11 @@ func Test_TrustedCertifcates(t *testing.T) {
 	// Certificate Revocation List
 
 	// Add cert to CRL
-	cert2 := new(model.TrustedCertificate)
-	unmarshalErr := json.Unmarshal(updatedCert.Data.Bytes(), &cert2)
-	assert.NoError(t, unmarshalErr)
-
-	toAddCRL := model.NewTrustedCertificateRevocationCollectionFromCertificates(*cert2)
+	toAddCRL := &model.TrustedCertificateRevocationCollection{
+		CRLS: []model.TrustedCertificateRevocation{
+			{SerialNumberInHex: fmt.Sprintf("%x", x509Cert.SerialNumber)},
+		},
+	}
 	result = client.TrustedCertificates.RevocationList.Add(context.Background(), toAddCRL)
 	assert.NoError(t, result.Err)
 

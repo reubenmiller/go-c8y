@@ -1,0 +1,518 @@
+{
+  "create from a body": [
+    {
+      "Method": "POST",
+      "Path": "/inventory/managedObjects",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\"}\n"
+    }
+  ],
+  "create from a body (dry run)": [
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\"}\n"
+    }
+  ],
+  "create from a map body": [
+    {
+      "Method": "POST",
+      "Path": "/inventory/managedObjects",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"c8y_Global\":{},\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\"}\n"
+    }
+  ],
+  "create from a map body (dry run)": [
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"c8y_Global\":{},\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\"}\n"
+    }
+  ],
+  "create with a file": [
+    {
+      "Method": "POST",
+      "Path": "/inventory/binaries",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "multipart/form-data",
+      "Body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.ini\"\r\nContent-Type: text/plain\r\n\r\n[main]\nkey=value\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"config.ini\",\"type\":\"application/octet-stream\"}\r\n--BOUNDARY--\r\n"
+    },
+    {
+      "Method": "POST",
+      "Path": "/inventory/managedObjects",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+    },
+    {
+      "Method": "POST",
+      "Path": "/inventory/managedObjects/102/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+    }
+  ],
+  "create with a file (dry run)": [
+    {
+      "Method": "POST",
+      "Path": "/inventory/binaries",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "multipart/form-data",
+      "Body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.ini\"\r\nContent-Type: text/plain\r\n\r\n[main]\nkey=value\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"config.ini\",\"type\":\"application/octet-stream\"}\r\n--BOUNDARY--\r\n"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects/12345/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+    }
+  ],
+  "delete by id with forceCascade true": [
+    {
+      "Method": "DELETE",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "forceCascade=true",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "delete by id with forceCascade true (dry run)": [
+    {
+      "Method": "DRY DELETE",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "forceCascade=true",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "delete by name with forceCascade false": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "DELETE",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "forceCascade=false",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "delete by name with forceCascade false (dry run)": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "DRY DELETE",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "forceCascade=false",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "get by id with detail flags": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true",
+      "Accept": "application/json",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "get by id with detail flags (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true",
+      "Accept": "application/json",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "get by name (also the lookup of the send command)": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "get by name (also the lookup of the send command) (dry run)": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "get by query": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "get by query (dry run)": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list default": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list default (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered by offset": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump')",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered by offset (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump')",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list with filters, detail flags and paging": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "currentPage=2\u0026pageSize=5\u0026query=$filter=(has(c8y_Foo)) and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text') $orderby=creationTime.date desc\u0026skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true\u0026withTotalElements=true\u0026withTotalPages=true",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list with filters, detail flags and paging (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "currentPage=2\u0026pageSize=5\u0026query=$filter=(has(c8y_Foo)) and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text') $orderby=creationTime.date desc\u0026skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true\u0026withTotalElements=true\u0026withTotalPages=true",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list with the id keyset strategy": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=5\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')) $orderby=_id asc",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list with the id keyset strategy (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=5\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')) $orderby=_id asc",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "update by id": [
+    {
+      "Method": "PUT",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\"}\n"
+    }
+  ],
+  "update by id (dry run)": [
+    {
+      "Method": "DRY PUT",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\"}\n"
+    }
+  ],
+  "update by name": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "PUT",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\"}\n"
+    }
+  ],
+  "update by name (dry run)": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "DRY PUT",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\"}\n"
+    }
+  ],
+  "update by name with a file": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "POST",
+      "Path": "/inventory/binaries",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "multipart/form-data",
+      "Body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.ini\"\r\nContent-Type: text/plain\r\n\r\n[main]\nkey=value\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"config.ini\",\"type\":\"application/octet-stream\"}\r\n--BOUNDARY--\r\n"
+    },
+    {
+      "Method": "PUT",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+    },
+    {
+      "Method": "POST",
+      "Path": "/inventory/managedObjects/101/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+    }
+  ],
+  "update by name with a file (dry run)": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    },
+    {
+      "Method": "POST",
+      "Path": "/inventory/binaries",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "multipart/form-data",
+      "Body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.ini\"\r\nContent-Type: text/plain\r\n\r\n[main]\nkey=value\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"config.ini\",\"type\":\"application/octet-stream\"}\r\n--BOUNDARY--\r\n"
+    },
+    {
+      "Method": "DRY PUT",
+      "Path": "/inventory/managedObjects/101",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects/101/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+    }
+  ],
+  "update with a file": [
+    {
+      "Method": "POST",
+      "Path": "/inventory/binaries",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "multipart/form-data",
+      "Body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.ini\"\r\nContent-Type: text/plain\r\n\r\n[main]\nkey=value\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"config.ini\",\"type\":\"application/octet-stream\"}\r\n--BOUNDARY--\r\n"
+    },
+    {
+      "Method": "PUT",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+    },
+    {
+      "Method": "POST",
+      "Path": "/inventory/managedObjects/12345/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+    }
+  ],
+  "update with a file (dry run)": [
+    {
+      "Method": "POST",
+      "Path": "/inventory/binaries",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "multipart/form-data",
+      "Body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"config.ini\"\r\nContent-Type: text/plain\r\n\r\n[main]\nkey=value\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"config.ini\",\"type\":\"application/octet-stream\"}\r\n--BOUNDARY--\r\n"
+    },
+    {
+      "Method": "DRY PUT",
+      "Path": "/inventory/managedObjects/12345",
+      "Query": "",
+      "Accept": "application/json",
+      "Type": "application/json",
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects/12345/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+    }
+  ]
+}

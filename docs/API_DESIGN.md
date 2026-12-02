@@ -75,7 +75,7 @@ result := client.Measurements.Create(ctx, measurements.CreateOptions{...})
 | `Users.Current` | current user |
 | `Microservices.Current` | current microservice |
 
-`Tenants.Current` and `Applications.Current` already followed this. `Client.UIPlugins`, `Client.UIApplicationPlugins` and `Client.Configuration` stay flat: UI plugins are their own resource, and `Configuration` (configuration files) is not `Repository.Configuration` (the repository of configuration items).
+`Tenants.Current` and `Applications.Current` already followed this. `Client.UIPlugins` and `Client.UIApplicationPlugins` stay flat: UI plugins are their own resource. Configuration files are only in `Client.Repository.Configuration`.
 
 Services that depend on another service share the client's instance instead of copying it: `Devices` uses `Client.ManagedObjects` and `Microservices` uses `Client.Applications`, so a resolver registered with `Client.ManagedObjects.RegisterResolver` applies to them too. The constructors are not exported (they take the client's internal HTTP service), so `api.NewClient` is the only way to build a service.
 
@@ -451,7 +451,7 @@ for m := range result.IterAs[CustomMeasurement]() {
 
 ## Tenant-scoped endpoints
 
-Some endpoints have a `{tenantId}` path parameter, for example `/tenant/tenants/{tenantId}/options` or `/user/{tenantId}/users`. Their options structs have a `Tenant` (or `TenantID`) field, and the SDK picks the value in this order:
+Some endpoints have a `{tenantId}` path parameter, for example `/tenant/tenants/{tenantId}/options` or `/user/{tenantId}/users`. Their options structs have a `Tenant` field, and the SDK picks the value in this order:
 
 1. `api.WithTenant(ctx, "t123")` on the request context. It wins over the options field and does not change which credentials are used.
 2. The `Tenant` field in the options, when it is not empty.
@@ -536,7 +536,7 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 **R4 One iterator type.** Every `ListAll` and `ListAll<Noun>` returns `*pagination.Iterator[T]`. No package declares an alias of it.
 
-**R5 Same concept, same option field.** The tenant is `Tenant string`. Device filters keep the REST parameter names (`Source`, `DeviceID`, `AgentID`) and are strings. A cascade flag is named after its query parameter and `ForceCascade` is `*bool`, where nil keeps the package default. A status filter uses the typed enum of package `types`.
+**R5 Same concept, same option field.** The tenant is `Tenant string`. Device filters keep the REST parameter names (`Source`, `DeviceID`, `AgentID`) and are strings; `ManagedObjectID` of the remote access configurations is resolved like them (`name:`, `ext:`, `query:`). A cascade flag is named after its query parameter and `ForceCascade` is `*bool`, where nil keeps the package default. A status filter uses the typed enum of package `types`.
 
 **R6 One home per concept.** Configuration dumps are managed by `Client.Repository.Configuration` only. Typed enums are declared once, in package `types`. Package `api/model` has no copy of a `jsonmodels` struct unless it is a request type a service uses.
 

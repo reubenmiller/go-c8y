@@ -87,7 +87,7 @@ func Test_FirmwareVersions_CRUD(t *testing.T) {
 	parentID := parent.Data.ID()
 	t.Cleanup(func() {
 		client.Repository.Firmware.Items.Delete(ctx, parentID, firmwareitems.DeleteOptions{
-			ForceCascade: true,
+			ForceCascade: new(true),
 		})
 	})
 
@@ -130,7 +130,7 @@ func Test_FirmwarePatches_CRUD(t *testing.T) {
 	parentID := parent.Data.ID()
 	t.Cleanup(func() {
 		client.Repository.Firmware.Items.Delete(ctx, parentID, firmwareitems.DeleteOptions{
-			ForceCascade: true,
+			ForceCascade: new(true),
 		})
 	})
 

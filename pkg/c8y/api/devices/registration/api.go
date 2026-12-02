@@ -134,7 +134,7 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 
 type UpdateOptions struct {
 	// Status of this new device request
-	Status string `json:"status,omitempty"`
+	Status types.DeviceRequestStatus `json:"status,omitempty"`
 
 	// When accepting a device request, the security token is verified against the token submitted
 	// by the device when requesting credentials. See Security token policy for details on configuration.

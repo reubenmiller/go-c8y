@@ -64,9 +64,9 @@ type Service struct {
 // ListOptions carries the common query parameters for both monthly and daily
 // device-statistics endpoints.
 type ListOptions struct {
-	// TenantID is the ID of the tenant to query. Leave empty to use the
+	// Tenant is the ID of the tenant to query. Leave empty to use the
 	// client default (the tenant from the configured credentials).
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	// Date is the date of the query in YYYY-MM-dd format.
 	// For monthly queries the day component is ignored.
@@ -109,7 +109,7 @@ func (s *Service) listMonthlyB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramDate, opt.Date).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiDeviceStatisticsMonthly)
@@ -145,7 +145,7 @@ func (s *Service) listDailyB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramDate, opt.Date).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiDeviceStatisticsDaily)

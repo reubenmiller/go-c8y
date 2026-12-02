@@ -65,7 +65,7 @@ func (s *Service) restrictB(typeOrID string, opt RestrictOptions) *httpcore.TryR
 }
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
-// (TenantID is now correctly typed string; it was previously a typo'd bool.)
+// (Tenant is now correctly typed string; it was previously a typo'd bool.)
 
 // Retrieve all login options available in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.LoginOption] {

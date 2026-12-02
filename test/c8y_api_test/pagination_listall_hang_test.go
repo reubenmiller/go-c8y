@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/require"
@@ -53,7 +54,7 @@ func TestListAll_BackToBackCreatesTerminate(t *testing.T) {
 		t.Run("alarms/"+name, func(t *testing.T) {
 			var want []string
 			for i := 0; i < 7; i++ {
-				r := client.Alarms.Create(ctx, alarms.CreateOptions{Source: src, Type: "ll_al_" + name, Text: "a", Severity: model.AlarmSeverityMajor, Time: at})
+				r := client.Alarms.Create(ctx, alarms.CreateOptions{Source: src, Type: "ll_al_" + name, Text: "a", Severity: types.AlarmSeverityMajor, Time: at})
 				require.NoError(t, r.Err)
 				want = append(want, r.Data.ID())
 			}

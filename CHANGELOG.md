@@ -95,6 +95,60 @@ Second step of the change `openspec/changes/one-crud-shape`. No request changes:
   | `client.Repository.Firmware.Get(ctx, ref, opt)`, `.Create`, `.List`, `.ResolveID`, ... | `client.Repository.Firmware.Items.Get(ctx, ref, opt)`, ... |
   | `client.Repository.Software.Get(ctx, ref, opt)`, `.UpsertByName`, ... | `client.Repository.Software.Items.Get(ctx, ref, opt)`, ... |
 
+### Service shape, step 3: option fields and one home per concept
+
+Third step of the change `openspec/changes/one-crud-shape`. Every other request is unchanged: the method, path, query, headers and body of each call are those of the step before, which `TestRepositoryConfigurationRequests` and `TestDeleteForceCascadeNilKeepsTheDefault` check. go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: the tenant of an options struct is `Tenant` (27 fields named `TenantID`: `trustedcertificates` 12, `userroles` 6, `usergroups` 3, `applications` 2, and `loginoptions`, `microservices`, `devicestatistics`, `devicepermissions`). The value goes where it did before (the `{tenantId}` path parameter, or the `tenantId` query parameter of the login options). The generated field is renamed in the overlay (`fields: tenantId: name: Tenant`, new in `tools/c8ygen`):
+
+  | Before | After |
+  |---|---|
+  | `trustedcertificates.GetOptions{TenantID: t}`, `...ListOptions`, `...CreateOptions`, ... | `trustedcertificates.GetOptions{Tenant: t}`, ... |
+  | `userroles/users.ListOptions{TenantID: t}`, `usergroups/users.ListOptions{TenantID: t}`, ... | `Tenant: t` |
+  | `applications.ListByTenantOptions{TenantID: t}`, `microservices.CreateOptions{TenantID: t}`, `devicestatistics.ListOptions{TenantID: t}`, `loginoptions.ListOptions{TenantID: t}` | `Tenant: t` |
+* **Breaking**: `ForceCascade` of the delete options of configurations, firmware items, versions and patches, and software versions is `*bool`; nil keeps the request of the zero value before (`forceCascade=false`). `softwareitems.DeleteOptions.SkipCascade` is replaced by `ForceCascade *bool`, where nil sends `forceCascade=true` as `SkipCascade: false` did:
+
+  | Before | After |
+  |---|---|
+  | `firmwareitems.DeleteOptions{ForceCascade: true}` (and versions, patches, `softwareversions`, `configuration`) | `DeleteOptions{ForceCascade: new(true)}` |
+  | `firmwareitems.DeleteOptions{}` | `DeleteOptions{}` (sends `forceCascade=false`) |
+  | `softwareitems.DeleteOptions{SkipCascade: true}` | `softwareitems.DeleteOptions{ForceCascade: new(false)}` |
+  | `softwareitems.DeleteOptions{}` | `softwareitems.DeleteOptions{}` (sends `forceCascade=true`) |
+* **Breaking**: three status fields have the typed enum of package `types`:
+
+  | Before | After |
+  |---|---|
+  | `bulkoperations.ListOperationsOptions{Status: "FAILED"}` | `Status: types.OperationStatusFailed` |
+  | `certificateauthority.CreateOptions{Status: "ENABLED"}` | `Status: types.TrustedCertificateStatusEnabled` |
+  | `registration.UpdateOptions{Status: "ACCEPTED"}` | `Status: types.DeviceRequestStatusPendingAccepted` |
+* Every `ManagedObjectID` of `RemoteAccess.Configurations` (`List`, `Get`, `Create`, `Update`, `Delete`, `Detect`, `ResolveID`) accepts the resolver forms of the `Source` fields (`name:`, `ext:<type>:<id>`, `query:`) besides an id; an id is used without a lookup. **Breaking**: `remoteaccess_configurations.ListOptions.ManagedObjectRef` and `ListOptions.Resolve` are removed, put the reference in `ManagedObjectID`.
+* **Breaking**: one configuration service. The package `api/configuration` and `Client.Configuration` are deleted; use `Client.Repository.Configuration`, which gained what was missing. `Update` takes `UpdateOptions{Body, File}` (the file is uploaded as a binary, its url is written onto the body and the binary is linked as a child addition), `CreateOptions` gained `Body` (typed fields which are not empty are applied over it) and `File` works with it, `ListOptions` gained `Description`, `Query` (an extra filter), `OrderBy`, `Unordered` (no `$orderby`) and the detail flags of `GetOptions`, and `ListAll` honors `Strategy`. A reference of `ResolveID` can be `id:<id>`:
+
+  | Before | After |
+  |---|---|
+  | `client.Configuration.Get(ctx, ref, opt)` | `client.Repository.Configuration.Get(ctx, ref, opt)` (returns `jsonmodels.Configuration`) |
+  | `client.Configuration.CreateRaw(ctx, body)` | `client.Repository.Configuration.Create(ctx, configuration.CreateOptions{Body: body})` |
+  | `client.Configuration.Create(ctx, configuration.CreateOptions{Body: b, File: f})` | `client.Repository.Configuration.Create(ctx, configuration.CreateOptions{Body: b, File: f})` |
+  | `client.Configuration.UpdateRaw(ctx, ref, body)` | `client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{Body: body})` |
+  | `client.Configuration.Update(ctx, ref, configuration.UpdateOptions{Body: b, File: f})` | `client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{Body: b, File: f})` |
+  | `client.Repository.Configuration.Update(ctx, ref, body)` | `client.Repository.Configuration.Update(ctx, ref, configuration.UpdateOptions{Body: body})` |
+  | `client.Configuration.ListAll(ctx, configuration.ListOptions{Query: fullQuery})` | `client.Repository.Configuration.ListAll(ctx, configuration.ListOptions{Name: n, ConfigurationType: t, OrderBy: "name"})` (the type filter is always added) |
+  | `client.Configuration.ListAll(ctx, configuration.ListOptions{Query: queryWithoutOrderBy})` | `client.Repository.Configuration.ListAll(ctx, configuration.ListOptions{Name: n, Unordered: true})` |
+  | `client.Configuration.Delete(ctx, ref, configuration.DeleteOptions{ForceCascade: p})` | `client.Repository.Configuration.Delete(ctx, ref, configuration.DeleteOptions{ForceCascade: p})` |
+  | `configuration.TypeConfiguration`, `configuration.ByName(n)` of `api/configuration` | `repository/configuration.FragmentConfiguration`, `repository/configuration.ByName(n)` |
+
+  Two differences remain: `Delete` of a reference which matches no configuration returns the lookup error as before (it is not skipped), and the error of a lookup by name reads `configuration not found: name=<name>` where the deleted service said `configuration not found: <name>`. A reference `name:<name>:<type>` is a name and a configuration type, as `Repository.Configuration` has always resolved it. Callers of `Repository.Configuration` get the requests of the deleted service: `List` no longer sets the `Accept` header, its filter has `configurationType` before `name`, a lookup by name orders by `name` only, a `query:` lookup sends `type eq 'c8y_ConfigurationDump' and <query>` without the parentheses around the type, and `Delete` of a reference which matches no configuration returns the lookup error where it was skipped before.
+* **Breaking**: the 31 copies of `jsonmodels` types in package `model` without a user in the module are deleted (`Alarm`, `ApplicationReference`, `ApplicationVersion`, `AuditRecord`, `Binary`, `BulkNewDeviceRequestDetails`, `DeviceAccessToken`, `Event`, `EventBinary`, `Identity`, `LoginOption`, `Measurement`, `MicroserviceBinary`, `MicroserviceSetting`, `MicroserviceUser`, `OAIToken`, `RemoteAccessConfiguration`, `RetentionRule`, `Software`, `SoftwareVersion`, `SupportedMeasurements`, `SupportedSeries`, `SystemOption`, `Tenant`, `TenantOption`, `TenantUsageStatistics`, `TenantUsageStatisticsSummary`, `TrustedCertificate`, `User`, `UserGroup`, `UserReference`) with the collection types and constructors which used them (`model.NewTrustedCertificate`, `model.NewTrustedCertificateRevocationCollectionFromCertificates`, `model.NewSoftware`, `model.NewApplicationReference`, `model.NewUserReference`). A request body is a `map[string]any`, a `json.RawMessage` or any struct of the caller; a response is read with the `jsonmodels` type. `model.Application`, `Feature`, `ManagedObject`, `Microservice` and `Operation` stay as request types; `model.Application` lost `ApplicationVersions` and `model.ManagedObject` lost `ExternalIDs`, which were typed with deleted types.
+* **Breaking**: the five typed enums moved from `model` to `types`; `spec` keeps its generated untyped aliases. The generated `alarms.ListOptions.Status` and `Severity` follow (c8ygen type map in `docs/c8y-oas.overlay.yml`):
+
+  | Before | After |
+  |---|---|
+  | `model.AlarmSeverity`, `model.AlarmSeverityMajor`, ..., `model.NewAlarmSeverity(...)` | `types.AlarmSeverity`, `types.AlarmSeverityMajor`, ..., `types.NewAlarmSeverity(...)` |
+  | `model.AlarmStatus`, `model.AlarmStatusActive`, ... | `types.AlarmStatus`, `types.AlarmStatusActive`, ... |
+  | `model.ApplicationType`, `model.ApplicationTypeMicroservice`, `model.ApplicationTypeHosted` (variables) | `types.ApplicationType`, `types.ApplicationTypeMicroservice`, `types.ApplicationTypeHosted` (constants), new `types.ApplicationTypeExternal` |
+  | `model.RetentionRuleDataType`, `model.RetentionRuleDataTypeAlarm`, ... | `types.RetentionRuleDataType`, `types.RetentionRuleDataTypeAlarm`, ... |
+  | `model.TrustedCertificateStatus`, `model.TrustedCertificateStatusEnabled`, `...Disabled` | `types.TrustedCertificateStatus`, `types.TrustedCertificateStatusEnabled`, `...Disabled` |
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

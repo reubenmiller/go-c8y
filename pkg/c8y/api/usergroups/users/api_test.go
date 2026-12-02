@@ -29,7 +29,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.List(context.Background(), ListOptions{TenantID: "t1", GroupID: "42"})
+	result := svc.List(context.Background(), ListOptions{Tenant: "t1", GroupID: "42"})
 	if result.Err != nil {
 		t.Fatalf("List: %v", result.Err)
 	}
@@ -68,7 +68,7 @@ func TestAssignUser(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"user": map[string]any{"self": "http://x/user/t1/users/peterpi%40example.com"}}
-	result := svc.AssignUser(context.Background(), AssignUserOptions{TenantID: "t1", GroupID: "42"}, body)
+	result := svc.AssignUser(context.Background(), AssignUserOptions{Tenant: "t1", GroupID: "42"}, body)
 	if result.Err != nil {
 		t.Fatalf("AssignUser: %v", result.Err)
 	}
@@ -102,7 +102,7 @@ func TestUnassignUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.UnassignUser(context.Background(), UnassignUserOptions{TenantID: "t1", GroupID: "42", UserID: "peterpi@example.com"})
+	result := svc.UnassignUser(context.Background(), UnassignUserOptions{Tenant: "t1", GroupID: "42", UserID: "peterpi@example.com"})
 	if result.Err != nil {
 		t.Fatalf("UnassignUser: %v", result.Err)
 	}

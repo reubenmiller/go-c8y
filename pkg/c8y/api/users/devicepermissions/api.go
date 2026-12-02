@@ -80,8 +80,8 @@ type GetDevicePermissionsOptions struct {
 // UserScopedOptions carries the tenant and user path parameters shared by
 // inventory-role assignment operations.
 type UserScopedOptions struct {
-	// TenantID is the owning tenant. Leave empty to use the client default.
-	TenantID string `url:"-"`
+	// Tenant is the owning tenant. Leave empty to use the client default.
+	Tenant string `url:"-"`
 	// UserID is the target user.
 	UserID string `url:"-"`
 }
@@ -190,7 +190,7 @@ func (s *Service) listInventoryRoleAssignmentsB(opt ListInventoryRoleAssignmentO
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiInventoryRoleAssignments)
@@ -216,7 +216,7 @@ func (s *Service) assignInventoryRoleB(opt UserScopedOptions, body any) *httpcor
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
 		SetBody(body).
 		SetURL(apiInventoryRoleAssignments)
@@ -236,7 +236,7 @@ func (s *Service) getInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentOpti
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
 		SetPathParam(paramID, opt.ID).
 		SetURL(apiInventoryRoleAssignment)
@@ -254,7 +254,7 @@ func (s *Service) updateInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentO
 		SetMethod(resty.MethodPut).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
 		SetPathParam(paramID, opt.ID).
 		SetBody(body).
@@ -270,7 +270,7 @@ func (s *Service) DeleteInventoryRoleAssignment(ctx context.Context, opt GetInve
 func (s *Service) deleteInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
 		SetPathParam(paramID, opt.ID).
 		SetURL(apiInventoryRoleAssignment)

@@ -4,10 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,8 +20,9 @@ func Test_Users(t *testing.T) {
 
 	if collection.Data.Length() > 0 {
 		userID := ""
-		for user := range jsondoc.DecodeIter[model.User](collection.Data.Iter()) {
-			userID = user.ID
+		for user, err := range collection.Items() {
+			require.NoError(t, err)
+			userID = user.ID()
 			break
 		}
 		user := client.Users.Get(context.Background(), users.GetOptions{

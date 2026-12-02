@@ -237,11 +237,11 @@ func CreateDeviceAgent(t *testing.T, client *api.Client) op.Result[jsonmodels.Ma
 }
 
 func CreateEvent(t *testing.T, client *api.Client, mo *jsonmodels.ManagedObject) op.Result[jsonmodels.Event] {
-	return client.Events.CreateRaw(context.TODO(), model.Event{
-		Source: model.NewSource(mo.ID()),
-		Type:   "ci_" + testingutils.RandomString(10),
-		Text:   "Test event",
-		Time:   time.Now(),
+	return client.Events.CreateRaw(context.TODO(), map[string]any{
+		"source": model.NewSource(mo.ID()),
+		"type":   "ci_" + testingutils.RandomString(10),
+		"text":   "Test event",
+		"time":   time.Now(),
 	})
 }
 

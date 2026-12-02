@@ -24,8 +24,8 @@ func Test_ErrorHandlingCreateEvent(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	client.SetDebug(true)
 
-	evt := client.Events.CreateRaw(context.Background(), model.Event{
-		Source: model.NewSource("0"),
+	evt := client.Events.CreateRaw(context.Background(), map[string]any{
+		"source": model.NewSource("0"),
 	})
 	err := evt.Err
 	assert.Error(t, err)

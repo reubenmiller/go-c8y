@@ -36,7 +36,7 @@ func Test_Configuration_CRUD(t *testing.T) {
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.Repository.Configuration.Update(ctx, id, map[string]any{"description": "updated"})
+	updRes := client.Repository.Configuration.Update(ctx, id, configuration.UpdateOptions{Body: map[string]any{"description": "updated"}})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.Repository.Configuration.List(ctx, configuration.ListOptions{Name: name})
