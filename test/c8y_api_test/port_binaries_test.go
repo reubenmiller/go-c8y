@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -25,7 +24,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	testfile2 := testcore.NewDummyFile(t, "testfile2.txt", "test contents 2")
 
 	// Upload a new binary
-	binary1 := client.Binaries.Create(context.Background(), binaries.UploadFileOptions{
+	binary1 := client.Binaries.Create(context.Background(), binaries.CreateOptions{
 		FilePath: testfile1,
 	})
 	assert.NoError(t, binary1.Err)
@@ -34,11 +33,11 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 
 	// Cleanup binary when test completes
 	t.Cleanup(func() {
-		client.Binaries.Delete(context.Background(), binary1.Data.ID())
+		client.Binaries.Delete(context.Background(), binary1.Data.ID(), binaries.DeleteOptions{})
 	})
 
 	// Download the binary, and check if it matches the file that was uploaded exactly
-	downloadedBinary1 := client.Binaries.Download(context.Background(), binary1.Data.ID())
+	downloadedBinary1 := client.Binaries.Download(context.Background(), binary1.Data.ID(), binaries.DownloadOptions{})
 	require.NoError(t, downloadedBinary1.Err)
 	defer downloadedBinary1.Data.Close()
 
@@ -51,14 +50,14 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	assert.Equal(t, string(testfile1Contents), buf1.String())
 
 	// Update the existing binary with a new binary
-	binary2 := client.Binaries.Update(context.Background(), binary1.Data.ID(), binaries.UploadFileOptions{
+	binary2 := client.Binaries.Update(context.Background(), binary1.Data.ID(), binaries.UpdateOptions{
 		FilePath: testfile2,
 	})
 	assert.NoError(t, binary2.Err)
 	assert.NotEmpty(t, binary2.Data.ID(), "Binary id should not be an empty string")
 
 	// Download the updated binary and check if it matches the new binary contents
-	downloadedBinary2 := client.Binaries.Download(context.Background(), binary2.Data.ID())
+	downloadedBinary2 := client.Binaries.Download(context.Background(), binary2.Data.ID(), binaries.DownloadOptions{})
 	assert.NoError(t, downloadedBinary2.Err)
 	if downloadedBinary2.IsError() {
 		return // Skip rest of test if download failed
@@ -74,7 +73,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	assert.Equal(t, string(testfile2Contents), buf2.String())
 
 	// Delete the binary
-	deleteResp := client.Binaries.Delete(context.Background(), binary2.Data.ID())
+	deleteResp := client.Binaries.Delete(context.Background(), binary2.Data.ID(), binaries.DeleteOptions{})
 	assert.NoError(t, deleteResp.Err)
 	assert.Equal(t, 204, deleteResp.HTTPStatus)
 
@@ -84,7 +83,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	assert.Equal(t, 404, moResp.HTTPStatus)
 
 	// Check if the binary was deleted
-	downloadedBinary3 := client.Binaries.Download(context.Background(), binary2.Data.ID())
+	downloadedBinary3 := client.Binaries.Download(context.Background(), binary2.Data.ID(), binaries.DownloadOptions{})
 	assert.Error(t, downloadedBinary3.Err, "Error should contain additional information about the request")
 }
 
@@ -130,7 +129,7 @@ func TestInventoryService_CreateBinaryWithProgressBar(t *testing.T) {
 	require.NoError(t, err)
 
 	// Upload the binary
-	binary1 := client.Binaries.Create(context.Background(), core.UploadFileOptions{
+	binary1 := client.Binaries.Create(context.Background(), binaries.CreateOptions{
 		Reader:   proxyReader,
 		FilePath: testfile1,
 	})
@@ -144,7 +143,7 @@ func TestInventoryService_CreateBinaryWithProgressBar(t *testing.T) {
 
 	// Cleanup
 	t.Cleanup(func() {
-		client.Binaries.Delete(context.Background(), binary1.Data.ID())
+		client.Binaries.Delete(context.Background(), binary1.Data.ID(), binaries.DeleteOptions{})
 	})
 
 	// Check the progress bar

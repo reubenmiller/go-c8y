@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +18,7 @@ func Test_CreateRaw_ResolvesBodyDeviceRef(t *testing.T) {
 	srv := newApprovalServer(t)
 	client := srv.client()
 
-	res := client.Events.CreateRaw(context.Background(), json.RawMessage(`{"type":"t","text":"x","source":{"id":"dev01"}}`))
+	res := client.Events.Create(context.Background(), events.CreateOptions{Body: json.RawMessage(`{"type":"t","text":"x","source":{"id":"dev01"}}`)})
 	require.NoError(t, res.Err)
 	sent := srv.sent()
 	require.Len(t, sent, 2)
@@ -27,7 +30,7 @@ func Test_CreateRaw_IDNeedsNoLookup(t *testing.T) {
 	srv := newApprovalServer(t)
 	client := srv.client()
 	body := map[string]any{"type": "t", "text": "x", "source": map[string]any{"id": "4242"}}
-	require.NoError(t, client.Events.CreateRaw(context.Background(), body).Err)
+	require.NoError(t, client.Events.Create(context.Background(), events.CreateOptions{Body: body}).Err)
 	assert.Len(t, srv.sent(), 1, "an id must be sent as is, without a lookup")
 }
 
@@ -35,7 +38,7 @@ func Test_CreateRaw_DryRunStillResolves(t *testing.T) {
 	srv := newApprovalServer(t)
 	client := srv.client()
 	ctx := WithMockResponses(WithDryRun(context.Background(), true), false)
-	require.NoError(t, client.Events.CreateRaw(ctx, json.RawMessage(`{"source":{"id":"name:dev01"}}`)).Err)
+	require.NoError(t, client.Events.Create(ctx, events.CreateOptions{Body: json.RawMessage(`{"source":{"id":"name:dev01"}}`)}).Err)
 	sent := srv.sent()
 	require.Len(t, sent, 1, "only the lookup is sent under dry run")
 	assert.True(t, strings.HasPrefix(sent[0], "GET /inventory/managedObjects"), sent[0])
@@ -64,7 +67,7 @@ func eventsListOptions(source string) events.ListOptions {
 func Test_RawBodies_ResolveReferences(t *testing.T) {
 	cases := map[string]func(c *Client) error{
 		"bulk operation groupId": func(c *Client) error {
-			return c.BulkOperations.Create(context.Background(), json.RawMessage(`{"groupId":"My Group"}`)).Err
+			return c.BulkOperations.Create(context.Background(), bulkoperations.CreateOptions{Body: json.RawMessage(`{"groupId":"My Group"}`)}).Err
 		},
 		"device request groupId": func(c *Client) error {
 			return c.Devices.Registration.CreateRaw(context.Background(), json.RawMessage(`{"id":"abc","groupId":"name:My Group"}`)).Err
@@ -73,7 +76,7 @@ func Test_RawBodies_ResolveReferences(t *testing.T) {
 			return c.Notification2.CreateRaw(context.Background(), json.RawMessage(`{"source":{"id":"dev01"}}`)).Err
 		},
 		"operation update agentId": func(c *Client) error {
-			return c.Operations.Update(context.Background(), "1", json.RawMessage(`{"agentId":"dev01"}`)).Err
+			return c.Operations.Update(context.Background(), "1", operations.UpdateOptions{Body: json.RawMessage(`{"agentId":"dev01"}`)}).Err
 		},
 	}
 	for name, call := range cases {

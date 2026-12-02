@@ -217,9 +217,9 @@ func (m *Microservice) onUpdateConfigurationOperation(operationID string, newCon
 	m.Client.Operations.Update(
 		m.ServiceUserContext(),
 		operationID,
-		model.Operation{
+		operations.UpdateOptions{Body: model.Operation{
 			Status: types.OperationStatusPending,
-		},
+		}},
 	)
 
 	// Save configuration
@@ -228,9 +228,9 @@ func (m *Microservice) onUpdateConfigurationOperation(operationID string, newCon
 		m.Client.Operations.Update(
 			m.ServiceUserContext(),
 			operationID,
-			model.Operation{
+			operations.UpdateOptions{Body: model.Operation{
 				Status: types.OperationStatusFailed,
-			},
+			}},
 		)
 	} else {
 		// Successful Operation
@@ -238,9 +238,9 @@ func (m *Microservice) onUpdateConfigurationOperation(operationID string, newCon
 		m.Client.Operations.Update(
 			m.ServiceUserContext(),
 			operationID,
-			model.Operation{
+			operations.UpdateOptions{Body: model.Operation{
 				Status: types.OperationStatusSuccessful,
-			},
+			}},
 		)
 
 		if m.Hooks.OnConfigurationUpdateFunc != nil {

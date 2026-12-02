@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -34,7 +36,7 @@ func TestManagedObject_Delete_KeepsOtherErrors(t *testing.T) {
 // The not-found behaviour applies to the other services' deletes too.
 func TestEvent_Delete_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Events.Delete(context.Background(), "99999999")
+	result := client.Events.Delete(context.Background(), "99999999", events.DeleteOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, op.StatusSkipped, result.Status)

@@ -179,6 +179,29 @@ Fourth step of the change `openspec/changes/one-crud-shape`, for managed objects
 * The three child services (child additions, assets and devices) share one implementation (`managedobjects/internal/childrefs`), and the agents, device groups, device profiles and smart groups share their `Get`, `Update`, `Delete` and `Create` (`internal/lookup.Family`); the repository services share the update, get-or-create and upsert flows (`repository/internal/repoitem`). The public types and their method sets are unchanged.
 * `TestServiceShape` accepts the options of the service's own create (`CreateVersionOptions`, `CreatePatchOptions`) for `GetOrCreate` and `Upsert`, and `Name` of `managedobjects.UpdateOptions` is not an identity field.
 
+### Service shape, step 4b: CRUD shape of the time series and file services
+
+Fifth step of the change `openspec/changes/one-crud-shape`, for alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records. Every call which exists before and after sends the same method, path, query, headers and body (`TestCRUDShape_TimeSeriesRequestsUnchanged` compares 45 calls with the requests recorded from the API before this step). go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: `Get`, `Delete` and `Download` of these services take an options struct as the last parameter (`GetOptions`, `DeleteOptions`, `DownloadOptions`: empty, so that a later v2.x can add a field). The identity stays a positional `string`.
+* **Breaking**: `CreateRaw` of alarms, events, measurements and operations and `UpsertRaw` of alarms are removed. `CreateOptions` has a `Body` first: it is the base document of the request, the typed fields which are not empty (`Source`, `Type`, `Text`, `Severity`, `Status`, `Time`, `DeviceID`, `Description`, `Fragments`) are applied over it, and a `Body` which no typed field changes is sent as it is. A device reference in the body (`source.id`, `deviceId`, `agentId`) is still resolved, and a typed `Source` or `DeviceID` replaces the one of the body. Without a `Body` the typed options send what they sent before (an alarm without `Time` gets the time of now). `Upsert` of alarms takes the same `CreateOptions`.
+* **Breaking**: `Update` of alarms, events, operations and bulk operations takes `UpdateOptions{Body: body}`; `Create` of bulk operations and audit records takes `CreateOptions{Body: body}`.
+* **Breaking**: the uploads of `binaries` and `eventbinaries` take `CreateOptions` (`Create`, and `Upsert` of event binaries) and `UpdateOptions` (`Update`). They have the fields of `core.UploadFileOptions` (`FilePath`, `Reader`, `Name`, `ContentType`, `Properties`, `ObjectIndent`, `Progress`); `type CreateOptions core.UploadFileOptions`, so convert with `binaries.CreateOptions(core.UploadFileOptions{...})` when you hold the core type. `binaries.UploadFileOptions` and `eventbinaries.UploadFileOptions` are removed.
+
+  | Before | After |
+  |---|---|
+  | `Alarms.Get(ctx, id)`, `Events.Get`, `Measurements.Get`, `Operations.Get`, `BulkOperations.Get`, `AuditRecords.Get` | `...Get(ctx, id, alarms.GetOptions{})` (the options of the package) |
+  | `Events.Delete(ctx, id)`, `Measurements.Delete`, `BulkOperations.Delete`, `Binaries.Delete`, `Events.Binaries.Delete` | `...Delete(ctx, id, events.DeleteOptions{})` |
+  | `Binaries.Download(ctx, id)`, `Events.Binaries.Download(ctx, eventID)` | `Binaries.Download(ctx, id, binaries.DownloadOptions{})` |
+  | `Alarms.CreateRaw(ctx, body)`, `Events.CreateRaw`, `Measurements.CreateRaw`, `Operations.CreateRaw` | `...Create(ctx, alarms.CreateOptions{Body: body})` |
+  | `Alarms.UpsertRaw(ctx, body)` | `Alarms.Upsert(ctx, alarms.CreateOptions{Body: body})` |
+  | `Alarms.Update(ctx, id, body)`, `Events.Update`, `Operations.Update`, `BulkOperations.Update` | `...Update(ctx, id, alarms.UpdateOptions{Body: body})` |
+  | `BulkOperations.Create(ctx, body)`, `AuditRecords.Create(ctx, body)` | `...Create(ctx, bulkoperations.CreateOptions{Body: body})` |
+  | `Binaries.Create(ctx, binaries.UploadFileOptions{...})`, `Binaries.Update(ctx, id, binaries.UploadFileOptions{...})` | `Binaries.Create(ctx, binaries.CreateOptions{...})`, `Binaries.Update(ctx, id, binaries.UpdateOptions{...})` |
+  | `Events.Binaries.Create(ctx, id, eventbinaries.UploadFileOptions{...})`, `Upsert`, `Update` | `Events.Binaries.Create(ctx, id, eventbinaries.CreateOptions{...})`, `Upsert` (the same options), `Update` with `eventbinaries.UpdateOptions` |
+* `Count` for events, measurements and operations is not part of this change (it is added after v2.0.0).
+* `TestServiceShape` accepts `Name` of the upload options of the binaries (the file name of the multipart body) as it accepts the `Name` of `core.UploadFileOptions`. The create paths of alarms, events, measurements and operations share `internal/bodydoc` (the body of a create from `Body` and typed fields, and the metadata of the resolved source).
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

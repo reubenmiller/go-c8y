@@ -74,7 +74,7 @@ Every call returns an `op.Result[T]` with the data, the error, the HTTP status, 
 Check errors with `errors.Is` against the sentinels in the `api` package, or with the helpers. The HTTP status is available for every error response, also when the body is not JSON.
 
 ```go
-result := client.Alarms.Get(ctx, "12345")
+result := client.Alarms.Get(ctx, "12345", alarms.GetOptions{})
 if errors.Is(result.Err, api.ErrNotFound) { // or api.IsNotFound(result.Err)
 	// no such alarm; also true for Result.First() on an empty collection
 }
@@ -173,7 +173,7 @@ Dry run also applies to realtime, Notification 2.0 and remote access: nothing co
 
 ## Request hooks, progress and raw requests
 
-`api.WithRequestHook` runs a function on the final `*http.Request` of every call made with the context. `api.WithUploadProgress` and `api.WithDownloadProgress` report the bytes transferred, and `UploadFileOptions.Progress` reports the file bytes of a typed upload. `Client.Request` calls an endpoint which has no typed method and returns an `op.Result[jsondoc.JSONDoc]`:
+`api.WithRequestHook` runs a function on the final `*http.Request` of every call made with the context. `api.WithUploadProgress` and `api.WithDownloadProgress` report the bytes transferred, and the `Progress` field of the upload options (`binaries.CreateOptions`, `core.UploadFileOptions`) reports the file bytes of a typed upload. `Client.Request` calls an endpoint which has no typed method and returns an `op.Result[jsondoc.JSONDoc]`:
 
 ```go
 ctx = api.WithRequestHook(ctx, func(req *http.Request) error {

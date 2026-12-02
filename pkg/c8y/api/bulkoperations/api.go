@@ -101,8 +101,11 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get a bulk operation. It has no fields yet.
+type GetOptions struct{}
+
 // Get retrieves a single bulk operation by its ID.
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.BulkOperation] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.BulkOperation] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewBulkOperation)
 }
 
@@ -115,14 +118,20 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create submits a new bulk operation. The body must contain at minimum
-// groupId, startDate, creationRamp and operationPrototype.
-//
-// Any serialisable value (struct, map[string]any, etc.) is accepted. A
-// device-group reference at "groupId" that is not an id (e.g. "My Group",
-// "name:My Group") is resolved to the group id first.
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.BulkOperation] {
-	body, err := source.ResolveBodyRefs(ctx, body, s.resolveGroup, "groupId")
+// CreateOptions are the options to create a bulk operation.
+type CreateOptions struct {
+	// Body is the request body. It must contain at minimum groupId, startDate,
+	// creationRamp and operationPrototype.
+	//
+	// Any serialisable value (struct, map[string]any, etc.) is accepted. A
+	// device-group reference at "groupId" that is not an id (e.g. "My Group",
+	// "name:My Group") is resolved to the group id first.
+	Body any
+}
+
+// Create submits a new bulk operation. The body of the request is opt.Body.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.BulkOperation] {
+	body, err := source.ResolveBodyRefs(ctx, opt.Body, s.resolveGroup, "groupId")
 	if err != nil {
 		return op.Failed[jsonmodels.BulkOperation](err, false)
 	}
@@ -146,10 +155,17 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Update modifies an existing bulk operation. Updatable fields include
-// status, startDate, creationRamp and operationPrototype.
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.BulkOperation] {
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewBulkOperation)
+// UpdateOptions are the options to update a bulk operation.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is. Updatable fields include status,
+	// startDate, creationRamp and operationPrototype.
+	Body any
+}
+
+// Update modifies an existing bulk operation. The body of the request is
+// opt.Body.
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.BulkOperation] {
+	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewBulkOperation)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -163,9 +179,12 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a bulk operation. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes a bulk operation by its ID. A 204 No Content response
 // indicates success.
-func (s *Service) Delete(ctx context.Context, ID string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID)).IgnoreNotFound()
 }
 

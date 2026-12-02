@@ -59,14 +59,14 @@ func Test_Alarms_UpsertRaw(t *testing.T) {
 
 	mo := testcore.CreateManagedObject(t, client)
 
-	res := client.Alarms.UpsertRaw(ctx, map[string]any{
+	res := client.Alarms.Upsert(ctx, alarms.CreateOptions{Body: map[string]any{
 		"source":   map[string]any{"id": mo.Data.ID()},
 		"type":     "ci_TestType",
 		"severity": "MINOR",
 		"text":     "raw upsert",
 		"status":   "ACTIVE",
 		"time":     "2024-01-01T00:00:00Z",
-	})
+	}})
 	require.NoError(t, res.Err)
 }
 

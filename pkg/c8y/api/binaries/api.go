@@ -59,8 +59,11 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// DownloadOptions are the options to download a binary. It has no fields yet.
+type DownloadOptions struct{}
+
 // Download returns the content of a binary as raw bytes.
-func (s *Service) Download(ctx context.Context, ID string) op.Result[core.BinaryResponse] {
+func (s *Service) Download(ctx context.Context, ID string, opt DownloadOptions) op.Result[core.BinaryResponse] {
 	return httpcore.ExecuteBinary(ctx, s.getB(ID))
 }
 
@@ -72,14 +75,21 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-type UploadFileOptions = core.UploadFileOptions
+// CreateOptions are the options to upload a binary. The file is read from
+// FilePath or Reader (see core.UploadFileOptions for the fields).
+type CreateOptions core.UploadFileOptions
+
+// UpdateOptions are the options to replace the content of a binary. The new
+// content is read from FilePath or Reader (see core.UploadFileOptions for the
+// fields).
+type UpdateOptions core.UploadFileOptions
 
 // Create/Upload a binary
-func (s *Service) Create(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.Binary] {
-	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewBinary)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Binary] {
+	return httpcore.Execute(ctx, s.createB(core.UploadFileOptions(opt)), jsonmodels.NewBinary)
 }
 
-func (s *Service) createB(opt UploadFileOptions) *httpcore.TryRequest {
+func (s *Service) createB(opt core.UploadFileOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetMultipartFields(httpcore.NewMultiPartFileFields(opt)...).
@@ -89,11 +99,11 @@ func (s *Service) createB(opt UploadFileOptions) *httpcore.TryRequest {
 }
 
 // Update/replace a binary
-func (s *Service) Update(ctx context.Context, ID string, opt UploadFileOptions) op.Result[jsonmodels.Binary] {
-	return httpcore.Execute(ctx, s.updateB(ID, opt), jsonmodels.NewBinary)
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Binary] {
+	return httpcore.Execute(ctx, s.updateB(ID, core.UploadFileOptions(opt)), jsonmodels.NewBinary)
 }
 
-func (s *Service) updateB(eventID string, opt UploadFileOptions) *httpcore.TryRequest {
+func (s *Service) updateB(eventID string, opt core.UploadFileOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetPathParam(paramID, eventID).
@@ -104,8 +114,11 @@ func (s *Service) updateB(eventID string, opt UploadFileOptions) *httpcore.TryRe
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a binary. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete a binary
-func (s *Service) Delete(ctx context.Context, ID string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID)).IgnoreNotFound()
 }
 

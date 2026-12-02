@@ -39,7 +39,7 @@ func Example() {
 		fmt.Println("major alarm:", alarm.Text(), err)
 	}
 
-	cleared := client.Alarms.Update(ctx, created.Data.ID(), map[string]any{"status": "CLEARED"})
+	cleared := client.Alarms.Update(ctx, created.Data.ID(), alarms.UpdateOptions{Body: map[string]any{"status": "CLEARED"}})
 	fmt.Println("updated:", cleared.Data.Status(), cleared.Err)
 	// Output:
 	// created: Temperature is too high MAJOR ACTIVE

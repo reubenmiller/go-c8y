@@ -140,7 +140,7 @@ func main() {
 }
 
 func exampleCreateBinary(client *api.Client) error {
-	binary := client.Binaries.Create(context.Background(), binaries.UploadFileOptions{
+	binary := client.Binaries.Create(context.Background(), binaries.CreateOptions{
 		Reader: strings.NewReader(`hello`),
 		Name:   "unknown",
 	})
@@ -150,7 +150,7 @@ func exampleCreateBinary(client *api.Client) error {
 
 	slog.Info("Successfully created binary", "id", binary.Data.ID(), "lastUpdated(ago)", time.Since(binary.Data.LastUpdated()))
 
-	if result := client.Binaries.Delete(context.TODO(), binary.Data.ID()); result.Err != nil {
+	if result := client.Binaries.Delete(context.TODO(), binary.Data.ID(), binaries.DeleteOptions{}); result.Err != nil {
 		slog.Error("Failed to delete binary", "err", result.Err)
 	}
 	return nil

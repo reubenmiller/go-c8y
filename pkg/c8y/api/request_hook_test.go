@@ -137,14 +137,14 @@ func Test_UploadProgress_UploadFileOptions(t *testing.T) {
 
 	t.Run("file path", func(t *testing.T) {
 		var p progressLog
-		res := client.Binaries.Create(context.Background(), binaries.UploadFileOptions{FilePath: path, Progress: p.fn})
+		res := client.Binaries.Create(context.Background(), binaries.CreateOptions{FilePath: path, Progress: p.fn})
 		require.NoError(t, res.Err)
 		p.assertComplete(t, size)
 	})
 
 	t.Run("reader", func(t *testing.T) {
 		var p progressLog
-		res := client.Binaries.Create(context.Background(), binaries.UploadFileOptions{
+		res := client.Binaries.Create(context.Background(), binaries.CreateOptions{
 			Reader: bytes.NewReader(bytes.Repeat([]byte("z"), size)), Name: "f.bin", Progress: p.fn,
 		})
 		require.NoError(t, res.Err)
@@ -153,7 +153,7 @@ func Test_UploadProgress_UploadFileOptions(t *testing.T) {
 
 	t.Run("update (raw body)", func(t *testing.T) {
 		var p progressLog
-		res := client.Binaries.Update(context.Background(), "1", binaries.UploadFileOptions{
+		res := client.Binaries.Update(context.Background(), "1", binaries.UpdateOptions{
 			Reader: bytes.NewReader(bytes.Repeat([]byte("z"), size)), Progress: p.fn,
 		})
 		// the test server has no PUT route: only the body accounting matters
@@ -176,7 +176,7 @@ func Test_DownloadProgress(t *testing.T) {
 	client, _ := newProgressClient(t, size)
 	var p progressLog
 	ctx := WithDownloadProgress(context.Background(), p.fn)
-	res := client.Binaries.Download(ctx, "1")
+	res := client.Binaries.Download(ctx, "1", binaries.DownloadOptions{})
 	require.NoError(t, res.Err)
 	defer res.Data.Close()
 	data, err := io.ReadAll(res.Data.Reader())

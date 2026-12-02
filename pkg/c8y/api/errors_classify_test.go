@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
@@ -22,7 +24,7 @@ import (
 func Test_ErrorText_HTTPError(t *testing.T) {
 	// a 404 is not retried
 	client := newErrServer(t, 404, "application/json", `{"error":"inventory/notFound","message":"No managedObject for id '999'!","info":"https://cumulocity.com/api/core/"}`)
-	err := client.Alarms.Get(context.Background(), "999").Err
+	err := client.Alarms.Get(context.Background(), "999", alarms.GetOptions{}).Err
 
 	assert.Equal(t, "GET /alarm/alarms/999: [404] inventory/notFound: No managedObject for id '999'!", err.Error())
 
@@ -48,7 +50,7 @@ func Test_ErrorText_EmptyFieldsAreLeftOut(t *testing.T) {
 		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
 		Retry:            &api.RetryOptions{},
 	})
-	err := client.Alarms.Get(context.Background(), "1").Err
+	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	assert.Equal(t, "GET /alarm/alarms/1: [429]: slow down", err.Error())
 
 	var apiErr api.Error
@@ -72,7 +74,7 @@ func Test_ErrorText_TransportErrorHasNoFakeCode(t *testing.T) {
 		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
 		Retry:            &api.RetryOptions{},
 	})
-	got := client.Alarms.Get(context.Background(), "1").Err
+	got := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	require.Error(t, got)
 
 	var apiErr *api.Error
@@ -164,7 +166,7 @@ func Test_ErrorRetryAfterAndHeader(t *testing.T) {
 		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
 		Retry:            &api.RetryOptions{},
 	})
-	err := client.Alarms.Get(context.Background(), "1").Err
+	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	require.True(t, api.IsRateLimited(err))
 
 	var apiErr api.Error
@@ -209,7 +211,7 @@ func Test_ResultMetadata(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("retries are counted", func(t *testing.T) {
-		res := client.Alarms.Get(ctx, "503")
+		res := client.Alarms.Get(ctx, "503", alarms.GetOptions{})
 		require.Error(t, res.Err)
 		assert.Equal(t, int32(3), hits.Load())
 		assert.Equal(t, 3, res.Attempts, "the first attempt and two retries")
@@ -219,7 +221,7 @@ func Test_ResultMetadata(t *testing.T) {
 	})
 
 	t.Run("a request which succeeds at once", func(t *testing.T) {
-		res := client.Alarms.Get(ctx, "1")
+		res := client.Alarms.Get(ctx, "1", alarms.GetOptions{})
 		require.NoError(t, res.Err)
 		assert.Equal(t, 1, res.Attempts)
 		assert.False(t, res.Retryable)
@@ -239,14 +241,14 @@ func Test_ResultMetadata(t *testing.T) {
 	})
 
 	t.Run("a failure which will not go away is not retryable", func(t *testing.T) {
-		res := client.Alarms.Get(ctx, "404")
+		res := client.Alarms.Get(ctx, "404", alarms.GetOptions{})
 		require.Error(t, res.Err)
 		assert.Equal(t, 1, res.Attempts, "a 404 is not retried")
 		assert.False(t, res.Retryable)
 	})
 
 	t.Run("a dry run sends nothing", func(t *testing.T) {
-		res := client.Alarms.Get(api.WithDryRun(ctx, true), "1")
+		res := client.Alarms.Get(api.WithDryRun(ctx, true), "1", alarms.GetOptions{})
 		require.NoError(t, res.Err)
 		assert.Zero(t, res.Attempts)
 	})

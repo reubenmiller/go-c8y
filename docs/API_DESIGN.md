@@ -548,10 +548,12 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 The inventory family (managed objects, devices, agents, device groups, device profiles, smart groups, the child services and the repository services) has R1 and the get-or-create and upsert methods of R7: `Create(ctx, managedobjects.CreateOptions{Body: body})` is the raw form (typed `Name`, `Type` and `Fragments` go over the `Body`), and `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` take the lookup as `ref` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `softwareitems.ByName`, `firmwareversions.ByVersion`, ...) and what `Create` would send as `opt`.
 
+The time series and file services (alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records) have R1 too: `Get`, `Delete` and `Download` take an empty `GetOptions`, `DeleteOptions` or `DownloadOptions`, `Update` takes `UpdateOptions{Body: body}`, and the `CreateOptions` of alarms, events, measurements and operations have a `Body` over which the typed fields (`Source`, `Type`, `Text`, ...) are applied (`alarms.Upsert` takes the same options). The uploads of binaries and event binaries take `CreateOptions` and `UpdateOptions`, which have the fields of `core.UploadFileOptions`.
+
 Until the rules are applied to the other services, two facts about their methods hold:
 
 * The software and firmware `CreateVersion` / `CreatePatch` are not duplicates of `Create`: `Create(ctx, parentID, opt)` adds a version or patch to an item that exists, while `CreateVersion` / `CreatePatch` first look up or create the item and upload the file.
-* The `Raw` suffix (`CreateRaw`, `UpdateRaw`, `UpsertRaw`, `CreateTokenRaw`) means the method takes a pre-built body (`any`, e.g. a map or `json.RawMessage`) that is sent as-is. Device references in the body (`source.id`, `groupId`) are still resolved. R1 replaces these methods with `opt.Body`.
+* The `Raw` suffix (`UpdateRaw`, `CreateTokenRaw`, ...) means the method takes a pre-built body (`any`, e.g. a map or `json.RawMessage`) that is sent as-is. Device references in the body (`source.id`, `groupId`) are still resolved. R1 replaces these methods with `opt.Body`.
 
 #### Options and filters in use
 

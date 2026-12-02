@@ -6,7 +6,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Binaries.Create(ctx, binaries.UploadFileOptions{
+//	result := client.Binaries.Create(ctx, binaries.CreateOptions{
 //		Reader: strings.NewReader("file contents"),
 //		Name:   "notes.txt",
 //	})

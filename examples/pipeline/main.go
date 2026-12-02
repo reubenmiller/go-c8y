@@ -71,9 +71,9 @@ func main() {
 	})
 
 	pendingOps2 := pipeline.Expand(pendingOps, func(operation jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
-		item := client.Operations.Update(ctx, operation.ID(), map[string]any{
+		item := client.Operations.Update(ctx, operation.ID(), operations.UpdateOptions{Body: map[string]any{
 			"status": "EXECUTING",
-		})
+		}})
 		// conditional
 		if item.Data.Exists("c8y_Command") {
 			// skip
@@ -107,10 +107,10 @@ func main() {
 		},
 	},
 		func(ctx context.Context, op jsonmodels.Operation) error {
-			result := client.Operations.Update(api.WithDryRun(ctx, false), op.ID(), map[string]any{
+			result := client.Operations.Update(api.WithDryRun(ctx, false), op.ID(), operations.UpdateOptions{Body: map[string]any{
 				"status":        "FAILED",
 				"failureReason": "Cancelled stale operation",
-			})
+			}})
 			return result.Err
 		},
 	)

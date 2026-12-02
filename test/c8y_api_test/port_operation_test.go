@@ -28,7 +28,7 @@ func Test_CreateOperation(t *testing.T) {
 		},
 	}
 
-	result := client.Operations.CreateRaw(ctx, body)
+	result := client.Operations.Create(ctx, operations.CreateOptions{Body: body})
 	require.NoError(t, result.Err)
 	assert.Equal(t, 201, result.HTTPStatus)
 	assert.Equal(t, device.ID(), result.Data.DeviceID())
@@ -67,7 +67,7 @@ func Test_UpdateOperation(t *testing.T) {
 		},
 	}
 
-	op1 := client.Operations.CreateRaw(ctx, body)
+	op1 := client.Operations.Create(ctx, operations.CreateOptions{Body: body})
 	require.NoError(t, op1.Err)
 	assert.Equal(t, 201, op1.HTTPStatus)
 
@@ -76,7 +76,7 @@ func Test_UpdateOperation(t *testing.T) {
 		"status": "EXECUTING",
 	}
 
-	op2 := client.Operations.Update(ctx, op1.Data.ID(), updateBody1)
+	op2 := client.Operations.Update(ctx, op1.Data.ID(), operations.UpdateOptions{Body: updateBody1})
 	require.NoError(t, op2.Err)
 	assert.Equal(t, 200, op2.HTTPStatus)
 	assert.Equal(t, op1.Data.ID(), op2.Data.ID())
@@ -88,7 +88,7 @@ func Test_UpdateOperation(t *testing.T) {
 		"failureReason": "Got bored of waiting",
 	}
 
-	op3 := client.Operations.Update(ctx, op1.Data.ID(), updateBody2)
+	op3 := client.Operations.Update(ctx, op1.Data.ID(), operations.UpdateOptions{Body: updateBody2})
 	require.NoError(t, op3.Err)
 	assert.Equal(t, 200, op3.HTTPStatus)
 	assert.Equal(t, op2.Data.ID(), op3.Data.ID())
@@ -113,7 +113,7 @@ func Test_DeleteOperations(t *testing.T) {
 				},
 			},
 		}
-		result := client.Operations.CreateRaw(ctx, body)
+		result := client.Operations.Create(ctx, operations.CreateOptions{Body: body})
 		require.NoError(t, result.Err)
 		assert.Equal(t, 201, result.HTTPStatus)
 	}

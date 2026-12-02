@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
@@ -190,7 +191,7 @@ func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
 }
 
 // Get a measurement by ID
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.Measurement] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Measurement] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewMeasurement)
 }
 
@@ -204,7 +205,7 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 }
 
 // Delete removes a single measurement by ID
-func (s *Service) Delete(ctx context.Context, ID string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID)).IgnoreNotFound()
 }
 
@@ -216,8 +217,20 @@ func (s *Service) deleteB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateOptions for creating a measurement with resolver support
+// CreateOptions are the options to create a measurement.
+//
+// Body is the base document of the request: a map, a json.RawMessage, a
+// jsonmodels value or any value which marshals to a JSON object. The typed
+// fields which are not empty are applied over it (Source sets "source.id" and each of
+// the Fragments is deep-merged under its key). When only Body is set, the
+// request body is Body unchanged, except that a device reference at source.id
+// which is not an id (for example "dev01", "name:dev01", "ext:c8y_Serial:ABC")
+// is resolved to the device id first.
 type CreateOptions struct {
+	// Body is the base document of the request. Nil builds the measurement from the
+	// typed fields alone.
+	Body any
+
 	// Source device identifier.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
@@ -249,22 +262,35 @@ type CreateOptions struct {
 //	    },
 //	})
 //
-// To send a fully pre-built body, use CreateRaw.
-func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Measurement] {
-	return s.createWithOptions(ctx, opts)
+// A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
+//
+//	result := client.Measurements.Create(ctx, measurements.CreateOptions{Body: map[string]any{...}})
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Measurement] {
+	if opt.Body != nil {
+		return s.createFromBody(ctx, opt)
+	}
+	return s.createWithOptions(ctx, opt)
 }
 
-// CreateRaw posts a measurement from a pre-built body, passed through to the API as-is,
-// except that a device reference at "source.id" that is not an id (e.g. "dev01",
-// "name:dev01", "ext:c8y_Serial:ABC") is resolved to the device id first.
-//
-//	result := client.Measurements.CreateRaw(ctx, map[string]any{...})
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Measurement] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+// createFromBody creates a measurement from a pre-built body: its device references
+// are resolved and the typed fields go over it.
+func (s *Service) createFromBody(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Measurement] {
+	body, meta, retryable, err := bodydoc.Doc{
+		Resolver: s.deviceResolver,
+		Body:     opt.Body,
+		RefPath:  "source.id",
+		Ref:      opt.Source,
+		BodyRefs: []string{"source.id"},
+		Values: []bodydoc.Value{
+			{Path: "type", Value: opt.Type},
+			{Path: "time", Value: opt.Time},
+		},
+		Fragments: opt.Fragments,
+	}.Build(ctx)
 	if err != nil {
-		return op.Failed[jsonmodels.Measurement](err, false)
+		return op.Failed[jsonmodels.Measurement](err, retryable)
 	}
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewMeasurement)
+	return bodydoc.WithMeta(httpcore.Execute(ctx, s.createB(body), jsonmodels.NewMeasurement), meta)
 }
 
 // createWithOptions handles the CreateOptions case with resolver support and property merging

@@ -292,6 +292,10 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 					// managedobjects.UpdateOptions.Name sets the "name" of the managed object
 					continue
 				}
+				if fn == "Name" && last.ConvertibleTo(reflect.TypeOf(core.UploadFileOptions{})) {
+					// the options of the binaries are an upload: Name is the file name of the multipart body
+					continue
+				}
 				v = append(v, "identity is positional, not the option field "+fn)
 			}
 		}

@@ -28,7 +28,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "123")
+	res := svc.Get(context.Background(), "123", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -57,12 +57,12 @@ func TestCreate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Create(context.Background(), map[string]any{
+	res := svc.Create(context.Background(), CreateOptions{Body: map[string]any{
 		"type":     "Inventory",
 		"activity": "Managed Object updated",
 		"text":     "details",
 		"source":   map[string]any{"id": "12345"},
-	})
+	}})
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}

@@ -257,7 +257,7 @@ func runAlarmsGet(id string) error {
 
 	// Get returns op.Result[jsonmodels.Alarm]: a typed result carrying the data,
 	// HTTP status code, error, duration, and a Meta map with server-side metadata.
-	result := client.Alarms.Get(ctx, id)
+	result := client.Alarms.Get(ctx, id, alarms.GetOptions{})
 	if result.Err != nil {
 		return fmt.Errorf("get alarm %s: %w", id, result.Err)
 	}

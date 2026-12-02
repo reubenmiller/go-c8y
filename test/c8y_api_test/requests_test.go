@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
@@ -24,9 +26,9 @@ func Test_ErrorHandlingCreateEvent(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	client.SetDebug(true)
 
-	evt := client.Events.CreateRaw(context.Background(), map[string]any{
+	evt := client.Events.Create(context.Background(), events.CreateOptions{Body: map[string]any{
 		"source": model.NewSource("0"),
-	})
+	}})
 	err := evt.Err
 	assert.Error(t, err)
 	assert.Equal(t, 0, evt.Data.Length())

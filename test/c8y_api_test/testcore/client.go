@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -237,12 +238,12 @@ func CreateDeviceAgent(t *testing.T, client *api.Client) op.Result[jsonmodels.Ma
 }
 
 func CreateEvent(t *testing.T, client *api.Client, mo *jsonmodels.ManagedObject) op.Result[jsonmodels.Event] {
-	return client.Events.CreateRaw(context.TODO(), map[string]any{
+	return client.Events.Create(context.TODO(), events.CreateOptions{Body: map[string]any{
 		"source": model.NewSource(mo.ID()),
 		"type":   "ci_" + testingutils.RandomString(10),
 		"text":   "Test event",
 		"time":   time.Now(),
-	})
+	}})
 }
 
 // NewDummyFile creates a temporary test file with the given name and contents.

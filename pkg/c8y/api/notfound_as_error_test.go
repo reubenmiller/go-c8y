@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -20,11 +23,11 @@ func Test_WithNotFoundAsError_Delete(t *testing.T) {
 
 	calls := map[string]func(ctx context.Context) op.Result[any]{
 		"events delete": func(ctx context.Context) op.Result[any] {
-			r := client.Events.Delete(ctx, "1")
+			r := client.Events.Delete(ctx, "1", events.DeleteOptions{})
 			return op.Result[any]{Err: r.Err, Status: r.Status, HTTPStatus: r.HTTPStatus}
 		},
 		"binaries delete": func(ctx context.Context) op.Result[any] {
-			r := client.Binaries.Delete(ctx, "1")
+			r := client.Binaries.Delete(ctx, "1", binaries.DeleteOptions{})
 			return op.Result[any]{Err: r.Err, Status: r.Status, HTTPStatus: r.HTTPStatus}
 		},
 		"managedobjects delete": func(ctx context.Context) op.Result[any] {
@@ -58,7 +61,7 @@ func Test_WithNotFoundAsError_Delete(t *testing.T) {
 
 func Test_WithNotFoundAsError_OtherErrorsUnchanged(t *testing.T) {
 	client := newErrServer(t, http.StatusForbidden, "application/json", `{"error":"x","message":"denied"}`)
-	r := client.Events.Delete(api.WithNotFoundAsError(context.Background(), true), "1")
+	r := client.Events.Delete(api.WithNotFoundAsError(context.Background(), true), "1", events.DeleteOptions{})
 	assert.Error(t, r.Err)
 	assert.Equal(t, 403, r.HTTPStatus)
 }
@@ -68,11 +71,11 @@ func ExampleWithNotFoundAsError() {
 	client, stop := examplesetup.New()
 	defer stop()
 
-	r := client.Events.Delete(context.Background(), "999999999")
+	r := client.Events.Delete(context.Background(), "999999999", events.DeleteOptions{})
 	fmt.Println("default:", r.Err, r.Status)
 
 	ctx := api.WithNotFoundAsError(context.Background(), true)
-	r = client.Events.Delete(ctx, "999999999")
+	r = client.Events.Delete(ctx, "999999999", events.DeleteOptions{})
 	fmt.Println("option:", api.IsNotFound(r.Err), r.HTTPStatus)
 	// Output:
 	// default: <nil> Skipped

@@ -4,7 +4,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Events.Binaries.Create(ctx, "12345", eventbinaries.UploadFileOptions{
+//	result := client.Events.Binaries.Create(ctx, "12345", eventbinaries.CreateOptions{
 //		Reader: strings.NewReader("log lines"),
 //		Name:   "device.log",
 //	})

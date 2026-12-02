@@ -199,7 +199,7 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 	}
 
 	// Upload the file
-	binaryResult := s.binaries.Create(ctx, opt)
+	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
 	if binaryResult.IsError() {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
 	}

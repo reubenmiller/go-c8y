@@ -195,17 +195,15 @@ func Test_AlarmCreateByName(t *testing.T) {
 	mo := testcore.CreateManagedObject(t, client)
 	assert.NoError(t, mo.Err)
 
-	result := client.Alarms.CreateRaw(
-		context.Background(),
-		map[string]any{
+	result := client.Alarms.Create(
+		context.Background(), alarms.CreateOptions{Body: map[string]any{
 			// For programmatic usage, use the model directly
 			"source":   model.NewSource(mo.Data.ID()),
 			"type":     "c8y_MapAlarm",
 			"text":     "Test with inline map",
 			"severity": "WARNING",
 			"time":     time.Now(),
-		},
-	)
+		}})
 	assert.NoError(t, result.Err)
 	assert.Greater(t, result.Data.Length(), 0)
 }

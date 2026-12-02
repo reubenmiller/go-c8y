@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
@@ -137,7 +138,7 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 }
 
 // Get an operation
-func (s *Service) Get(ctx context.Context, ID string) op.Result[jsonmodels.Operation] {
+func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Operation] {
 	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewOperation)
 }
 
@@ -150,8 +151,20 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateOptions for creating an operation with resolver support
+// CreateOptions are the options to create an operation.
+//
+// Body is the base document of the request: a map, a json.RawMessage, a
+// jsonmodels value or any value which marshals to a JSON object. The typed
+// fields which are not empty are applied over it (DeviceID sets "deviceId" and each of
+// the Fragments is deep-merged under its key). When only Body is set, the
+// request body is Body unchanged, except that a device reference at deviceId,agentId
+// which is not an id (for example "dev01", "name:dev01", "ext:c8y_Serial:ABC")
+// is resolved to the device id first.
 type CreateOptions struct {
+	// Body is the base document of the request. Nil builds the operation from the
+	// typed fields alone.
+	Body any
+
 	// DeviceID is the target device identifier.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
@@ -175,22 +188,34 @@ type CreateOptions struct {
 //	    Fragments:   []model.Fragment{model.Frag("c8y_Restart", map[string]any{})},
 //	})
 //
-// To send a fully pre-built body, use CreateRaw.
-func (s *Service) Create(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Operation] {
-	return s.createWithOptions(ctx, opts)
+// A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
+//
+//	result := client.Operations.Create(ctx, operations.CreateOptions{Body: map[string]any{...}})
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Operation] {
+	if opt.Body != nil {
+		return s.createFromBody(ctx, opt)
+	}
+	return s.createWithOptions(ctx, opt)
 }
 
-// CreateRaw creates an operation from a pre-built body, passed through to the API as-is,
-// except that a device reference at "deviceId" or "agentId" that is not an id (e.g. "dev01",
-// "name:dev01", "ext:c8y_Serial:ABC") is resolved to the device id first.
-//
-//	result := client.Operations.CreateRaw(ctx, map[string]any{...})
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Operation] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "deviceId", "agentId")
+// createFromBody creates an operation from a pre-built body: its device references
+// are resolved and the typed fields go over it.
+func (s *Service) createFromBody(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Operation] {
+	body, meta, retryable, err := bodydoc.Doc{
+		Resolver: s.deviceResolver,
+		Body:     opt.Body,
+		RefPath:  "deviceId",
+		Ref:      opt.DeviceID,
+		BodyRefs: []string{"deviceId", "agentId"},
+		Values: []bodydoc.Value{
+			{Path: "description", Value: opt.Description},
+		},
+		Fragments: opt.Fragments,
+	}.Build(ctx)
 	if err != nil {
-		return op.Failed[jsonmodels.Operation](err, false)
+		return op.Failed[jsonmodels.Operation](err, retryable)
 	}
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewOperation)
+	return bodydoc.WithMeta(httpcore.Execute(ctx, s.createB(body), jsonmodels.NewOperation), meta)
 }
 
 // createWithOptions handles the CreateOptions case with resolver support and property merging
@@ -269,10 +294,11 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Update an operation. A device reference at "deviceId" or "agentId" in the
-// body that is not an id (e.g. "dev01", "name:dev01") is resolved first.
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Operation] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "deviceId", "agentId")
+// Update an operation. The body of the request is opt.Body. A device reference
+// at "deviceId" or "agentId" in the body that is not an id (e.g. "dev01",
+// "name:dev01") is resolved first.
+func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Operation] {
+	body, err := s.deviceResolver.ResolveBodyRefs(ctx, opt.Body, "deviceId", "agentId")
 	if err != nil {
 		return op.Failed[jsonmodels.Operation](err, false)
 	}

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+
 	"github.com/reubenmiller/go-c8y/v2/pkg/microservice"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -104,9 +106,8 @@ func TestMicroservice_OnUpdateConfigurationHook(t *testing.T) {
 
 	//
 	// Create update config operation
-	result := app.Client.Operations.CreateRaw(
-		app.ServiceUserContext(),
-		map[string]any{
+	result := app.Client.Operations.Create(
+		app.ServiceUserContext(), operations.CreateOptions{Body: map[string]any{
 			"deviceId": app.AgentID,
 			"c8y_Configuration": map[string]any{
 				"name": "Update configuration",
@@ -115,8 +116,7 @@ prop1=1
 prop2=2
 				`,
 			},
-		},
-	)
+		}})
 	assert.NoError(t, result.Err)
 
 	timeout := time.NewTimer(20 * time.Second)

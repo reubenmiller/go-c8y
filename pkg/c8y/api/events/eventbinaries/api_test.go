@@ -29,7 +29,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Download(context.Background(), "12345")
+	res := svc.Download(context.Background(), "12345", DownloadOptions{})
 	if res.Err != nil {
 		t.Fatalf("Download: %v", res.Err)
 	}
@@ -86,7 +86,7 @@ func TestCreate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Create(context.Background(), "12345", UploadFileOptions{
+	res := svc.Create(context.Background(), "12345", CreateOptions{
 		Reader:      strings.NewReader("hello"),
 		Name:        "myfile.txt",
 		ContentType: "text/plain",
@@ -128,7 +128,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), "12345", UploadFileOptions{Reader: strings.NewReader("replaced")})
+	res := svc.Update(context.Background(), "12345", UpdateOptions{Reader: strings.NewReader("replaced")})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -162,7 +162,7 @@ func TestUpsertFallsBackToPut(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Upsert(context.Background(), "12345", UploadFileOptions{Reader: strings.NewReader("data")})
+	res := svc.Upsert(context.Background(), "12345", CreateOptions{Reader: strings.NewReader("data")})
 	if res.Err != nil {
 		t.Fatalf("Upsert: %v", res.Err)
 	}
@@ -181,7 +181,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), "12345")
+	res := svc.Delete(context.Background(), "12345", DeleteOptions{})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}

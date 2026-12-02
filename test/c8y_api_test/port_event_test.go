@@ -34,13 +34,13 @@ func TestPortEventService_CreateEvent(t *testing.T) {
 		},
 	}
 
-	result := client.Events.CreateRaw(ctx, event)
+	result := client.Events.Create(ctx, events.CreateOptions{Body: event})
 	assert.NoError(t, result.Err)
 	assert.NotEmpty(t, result.Data.ID())
 	assert.Equal(t, "testEvent", result.Data.Type())
 
 	// Retrieve event
-	result2 := client.Events.Get(ctx, result.Data.ID())
+	result2 := client.Events.Get(ctx, result.Data.ID(), events.GetOptions{})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, result.Data.ID(), result2.Data.ID())
 	assert.Equal(t, "testEvent", result2.Data.Type())
@@ -97,7 +97,7 @@ func TestPortEventService_Update(t *testing.T) {
 		"text": "My new text label",
 	}
 
-	result2 := client.Events.Update(ctx, event1.ID(), updateBody)
+	result2 := client.Events.Update(ctx, event1.ID(), events.UpdateOptions{Body: updateBody})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "My new text label", result2.Data.Get("text").String())
 }
@@ -117,11 +117,11 @@ func TestPortEventService_Delete(t *testing.T) {
 	assert.NotEmpty(t, event1.ID())
 
 	// Delete event
-	deleteResult := client.Events.Delete(ctx, event1.ID())
+	deleteResult := client.Events.Delete(ctx, event1.ID(), events.DeleteOptions{})
 	assert.NoError(t, deleteResult.Err)
 
 	// Verify event is deleted
-	getResult := client.Events.Get(ctx, event1.ID())
+	getResult := client.Events.Get(ctx, event1.ID(), events.GetOptions{})
 	assert.Error(t, getResult.Err, "Should throw an error when getting deleted event")
 	assert.Equal(t, http.StatusNotFound, getResult.HTTPStatus)
 }
@@ -147,7 +147,7 @@ func TestPortEventService_DeleteEvents(t *testing.T) {
 				"id": device.ID(),
 			},
 		}
-		result := client.Events.CreateRaw(ctx, event)
+		result := client.Events.Create(ctx, events.CreateOptions{Body: event})
 		assert.NoError(t, result.Err)
 	}
 
@@ -195,7 +195,7 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 		"source": model.NewSource(device.ID()),
 	}
 
-	event1 := client.Events.CreateRaw(ctx, value1)
+	event1 := client.Events.Create(ctx, events.CreateOptions{Body: value1})
 	assert.NoError(t, event1.Err)
 	assert.Equal(t, http.StatusCreated, event1.HTTPStatus)
 	assert.NotEmpty(t, event1.Data.ID(), "ID should not be empty")
@@ -207,7 +207,7 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 	binaryResult := client.Events.Binaries.Create(
 		ctx,
 		event1.Data.ID(),
-		eventbinaries.UploadFileOptions{
+		eventbinaries.CreateOptions{
 			FilePath: testfile1,
 		},
 	)
@@ -217,7 +217,7 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 
 	//
 	// Download file
-	downloadResult := client.Events.Binaries.Download(ctx, event1.Data.ID())
+	downloadResult := client.Events.Binaries.Download(ctx, event1.Data.ID(), eventbinaries.DownloadOptions{})
 	assert.NoError(t, downloadResult.Err)
 	assert.Equal(t, http.StatusOK, downloadResult.HTTPStatus)
 
@@ -228,13 +228,13 @@ func TestPortEventService_CreateBinary(t *testing.T) {
 
 	//
 	// Remove file
-	deleteResult := client.Events.Binaries.Delete(ctx, event1.Data.ID())
+	deleteResult := client.Events.Binaries.Delete(ctx, event1.Data.ID(), eventbinaries.DeleteOptions{})
 	assert.NoError(t, deleteResult.Err)
 	assert.Equal(t, http.StatusNoContent, deleteResult.HTTPStatus)
 
 	//
 	// Check if binary has been deleted
-	getAfterDelete := client.Events.Binaries.Download(ctx, event1.Data.ID())
+	getAfterDelete := client.Events.Binaries.Download(ctx, event1.Data.ID(), eventbinaries.DownloadOptions{})
 	assert.Error(t, getAfterDelete.Err, "An error should be thrown if the binary does not exist")
 	assert.Equal(t, http.StatusNotFound, getAfterDelete.HTTPStatus)
 }
