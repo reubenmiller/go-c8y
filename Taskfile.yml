@@ -92,6 +92,11 @@ tasks:
     cmds:
       - ./tools/scripts/check-doc-examples.sh
 
+  check-examples:
+    desc: Build every example module under examples/ (its own go.mod) read-only and check that its go.mod and go.sum are tidy
+    cmds:
+      - ./tools/scripts/check-examples.sh
+
   check-api-compat:
     desc: Compare the exported API with the latest v2 tag (gorelease); blocking once v2.0.0 exists
     cmds:

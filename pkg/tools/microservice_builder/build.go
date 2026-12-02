@@ -175,6 +175,9 @@ type BuildOptions struct {
 	// os.Stdout / os.Stderr
 	Stdout io.Writer
 	Stderr io.Writer
+
+	// Logger receives the log messages of the build. nil uses slog.Default()
+	Logger *slog.Logger
 }
 
 // Build the microservice archive and return the path to the created zip file
@@ -202,7 +205,7 @@ func Build(ctx context.Context, opts BuildOptions) (string, error) {
 		return "", err
 	}
 
-	docker, err := newDockerCLI(opts.Stdout, opts.Stderr)
+	docker, err := newDockerCLI(opts.Logger, opts.Stdout, opts.Stderr)
 	if err != nil {
 		return "", err
 	}
@@ -219,13 +222,13 @@ func Build(ctx context.Context, opts BuildOptions) (string, error) {
 	switch {
 	case buildWith == BuildWithAuto:
 		if !engine.ProducesCompatibleImageTarballs() {
-			slog.Info("Docker engine uses the containerd image store which produces image tarballs that Cumulocity cannot load (fixed in docker 29.9). Falling back to docker-in-docker", "driver-type", containerdSnapshotterDriverType, "version", engine.ServerVersion)
+			docker.log.Info("Docker engine uses the containerd image store which produces image tarballs that Cumulocity cannot load (fixed in docker 29.9). Falling back to docker-in-docker", "driver-type", containerdSnapshotterDriverType, "version", engine.ServerVersion)
 			buildWith = BuildWithDockerInDocker
 		} else {
 			buildWith = BuildWithNative
 		}
 	case buildWith == BuildWithNative && !engine.ProducesCompatibleImageTarballs():
-		slog.Warn("Docker engine uses the containerd image store (before docker 29.9); the exported image will most likely be rejected by Cumulocity. Use BuildWithAuto or BuildWithDockerInDocker instead", "driver-type", containerdSnapshotterDriverType, "version", engine.ServerVersion)
+		docker.log.Warn("Docker engine uses the containerd image store (before docker 29.9); the exported image will most likely be rejected by Cumulocity. Use BuildWithAuto or BuildWithDockerInDocker instead", "driver-type", containerdSnapshotterDriverType, "version", engine.ServerVersion)
 	}
 
 	tarball, err := os.CreateTemp("", "c8y-image-*.tar")
@@ -245,9 +248,10 @@ func Build(ctx context.Context, opts BuildOptions) (string, error) {
 		DockerInDocker:  opts.DockerInDocker,
 		Stdout:          opts.Stdout,
 		Stderr:          opts.Stderr,
+		Logger:          opts.Logger,
 	}
 
-	slog.Info("Building microservice image", "image", opts.Image, "strategy", buildWith.String())
+	docker.log.Info("Building microservice image", "image", opts.Image, "strategy", buildWith.String())
 	switch buildWith {
 	case BuildWithDockerInDocker:
 		err = docker.buildImageWithDinD(ctx, imageOpts)
@@ -306,6 +310,9 @@ type BuildImageOptions struct {
 	// os.Stdout / os.Stderr
 	Stdout io.Writer
 	Stderr io.Writer
+
+	// Logger receives the log messages of the build. nil uses slog.Default()
+	Logger *slog.Logger
 }
 
 func (o *BuildImageOptions) applyDefaults() {
@@ -326,7 +333,7 @@ func (o *BuildImageOptions) applyDefaults() {
 // compatible with Cumulocity if the engine does not use the containerd image
 // store, or is docker 29.9 or newer (see InspectEngine)
 func BuildImage(ctx context.Context, opt BuildImageOptions) error {
-	docker, err := newDockerCLI(opt.Stdout, opt.Stderr)
+	docker, err := newDockerCLI(opt.Logger, opt.Stdout, opt.Stderr)
 	if err != nil {
 		return err
 	}
@@ -340,7 +347,7 @@ func BuildImage(ctx context.Context, opt BuildImageOptions) error {
 // BuildImageWithDockerInDocker builds the image inside a docker-in-docker
 // container and writes the image tarball to opt.ImageOutput
 func BuildImageWithDockerInDocker(ctx context.Context, opt BuildImageOptions) error {
-	docker, err := newDockerCLI(opt.Stdout, opt.Stderr)
+	docker, err := newDockerCLI(opt.Logger, opt.Stdout, opt.Stderr)
 	if err != nil {
 		return err
 	}
@@ -353,7 +360,7 @@ func RemoveBuilder(ctx context.Context, containerName string) error {
 	if containerName == "" {
 		containerName = DefaultDinDContainerName
 	}
-	docker, err := newDockerCLI(nil, nil)
+	docker, err := newDockerCLI(nil, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -394,7 +401,7 @@ func (e *EngineInfo) ProducesCompatibleImageTarballs() bool {
 // InspectEngine queries the docker engine information used to decide which
 // build strategy to use
 func InspectEngine(ctx context.Context) (*EngineInfo, error) {
-	docker, err := newDockerCLI(nil, nil)
+	docker, err := newDockerCLI(nil, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -485,9 +492,10 @@ type dockerCLI struct {
 	bin    string
 	stdout io.Writer
 	stderr io.Writer
+	log    *slog.Logger
 }
 
-func newDockerCLI(stdout, stderr io.Writer) (*dockerCLI, error) {
+func newDockerCLI(log *slog.Logger, stdout, stderr io.Writer) (*dockerCLI, error) {
 	bin, err := exec.LookPath("docker")
 	if err != nil {
 		return nil, fmt.Errorf("docker cli was not found in PATH. Install Docker Desktop, Docker Engine, colima or another docker compatible runtime: %w", err)
@@ -498,7 +506,10 @@ func newDockerCLI(stdout, stderr io.Writer) (*dockerCLI, error) {
 	if stderr == nil {
 		stderr = os.Stderr
 	}
-	return &dockerCLI{bin: bin, stdout: stdout, stderr: stderr}, nil
+	if log == nil {
+		log = slog.Default()
+	}
+	return &dockerCLI{bin: bin, stdout: stdout, stderr: stderr, log: log}, nil
 }
 
 func (d *dockerCLI) env() []string {
@@ -608,7 +619,7 @@ func (d *dockerCLI) buildImageWithDinD(ctx context.Context, opt BuildImageOption
 			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 			defer cancel()
 			if err := d.run(cleanupCtx, "rm", "--force", "--volumes", name); err != nil {
-				slog.Warn("Could not remove docker-in-docker container", "name", name, "err", err)
+				d.log.Warn("Could not remove docker-in-docker container", "name", name, "err", err)
 			}
 		}()
 	}
@@ -669,7 +680,7 @@ func (d *dockerCLI) buildImageWithDinD(ctx context.Context, opt BuildImageOption
 
 	// Best effort cleanup of the build inputs, the layer cache stays warm
 	if err := d.run(ctx, "exec", name, "rm", "-rf", buildDir); err != nil {
-		slog.Warn("Could not clean up the builder's build directory", "dir", buildDir, "err", err)
+		d.log.Warn("Could not clean up the builder's build directory", "dir", buildDir, "err", err)
 	}
 	return nil
 }
@@ -698,7 +709,7 @@ func (d *dockerCLI) ensureDinD(ctx context.Context, name, image string) error {
 	switch {
 	case err != nil:
 		// container does not exist yet
-		slog.Info("Starting docker-in-docker builder", "name", name, "image", image)
+		d.log.Info("Starting docker-in-docker builder", "name", name, "image", image)
 		args := []string{"run", "--detach", "--privileged", "--name", name}
 		for _, e := range proxyEnv() {
 			args = append(args, "--env", e)
@@ -711,7 +722,7 @@ func (d *dockerCLI) ensureDinD(ctx context.Context, name, image string) error {
 			return fmt.Errorf("could not start the docker-in-docker container: %w", err)
 		}
 	case strings.TrimSpace(string(state)) != "true":
-		slog.Info("Starting existing docker-in-docker builder", "name", name)
+		d.log.Info("Starting existing docker-in-docker builder", "name", name)
 		if err := d.run(ctx, "start", name); err != nil {
 			return fmt.Errorf("could not start the docker-in-docker container: %w", err)
 		}
@@ -738,7 +749,7 @@ func (d *dockerCLI) ensureDinD(ctx context.Context, name, image string) error {
 // targets the engine, e.g. nil for the host or ["exec", name, "docker"] for
 // docker-in-docker
 func (d *dockerCLI) installBinfmt(ctx context.Context, cmdPrefix []string) error {
-	slog.Info("Installing QEMU emulators for cross-platform builds", "image", binfmtImage)
+	d.log.Info("Installing QEMU emulators for cross-platform builds", "image", binfmtImage)
 	args := append(append([]string{}, cmdPrefix...), "run", "--privileged", "--rm", binfmtImage, "--install", "all")
 	if err := d.run(ctx, args...); err != nil {
 		return fmt.Errorf("could not install QEMU emulators (required to build foreign platform images): %w", err)
