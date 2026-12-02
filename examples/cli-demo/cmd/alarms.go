@@ -38,8 +38,8 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/spf13/cobra"
 )
@@ -183,10 +183,10 @@ func runAlarmsList(f *listAlarmsFlags) error {
 	}
 
 	for _, s := range f.status {
-		opts.Status = append(opts.Status, model.AlarmStatus(s))
+		opts.Status = append(opts.Status, types.AlarmStatus(s))
 	}
 	for _, s := range f.severity {
-		opts.Severity = append(opts.Severity, model.AlarmSeverity(s))
+		opts.Severity = append(opts.Severity, types.AlarmSeverity(s))
 	}
 
 	if f.dateFrom != "" {
@@ -347,8 +347,8 @@ func runAlarmsCreate(f *createAlarmsFlags) error {
 		Source:   f.device,
 		Type:     f.alarmType,
 		Text:     f.text,
-		Severity: model.AlarmSeverity(f.severity),
-		Status:   model.AlarmStatus(f.status),
+		Severity: types.AlarmSeverity(f.severity),
+		Status:   types.AlarmStatus(f.status),
 	}
 
 	if f.alarmTime != "" {
@@ -431,10 +431,10 @@ func runAlarmsCount(f *countAlarmsFlags) error {
 		Resolved: f.resolved,
 	}
 	for _, s := range f.status {
-		opts.Status = append(opts.Status, model.AlarmStatus(s))
+		opts.Status = append(opts.Status, types.AlarmStatus(s))
 	}
 	for _, s := range f.severity {
-		opts.Severity = append(opts.Severity, model.AlarmSeverity(s))
+		opts.Severity = append(opts.Severity, types.AlarmSeverity(s))
 	}
 	if f.dateFrom != "" {
 		t, err := parseRelativeTime(f.dateFrom)

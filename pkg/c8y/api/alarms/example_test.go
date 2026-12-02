@@ -7,7 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // Raise a major alarm on a device, list the major alarms and clear the alarm.
@@ -23,7 +23,7 @@ func Example() {
 		Source:   managedobjects.ByName("sensor-01"),
 		Type:     "example_HighTemperature",
 		Text:     "Temperature is too high",
-		Severity: model.AlarmSeverityMajor,
+		Severity: types.AlarmSeverityMajor,
 	})
 	if created.Err != nil {
 		fmt.Println("create failed:", created.Err)
@@ -33,7 +33,7 @@ func Example() {
 
 	list := client.Alarms.List(ctx, alarms.ListOptions{
 		Type:     []string{"example_HighTemperature"},
-		Severity: []model.AlarmSeverity{model.AlarmSeverityMajor},
+		Severity: []types.AlarmSeverity{types.AlarmSeverityMajor},
 	})
 	for alarm, err := range list.Items() {
 		fmt.Println("major alarm:", alarm.Text(), err)

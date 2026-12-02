@@ -37,7 +37,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/configuration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/databroker"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub"
@@ -164,7 +163,6 @@ type Client struct {
 	Devices              *devices.Service
 	DeviceGroups         *devicegroups.Service
 	DeviceProfiles       *deviceprofiles.Service
-	Configuration        *configuration.Service
 	ManagedObjects       *managedobjects.Service
 	Operations           *operations.Service
 	Tenants              *tenants.Service
@@ -626,7 +624,6 @@ func (c *Client) initServices() {
 	c.Devices = servicefactory.New1[*devices.Service](&c.common, c.ManagedObjects)
 	c.DeviceGroups = servicefactory.New[*devicegroups.Service](&c.common)
 	c.DeviceProfiles = servicefactory.New[*deviceprofiles.Service](&c.common)
-	c.Configuration = servicefactory.New[*configuration.Service](&c.common)
 	c.Applications = servicefactory.New[*applications.Service](&c.common)
 	c.Microservices = servicefactory.New1[*microservices.Service](&c.common, c.Applications)
 	c.Repository = servicefactory.New[*repository.Service](&c.common)
@@ -634,7 +631,7 @@ func (c *Client) initServices() {
 	c.UIApplicationPlugins = servicefactory.New[*applicationplugins.Service](&c.common)
 	c.Notification2 = servicefactory.New1[*notification2.Service](&c.common, c.ManagedObjects)
 	// c.Context = (*ContextService)(&c.common)
-	c.RemoteAccess = servicefactory.New[*remoteaccess.Service](&c.common)
+	c.RemoteAccess = servicefactory.New1[*remoteaccess.Service](&c.common, c.ManagedObjects)
 	c.RetentionRules = servicefactory.New[*retentionrules.Service](&c.common)
 	c.SmartGroups = servicefactory.New[*smartgroups.Service](&c.common)
 	c.SmartRestTemplates = servicefactory.New[*smartresttemplates.Service](&c.common)

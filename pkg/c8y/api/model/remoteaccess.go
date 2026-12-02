@@ -20,20 +20,6 @@ const (
 	RemoteAccessCredentialsTypeCertificate  RemoteAccessCredentialsType = "CERTIFICATE"
 )
 
-type RemoteAccessConfiguration struct {
-	ID              string                      `json:"id,omitempty"`
-	Name            string                      `json:"name,omitempty"`
-	Hostname        string                      `json:"hostname,omitempty"`
-	Port            int                         `json:"port,omitempty"`
-	Protocol        RemoteAccessProtocol        `json:"protocol,omitempty"`
-	CredentialsType RemoteAccessCredentialsType `json:"credentialsType,omitempty"`
-	Username        string                      `json:"username,omitempty"`
-	Password        string                      `json:"password,omitempty"`
-	PublicKey       string                      `json:"publicKey,omitempty"`
-	PrivateKey      string                      `json:"privateKey,omitempty"`
-	HostKey         string                      `json:"hostKey,omitempty"`
-}
-
 // remoteAccessBase contains fields common to all remote access configuration types.
 type remoteAccessBase struct {
 	ID       string `json:"id,omitempty"`

@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -19,12 +20,12 @@ func TestAlarmService_CreateAlarm(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	testDevice := testcore.CreateDevice(t, client)
 
-	value := model.Alarm{
-		Type:     "testAlarm",
-		Text:     "Test alarm",
-		Severity: "MAJOR",
-		Time:     time.Now(),
-		Source:   model.NewSource(testDevice.Data.ID()),
+	value := map[string]any{
+		"type":     "testAlarm",
+		"text":     "Test alarm",
+		"severity": "MAJOR",
+		"time":     time.Now(),
+		"source":   model.NewSource(testDevice.Data.ID()),
 	}
 
 	alarm := client.Alarms.CreateRaw(context.Background(), value)
@@ -39,12 +40,12 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 
 	alarm := client.Alarms.CreateRaw(
 		context.Background(),
-		model.Alarm{
-			Time:     time.Now(),
-			Source:   model.NewSource(testDevice.Data.ID()),
-			Severity: "MAJOR",
-			Text:     "Test Alarm 1",
-			Type:     "TestAlarm1",
+		map[string]any{
+			"time":     time.Now(),
+			"source":   model.NewSource(testDevice.Data.ID()),
+			"severity": "MAJOR",
+			"text":     "Test Alarm 1",
+			"type":     "TestAlarm1",
 		},
 	)
 	assert.NoError(t, alarm.Err)
@@ -108,12 +109,12 @@ func TestAlarmService_GetAlarmByID(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	testDevice := testcore.CreateDevice(t, client)
 
-	alarm := client.Alarms.CreateRaw(context.Background(), model.Alarm{
-		Time:     time.Now(),
-		Source:   model.NewSource(testDevice.Data.ID()),
-		Severity: "MAJOR",
-		Text:     "Test Alarm 1",
-		Type:     "TestAlarm1",
+	alarm := client.Alarms.CreateRaw(context.Background(), map[string]any{
+		"time":     time.Now(),
+		"source":   model.NewSource(testDevice.Data.ID()),
+		"severity": "MAJOR",
+		"text":     "Test Alarm 1",
+		"type":     "TestAlarm1",
 	})
 	assert.NoError(t, alarm.Err)
 	assert.Equal(t, http.StatusCreated, alarm.HTTPStatus)
@@ -130,12 +131,12 @@ func TestAlarmService_GetAlarmCollection(t *testing.T) {
 	testDevice := testcore.CreateDevice(t, client)
 
 	alarmFactory := func(alarmType string) op.Result[jsonmodels.Alarm] {
-		alarm := model.Alarm{
-			Time:     time.Now(),
-			Source:   model.NewSource(testDevice.Data.ID()),
-			Severity: "MAJOR",
-			Text:     "Test Alarm 1",
-			Type:     alarmType,
+		alarm := map[string]any{
+			"time":     time.Now(),
+			"source":   model.NewSource(testDevice.Data.ID()),
+			"severity": "MAJOR",
+			"text":     "Test Alarm 1",
+			"type":     alarmType,
 		}
 
 		alarmObj := client.Alarms.CreateRaw(context.Background(), alarm)
@@ -155,7 +156,7 @@ func TestAlarmService_GetAlarmCollection(t *testing.T) {
 		context.Background(),
 		alarms.ListOptions{
 			Source:   testDevice.Data.ID(),
-			Severity: []model.AlarmSeverity{model.AlarmSeverity("MAJOR")},
+			Severity: []types.AlarmSeverity{types.AlarmSeverity("MAJOR")},
 			DateTo:   time.Now(),
 		},
 	)
@@ -195,12 +196,12 @@ func TestAlarmService_BulkUpdateAlarms(t *testing.T) {
 	testDevice := testcore.CreateDevice(t, client)
 
 	alarmFactory := func(alarmType string) op.Result[jsonmodels.Alarm] {
-		alarm := model.Alarm{
-			Time:     time.Now(),
-			Source:   model.NewSource(testDevice.Data.ID()),
-			Severity: "MAJOR",
-			Text:     "Test Alarm 1",
-			Type:     alarmType,
+		alarm := map[string]any{
+			"time":     time.Now(),
+			"source":   model.NewSource(testDevice.Data.ID()),
+			"severity": "MAJOR",
+			"text":     "Test Alarm 1",
+			"type":     alarmType,
 		}
 
 		alarmObj := client.Alarms.CreateRaw(context.Background(), alarm)
@@ -221,10 +222,10 @@ func TestAlarmService_BulkUpdateAlarms(t *testing.T) {
 		context.Background(),
 		alarms.BulkUpdateOptions{
 			Source: testDevice.Data.ID(),
-			Status: []model.AlarmStatus{"ACTIVE"},
+			Status: []types.AlarmStatus{"ACTIVE"},
 		},
-		model.Alarm{
-			Status: "CLEARED",
+		map[string]any{
+			"status": "CLEARED",
 		},
 	)
 
@@ -250,7 +251,7 @@ func TestAlarmService_BulkUpdateAlarms(t *testing.T) {
 		context.Background(),
 		alarms.ListOptions{
 			Source:   testDevice.Data.ID(),
-			Status:   []model.AlarmStatus{model.AlarmStatus("CLEARED")},
+			Status:   []types.AlarmStatus{types.AlarmStatus("CLEARED")},
 			DateFrom: time.Now().Add(-60 * time.Second),
 			DateTo:   time.Now(),
 		},
@@ -273,12 +274,12 @@ func TestAlarmService_RemoveAlarmCollection(t *testing.T) {
 	testDevice := testcore.CreateDevice(t, client)
 
 	alarmFactory := func(alarmType string) op.Result[jsonmodels.Alarm] {
-		alarm := model.Alarm{
-			Time:     time.Now(),
-			Source:   model.NewSource(testDevice.Data.ID()),
-			Severity: "MAJOR",
-			Text:     "Test Alarm 1",
-			Type:     alarmType,
+		alarm := map[string]any{
+			"time":     time.Now(),
+			"source":   model.NewSource(testDevice.Data.ID()),
+			"severity": "MAJOR",
+			"text":     "Test Alarm 1",
+			"type":     alarmType,
 		}
 
 		alarmObj := client.Alarms.CreateRaw(context.Background(), alarm)

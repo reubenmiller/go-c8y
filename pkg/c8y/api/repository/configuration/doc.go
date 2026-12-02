@@ -12,4 +12,19 @@
 //		URL:               "https://example.com/ntp.conf",
 //	})
 //	fmt.Println(result.Err)
+//
+// Create and Update take a Body (a map or a json.RawMessage) and an optional
+// File, which is uploaded as an inventory binary and linked to the
+// configuration:
+//
+//	update := client.Repository.Configuration.Update(ctx, "name:ntp-config", configuration.UpdateOptions{
+//		Body: map[string]any{"description": "updated"},
+//		File: configuration.UploadFileOptions{FilePath: "ntp.conf"},
+//	})
+//	fmt.Println(update.Err)
+//
+// A reference is an id or a resolver form: "name:<name>", "name:<name>:<configurationType>"
+// or "query:<filter>". ListOptions filters by name, configuration type, device
+// type and description, adds a raw Query filter, an OrderBy, and honors the
+// pagination Strategy of ListAll.
 package configuration

@@ -21,8 +21,8 @@ func Test_DeviceStatistics_Monthly_DryRun(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	result := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{
-		TenantID: "t123",
-		Date:     "2024-01-01",
+		Tenant: "t123",
+		Date:   "2024-01-01",
 	})
 
 	assert.NoError(t, result.Err)
@@ -34,8 +34,8 @@ func Test_DeviceStatistics_Monthly_RequestInspection(t *testing.T) {
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
 	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{
-		TenantID: "t123",
-		Date:     "2024-01-01",
+		Tenant: "t123",
+		Date:   "2024-01-01",
 	})
 
 	require.True(t, prepared.IsDeferred())
@@ -54,7 +54,7 @@ func Test_DeviceStatistics_Monthly_DeviceIDFilter(t *testing.T) {
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
 	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{
-		TenantID: "t123",
+		Tenant:   "t123",
 		Date:     "2024-01-01",
 		DeviceID: "12345",
 	})
@@ -70,8 +70,8 @@ func Test_DeviceStatistics_Monthly_Pagination(t *testing.T) {
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
 	opts := devicestatistics.ListOptions{
-		TenantID: "t123",
-		Date:     "2024-01-01",
+		Tenant: "t123",
+		Date:   "2024-01-01",
 	}
 	opts.PageSize = 10
 	opts.WithTotalPages = true
@@ -93,8 +93,8 @@ func Test_DeviceStatistics_Daily_DryRun(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	result := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{
-		TenantID: "t123",
-		Date:     "2024-01-15",
+		Tenant: "t123",
+		Date:   "2024-01-15",
 	})
 
 	assert.NoError(t, result.Err)
@@ -106,8 +106,8 @@ func Test_DeviceStatistics_Daily_RequestInspection(t *testing.T) {
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
 	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{
-		TenantID: "t123",
-		Date:     "2024-01-15",
+		Tenant: "t123",
+		Date:   "2024-01-15",
 	})
 
 	require.True(t, prepared.IsDeferred())
@@ -126,7 +126,7 @@ func Test_DeviceStatistics_Daily_DeviceIDFilter(t *testing.T) {
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
 	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{
-		TenantID: "t123",
+		Tenant:   "t123",
 		Date:     "2024-01-15",
 		DeviceID: "67890",
 	})
@@ -142,8 +142,8 @@ func Test_DeviceStatistics_Daily_Pagination(t *testing.T) {
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
 	opts := devicestatistics.ListOptions{
-		TenantID: "t123",
-		Date:     "2024-01-15",
+		Tenant: "t123",
+		Date:   "2024-01-15",
 	}
 	opts.PageSize = 20
 

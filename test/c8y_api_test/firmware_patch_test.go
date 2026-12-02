@@ -78,14 +78,14 @@ func Test_FirmwarePatch(t *testing.T) {
 			context.Background(),
 			result.Data.ID(),
 			firmwarepatches.DeleteOptions{
-				ForceCascade: true,
+				ForceCascade: new(true),
 			})
 		assert.NoError(t, deleteResult.Err)
 
 		client.Repository.Firmware.Versions.Delete(
 			context.Background(),
 			baseResult.Data.ID(),
-			firmwareversions.DeleteOptions{ForceCascade: true})
+			firmwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 }
 
@@ -121,8 +121,8 @@ func Test_FirmwarePatchResolver_ByID(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Firmware.Patches.Delete(context.Background(), result.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: true})
-		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Firmware.Patches.Delete(context.Background(), result.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: new(true)})
+		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	getResult := client.Repository.Firmware.Patches.Get(
@@ -175,8 +175,8 @@ func Test_FirmwarePatchResolver_ByVersionAndDependency(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Firmware.Patches.Delete(context.Background(), result.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: true})
-		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Firmware.Patches.Delete(context.Background(), result.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: new(true)})
+		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	firmwareResult := client.Repository.Firmware.Items.Get(
@@ -232,8 +232,8 @@ func Test_FirmwarePatchDeferredExecution(t *testing.T) {
 	})
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
-		client.Repository.Firmware.Patches.Delete(context.Background(), result.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: true})
-		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Firmware.Patches.Delete(context.Background(), result.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: new(true)})
+		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	// Get firmware ID for resolver
@@ -306,9 +306,9 @@ func Test_FirmwarePatchList(t *testing.T) {
 	require.NoError(t, p2.Err)
 
 	t.Cleanup(func() {
-		client.Repository.Firmware.Patches.Delete(context.Background(), p1.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: true})
-		client.Repository.Firmware.Patches.Delete(context.Background(), p2.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: true})
-		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: true})
+		client.Repository.Firmware.Patches.Delete(context.Background(), p1.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: new(true)})
+		client.Repository.Firmware.Patches.Delete(context.Background(), p2.Data.ID(), firmwarepatches.DeleteOptions{ForceCascade: new(true)})
+		client.Repository.Firmware.Versions.Delete(context.Background(), baseResult.Data.ID(), firmwareversions.DeleteOptions{ForceCascade: new(true)})
 	})
 
 	firmwareResult := client.Repository.Firmware.Items.Get(

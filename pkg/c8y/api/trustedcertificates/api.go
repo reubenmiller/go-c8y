@@ -52,7 +52,7 @@ type Service struct {
 
 // ListOptions trusted certificates filter options
 type ListOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	// When set to true, the tenant certificate authority will be retrieved
 	CertificateAuthority bool `url:"certificateAuthority,omitempty"`
@@ -84,14 +84,14 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiTrustedCertificates)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
 type CreateOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	// If set to true the certificate is added to the truststore
 	// The truststore contains all trusted certificates. A connection to a device is only established if it connects to Cumulocity with a certificate in the truststore.
@@ -108,7 +108,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions, body any) op.Re
 func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetBody(body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
@@ -125,7 +125,7 @@ func (s *Service) CreateMultiple(ctx context.Context, opt CreateOptions, body an
 func (s *Service) createMultipleB(opt CreateOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetBody(body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
@@ -202,7 +202,7 @@ func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any
 }
 
 type GetOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	Fingerprint string `url:"-"`
 }
@@ -215,7 +215,7 @@ func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.
 func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, opt.Fingerprint).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiTrustedCertificate)
@@ -223,7 +223,7 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 }
 
 type UpdateOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	Fingerprint string `url:"-"`
 }
@@ -236,7 +236,7 @@ func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Re
 func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, opt.Fingerprint).
 		SetBody(body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
@@ -247,7 +247,7 @@ func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
 
 // DeleteOptions options to delete a tenant
 type DeleteOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	Fingerprint string `url:"-"`
 }
@@ -260,7 +260,7 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, opt.Fingerprint).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiTrustedCertificate)
@@ -274,7 +274,7 @@ func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
 type ProofOptions struct {
 	Fingerprint string `url:"-"`
 
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	// Verification code. If left blank then it will be fetched
 	Code string `url:"-"`
@@ -295,7 +295,7 @@ func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result
 		}
 
 		certResult := s.Get(ctx, GetOptions{
-			TenantID:    opt.TenantID,
+			Tenant:      opt.Tenant,
 			Fingerprint: opt.Fingerprint,
 		})
 		if certResult.IsError() {
@@ -308,7 +308,7 @@ func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result
 		if time.Now().After(certResult.Data.ProofOfPossessionVerificationCodeUsableUntil()) {
 			// regeneration code
 			certResult := s.CreateVerificationCode(ctx, CreateVerificationCodeOptions{
-				TenantID:    opt.TenantID,
+				Tenant:      opt.Tenant,
 				Fingerprint: opt.Fingerprint,
 			})
 			if certResult.IsError() {
@@ -338,7 +338,7 @@ func (s *Service) Proof(ctx context.Context, opt ProofOptions) op.Result[jsonmod
 func (s *Service) proofB(opt ProofOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, opt.Fingerprint).
 		SetBody(body).
 		SetContentType(types.MimeTypeApplicationJSON).
@@ -350,7 +350,7 @@ func (s *Service) proofB(opt ProofOptions, body any) *httpcore.TryRequest {
 type CreateVerificationCodeOptions struct {
 	Fingerprint string `url:"-"`
 
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Generate a verification code for the proof of possession operation for the certificate (by a given fingerprint)
@@ -361,7 +361,7 @@ func (s *Service) CreateVerificationCode(ctx context.Context, opt CreateVerifica
 func (s *Service) createVerificationCodeB(opt CreateVerificationCodeOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, opt.Fingerprint).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiGenerateVerificationCode)
@@ -371,7 +371,7 @@ func (s *Service) createVerificationCodeB(opt CreateVerificationCodeOptions) *ht
 type ConfirmOptions struct {
 	Fingerprint string `url:"-"`
 
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Confirm the proof of possession of an already uploaded certificate (by a given fingerprint) for a specific tenant.
@@ -387,7 +387,7 @@ func (s *Service) Confirm(ctx context.Context, opt ConfirmOptions) op.Result[jso
 func (s *Service) confirmB(opt ConfirmOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, opt.Fingerprint).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiProofOfPossessionConfirm)

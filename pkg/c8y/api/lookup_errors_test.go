@@ -70,10 +70,6 @@ func lookupCalls(c *api.Client) []struct {
 			_, err := c.DeviceProfiles.ResolveID(ctx, "name:nosuch", nil)
 			return err
 		}},
-		{"configuration", "configuration not found: nosuch", func(ctx context.Context) error {
-			_, err := c.Configuration.ResolveID(ctx, "name:nosuch", nil)
-			return err
-		}},
 		{"configuration", "configuration not found: name=nosuch", func(ctx context.Context) error {
 			_, err := c.Repository.Configuration.ResolveID(ctx, "name:nosuch", nil)
 			return err

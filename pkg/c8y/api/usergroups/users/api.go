@@ -45,8 +45,8 @@ type Service struct {
 
 // ListOptions to list the users belonging to a specific user group.
 type ListOptions struct {
-	// TenantID is the tenant the group belongs to. Defaults to the current tenant.
-	TenantID string `url:"-"`
+	// Tenant is the tenant the group belongs to. Defaults to the current tenant.
+	Tenant string `url:"-"`
 	// GroupID is the ID of the group whose member users are listed.
 	GroupID string `url:"-"`
 	pagination.PaginationOptions
@@ -77,7 +77,7 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiGroupUsers)
@@ -85,8 +85,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 type AssignUserOptions struct {
-	TenantID string `url:"-"`
-	GroupID  string `url:"-"`
+	Tenant  string `url:"-"`
+	GroupID string `url:"-"`
 }
 
 // AssignUser adds a user to a user group. The body is the user reference document
@@ -101,7 +101,7 @@ func (s *Service) assignUserB(opt AssignUserOptions, body any) *httpcore.TryRequ
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeUserReference).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
 		SetBody(body).
 		SetURL(apiGroupUsers)
@@ -109,9 +109,9 @@ func (s *Service) assignUserB(opt AssignUserOptions, body any) *httpcore.TryRequ
 }
 
 type UnassignUserOptions struct {
-	TenantID string `url:"-"`
-	GroupID  string `url:"-"`
-	UserID   string `url:"-"`
+	Tenant  string `url:"-"`
+	GroupID string `url:"-"`
+	UserID  string `url:"-"`
 }
 
 // UnassignUser removes a user from a user group. A missing membership (404) is
@@ -123,7 +123,7 @@ func (s *Service) UnassignUser(ctx context.Context, opt UnassignUserOptions) op.
 func (s *Service) unassignUserB(opt UnassignUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
 		SetPathParam(paramUserId, opt.UserID).
 		SetURL(apiGroupUser)

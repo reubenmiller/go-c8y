@@ -36,12 +36,12 @@ func Test_RemoteAccess(t *testing.T) {
 	// create
 	createResult := client.RemoteAccess.Configurations.Create(ctx, remoteaccess_configurations.CreateOptions{
 		ManagedObjectID: mo.Data.ID(),
-		Body: model.RemoteAccessConfiguration{
-			Name:            "test",
-			Hostname:        "127.0.0.1",
-			Port:            22,
-			CredentialsType: model.RemoteAccessCredentialsTypeNone,
-			Protocol:        model.RemoteAccessProtocolPassthrough,
+		Body: map[string]any{
+			"name":            "test",
+			"hostname":        "127.0.0.1",
+			"port":            22,
+			"credentialsType": model.RemoteAccessCredentialsTypeNone,
+			"protocol":        model.RemoteAccessProtocolPassthrough,
 		},
 	})
 	assert.NoError(t, createResult.Err)
@@ -51,12 +51,12 @@ func Test_RemoteAccess(t *testing.T) {
 	updateResult := client.RemoteAccess.Configurations.Update(ctx, remoteaccess_configurations.UpdateOptions{
 		ManagedObjectID: mo.Data.ID(),
 		ConfigurationID: createResult.Data.ID(),
-		Body: model.RemoteAccessConfiguration{
-			Name:            "test",
-			Hostname:        "127.0.1.1",
-			Port:            22,
-			CredentialsType: model.RemoteAccessCredentialsTypeNone,
-			Protocol:        model.RemoteAccessProtocolPassthrough,
+		Body: map[string]any{
+			"name":            "test",
+			"hostname":        "127.0.1.1",
+			"port":            22,
+			"credentialsType": model.RemoteAccessCredentialsTypeNone,
+			"protocol":        model.RemoteAccessProtocolPassthrough,
 		},
 	})
 	assert.NoError(t, updateResult.Err)

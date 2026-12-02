@@ -45,7 +45,7 @@ func TestDeployAlreadySubscribedWithConflictAsError(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Deploy(strictCtx(), CreateOptions{File: file, TenantID: "t100"})
+	res := svc.Deploy(strictCtx(), CreateOptions{File: file, Tenant: "t100"})
 	if res.Err != nil {
 		t.Fatalf("Deploy: %v", res.Err)
 	}

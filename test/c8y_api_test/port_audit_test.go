@@ -8,7 +8,6 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/auditrecords"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,13 +17,13 @@ func Test_CreateAuditRecord(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	recordInput := model.AuditRecord{
-		Activity:    "Test audit entry",
-		Type:        "testAlarm",
-		Text:        "Test audit record 1",
-		Severity:    "MAJOR",
-		Time:        time.Now(),
-		Application: "myCITestApp",
+	recordInput := map[string]any{
+		"activity":    "Test audit entry",
+		"type":        "testAlarm",
+		"text":        "Test audit record 1",
+		"severity":    "MAJOR",
+		"time":        time.Now(),
+		"application": "myCITestApp",
 	}
 
 	// Create audit record
@@ -58,13 +57,13 @@ func Test_GetAuditRecords(t *testing.T) {
 	counter := 0
 	createAuditRecord := func(recordType string) {
 		counter++
-		recordInput := model.AuditRecord{
-			Activity:    "Test audit entry",
-			Type:        recordType,
-			Text:        fmt.Sprintf("Test audit record %d", counter),
-			Severity:    "MAJOR",
-			Time:        time.Now(),
-			Application: testDevice.Data.Name(),
+		recordInput := map[string]any{
+			"activity":    "Test audit entry",
+			"type":        recordType,
+			"text":        fmt.Sprintf("Test audit record %d", counter),
+			"severity":    "MAJOR",
+			"time":        time.Now(),
+			"application": testDevice.Data.Name(),
 		}
 		createResult := client.AuditRecords.Create(ctx, recordInput)
 		require.NoError(t, createResult.Err)

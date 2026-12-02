@@ -32,7 +32,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.List(context.Background(), ListOptions{TenantID: "t123"})
+	res := svc.List(context.Background(), ListOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("List: %v", res.Err)
 	}
@@ -42,8 +42,8 @@ func TestList(t *testing.T) {
 	if !strings.HasSuffix(gotPath, "/tenant/tenants/t123/trusted-certificates") {
 		t.Errorf("path = %q, want .../tenant/tenants/t123/trusted-certificates", gotPath)
 	}
-	if gotQuery.Has("TenantID") {
-		t.Errorf("query = %q, TenantID must not leak into query parameters", gotQuery.Encode())
+	if gotQuery.Has("Tenant") {
+		t.Errorf("query = %q, Tenant must not leak into query parameters", gotQuery.Encode())
 	}
 	count := 0
 	for cert, err := range res.Items() {
@@ -73,7 +73,7 @@ func TestCreate(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"name": "MyCert", "status": "ENABLED", "certInPemFormat": "abc"}
-	res := svc.Create(context.Background(), CreateOptions{TenantID: "t123"}, body)
+	res := svc.Create(context.Background(), CreateOptions{Tenant: "t123"}, body)
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
@@ -86,13 +86,13 @@ func TestCreate(t *testing.T) {
 	if !strings.Contains(gotBody, `"certInPemFormat":"abc"`) || !strings.Contains(gotBody, `"name":"MyCert"`) {
 		t.Errorf("body = %q, missing passthrough fields", gotBody)
 	}
-	if gotQuery.Has("TenantID") {
-		t.Errorf("query = %q, TenantID must not leak into query parameters", gotQuery.Encode())
+	if gotQuery.Has("Tenant") {
+		t.Errorf("query = %q, Tenant must not leak into query parameters", gotQuery.Encode())
 	}
 }
 
 // TestCreateWithAddToTrustStore verifies the AddToTrustStore option is sent as
-// the addToTrustStore query parameter (and TenantID stays out of the query).
+// the addToTrustStore query parameter (and Tenant stays out of the query).
 func TestCreateWithAddToTrustStore(t *testing.T) {
 	var gotQuery url.Values
 	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
@@ -105,7 +105,7 @@ func TestCreateWithAddToTrustStore(t *testing.T) {
 
 	addToTrustStore := false
 	res := svc.Create(context.Background(), CreateOptions{
-		TenantID:        "t123",
+		Tenant:          "t123",
 		AddToTrustStore: &addToTrustStore,
 	}, map[string]any{"name": "MyCert"})
 	if res.Err != nil {
@@ -114,8 +114,8 @@ func TestCreateWithAddToTrustStore(t *testing.T) {
 	if got := gotQuery.Get("addToTrustStore"); got != "false" {
 		t.Errorf("addToTrustStore query param = %q, want \"false\"", got)
 	}
-	if gotQuery.Has("TenantID") {
-		t.Errorf("query = %q, TenantID must not leak into query parameters", gotQuery.Encode())
+	if gotQuery.Has("Tenant") {
+		t.Errorf("query = %q, Tenant must not leak into query parameters", gotQuery.Encode())
 	}
 }
 
@@ -129,7 +129,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{TenantID: "t123", Fingerprint: fingerprintA})
+	res := svc.Get(context.Background(), GetOptions{Tenant: "t123", Fingerprint: fingerprintA})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -153,7 +153,7 @@ func TestUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), UpdateOptions{TenantID: "t123", Fingerprint: fingerprintA}, map[string]any{"status": "DISABLED"})
+	res := svc.Update(context.Background(), UpdateOptions{Tenant: "t123", Fingerprint: fingerprintA}, map[string]any{"status": "DISABLED"})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -177,7 +177,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), DeleteOptions{TenantID: "t123", Fingerprint: fingerprintA})
+	res := svc.Delete(context.Background(), DeleteOptions{Tenant: "t123", Fingerprint: fingerprintA})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}

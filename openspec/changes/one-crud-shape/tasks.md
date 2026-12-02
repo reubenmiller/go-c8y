@@ -25,13 +25,13 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 3. Option fields and one home per concept (api-10, api-11)
 
-- [ ] 3.1 `TenantID` -> `Tenant` in 27 fields (loginoptions through docs/c8y-oas.overlay.yml and regeneration)
-- [ ] 3.2 `ForceCascade *bool` in the repository delete options; replace `softwareitems.DeleteOptions.SkipCascade` (nil keeps `forceCascade=true`); tests for the zero-value query of each
-- [ ] 3.3 Typed status fields: `bulkoperations.ListOperationsOptions.Status`, `certificateauthority.CreateOptions.Status`, `registration.UpdateOptions.Status`
-- [ ] 3.4 `remoteaccess` `ManagedObjectID` fields resolve resolver forms like `Source`; offline test with `name:`
-- [ ] 3.5 Port `UpdateOptions{Body, File}` and the name lookup of `api/configuration` to `repository/configuration`; add a test comparing the dry-run requests of both services for the 8 CLI call sites; then delete `api/configuration` and `Client.Configuration`
-- [ ] 3.6 Delete the 31 unused `api/model` copies of jsonmodels types; move `AlarmSeverity`, `AlarmStatus`, `ApplicationType`, `RetentionRuleDataType`, `TrustedCertificateStatus` to `types` (c8ygen type map for the generated alarms filter)
-- [ ] 3.7 CLI: about 65 edits (configuration commands on `Repository.Configuration`, `Tenant:` fields, cascade, `types.AlarmSeverity`/`AlarmStatus`)
+- [x] 3.1 `TenantID` -> `Tenant` in 27 fields (loginoptions through docs/c8y-oas.overlay.yml and regeneration)
+- [x] 3.2 `ForceCascade *bool` in the repository delete options; replace `softwareitems.DeleteOptions.SkipCascade` (nil keeps `forceCascade=true`); tests for the zero-value query of each
+- [x] 3.3 Typed status fields: `bulkoperations.ListOperationsOptions.Status`, `certificateauthority.CreateOptions.Status`, `registration.UpdateOptions.Status`
+- [x] 3.4 `remoteaccess` `ManagedObjectID` fields resolve resolver forms like `Source`; offline test with `name:`
+- [x] 3.5 Port `UpdateOptions{Body, File}` and the name lookup of `api/configuration` to `repository/configuration`; add a test comparing the dry-run requests of both services for the 8 CLI call sites; then delete `api/configuration` and `Client.Configuration`
+- [x] 3.6 Delete the 31 unused `api/model` copies of jsonmodels types; move `AlarmSeverity`, `AlarmStatus`, `ApplicationType`, `RetentionRuleDataType`, `TrustedCertificateStatus` to `types` (c8ygen type map for the generated alarms filter)
+- [x] 3.7 CLI: about 65 edits (configuration commands on `Repository.Configuration`, `Tenant:` fields, cascade, `types.AlarmSeverity`/`AlarmStatus`)
 
 ## 4a. CRUD shape, inventory family (api-04, api-15 GetOrCreate/Upsert)
 

@@ -132,8 +132,9 @@ type GetOptions = managedobjects.GetOptions
 
 // DeleteOptions options to delete a software item
 type DeleteOptions struct {
-	// Delete options
-	SkipCascade bool `url:"-"`
+	// ForceCascade deletes the whole hierarchy without checking the type of the managed object.
+	// Nil sends forceCascade=true.
+	ForceCascade *bool `url:"-"`
 }
 
 // resolver handles software item resolution from various identifier formats
@@ -608,11 +609,14 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 }
 
 func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
+	forceCascade := true
+	if opt.ForceCascade != nil {
+		forceCascade = *opt.ForceCascade
+	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(paramID, ID).
-		SetQueryParam("forceCascade", fmt.Sprintf("%v", !opt.SkipCascade)).
-		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
+		SetQueryParam("forceCascade", fmt.Sprintf("%v", forceCascade)).
 		SetURL(apiManagedObject)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

@@ -11,9 +11,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -26,7 +25,7 @@ func Example_newClient() {
 	}
 
 	alarmCollection := client.Alarms.List(context.Background(), alarms.ListOptions{
-		Severity: model.NewAlarmSeverity(model.AlarmSeverityMajor),
+		Severity: types.NewAlarmSeverity(types.AlarmSeverityMajor),
 		PaginationOptions: pagination.PaginationOptions{
 			PageSize: 100,
 		},
@@ -34,8 +33,11 @@ func Example_newClient() {
 	if alarmCollection.Err != nil {
 		panic(alarmCollection.Err)
 	}
-	for alarm := range jsondoc.DecodeIter[model.Alarm](alarmCollection.Data.Iter()) {
-		slog.Info("alarm", "id", alarm.ID, "text", alarm.Text)
+	for alarm, err := range alarmCollection.Items() {
+		if err != nil {
+			panic(err)
+		}
+		slog.Info("alarm", "id", alarm.ID(), "text", alarm.Text())
 	}
 }
 

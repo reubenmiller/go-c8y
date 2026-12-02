@@ -59,6 +59,9 @@ type overlayOption struct {
 }
 
 type overlayField struct {
+	// Name replaces the Go field name derived from the parameter name (e.g.
+	// "Tenant" for the query parameter tenantId).
+	Name string `yaml:"name"`
 	Type string `yaml:"type"`
 	Doc  string `yaml:"doc"`
 	// Tag replaces the whole url tag body (e.g. "status,comma,omitempty" to
@@ -126,10 +129,14 @@ func LoadOverlay(path string) ([]resource, error) {
 				Imports:   oo.Imports,
 				Extra:     oo.ExtraFields,
 				FieldType: map[string]string{},
+				FieldName: map[string]string{},
 				FieldDoc:  map[string]string{},
 				FieldTag:  map[string]string{},
 			}
 			for name, fld := range oo.Fields {
+				if fld.Name != "" {
+					spec.FieldName[name] = fld.Name
+				}
 				if fld.Type != "" {
 					spec.FieldType[name] = fld.Type
 				}

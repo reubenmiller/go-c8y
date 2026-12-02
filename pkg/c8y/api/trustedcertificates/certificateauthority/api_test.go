@@ -23,7 +23,7 @@ func testService(handler http.HandlerFunc) (*Service, func()) {
 const fingerprintA = "0123456789abcdef0123456789abcdef01234567"
 
 // TestGet verifies the CA lookup filters by certificateAuthority and does not
-// leak the TenantID option into the query parameters.
+// leak the Tenant option into the query parameters.
 func TestGet(t *testing.T) {
 	var gotPath string
 	var gotQuery url.Values
@@ -34,7 +34,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{TenantID: "t123"})
+	res := svc.Get(context.Background(), GetOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -44,8 +44,8 @@ func TestGet(t *testing.T) {
 	if got := gotQuery.Get("certificateAuthority"); got != "true" {
 		t.Errorf("certificateAuthority query param = %q, want \"true\"", got)
 	}
-	if gotQuery.Has("TenantID") {
-		t.Errorf("query = %q, TenantID must not leak into query parameters", gotQuery.Encode())
+	if gotQuery.Has("Tenant") {
+		t.Errorf("query = %q, Tenant must not leak into query parameters", gotQuery.Encode())
 	}
 	if res.Data.Fingerprint() != fingerprintA {
 		t.Errorf("fingerprint = %q, want %q", res.Data.Fingerprint(), fingerprintA)
@@ -85,7 +85,7 @@ func TestUpdate(t *testing.T) {
 	svc, closeFn := testService(ca.handler)
 	defer closeFn()
 
-	res := svc.Update(context.Background(), UpdateOptions{TenantID: "t123"}, map[string]any{"status": "DISABLED"})
+	res := svc.Update(context.Background(), UpdateOptions{Tenant: "t123"}, map[string]any{"status": "DISABLED"})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -103,7 +103,7 @@ func TestCreate_AppliesSettingsThatDiffer(t *testing.T) {
 		ca := &caServer{conflict: conflict}
 		svc, closeFn := testService(ca.handler)
 
-		res := svc.Create(context.Background(), CreateOptions{TenantID: "t123", AutoRegistrationEnabled: &disabled})
+		res := svc.Create(context.Background(), CreateOptions{Tenant: "t123", AutoRegistrationEnabled: &disabled})
 		closeFn()
 		if res.Err != nil {
 			t.Fatalf("Create (conflict=%v): %v", conflict, res.Err)
@@ -140,7 +140,7 @@ func TestGet_NotFoundIsAnAPIError(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{TenantID: "t123"})
+	res := svc.Get(context.Background(), GetOptions{Tenant: "t123"})
 	if !core.ErrHasStatus(res.Err, http.StatusNotFound) {
 		t.Fatalf("Get without a CA: err = %#v, want a 404 core.Error", res.Err)
 	}

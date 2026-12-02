@@ -7,7 +7,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -186,7 +185,7 @@ func (s *Service) listByNameB(opt ListByNameOptions) *httpcore.TryRequest {
 
 type ListByTenantOptions struct {
 	// Unique identifier of a Cumulocity tenant
-	TenantID string
+	Tenant string
 
 	// Pagination options
 	pagination.PaginationOptions
@@ -202,7 +201,7 @@ func (s *Service) listByTenantB(opt ListByTenantOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiApplicationByTenantID)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
@@ -210,7 +209,7 @@ func (s *Service) listByTenantB(opt ListByTenantOptions) *httpcore.TryRequest {
 
 type ListByOwnerOptions struct {
 	// Unique identifier of a Cumulocity tenant
-	TenantID string
+	Tenant string
 
 	// Pagination options
 	pagination.PaginationOptions
@@ -225,7 +224,7 @@ func (s *Service) listByOwnerB(opt ListByOwnerOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiApplicationByOwner)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
@@ -404,7 +403,7 @@ func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryReque
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetPathParam(core.PathParamTenantID, tenantID).
-		SetBody(model.NewApplicationReference(selfURL)).
+		SetBody(map[string]any{"application": map[string]any{"self": selfURL}}).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiTenantApplications)
 	return httpcore.NewTryRequest(s.svc.Client, req)

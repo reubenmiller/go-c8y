@@ -43,10 +43,10 @@ resources:
               Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
               an id or a resolver form (name:, ext:, query:).
           status:
-            type: "[]model.AlarmStatus"
+            type: "[]types.AlarmStatus"
             tag: status,comma,omitempty # v1 parity: comma-joined array
           severity:
-            type: "[]model.AlarmSeverity"
+            type: "[]types.AlarmSeverity"
             tag: severity,comma,omitempty # v1 parity: comma-joined array
           type:
             tag: type,comma,omitempty # v1 parity: comma-joined array
@@ -54,7 +54,7 @@ resources:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions
         imports:
-          - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model
+          - github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types
     models:
       - type: Alarm
         schema: alarm
@@ -201,13 +201,16 @@ resources:
             type: pagination.PaginationOptions
 
   - package: loginoptions
-    # Migration fixes a bug: the hand-written TenantID was typed `bool`; the OAS (and the
-    # server) define tenantId as a string identifier, so it is now generated as string.
+    # The tenantId query parameter is generated as `Tenant string` (the one name of the
+    # tenant in every options struct); the OAS defines it as a string identifier.
     options:
       - type: ListOptions
         path: /tenant/loginOptions
         method: GET
         doc: ListOptions to filter the login options by.
+        fields:
+          tenantId:
+            name: Tenant
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions

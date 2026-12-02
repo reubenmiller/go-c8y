@@ -6,7 +6,6 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/logintokens"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -23,11 +22,9 @@ func Test_LoginTokensCreate(t *testing.T) {
 	assert.NoError(t, tok.Err)
 	assert.NotEmpty(t, tok.Data.AccessToken())
 
-	data := model.OAIToken{
-		AccessToken: tok.Data.AccessToken(),
-	}
-	xsrfToken := data.GetXSRFToken()
-	assert.NotEmpty(t, xsrfToken)
+	claim, err := authentication.ParseToken(tok.Data.AccessToken())
+	assert.NoError(t, err)
+	assert.NotEmpty(t, claim.XSRFToken)
 }
 
 func Test_LoginTokensCreate_PermissionDenied(t *testing.T) {

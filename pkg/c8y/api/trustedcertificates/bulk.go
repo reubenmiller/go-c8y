@@ -26,7 +26,7 @@ func (s *Service) createBulkB(opt CreateOptions, body any) *httpcore.TryRequest 
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetBody(body).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetURL(apiTrustedCertificatesBulk)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

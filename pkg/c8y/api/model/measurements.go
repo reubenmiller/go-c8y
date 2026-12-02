@@ -24,28 +24,11 @@ const (
 	MeasurementAggregationTypeMinutely MeasurementAggregationType = "MINUTELY"
 )
 
-// SupportedMeasurements is the list of measurement types supported by a managed object
-type SupportedMeasurements struct {
-	Values []string `json:"c8y_SupportedMeasurements,omitempty"`
-}
-
-// SupportedSeries is the list of measurement series in the form of "<fragment>.<series>"
-// that are supported by a managed object
-type SupportedSeries struct {
-	Values []string `json:"c8y_SupportedSeries,omitempty"`
-}
-
 // MeasurementRepresentationCollection is the generic data structure which contains the response cumulocity when requesting a measurement collection
 type MeasurementRepresentationCollection struct {
 	*BaseResponse
 
 	Measurements []MeasurementRepresentation `json:"measurements"`
-}
-
-type MeasurementCollection struct {
-	*BaseResponse
-
-	Measurements []Measurement `json:"measurements,omitempty"`
 }
 
 // MeasurementSeriesDefinition represents information about a single series
@@ -271,15 +254,6 @@ func (d *MeasurementSeriesGroup) MarshalCSV(delimiter string) ([]byte, error) {
 	}
 
 	return []byte(output), nil
-}
-
-// Measurement is the Cumulocity measurement representation in the platform
-type Measurement struct {
-	ID     string    `json:"id,omitempty"`
-	Source *Source   `json:"source,omitempty"`
-	Type   string    `json:"type,omitempty"`
-	Self   string    `json:"self,omitempty"`
-	Time   time.Time `json:"time,omitempty,omitzero"`
 }
 
 // SimpleMeasurementOptions contains the arguments which can be provided when using the NewSimpleMeasurementRepresentation constructor

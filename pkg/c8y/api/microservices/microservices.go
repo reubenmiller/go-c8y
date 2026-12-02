@@ -28,7 +28,7 @@ type CreateOptions struct {
 	Availability     string
 	ContextPath      string
 	ResourceURL      string
-	TenantID         string
+	Tenant           string
 	SkipSubscription bool
 	SkipUpload       bool
 }
@@ -109,7 +109,7 @@ func getApplicationDetails(log *slog.Logger, opt CreateOptions) (*model.Microser
 //  2. For a zip file, upload it as the microservice's binary. For any other
 //     file the microservice is hosted outside of the platform, so only the
 //     roles from the manifest are updated.
-//  3. Subscribe the tenant (opt.TenantID, default the client's tenant)
+//  3. Subscribe the tenant (opt.Tenant, default the client's tenant)
 //     unless SkipSubscription is set. An existing subscription is not an
 //     error.
 //
@@ -163,7 +163,7 @@ func (s *Service) deploy(ctx context.Context, opt CreateOptions) op.Result[jsonm
 
 	if !opt.SkipSubscription {
 		s.svc.Log().Info("subscribing to microservice", "id", id)
-		if sub := s.Subscribe(ctxhelpers.InternalStep(ctx), opt.TenantID, app.Data.Self()); sub.Err != nil {
+		if sub := s.Subscribe(ctxhelpers.InternalStep(ctx), opt.Tenant, app.Data.Self()); sub.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to subscribe to the microservice. %w", sub.Err), false)
 		}
 	}

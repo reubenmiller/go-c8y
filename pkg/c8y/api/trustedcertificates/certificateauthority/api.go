@@ -39,11 +39,11 @@ type Service struct {
 // CreateOptions are the settings of a new certificate authority. Settings
 // that are not set keep the platform's defaults.
 type CreateOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 
 	// Status (ENABLED or DISABLED) is set after the certificate authority is
 	// created, when it differs. Empty keeps the status.
-	Status string `url:"-"`
+	Status types.TrustedCertificateStatus `url:"-"`
 
 	// AutoRegistrationEnabled is set after the certificate authority is
 	// created, when it differs. nil keeps the setting.
@@ -52,7 +52,7 @@ type CreateOptions struct {
 
 // ListOptions trusted certificates filter options
 type GetOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Get the certificate authority
@@ -90,7 +90,7 @@ func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.
 func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetQueryParam("certificateAuthority", "true").
 		SetURL(apiTrustedCertificates)
@@ -108,7 +108,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 		return result
 	}
 	if result.Status == op.StatusDuplicate {
-		existing := s.Get(ctx, GetOptions{TenantID: opt.TenantID})
+		existing := s.Get(ctx, GetOptions{Tenant: opt.Tenant})
 		if existing.Err != nil {
 			return existing
 		}
@@ -117,7 +117,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 		result = existing
 	}
 	changes := map[string]any{}
-	if opt.Status != "" && !strings.EqualFold(opt.Status, result.Data.Status()) {
+	if opt.Status != "" && !strings.EqualFold(string(opt.Status), result.Data.Status()) {
 		changes["status"] = opt.Status
 	}
 	if opt.AutoRegistrationEnabled != nil && *opt.AutoRegistrationEnabled != result.Data.Get("autoRegistrationEnabled").Bool() {
@@ -126,12 +126,12 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	if len(changes) == 0 {
 		return result
 	}
-	return httpcore.Execute(ctx, s.updateB(opt.TenantID, result.Data.Fingerprint(), changes), jsonmodels.NewTrustedCertificate)
+	return httpcore.Execute(ctx, s.updateB(opt.Tenant, result.Data.Fingerprint(), changes), jsonmodels.NewTrustedCertificate)
 }
 
 // UpdateOptions options to update the tenant CA certificate
 type UpdateOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Update changes the tenant's CA certificate, e.g.
@@ -143,7 +143,7 @@ func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Re
 	if cert.Err != nil {
 		return cert
 	}
-	return httpcore.Execute(ctx, s.updateB(opt.TenantID, cert.Data.Fingerprint(), body), jsonmodels.NewTrustedCertificate)
+	return httpcore.Execute(ctx, s.updateB(opt.Tenant, cert.Data.Fingerprint(), body), jsonmodels.NewTrustedCertificate)
 }
 
 func (s *Service) updateB(tenantID, fingerprint string, body any) *httpcore.TryRequest {
@@ -178,7 +178,7 @@ func (s *Service) GetOrCreate(ctx context.Context, opt GetOptions) op.Result[jso
 
 // DeleteOptions options to delete the tenant CA certificate
 type DeleteOptions struct {
-	TenantID string `url:"-"`
+	Tenant string `url:"-"`
 }
 
 // Delete removes the tenant's CA certificate from the trusted certificates repository.
@@ -214,7 +214,7 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 func (s *Service) deleteB(opt DeleteOptions, fingerprint string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramFingerprint, fingerprint).
 		SetURL(apiTrustedCertificate)
 	return httpcore.NewTryRequest(s.svc.Client, req)

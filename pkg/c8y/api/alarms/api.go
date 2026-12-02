@@ -128,7 +128,7 @@ type CountOptions struct {
 	Resolved bool `url:"resolved,omitempty"`
 
 	// The severity of the alarm to search for
-	Severity []model.AlarmSeverity `url:"severity,omitempty"`
+	Severity []types.AlarmSeverity `url:"severity,omitempty"`
 
 	// Source device to filter alarms by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
@@ -136,7 +136,7 @@ type CountOptions struct {
 	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
-	Status []model.AlarmStatus `url:"status,omitempty"`
+	Status []types.AlarmStatus `url:"status,omitempty"`
 
 	// The types of alarm to search for
 	Type []string `url:"type,omitempty"`
@@ -178,10 +178,10 @@ type CreateOptions struct {
 	Text string
 
 	// Severity of the alarm (CRITICAL, MAJOR, MINOR, WARNING)
-	Severity model.AlarmSeverity
+	Severity types.AlarmSeverity
 
 	// Status of the alarm (ACTIVE, ACKNOWLEDGED, CLEARED)
-	Status model.AlarmStatus
+	Status types.AlarmStatus
 
 	// Time when the alarm occurred
 	Time time.Time
@@ -460,7 +460,7 @@ type BulkUpdateOptions struct {
 	Resolved bool `url:"resolved,omitempty"`
 
 	// The severity of the alarm to search for
-	Severity []model.AlarmSeverity `url:"severity,omitempty"`
+	Severity []types.AlarmSeverity `url:"severity,omitempty"`
 
 	// Source device to filter alarms by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
@@ -468,7 +468,7 @@ type BulkUpdateOptions struct {
 	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
-	Status []model.AlarmStatus `url:"status,omitempty"`
+	Status []types.AlarmStatus `url:"status,omitempty"`
 
 	// When set to true, alarms for related source assets, devices and additions will
 	// also be included in the response. When this parameter is provided a source
@@ -540,7 +540,7 @@ type DeleteListOptions struct {
 	Resolved bool `url:"resolved,omitempty"`
 
 	// The severity of the alarm to search for
-	Severity []model.AlarmSeverity `url:"severity,omitempty"`
+	Severity []types.AlarmSeverity `url:"severity,omitempty"`
 
 	// Source device to filter alarms by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
@@ -548,7 +548,7 @@ type DeleteListOptions struct {
 	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
-	Status []model.AlarmStatus `url:"status,omitempty"`
+	Status []types.AlarmStatus `url:"status,omitempty"`
 
 	// The types of alarm to search for
 	Type []string `url:"type,omitempty"`

@@ -18,7 +18,7 @@
 //	}
 //
 //	result := client.Alarms.List(ctx, alarms.ListOptions{
-//		Severity: []model.AlarmSeverity{model.AlarmSeverityMajor},
+//		Severity: []types.AlarmSeverity{types.AlarmSeverityMajor},
 //	})
 //	if result.Err != nil {
 //		return result.Err

@@ -29,7 +29,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.List(context.Background(), ListOptions{TenantID: "t1", UserID: "u1"})
+	result := svc.List(context.Background(), ListOptions{Tenant: "t1", UserID: "u1"})
 	if result.Err != nil {
 		t.Fatalf("List: %v", result.Err)
 	}
@@ -69,7 +69,7 @@ func TestAssignRole(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"role": map[string]any{"self": "http://x/user/roles/ROLE_A"}}
-	result := svc.AssignRole(context.Background(), AssignRoleOptions{TenantID: "t1", UserID: "u1"}, body)
+	result := svc.AssignRole(context.Background(), AssignRoleOptions{Tenant: "t1", UserID: "u1"}, body)
 	if result.Err != nil {
 		t.Fatalf("AssignRole: %v", result.Err)
 	}
@@ -97,7 +97,7 @@ func TestUnassignRole(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.UnassignRole(context.Background(), UnassignRoleOptions{TenantID: "t1", UserID: "u1", RoleID: "ROLE_A"})
+	result := svc.UnassignRole(context.Background(), UnassignRoleOptions{Tenant: "t1", UserID: "u1", RoleID: "ROLE_A"})
 	if result.Err != nil {
 		t.Fatalf("UnassignRole: %v", result.Err)
 	}
@@ -120,7 +120,7 @@ func TestListPaginationQuery(t *testing.T) {
 	})
 	defer closeFn()
 
-	opt := ListOptions{TenantID: "t1", UserID: "u1"}
+	opt := ListOptions{Tenant: "t1", UserID: "u1"}
 	opt.PageSize = 5
 	opt.WithTotalElements = true
 	if res := svc.List(context.Background(), opt); res.Err != nil {

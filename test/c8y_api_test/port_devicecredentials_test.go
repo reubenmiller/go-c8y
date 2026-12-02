@@ -65,7 +65,7 @@ func Test_DeviceRequest_CRUD(t *testing.T) {
 
 	// Update device request
 	updateResult := client.Devices.Registration.Update(ctx, deviceID, registration.UpdateOptions{
-		Status: string(types.DeviceRequestStatusPendingAccepted),
+		Status: types.DeviceRequestStatusPendingAccepted,
 	})
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)

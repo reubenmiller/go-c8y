@@ -11,7 +11,7 @@
 //		Source:   managedobjects.ByName("my-device"),
 //		Type:     "example_HighTemperature",
 //		Text:     "Temperature is too high",
-//		Severity: model.AlarmSeverityMajor,
+//		Severity: types.AlarmSeverityMajor,
 //	})
 //	fmt.Println(created.Data.ID(), created.Err)
 package alarms

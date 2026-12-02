@@ -38,7 +38,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 func main() {
@@ -50,7 +50,7 @@ func main() {
 	}
 
 	result := client.Alarms.List(context.Background(), alarms.ListOptions{
-		Severity: []model.AlarmSeverity{model.AlarmSeverityMajor},
+		Severity: []types.AlarmSeverity{types.AlarmSeverityMajor},
 	})
 	if result.Err != nil {
 		fmt.Fprintln(os.Stderr, "could not list alarms:", result.Err)

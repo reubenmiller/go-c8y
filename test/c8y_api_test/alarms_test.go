@@ -197,13 +197,13 @@ func Test_AlarmCreateByName(t *testing.T) {
 
 	result := client.Alarms.CreateRaw(
 		context.Background(),
-		model.Alarm{
+		map[string]any{
 			// For programmatic usage, use the model directly
-			Source:   model.NewSource(mo.Data.ID()),
-			Type:     "c8y_MapAlarm",
-			Text:     "Test with inline map",
-			Severity: "WARNING",
-			Time:     time.Now(),
+			"source":   model.NewSource(mo.Data.ID()),
+			"type":     "c8y_MapAlarm",
+			"text":     "Test with inline map",
+			"severity": "WARNING",
+			"time":     time.Now(),
 		},
 	)
 	assert.NoError(t, result.Err)

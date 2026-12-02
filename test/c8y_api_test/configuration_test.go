@@ -160,9 +160,9 @@ func Test_Configuration_Update(t *testing.T) {
 	})
 
 	// Update
-	updateResult := client.Repository.Configuration.Update(ctx, configID, map[string]any{
+	updateResult := client.Repository.Configuration.Update(ctx, configID, configuration.UpdateOptions{Body: map[string]any{
 		"description": "Updated description",
-	})
+	}})
 	assert.NoError(t, updateResult.Err)
 	assert.Equal(t, configID, updateResult.Data.ID())
 	assert.Equal(t, "Updated description", updateResult.Data.Description())
@@ -183,7 +183,7 @@ func Test_Configuration_Delete(t *testing.T) {
 
 	// Delete
 	deleteResult := client.Repository.Configuration.Delete(ctx, configID, configuration.DeleteOptions{
-		ForceCascade: true,
+		ForceCascade: new(true),
 	})
 	assert.NoError(t, deleteResult.Err)
 

@@ -37,8 +37,8 @@ type Service struct {
 
 // ListOptions to list the role references assigned to a specific user.
 type ListOptions struct {
-	// TenantID is the tenant the user belongs to. Defaults to the current tenant.
-	TenantID string `url:"-"`
+	// Tenant is the tenant the user belongs to. Defaults to the current tenant.
+	Tenant string `url:"-"`
 	// UserID is the ID of the user whose role references are listed.
 	UserID string `url:"-"`
 	pagination.PaginationOptions
@@ -68,7 +68,7 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserId, opt.UserID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiUserRoles)
@@ -76,8 +76,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 type AssignRoleOptions struct {
-	TenantID string `url:"-"`
-	UserID   string `url:"-"`
+	Tenant string `url:"-"`
+	UserID string `url:"-"`
 }
 
 // AssignRole assigns a role to a user. The body is the role reference document
@@ -92,7 +92,7 @@ func (s *Service) assignRoleB(opt AssignRoleOptions, body any) *httpcore.TryRequ
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserId, opt.UserID).
 		SetBody(body).
 		SetURL(apiUserRoles)
@@ -100,9 +100,9 @@ func (s *Service) assignRoleB(opt AssignRoleOptions, body any) *httpcore.TryRequ
 }
 
 type UnassignRoleOptions struct {
-	TenantID string `url:"-"`
-	UserID   string `url:"-"`
-	RoleID   string `url:"-"`
+	Tenant string `url:"-"`
+	UserID string `url:"-"`
+	RoleID string `url:"-"`
 }
 
 // UnassignRole removes a role from a user. A missing role reference (404) is
@@ -114,7 +114,7 @@ func (s *Service) UnassignRole(ctx context.Context, opt UnassignRoleOptions) op.
 func (s *Service) unassignRoleB(opt UnassignRoleOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(core.PathParamTenantID, opt.TenantID).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserId, opt.UserID).
 		SetPathParam(paramRoleId, opt.RoleID).
 		SetURL(apiUserRole)

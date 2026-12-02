@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	usersgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
@@ -71,12 +70,12 @@ func Test_CRUD_User(t *testing.T) {
 	name := "my-ci-user" + testingutils.RandomString(7)
 	password := testingutils.RandomPassword(32)
 
-	userInput := model.User{
-		Username:  name,
-		Email:     name + "@no-reply.org",
-		Password:  password,
-		FirstName: "User01",
-		LastName:  "CI",
+	userInput := map[string]any{
+		"userName":  name,
+		"email":     name + "@no-reply.org",
+		"password":  password,
+		"firstName": "User01",
+		"lastName":  "CI",
 	}
 
 	// Create user
@@ -84,10 +83,10 @@ func Test_CRUD_User(t *testing.T) {
 
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
-	assert.Equal(t, userInput.Username, createResult.Data.ID())
-	assert.Equal(t, userInput.Username, createResult.Data.UserName())
-	assert.Equal(t, userInput.FirstName, createResult.Data.FirstName())
-	assert.Equal(t, userInput.LastName, createResult.Data.LastName())
+	assert.Equal(t, name, createResult.Data.ID())
+	assert.Equal(t, name, createResult.Data.UserName())
+	assert.Equal(t, "User01", createResult.Data.FirstName())
+	assert.Equal(t, "CI", createResult.Data.LastName())
 
 	userID := createResult.Data.ID()
 
@@ -102,10 +101,10 @@ func Test_CRUD_User(t *testing.T) {
 	updateResult := client.Users.Update(ctx, users.UpdateOptions{
 		ID:     users.ByID(userID),
 		Tenant: client.Auth().Tenant,
-	}, model.User{
-		FirstName: "Alfred",
-		LastName:  "Peabody",
-		Phone:     "+61 7 1234 5678",
+	}, map[string]any{
+		"firstName": "Alfred",
+		"lastName":  "Peabody",
+		"phone":     "+61 7 1234 5678",
 	})
 
 	require.NoError(t, updateResult.Err)
@@ -140,8 +139,8 @@ func Test_UpdateCurrentUser(t *testing.T) {
 	ctx := context.Background()
 
 	randomFirstName := fmt.Sprintf("testUser-%d", time.Now().Unix())
-	result := client.Users.Current.Update(ctx, model.User{
-		FirstName: randomFirstName,
+	result := client.Users.Current.Update(ctx, map[string]any{
+		"firstName": randomFirstName,
 	})
 
 	require.NoError(t, result.Err)
@@ -213,8 +212,8 @@ func Test_AddUserToGroup(t *testing.T) {
 
 	// Add user to group
 	assignResult := client.UserGroups.Users.AssignUser(ctx, usersgroups.AssignUserOptions{
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 	}, map[string]any{
 		"user": map[string]any{
 			"self": currentUser.Data.Self(),
@@ -227,8 +226,8 @@ func Test_AddUserToGroup(t *testing.T) {
 
 	// Get the users in the group
 	listUsersResult := client.UserGroups.Users.List(ctx, usersgroups.ListOptions{
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 	})
 	require.NoError(t, listUsersResult.Err)
 	assert.Equal(t, 200, listUsersResult.HTTPStatus)
@@ -239,9 +238,9 @@ func Test_AddUserToGroup(t *testing.T) {
 
 	// Remove user from group
 	unassignResult := client.UserGroups.Users.UnassignUser(ctx, usersgroups.UnassignUserOptions{
-		UserID:   currentUser.Data.ID(),
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		UserID:  currentUser.Data.ID(),
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 	})
 
 	require.NoError(t, unassignResult.Err)
@@ -272,8 +271,8 @@ func Test_GetUsersByGroup(t *testing.T) {
 
 	// Add user to temp group
 	assignResult := client.UserGroups.Users.AssignUser(ctx, usersgroups.AssignUserOptions{
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 	}, map[string]any{
 		"user": map[string]any{
 			"self": currentUser.Data.Self(),
@@ -284,8 +283,8 @@ func Test_GetUsersByGroup(t *testing.T) {
 
 	// Get users in group
 	listUsersResult := client.UserGroups.Users.List(ctx, usersgroups.ListOptions{
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 	})
 	require.NoError(t, listUsersResult.Err)
 	assert.Equal(t, 200, listUsersResult.HTTPStatus)
@@ -381,8 +380,8 @@ func Test_AssignRoleToUser(t *testing.T) {
 
 	// Assign role to user
 	assignResult := client.UserRoles.Users.AssignRole(ctx, userrolesusers.AssignRoleOptions{
-		UserID:   client.Auth().Username,
-		TenantID: client.Auth().Tenant,
+		UserID: client.Auth().Username,
+		Tenant: client.Auth().Tenant,
 	}, map[string]any{
 		"role": map[string]any{
 			"self": roles[0].Self(),
@@ -407,9 +406,9 @@ func Test_AssignRoleToUser(t *testing.T) {
 
 	// Unassign role from user
 	unassignResult := client.UserRoles.Users.UnassignRole(ctx, userrolesusers.UnassignRoleOptions{
-		UserID:   client.Auth().Username,
-		RoleID:   assignResult.Data.ID(),
-		TenantID: client.Auth().Tenant,
+		UserID: client.Auth().Username,
+		RoleID: assignResult.Data.ID(),
+		Tenant: client.Auth().Tenant,
 	})
 	require.NoError(t, unassignResult.Err)
 	assert.Equal(t, 204, unassignResult.HTTPStatus)
@@ -440,15 +439,15 @@ func Test_AssignRoleToGroup(t *testing.T) {
 
 	// Remove role from group if necessary (don't worry about the response)
 	client.UserRoles.Groups.UnassignRole(ctx, userrolesgroups.UnassignRoleOptions{
-		GroupID:  groupID,
-		RoleID:   roles[0].ID(),
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		RoleID:  roles[0].ID(),
+		Tenant:  client.Auth().Tenant,
 	})
 
 	// Assign role to group
 	assignResult := client.UserRoles.Groups.AssignRole(ctx, userrolesgroups.AssignRoleOptions{
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 	}, map[string]any{
 		"role": map[string]any{
 			"self": roles[0].Self(),
@@ -460,8 +459,8 @@ func Test_AssignRoleToGroup(t *testing.T) {
 
 	// Get roles by group
 	groupRolesResult := client.UserRoles.Groups.List(ctx, userrolesgroups.ListOptions{
-		GroupID:  groupID,
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		Tenant:  client.Auth().Tenant,
 		PaginationOptions: pagination.PaginationOptions{
 			PageSize: 2000,
 		},
@@ -485,9 +484,9 @@ func Test_AssignRoleToGroup(t *testing.T) {
 
 	// Unassign role from group
 	unassignResult := client.UserRoles.Groups.UnassignRole(ctx, userrolesgroups.UnassignRoleOptions{
-		GroupID:  groupID,
-		RoleID:   assignResult.Data.ID(),
-		TenantID: client.Auth().Tenant,
+		GroupID: groupID,
+		RoleID:  assignResult.Data.ID(),
+		Tenant:  client.Auth().Tenant,
 	})
 	require.NoError(t, unassignResult.Err)
 	assert.Equal(t, 204, unassignResult.HTTPStatus)

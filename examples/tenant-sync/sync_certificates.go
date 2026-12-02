@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha1"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/csv"
 	"encoding/pem"
 	"fmt"
@@ -12,9 +15,9 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
@@ -30,18 +33,56 @@ func (spec TrustedCertificateSpec) resolvedSource() Source {
 	return source
 }
 
+// trustedCertificate is the request body of a trusted certificate: the
+// certificate content and the desired state.
+type trustedCertificate struct {
+	Name                    string                         `json:"name,omitempty"`
+	CertInPemFormat         string                         `json:"certInPemFormat,omitempty"`
+	Fingerprint             string                         `json:"fingerprint,omitempty"`
+	Status                  types.TrustedCertificateStatus `json:"status,omitempty"`
+	AutoRegistrationEnabled *bool                          `json:"autoRegistrationEnabled,omitempty"`
+}
+
+// newTrustedCertificate builds the request body from a DER encoded certificate,
+// a base64 encoded DER certificate (the format stored in Cumulocity) or a
+// PEM block. The name is the subject common name and the status is ENABLED.
+func newTrustedCertificate(in []byte) (*trustedCertificate, error) {
+	var contents []byte
+	if derBytes, err := certutil.Base64Decode(in); err == nil {
+		contents = derBytes
+	} else if block, _ := pem.Decode(in); block != nil && block.Type == certutil.CertificateBlockType {
+		contents = block.Bytes
+	} else {
+		contents = in
+	}
+
+	x509Cert, err := x509.ParseCertificate(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	autoRegistration := false
+	return &trustedCertificate{
+		Name:                    x509Cert.Subject.CommonName,
+		CertInPemFormat:         base64.StdEncoding.EncodeToString(contents),
+		Fingerprint:             fmt.Sprintf("%x", sha1.Sum(contents)),
+		AutoRegistrationEnabled: &autoRegistration,
+		Status:                  types.TrustedCertificateStatusEnabled,
+	}, nil
+}
+
 // loadTrustedCertificates reads the certificates of a file: every CERTIFICATE
 // block of a PEM file (other blocks, e.g. private keys, are ignored), or a
 // single DER/base64 encoded certificate. The desired name is the override
 // from the manifest, falling back to the certificate subject common name and
 // then the filename.
-func loadTrustedCertificates(path, nameOverride string) ([]*model.TrustedCertificate, error) {
+func loadTrustedCertificates(path, nameOverride string) ([]*trustedCertificate, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 
-	var certs []*model.TrustedCertificate
+	var certs []*trustedCertificate
 	rest := raw
 	for {
 		var block *pem.Block
@@ -52,7 +93,7 @@ func loadTrustedCertificates(path, nameOverride string) ([]*model.TrustedCertifi
 		if block.Type != certutil.CertificateBlockType {
 			continue
 		}
-		cert, err := model.NewTrustedCertificate(block.Bytes)
+		cert, err := newTrustedCertificate(block.Bytes)
 		if err != nil {
 			return nil, fmt.Errorf("invalid certificate: %w", err)
 		}
@@ -61,7 +102,7 @@ func loadTrustedCertificates(path, nameOverride string) ([]*model.TrustedCertifi
 
 	if len(certs) == 0 {
 		// Not PEM: try the whole file as a DER or base64 encoded certificate
-		cert, err := model.NewTrustedCertificate(bytes.TrimSpace(raw))
+		cert, err := newTrustedCertificate(bytes.TrimSpace(raw))
 		if err != nil {
 			return nil, fmt.Errorf("no certificates found (expected PEM, DER or base64 encoded DER): %w", err)
 		}
@@ -143,11 +184,11 @@ func (s *Syncer) SyncTrustedCertificates(ctx context.Context, specs []TrustedCer
 
 // syncTrustedCertificate ensures a single certificate exists with the desired
 // name/status/autoRegistrationEnabled, recording the outcome
-func (s *Syncer) syncTrustedCertificate(ctx context.Context, spec TrustedCertificateSpec, cert *model.TrustedCertificate, filename string, existing map[string]jsonmodels.TrustedCertificate) {
+func (s *Syncer) syncTrustedCertificate(ctx context.Context, spec TrustedCertificateSpec, cert *trustedCertificate, filename string, existing map[string]jsonmodels.TrustedCertificate) {
 	// Desired state: the status defaults to ENABLED and autoRegistration is
 	// only managed when set in the manifest
 	if spec.Status != "" {
-		cert.Status = model.TrustedCertificateStatus(spec.Status)
+		cert.Status = types.TrustedCertificateStatus(spec.Status)
 	}
 	cert.AutoRegistrationEnabled = spec.AutoRegistrationEnabled
 

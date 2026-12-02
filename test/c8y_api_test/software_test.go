@@ -7,7 +7,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -20,11 +19,11 @@ func Test_Software(t *testing.T) {
 	// Get Or Create software item (new item)
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "ci-artifact" //nolint:misspell
-	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Some custom artifact name", //nolint:misspell
+	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Some custom artifact name", //nolint:misspell
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -43,11 +42,11 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, 1, collection.Data.Length())
 
 	// Get Or Create software item (existing item)
-	software2 := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Some custom artifact name", //nolint:misspell
+	software2 := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Some custom artifact name", //nolint:misspell
 	})
 	assert.NoError(t, software2.Err)
 	t.Cleanup(func() {
@@ -59,9 +58,9 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, software2.Data.ID(), software.Data.ID())
 
 	// Custom GetOrCreate command
-	result := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
-		Name:         softwareName,
-		SoftwareType: softwareType,
+	result := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+		"name":         softwareName,
+		"softwareType": softwareType,
 	})
 	assert.NoError(t, result.Err)
 
@@ -88,11 +87,11 @@ func Test_SoftwareResolver(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "ci-artifact" //nolint:misspell
 
-	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Some custom artifact name", //nolint:misspell
+	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Some custom artifact name", //nolint:misspell
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -121,11 +120,11 @@ func Test_SoftwareResolver_ByID(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -158,11 +157,11 @@ func Test_SoftwareResolver_ByName(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -199,11 +198,11 @@ func Test_SoftwareResolver_ByQuery(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -261,11 +260,11 @@ func Test_SoftwareUpdate_WithResolver(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -277,8 +276,8 @@ func Test_SoftwareUpdate_WithResolver(t *testing.T) {
 	updateResult := client.Repository.Software.Items.Update(
 		context.Background(),
 		softwareitems.ByName(softwareName, softwareType),
-		model.Software{
-			Description: newDescription,
+		map[string]any{
+			"description": newDescription,
 		},
 	)
 	assert.NoError(t, updateResult.Err)
@@ -292,11 +291,11 @@ func Test_SoftwareDelete_WithResolver(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 
@@ -324,11 +323,11 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
@@ -356,8 +355,8 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 		deferredResult := client.Repository.Software.Items.Update(
 			api.WithDeferredExecution(context.Background(), true),
 			softwareitems.ByName(softwareName),
-			model.Software{
-				Description: "Deferred update",
+			map[string]any{
+				"description": "Deferred update",
 			},
 		)
 		assert.NoError(t, deferredResult.Err)
@@ -383,11 +382,11 @@ func Test_SoftwareMetadata(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), model.Software{
-		Name:         softwareName,
-		Type:         "c8y_Software",
-		SoftwareType: softwareType,
-		Description:  "Test software",
+	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+		"name":         softwareName,
+		"type":         "c8y_Software",
+		"softwareType": softwareType,
+		"description":  "Test software",
 	})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
