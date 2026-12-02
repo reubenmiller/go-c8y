@@ -38,7 +38,7 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 - [x] 4a.1 managedobjects, devices, agents, devicegroups, deviceprofiles, smartgroups, childadditions, childassets, childdevices, repository/*: R1 signatures; `CreateOptions`/`UpdateOptions` with `Body` and the typed fields `Name`, `Type`, `Fragments`; delete the `Raw` methods
 - [x] 4a.2 `GetOrCreate` and `Upsert(ctx, [parent,] ref, opt CreateOptions)`; delete the `GetOrCreateBy*`, `GetOrCreateWith`, `UpsertBy*`, `UpsertWith` variants and the four devices copies
 - [x] 4a.3 Offline tests: raw body byte-identical to before, typed fields over `Body`, references in a raw body resolved, get-or-create sends one create
-- [ ] 4a.4 CLI: 42 edits
+- [x] 4a.4 CLI: 30 files edited (go-c8y-cli#861)
 
 ## 4b. CRUD shape, time series and files (api-04)
 
