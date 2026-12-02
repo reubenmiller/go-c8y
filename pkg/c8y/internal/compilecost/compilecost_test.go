@@ -43,7 +43,12 @@ import (
 // Raised to 4,110 for the request metadata of every result (Attempts,
 // Idempotent, RequestID, Retryable): the four Execute functions call one
 // generic function which fills it in (4,104).
-const budget = 4110
+//
+// Raised to 4,175 for the Deployment Manager service (client.DeploymentManager,
+// 4,160): five op.Result and two pagination.Iterator instantiations for its
+// deployment, target state, gate configuration, fleet statistics and
+// threshold models.
+const budget = 4175
 
 func TestCompiledFunctionBudget(t *testing.T) {
 	if testing.Short() {

@@ -42,6 +42,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/databroker"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/datahub"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/dataprep"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deploymentmanager"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
@@ -160,6 +161,7 @@ type Client struct {
 	DataBroker           *databroker.Service
 	DataHub              *datahub.Service
 	DataPreparation      *dataprep.Service
+	DeploymentManager    *deploymentmanager.Service
 	DigitalTwin          *dtm.Service
 	Devices              *devices.Service
 	DeviceGroups         *devicegroups.Service
@@ -622,6 +624,7 @@ func (c *Client) initServices() {
 	c.DataBroker = servicefactory.New[*databroker.Service](&c.common)
 	c.DataHub = servicefactory.New[*datahub.Service](&c.common)
 	c.DataPreparation = servicefactory.New[*dataprep.Service](&c.common)
+	c.DeploymentManager = servicefactory.New[*deploymentmanager.Service](&c.common)
 	c.DigitalTwin = servicefactory.New1[*dtm.Service](&c.common, c.ManagedObjects)
 	c.Devices = servicefactory.New1[*devices.Service](&c.common, c.ManagedObjects)
 	c.DeviceGroups = servicefactory.New[*devicegroups.Service](&c.common)
