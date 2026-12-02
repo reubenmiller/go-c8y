@@ -5,12 +5,12 @@ agents.ListOptions	1	pkg/cmd/agents/list_list.go:185
 agents.ListOptions.GetOptions	6	pkg/cmd/agents/list_list.go:186 pkg/cmd/agents/list_list.go:187 pkg/cmd/agents/list_list.go:188
 agents.ListOptions.PaginationOptions	1	pkg/cmd/agents/list_list.go:192
 agents.ListOptions.Query	1	pkg/cmd/agents/list_list.go:185
-agents.Service.Create	1	pkg/cmd/agents/create_create.go:107
+agents.Service.Create	1	pkg/cmd/agents/create_create.go:108
 agents.Service.Delete	1	pkg/cmd/agents/delete_delete.go:97
 agents.Service.Get	1	pkg/cmd/agents/get_get.go:102
 agents.Service.ListAll	1	pkg/cmd/agents/list_list.go:194
 agents.Service.ResolveID	1	pkg/cmdparser/reference.go:206
-agents.Service.Update	1	pkg/cmd/agents/update_update.go:106
+agents.Service.Update	1	pkg/cmd/agents/update_update.go:107
 alarms.BulkUpdateOptions	1	pkg/cmd/alarms/updatecollection_updateCollection.go:110
 alarms.BulkUpdateOptions.CreatedFrom	1	pkg/cmd/alarms/updatecollection_updateCollection.go:113
 alarms.BulkUpdateOptions.CreatedTo	1	pkg/cmd/alarms/updatecollection_updateCollection.go:114
@@ -70,7 +70,7 @@ api.BrowserFlowOptions	3	pkg/c8ylogin/loginv2.go:134 pkg/c8ylogin/loginv2.go:437
 api.BrowserFlowOptions.CallbackURL	1	pkg/c8ylogin/loginv2.go:463
 api.BrowserFlowOptions.OpenBrowser	3	pkg/c8ylogin/loginv2.go:447 pkg/c8ylogin/loginv2.go:448 pkg/c8ylogin/loginv2.go:462
 api.Client	65	pkg/completion/application.go:23 pkg/completion/application.go:31 pkg/completion/application.go:260
-api.Client.Agents	6	pkg/cmd/agents/create_create.go:107 pkg/cmd/agents/delete_delete.go:97 pkg/cmd/agents/get_get.go:102
+api.Client.Agents	6	pkg/cmd/agents/create_create.go:108 pkg/cmd/agents/delete_delete.go:97 pkg/cmd/agents/get_get.go:102
 api.Client.Alarms	9	pkg/cmd/alarms/count_count.go:120 pkg/cmd/alarms/create_create.go:128 pkg/cmd/alarms/deletecollection_deleteCollection.go:124
 api.Client.Applications	44	pkg/completion/application.go:27 pkg/completion/application.go:261 pkg/completion/uiPlugin.go:171
 api.Client.AuditRecords	3	pkg/cmd/auditrecords/create_create.go:113 pkg/cmd/auditrecords/get_get.go:81 pkg/cmd/auditrecords/list_list.go:103
@@ -82,7 +82,7 @@ api.Client.BulkOperations	6	pkg/cmd/bulkoperations/create_create.go:122 pkg/cmd/
 api.Client.DataBroker	3	pkg/cmd/databroker/get_get.go:78 pkg/cmd/databroker/list_list.go:79 pkg/cmd/databroker/update_update.go:98
 api.Client.DataHub	9	pkg/cmd/datahub/configuration/list_list.go:90 pkg/cmd/datahub/jobs/cancel_cancel.go:82 pkg/cmd/datahub/jobs/create_create.go:101
 api.Client.DeviceGroups	22	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:94 pkg/cmd/devicegroups/assigngroup_assignGroup.go:94
-api.Client.DeviceProfiles	6	pkg/cmd/deviceprofiles/create_create.go:102 pkg/cmd/deviceprofiles/delete_delete.go:86 pkg/cmd/deviceprofiles/get_get.go:98
+api.Client.DeviceProfiles	6	pkg/cmd/deviceprofiles/create_create.go:103 pkg/cmd/deviceprofiles/delete_delete.go:86 pkg/cmd/deviceprofiles/get_get.go:98
 api.Client.Devices	19	pkg/completion/deviceregistration.go:21 pkg/cmd/deviceregistration/approve_approve.go:112 pkg/cmd/deviceregistration/delete_delete.go:86
 api.Client.Events	12	pkg/cmd/events/create_create.go:124 pkg/cmd/events/createbinary_createBinary.go:107 pkg/cmd/events/delete_delete.go:82
 api.Client.Features	12	pkg/completion/feature.go:19 pkg/cmd/features/delete_delete.go:85 pkg/cmd/features/disable_disable.go:104
@@ -101,7 +101,7 @@ api.Client.Repository	51	pkg/cmd/configuration/create_create.go:123 pkg/cmd/conf
 api.Client.Request	1	pkg/c8ystream/request.go:52
 api.Client.RetentionRules	5	pkg/cmd/retentionrules/create_create.go:115 pkg/cmd/retentionrules/delete_delete.go:79 pkg/cmd/retentionrules/get_get.go:78
 api.Client.SetAuth	4	pkg/c8ylogin/legacyflow.go:506 pkg/c8ylogin/loginv2.go:280 pkg/c8ylogin/loginv2.go:315
-api.Client.SmartGroups	6	pkg/cmdparser/reference.go:214 pkg/cmd/smartgroups/create_create.go:104 pkg/cmd/smartgroups/delete_delete.go:87
+api.Client.SmartGroups	6	pkg/cmdparser/reference.go:214 pkg/cmd/smartgroups/create_create.go:105 pkg/cmd/smartgroups/delete_delete.go:87
 api.Client.Tenants	47	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62 pkg/completion/tenant.go:21
 api.Client.TrustedCertificates	14	pkg/completion/certificate.go:19 pkg/cmd/devicemanagement/certificates/create_create.go:123 pkg/cmd/devicemanagement/certificates/delete_delete.go:96
 api.Client.UIApplicationPlugins	2	pkg/c8yextensions/plugins/plugins.go:78 pkg/cmd/ui/applications/plugins/list_list.manual.go:102
@@ -164,7 +164,7 @@ api.LoginOptions.TOTPSecret	2	pkg/c8ylogin/legacyflow.go:514 pkg/c8ylogin/loginv
 api.LookupError.Err	1	pkg/c8ystream/errors.go:244
 api.LookupError.Reference	2	pkg/c8ystream/errors.go:281 pkg/c8ystream/resolver.go:70
 api.LookupError.Resource	2	pkg/c8ystream/errors.go:248 pkg/c8ystream/errors.go:284
-api.Middleware	1	pkg/c8ystream/observe.go:30
+api.Middleware	1	pkg/c8ystream/observe.go:31
 api.NewClient	6	pkg/cmdutil/clientv2.go:261 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:231
 api.NoProxy	1	pkg/cmdutil/wsconnector.go:39
 api.PasswordChangeChallenge	1	pkg/c8ylogin/loginv2.go:591
@@ -205,7 +205,7 @@ api.WithMockResponses	1	pkg/c8ystream/runner.go:444
 api.WithNoAccept	1	pkg/c8ystream/client.go:54
 api.WithNotFoundAsError	2	pkg/c8ystream/batch.go:79 pkg/c8ystream/runner.go:665
 api.WithProcessingMode	1	pkg/c8ystream/client.go:35
-api.WithRequestApprover	2	pkg/c8ystream/runner.go:467 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:229
+api.WithRequestApprover	2	pkg/c8ystream/runner.go:467 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:234
 api.WithRequestHook	5	pkg/c8ystream/client.go:56 pkg/c8ystream/runner.go:667 pkg/c8ystream/runner.go:670
 api.WithResponseBodyWrapper	1	pkg/c8ystream/runner.go:455
 api.WithTenant	14	pkg/cmd/devicemanagement/certificates/delete_delete.go:96 pkg/cmd/devicemanagement/certificates/get_get.go:97 pkg/cmd/devicemanagement/certificates/update_update.go:116
@@ -390,24 +390,24 @@ devicegroups.ListOptions	1	pkg/cmd/devicegroups/list_list.go:165
 devicegroups.ListOptions.GetOptions	5	pkg/cmd/devicegroups/list_list.go:166 pkg/cmd/devicegroups/list_list.go:167 pkg/cmd/devicegroups/list_list.go:168
 devicegroups.ListOptions.PaginationOptions	1	pkg/cmd/devicegroups/list_list.go:171
 devicegroups.ListOptions.Query	1	pkg/cmd/devicegroups/list_list.go:165
-devicegroups.Service.Create	1	pkg/cmd/devicegroups/create_create.go:111
+devicegroups.Service.Create	1	pkg/cmd/devicegroups/create_create.go:112
 devicegroups.Service.Delete	1	pkg/cmd/devicegroups/delete_delete.go:89
 devicegroups.Service.Get	1	pkg/cmd/devicegroups/get_get.go:98
 devicegroups.Service.ListAll	1	pkg/cmd/devicegroups/list_list.go:173
 devicegroups.Service.ResolveID	17	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:94 pkg/cmd/devicegroups/assigngroup_assignGroup.go:94
-devicegroups.Service.Update	1	pkg/cmd/devicegroups/update_update.go:104
+devicegroups.Service.Update	1	pkg/cmd/devicegroups/update_update.go:105
 deviceprofiles.DeleteOptions	1	pkg/cmd/deviceprofiles/delete_delete.go:86
 deviceprofiles.GetOptions	1	pkg/cmd/deviceprofiles/get_get.go:90
 deviceprofiles.ListOptions	1	pkg/cmd/deviceprofiles/list_list.go:130
 deviceprofiles.ListOptions.GetOptions	5	pkg/cmd/deviceprofiles/list_list.go:131 pkg/cmd/deviceprofiles/list_list.go:132 pkg/cmd/deviceprofiles/list_list.go:133
 deviceprofiles.ListOptions.PaginationOptions	1	pkg/cmd/deviceprofiles/list_list.go:136
 deviceprofiles.ListOptions.Query	1	pkg/cmd/deviceprofiles/list_list.go:130
-deviceprofiles.Service.Create	1	pkg/cmd/deviceprofiles/create_create.go:102
+deviceprofiles.Service.Create	1	pkg/cmd/deviceprofiles/create_create.go:103
 deviceprofiles.Service.Delete	1	pkg/cmd/deviceprofiles/delete_delete.go:86
 deviceprofiles.Service.Get	1	pkg/cmd/deviceprofiles/get_get.go:98
 deviceprofiles.Service.ListAll	1	pkg/cmd/deviceprofiles/list_list.go:138
 deviceprofiles.Service.ResolveID	1	pkg/cmdparser/reference.go:218
-deviceprofiles.Service.Update	1	pkg/cmd/deviceprofiles/update_update.go:106
+deviceprofiles.Service.Update	1	pkg/cmd/deviceprofiles/update_update.go:107
 deviceprofiles.TypeProfile	1	pkg/cmd/deviceprofiles/list_list.go:126
 devices.DeleteOptions	1	pkg/cmd/devices/delete_delete.go:90
 devices.EnrollOptions	2	pkg/cmd/devices/enroll/enroll.manual.go:282 pkg/cmd/devices/enroll/enroll.manual.go:283
@@ -429,7 +429,7 @@ devices.RegistrationRequired	1	pkg/cmd/devices/enroll/enroll.manual.go:239
 devices.RegistrationRequired.Err	2	pkg/cmd/devices/enroll/enroll.manual.go:240 pkg/cmd/devices/enroll/enroll.manual.go:241
 devices.RegistrationRequired.ExternalID	1	pkg/cmd/devices/enroll/enroll.manual.go:243
 devices.RegistrationRequired.OneTimePassword	1	pkg/cmd/devices/enroll/enroll.manual.go:243
-devices.Service.Create	1	pkg/cmd/devices/create_create.go:121
+devices.Service.Create	1	pkg/cmd/devices/create_create.go:122
 devices.Service.Delete	1	pkg/cmd/devices/delete_delete.go:95
 devices.Service.Enroll	1	pkg/cmd/devices/enroll/enroll.manual.go:254
 devices.Service.Enrollment	2	pkg/cmd/devices/enroll/enroll.manual.go:233 pkg/cmd/devices/enroll/enroll.manual.go:243
@@ -438,7 +438,7 @@ devices.Service.ListAll	1	pkg/cmd/devices/list_list.go:209
 devices.Service.ListSupportedMeasurements	1	pkg/cmd/devices/getsupportedmeasurements_getSupportedMeasurements.go:91
 devices.Service.ListSupportedSeries	1	pkg/cmd/devices/getsupportedseries_getSupportedSeries.go:91
 devices.Service.Registration	8	pkg/completion/deviceregistration.go:21 pkg/cmd/deviceregistration/approve_approve.go:112 pkg/cmd/deviceregistration/delete_delete.go:86
-devices.Service.Update	2	pkg/cmd/devices/update_update.go:117 pkg/cmd/devices/availability/set_set.go:114
+devices.Service.Update	2	pkg/cmd/devices/update_update.go:118 pkg/cmd/devices/availability/set_set.go:115
 devices/enrollment.NewDeviceEnrollmentBannerOptions	1	pkg/cmd/devices/enroll/enroll.manual.go:238
 devices/enrollment.Service.CreateCertificateSigningRequest	1	pkg/cmd/devices/enroll/enroll.manual.go:233
 devices/enrollment.Service.WriteBanner	1	pkg/cmd/devices/enroll/enroll.manual.go:243
@@ -526,6 +526,7 @@ identity.Service.Delete	1	pkg/cmd/identity/delete_delete.go:87
 identity.Service.Get	1	pkg/cmd/identity/get_get.go:84
 identity.Service.List	1	pkg/cmd/identity/list_list.go:93
 identity.Service.Search	1	pkg/cmd/identity/find_find.go:94
+inventory/managedobjects.CreateOptions	6	pkg/cmd/agents/create_create.go:108 pkg/cmd/devicegroups/create_create.go:112 pkg/cmd/deviceprofiles/create_create.go:103
 inventory/managedobjects.DeleteOptions	2	pkg/cmd/devices/services/delete_delete.go:100 pkg/cmd/inventory/delete_delete.go:90
 inventory/managedobjects.GetOptions	11	pkg/completion/deviceService.go:62 pkg/completion/firmwareVersion.go:28 pkg/completion/firmwareVersionPatch.go:28
 inventory/managedobjects.ListOptions	16	pkg/completion/application.go:302 pkg/completion/completion.go:45 pkg/completion/completion.go:51
@@ -545,7 +546,7 @@ inventory/managedobjects.Service.ChildAdditions	9	pkg/cmd/devicegroups/children/
 inventory/managedobjects.Service.ChildAssets	11	pkg/cmd/devicegroups/assigndevice_assignDevice.go:103 pkg/cmd/devicegroups/assigngroup_assignGroup.go:103 pkg/cmd/devicegroups/listassets_listAssets.go:108
 inventory/managedobjects.Service.ChildDevices	6	pkg/cmd/devicegroups/children/childref/childref.go:61 pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/assignchild_assignChild.go:103
 inventory/managedobjects.Service.Count	1	pkg/cmd/inventory/count_count.go:123
-inventory/managedobjects.Service.Create	1	pkg/cmd/inventory/create_create.go:97
+inventory/managedobjects.Service.Create	1	pkg/cmd/inventory/create_create.go:98
 inventory/managedobjects.Service.Delete	2	pkg/cmd/devices/services/delete_delete.go:100 pkg/cmd/inventory/delete_delete.go:97
 inventory/managedobjects.Service.Get	6	pkg/c8ywait/checks.go:74 pkg/c8ywait/checks.go:182 pkg/c8ywait/checks.go:217
 inventory/managedobjects.Service.GetAvailability	1	pkg/cmd/devices/availability/get_get.go:93
@@ -555,27 +556,35 @@ inventory/managedobjects.Service.ListAll	4	pkg/cmd/devices/services/find_find.go
 inventory/managedobjects.Service.ListSupportedSeries	1	pkg/completion/measurements.go:40
 inventory/managedobjects.Service.ResolveID	60	pkg/cmd/applications/open/open.manual.go:135 pkg/cmd/binaries/list_list.go:114 pkg/cmd/devicegroups/assigndevice_assignDevice.go:98
 inventory/managedobjects.Service.SubscribeStream	1	pkg/cmd/inventory/subscribe/subscribe.manual.go:91
-inventory/managedobjects.Service.Update	2	pkg/cmd/devices/services/update_update.go:120 pkg/cmd/inventory/update_update.go:100
+inventory/managedobjects.Service.Update	2	pkg/cmd/devices/services/update_update.go:121 pkg/cmd/inventory/update_update.go:101
 inventory/managedobjects.Service.UpdateUser	1	pkg/cmd/devices/user/update_update.go:111
+inventory/managedobjects.UpdateOptions	10	pkg/cmd/agents/update_update.go:107 pkg/cmd/devicegroups/update_update.go:105 pkg/cmd/deviceprofiles/update_update.go:107
+inventory/managedobjects/child.CreateOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:36 pkg/cmd/devicegroups/children/create_create.go:117 pkg/cmd/devices/children/create_create.go:117
+inventory/managedobjects/child.GetOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:35 pkg/cmd/devicegroups/children/get_get.go:104 pkg/cmd/devices/children/get_get.go:106
 inventory/managedobjects/child.ListOptions	7	pkg/cmd/devicegroups/children/childref/childref.go:69 pkg/cmd/devicegroups/children/childref/childref.go:70 pkg/cmd/devicegroups/children/list_list.go:123
+inventory/managedobjects/childadditions.CreateOptions	2	pkg/cmd/devices/services/create_create.go:118 pkg/cmd/inventory/additions/create_create.go:102
+inventory/managedobjects/childadditions.GetOptions	1	pkg/cmd/inventory/additions/get_get.go:89
 inventory/managedobjects/childadditions.ListOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:73 pkg/cmd/devices/services/serviceref/serviceref.go:50 pkg/cmd/devices/services/list_list.go:125
 inventory/managedobjects/childadditions.Service.Assign	1	pkg/cmd/inventory/additions/assign_assign.go:90
-inventory/managedobjects/childadditions.Service.Create	2	pkg/cmd/devices/services/create_create.go:117 pkg/cmd/inventory/additions/create_create.go:101
-inventory/managedobjects/childadditions.Service.Get	1	pkg/cmd/inventory/additions/get_get.go:88
+inventory/managedobjects/childadditions.Service.Create	2	pkg/cmd/devices/services/create_create.go:118 pkg/cmd/inventory/additions/create_create.go:102
+inventory/managedobjects/childadditions.Service.Get	1	pkg/cmd/inventory/additions/get_get.go:89
 inventory/managedobjects/childadditions.Service.ListAll	3	pkg/cmd/devicegroups/children/childref/childref.go:73 pkg/cmd/devices/services/serviceref/serviceref.go:54 pkg/cmd/devices/services/list_list.go:129
 inventory/managedobjects/childadditions.Service.Unassign	1	pkg/cmd/inventory/additions/unassign_unassign.go:88
+inventory/managedobjects/childassets.GetOptions	1	pkg/cmd/inventory/assets/get_get.go:89
 inventory/managedobjects/childassets.ListOptions	5	pkg/cmd/devicegroups/listassets_listAssets.go:102 pkg/cmd/devicegroups/listassets_listAssets.go:107 pkg/cmd/devicegroups/children/childref/childref.go:75
 inventory/managedobjects/childassets.Service.Assign	3	pkg/cmd/devicegroups/assigndevice_assignDevice.go:103 pkg/cmd/devicegroups/assigngroup_assignGroup.go:103 pkg/cmd/inventory/assets/assign_assign.go:112
-inventory/managedobjects/childassets.Service.Get	1	pkg/cmd/inventory/assets/get_get.go:88
+inventory/managedobjects/childassets.Service.Get	1	pkg/cmd/inventory/assets/get_get.go:89
 inventory/managedobjects/childassets.Service.ListAll	3	pkg/cmd/devicegroups/listassets_listAssets.go:108 pkg/cmd/devicegroups/children/childref/childref.go:75 pkg/cmd/devices/listassets_listAssets.go:105
 inventory/managedobjects/childassets.Service.Unassign	3	pkg/cmd/devicegroups/unassigndevice_unassignDevice.go:99 pkg/cmd/devicegroups/unassigngroup_unassignGroup.go:99 pkg/cmd/inventory/assets/unassign_unassign.go:88
+inventory/managedobjects/childdevices.CreateOptions.Body	5	pkg/cmd/devicegroups/children/create_create.go:117 pkg/cmd/devices/children/create_create.go:117 pkg/cmd/devices/services/create_create.go:118
+inventory/managedobjects/childdevices.GetOptions	1	pkg/cmd/devices/getchild_getChild.go:104
 inventory/managedobjects/childdevices.ListOptions	3	pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/listchildren_listChildren.go:102 pkg/cmd/devices/listchildren_listChildren.go:106
 inventory/managedobjects/childdevices.ListOptions.PaginationOptions	10	pkg/cmd/devicegroups/listassets_listAssets.go:105 pkg/cmd/devicegroups/children/list_list.go:126 pkg/cmd/devices/listassets_listAssets.go:102
 inventory/managedobjects/childdevices.ListOptions.Query	7	pkg/cmd/devicegroups/children/list_list.go:123 pkg/cmd/devices/children/list_list.go:124 pkg/cmd/devices/services/serviceref/serviceref.go:51
 inventory/managedobjects/childdevices.ListOptions.WithChildren	7	pkg/cmd/devicegroups/listassets_listAssets.go:103 pkg/cmd/devicegroups/children/list_list.go:124 pkg/cmd/devices/listchildren_listChildren.go:103
 inventory/managedobjects/childdevices.ListOptions.WithChildrenCount	6	pkg/cmd/devicegroups/listassets_listAssets.go:104 pkg/cmd/devicegroups/children/list_list.go:125 pkg/cmd/devices/children/list_list.go:126
 inventory/managedobjects/childdevices.Service.Assign	1	pkg/cmd/devices/assignchild_assignChild.go:103
-inventory/managedobjects/childdevices.Service.Get	1	pkg/cmd/devices/getchild_getChild.go:103
+inventory/managedobjects/childdevices.Service.Get	1	pkg/cmd/devices/getchild_getChild.go:104
 inventory/managedobjects/childdevices.Service.ListAll	2	pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/listchildren_listChildren.go:107
 inventory/managedobjects/childdevices.Service.Unassign	1	pkg/cmd/devices/unassignchild_unassignChild.go:102
 loginoptions.ListOptions	3	pkg/c8ylogin/legacyflow.go:228 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
@@ -662,10 +671,10 @@ model.InventoryQuery.ByGroupID	4	pkg/cmd/agents/list_list.go:180 pkg/cmd/deviceg
 model.InventoryQuery.HasFragment	6	pkg/cmd/agents/list_list.go:166 pkg/cmd/devicegroups/list_list.go:143 pkg/cmd/devices/list_list.go:177
 model.MeasurementAggregationType	1	pkg/cmd/measurements/getseries_getSeries.go:94
 model.NewInventoryQuery	14	pkg/cmd/agents/list_list.go:150 pkg/cmd/devicegroups/list_list.go:127 pkg/cmd/devicegroups/children/list_list.go:115
-notification2.ClientOptions	3	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:141 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:168 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:224
+notification2.ClientOptions	3	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:141 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:168 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:229
 notification2.ClientOptions.ConnectionOptions	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:150
 notification2.ClientOptions.Consumer	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:142
-notification2.ClientOptions.Logger	2	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:156 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:296
+notification2.ClientOptions.Logger	2	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:156 pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:301
 notification2.ClientOptions.Options	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:144
 notification2.ClientOptions.Token	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:143
 notification2.DeleteBySourceOptions	1	pkg/cmd/notification2/subscriptions/deletebysource_deleteBySource.go:87
@@ -677,8 +686,8 @@ notification2.ListOptions.PaginationOptions	2	pkg/completion/notification2.go:24
 notification2.ListOptions.Source	1	pkg/cmd/notification2/subscriptions/list_list.go:107
 notification2.ListOptions.Subscription	1	pkg/cmd/notification2/subscriptions/list_list.go:103
 notification2.ListOptions.TypeFilter	1	pkg/cmd/notification2/subscriptions/list_list.go:104
-notification2.MessageStream	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:224
-notification2.Service.CreateClient	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:229
+notification2.MessageStream	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:229
+notification2.Service.CreateClient	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:234
 notification2.Service.CreateRaw	1	pkg/cmd/notification2/subscriptions/create_create.go:147
 notification2.Service.CreateTokenRaw	1	pkg/cmd/notification2/tokens/create_create.go:131
 notification2.Service.Delete	1	pkg/cmd/notification2/subscriptions/delete_delete.go:90
@@ -728,8 +737,8 @@ pagination.PaginationOptions.SinglePage	1	pkg/c8ystream/pagination.go:43
 pagination.PaginationOptions.Strategy	11	pkg/c8ystream/pagination.go:36 pkg/c8ystream/pagination.go:60 pkg/c8ystream/pagination.go:60
 pagination.PaginationOptions.WithTotalElements	2	pkg/config/commonoptions.go:31 pkg/c8ystream/pagination.go:33
 pagination.PaginationOptions.WithTotalPages	6	pkg/config/commonoptions.go:30 pkg/c8ystream/pagination.go:32 pkg/cmd/alarms/assert/count_count.manual.go:90
-pagination.StrategyAuto	17	pkg/c8ystream/pagination.go:60 pkg/cmd/agents/list_list.go:137 pkg/cmd/agents/list_list.go:139
-pagination.StrategyIDKeyset	16	pkg/cmd/agents/list_list.go:140 pkg/cmd/agents/list_list.go:143 pkg/cmd/configuration/list_list.go:108
+pagination.StrategyAuto	16	pkg/c8ystream/pagination.go:60 pkg/cmd/agents/list_list.go:137 pkg/cmd/agents/list_list.go:139
+pagination.StrategyIDKeyset	15	pkg/cmd/agents/list_list.go:140 pkg/cmd/agents/list_list.go:143 pkg/cmd/configuration/list_list.go:108
 pagination.StrategyKind	8	pkg/c8ystream/pagination.go:36 pkg/cmd/agents/list_list.go:135 pkg/cmd/configuration/list_list.go:103
 pagination.StrategyOffset	2	pkg/c8ystream/pagination.go:61 pkg/cmd/root/root.go:346
 pagination.StrategyTimeKeyset	1	pkg/cmd/root/root.go:347
@@ -789,29 +798,32 @@ repository/configuration.CreateOptions.File	1	pkg/cmd/configuration/create_creat
 repository/configuration.DeleteOptions	1	pkg/cmd/configuration/delete_delete.go:90
 repository/configuration.DeleteOptions.ForceCascade	1	pkg/cmd/configuration/delete_delete.go:90
 repository/configuration.GetOptions	3	pkg/cmd/configuration/get_get.go:90 pkg/cmd/configuration/send_send.go:152 pkg/repodetails/repodetails.go:162
-repository/configuration.ListOptions	2	pkg/cmd/configuration/list_list.go:133 pkg/repodetails/repodetails.go:173
-repository/configuration.ListOptions.ConfigurationType	2	pkg/cmd/configuration/list_list.go:135 pkg/repodetails/repodetails.go:175
-repository/configuration.ListOptions.Description	1	pkg/cmd/configuration/list_list.go:138
-repository/configuration.ListOptions.DeviceType	1	pkg/cmd/configuration/list_list.go:137
-repository/configuration.ListOptions.GetOptions	5	pkg/cmd/configuration/list_list.go:141 pkg/cmd/configuration/list_list.go:142 pkg/cmd/configuration/list_list.go:143
-repository/configuration.ListOptions.Name	2	pkg/cmd/configuration/list_list.go:136 pkg/repodetails/repodetails.go:174
-repository/configuration.ListOptions.OrderBy	1	pkg/cmd/configuration/list_list.go:139
-repository/configuration.ListOptions.PaginationOptions	2	pkg/cmd/configuration/list_list.go:146 pkg/repodetails/repodetails.go:176
-repository/configuration.ListOptions.Query	1	pkg/cmd/configuration/list_list.go:134
+repository/configuration.ListOptions	2	pkg/cmd/configuration/list_list.go:129 pkg/repodetails/repodetails.go:173
+repository/configuration.ListOptions.ConfigurationType	2	pkg/cmd/configuration/list_list.go:131 pkg/repodetails/repodetails.go:175
+repository/configuration.ListOptions.Description	1	pkg/cmd/configuration/list_list.go:134
+repository/configuration.ListOptions.DeviceType	1	pkg/cmd/configuration/list_list.go:133
+repository/configuration.ListOptions.GetOptions	5	pkg/cmd/configuration/list_list.go:140 pkg/cmd/configuration/list_list.go:141 pkg/cmd/configuration/list_list.go:142
+repository/configuration.ListOptions.Name	2	pkg/cmd/configuration/list_list.go:132 pkg/repodetails/repodetails.go:174
+repository/configuration.ListOptions.OrderBy	1	pkg/cmd/configuration/list_list.go:135
+repository/configuration.ListOptions.PaginationOptions	2	pkg/cmd/configuration/list_list.go:145 pkg/repodetails/repodetails.go:176
+repository/configuration.ListOptions.Query	1	pkg/cmd/configuration/list_list.go:130
+repository/configuration.ListOptions.Unordered	1	pkg/cmd/configuration/list_list.go:138
 repository/configuration.Service.Create	1	pkg/cmd/configuration/create_create.go:123
 repository/configuration.Service.Delete	1	pkg/cmd/configuration/delete_delete.go:92
 repository/configuration.Service.Get	3	pkg/cmd/configuration/get_get.go:98 pkg/cmd/configuration/send_send.go:152 pkg/repodetails/repodetails.go:162
 repository/configuration.Service.List	1	pkg/repodetails/repodetails.go:173
-repository/configuration.Service.ListAll	1	pkg/cmd/configuration/list_list.go:148
+repository/configuration.Service.ListAll	1	pkg/cmd/configuration/list_list.go:147
 repository/configuration.Service.ResolveID	1	pkg/cmdparser/reference.go:242
 repository/configuration.Service.Update	1	pkg/cmd/configuration/update_update.go:120
 repository/configuration.UpdateOptions	1	pkg/cmd/configuration/update_update.go:120
 repository/configuration.UpdateOptions.Body	1	pkg/cmd/configuration/update_update.go:121
 repository/configuration.UpdateOptions.File	1	pkg/cmd/configuration/update_update.go:122
 repository/configuration.UploadFileOptions	2	pkg/cmd/configuration/create_create.go:125 pkg/cmd/configuration/update_update.go:122
-repository/firmware.Service.Items	14	pkg/cmdparser/reference.go:238 pkg/cmd/firmware/create_create.go:108 pkg/cmd/firmware/delete_delete.go:92
+repository/firmware.Service.Items	14	pkg/cmdparser/reference.go:238 pkg/cmd/firmware/create_create.go:109 pkg/cmd/firmware/delete_delete.go:92
 repository/firmware.Service.Patches	5	pkg/cmdparser/reference.go:280 pkg/cmd/firmware/patches/delete_delete.go:112 pkg/cmd/firmware/patches/get_get.go:119
 repository/firmware.Service.Versions	6	pkg/repodetails/repodetails.go:96 pkg/cmdparser/reference.go:268 pkg/cmd/firmware/versions/delete_delete.go:112
+repository/firmware/firmwareitems.CreateOptions	1	pkg/cmd/firmware/create_create.go:109
+repository/firmware/firmwareitems.CreateOptions.Body	1	pkg/cmd/firmware/create_create.go:109
 repository/firmware/firmwareitems.DeleteOptions	1	pkg/cmd/firmware/delete_delete.go:90
 repository/firmware/firmwareitems.DeleteOptions.ForceCascade	1	pkg/cmd/firmware/delete_delete.go:90
 repository/firmware/firmwareitems.GetOptions	1	pkg/cmd/firmware/get_get.go:93
@@ -821,12 +833,12 @@ repository/firmware/firmwareitems.ListOptions.GetOptions	5	pkg/cmd/firmware/list
 repository/firmware/firmwareitems.ListOptions.Name	1	pkg/cmd/firmware/list_list.go:114
 repository/firmware/firmwareitems.ListOptions.PaginationOptions	1	pkg/cmd/firmware/list_list.go:123
 repository/firmware/firmwareitems.ListOptions.Query	1	pkg/cmd/firmware/list_list.go:116
-repository/firmware/firmwareitems.Service.CreateRaw	1	pkg/cmd/firmware/create_create.go:108
+repository/firmware/firmwareitems.Service.Create	1	pkg/cmd/firmware/create_create.go:109
 repository/firmware/firmwareitems.Service.Delete	1	pkg/cmd/firmware/delete_delete.go:92
 repository/firmware/firmwareitems.Service.Get	1	pkg/cmd/firmware/get_get.go:101
 repository/firmware/firmwareitems.Service.ListAll	1	pkg/cmd/firmware/list_list.go:125
 repository/firmware/firmwareitems.Service.ResolveID	9	pkg/cmdparser/reference.go:238 pkg/cmd/firmware/patches/delete_delete.go:105 pkg/cmd/firmware/patches/get_get.go:106
-repository/firmware/firmwareitems.Service.Update	1	pkg/cmd/firmware/update_update.go:111
+repository/firmware/firmwareitems.Service.Update	1	pkg/cmd/firmware/update_update.go:112
 repository/firmware/firmwarepatches.ByVersion	3	pkg/cmdparser/reference.go:279 pkg/cmd/firmware/patches/delete_delete.go:125 pkg/cmd/firmware/patches/get_get.go:132
 repository/firmware/firmwarepatches.ByVersionAndName	3	pkg/cmdparser/reference.go:279 pkg/cmd/firmware/patches/delete_delete.go:127 pkg/cmd/firmware/patches/get_get.go:134
 repository/firmware/firmwarepatches.CreateOptions	1	pkg/cmd/firmware/patches/create/create.go:137
@@ -873,8 +885,10 @@ repository/firmware/firmwareversions.Service.Get	2	pkg/repodetails/repodetails.g
 repository/firmware/firmwareversions.Service.ListAll	1	pkg/cmd/firmware/versions/list_list.go:143
 repository/firmware/firmwareversions.Service.ResolveID	1	pkg/cmdparser/reference.go:268
 repository/firmware/firmwareversions.UploadFileOptions	1	pkg/cmd/firmware/versions/create/create.go:142
-repository/software.Service.Items	11	pkg/repodetails/repodetails.go:48 pkg/cmdparser/reference.go:234 pkg/cmd/software/create_create.go:116
+repository/software.Service.Items	11	pkg/repodetails/repodetails.go:48 pkg/cmdparser/reference.go:234 pkg/cmd/software/create_create.go:117
 repository/software.Service.Versions	6	pkg/repodetails/repodetails.go:60 pkg/cmdparser/reference.go:256 pkg/cmd/software/versions/delete_delete.go:112
+repository/software/softwareitems.CreateOptions	1	pkg/cmd/software/create_create.go:117
+repository/software/softwareitems.CreateOptions.Body	1	pkg/cmd/software/create_create.go:117
 repository/software/softwareitems.DeleteOptions	1	pkg/cmd/software/delete_delete.go:90
 repository/software/softwareitems.DeleteOptions.ForceCascade	1	pkg/cmd/software/delete_delete.go:90
 repository/software/softwareitems.GetOptions	2	pkg/repodetails/repodetails.go:48 pkg/cmd/software/get_get.go:93
@@ -885,12 +899,12 @@ repository/software/softwareitems.ListOptions.Name	1	pkg/cmd/software/list_list.
 repository/software/softwareitems.ListOptions.PaginationOptions	1	pkg/cmd/software/list_list.go:131
 repository/software/softwareitems.ListOptions.Query	1	pkg/cmd/software/list_list.go:124
 repository/software/softwareitems.ListOptions.SoftwareType	1	pkg/cmd/software/list_list.go:122
-repository/software/softwareitems.Service.Create	1	pkg/cmd/software/create_create.go:116
+repository/software/softwareitems.Service.Create	1	pkg/cmd/software/create_create.go:117
 repository/software/softwareitems.Service.Delete	1	pkg/cmd/software/delete_delete.go:92
 repository/software/softwareitems.Service.Get	2	pkg/repodetails/repodetails.go:48 pkg/cmd/software/get_get.go:101
 repository/software/softwareitems.Service.ListAll	1	pkg/cmd/software/list_list.go:133
 repository/software/softwareitems.Service.ResolveID	5	pkg/cmdparser/reference.go:234 pkg/cmd/software/versions/delete_delete.go:105 pkg/cmd/software/versions/get_get.go:109
-repository/software/softwareitems.Service.Update	1	pkg/cmd/software/update_update.go:110
+repository/software/softwareitems.Service.Update	1	pkg/cmd/software/update_update.go:111
 repository/software/softwareversions.ByVersion	4	pkg/repodetails/repodetails.go:126 pkg/cmdparser/reference.go:253 pkg/cmd/software/versions/delete_delete.go:125
 repository/software/softwareversions.ByVersionAndName	4	pkg/repodetails/repodetails.go:128 pkg/cmdparser/reference.go:254 pkg/cmd/software/versions/delete_delete.go:127
 repository/software/softwareversions.CreateOptions	1	pkg/cmd/software/versions/create/create.go:136
@@ -920,6 +934,7 @@ retentionrules.Service.Delete	1	pkg/cmd/retentionrules/delete_delete.go:79
 retentionrules.Service.Get	1	pkg/cmd/retentionrules/get_get.go:78
 retentionrules.Service.ListAll	1	pkg/cmd/retentionrules/list_list.go:80
 retentionrules.Service.Update	1	pkg/cmd/retentionrules/update_update.go:113
+smartgroups.CreateOptions.Body	6	pkg/cmd/agents/create_create.go:108 pkg/cmd/devicegroups/create_create.go:112 pkg/cmd/deviceprofiles/create_create.go:103
 smartgroups.DeleteOptions	1	pkg/cmd/smartgroups/delete_delete.go:87
 smartgroups.DeleteOptions.Cascade	4	pkg/cmd/agents/delete_delete.go:93 pkg/cmd/devicegroups/delete_delete.go:87 pkg/cmd/devices/delete_delete.go:91
 smartgroups.DeleteOptions.ForceCascade	1	pkg/cmd/inventory/delete_delete.go:92
@@ -935,13 +950,14 @@ smartgroups.ListOptions	1	pkg/cmd/smartgroups/list_list.go:148
 smartgroups.ListOptions.GetOptions	5	pkg/cmd/smartgroups/list_list.go:149 pkg/cmd/smartgroups/list_list.go:150 pkg/cmd/smartgroups/list_list.go:151
 smartgroups.ListOptions.PaginationOptions	1	pkg/cmd/smartgroups/list_list.go:154
 smartgroups.ListOptions.Query	1	pkg/cmd/smartgroups/list_list.go:148
-smartgroups.Service.Create	1	pkg/cmd/smartgroups/create_create.go:104
+smartgroups.Service.Create	1	pkg/cmd/smartgroups/create_create.go:105
 smartgroups.Service.Delete	1	pkg/cmd/smartgroups/delete_delete.go:87
 smartgroups.Service.Get	1	pkg/cmd/smartgroups/get_get.go:101
 smartgroups.Service.ListAll	1	pkg/cmd/smartgroups/list_list.go:156
 smartgroups.Service.ResolveID	1	pkg/cmdparser/reference.go:214
-smartgroups.Service.Update	1	pkg/cmd/smartgroups/update_update.go:109
+smartgroups.Service.Update	1	pkg/cmd/smartgroups/update_update.go:110
 smartgroups.TypeDynamicGroup	1	pkg/cmd/smartgroups/list_list.go:134
+smartgroups.UpdateOptions.Body	10	pkg/cmd/agents/update_update.go:107 pkg/cmd/devicegroups/update_update.go:105 pkg/cmd/deviceprofiles/update_update.go:107
 source.ParseRef	2	pkg/c8ystream/resolver.go:385 pkg/repodetails/repodetails.go:48
 tenants.DeleteOptions	1	pkg/cmd/tenants/delete_delete.go:83
 tenants.ListApplicationReferencesOptions	4	pkg/cmd/tenants/listreferences_listreferences.go:101 pkg/cmd/tenants/listreferences_listreferences.go:103 pkg/cmd/tenants/applications/list_list.go:98

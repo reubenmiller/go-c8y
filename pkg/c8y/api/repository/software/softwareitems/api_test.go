@@ -105,7 +105,7 @@ func TestUpdateSendsBodyUnchanged(t *testing.T) {
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
-	if gotMethod != http.MethodPut || gotPath != "/inventory/managedObjects/12" || gotBody != `{"description": "d"}` {
+	if gotMethod != http.MethodPut || gotPath != "/inventory/managedObjects/12" || strings.TrimSpace(gotBody) != `{"description":"d"}` {
 		t.Errorf("update = %s %s %q", gotMethod, gotPath, gotBody)
 	}
 }

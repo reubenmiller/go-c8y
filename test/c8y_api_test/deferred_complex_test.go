@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func Test_DeferredExecution_GetOrCreateByName(t *testing.T) {
+func Test_DeferredExecution_GetOrCreate_ByName(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
@@ -21,15 +21,15 @@ func Test_DeferredExecution_GetOrCreateByName(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreateByName should support deferred execution")
+	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
-	assert.Equal(t, "getOrCreateByName", prepared.Meta["operation"])
+	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
 
 	// Note: We don't execute it in this test to avoid creating test data
 }
 
-func Test_DeferredExecution_GetOrCreateByFragment(t *testing.T) {
+func Test_DeferredExecution_GetOrCreate_ByFragment(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
@@ -40,13 +40,13 @@ func Test_DeferredExecution_GetOrCreateByFragment(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreateByFragment should support deferred execution")
+	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
-	assert.Equal(t, "getOrCreateByFragment", prepared.Meta["operation"])
+	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
 }
 
-func Test_DeferredExecution_GetOrCreateWith(t *testing.T) {
+func Test_DeferredExecution_GetOrCreate_ByQuery(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
@@ -58,13 +58,13 @@ func Test_DeferredExecution_GetOrCreateWith(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreateWith should support deferred execution")
+	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
-	assert.Equal(t, "getOrCreateWith", prepared.Meta["operation"])
+	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
 }
 
-func Test_DeferredExecution_GetOrCreateByExternalID(t *testing.T) {
+func Test_DeferredExecution_GetOrCreate_ByExternalID(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
@@ -75,8 +75,8 @@ func Test_DeferredExecution_GetOrCreateByExternalID(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreateByExternalID should support deferred execution")
+	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
-	assert.Equal(t, "getOrCreateByExternalID", prepared.Meta["operation"])
+	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
 }

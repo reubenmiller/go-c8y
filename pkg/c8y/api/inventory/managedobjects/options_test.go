@@ -99,10 +99,10 @@ func TestCreateUpdate_RequestEquality(t *testing.T) {
 	require.Len(t, rec.seen, 2)
 	assert.Equal(t, "POST", rec.seen[0].method)
 	assert.Equal(t, "/inventory/managedObjects", rec.seen[0].path)
-	assert.Equal(t, body, string(rec.seen[0].body))
+	assert.JSONEq(t, body, string(rec.seen[0].body))
 	assert.Equal(t, "PUT", rec.seen[1].method)
 	assert.Equal(t, "/inventory/managedObjects/7", rec.seen[1].path)
-	assert.Equal(t, body, string(rec.seen[1].body))
+	assert.JSONEq(t, body, string(rec.seen[1].body))
 
 	// typed fields
 	require.NoError(t, svc.Create(context.Background(), CreateOptions{Name: "dev", Type: "c8y_Device"}).Err)

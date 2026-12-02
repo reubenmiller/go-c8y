@@ -5,24 +5,22 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 
 | Item | Changes | CLI uses | CLI edits |
 |---|---:|---:|---:|
-| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 161 | 139 | 132 |
+| api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options) | 135 | 115 | 109 |
 | api-06 ResolveID signature and ambiguity error | 0 | 0 | 0 |
 | api-07 References are strings | 0 | 0 | 0 |
 | api-08 Iterator aliases | 0 | 0 | 0 |
 | api-10 Same concept, same option field | 7 | 10 | 0 |
 | api-11 One Configuration service, one model type, one enum home | 5 | 0 | 0 |
-| api-15 Method names | 33 | 0 | 0 |
+| api-15 Method names | 15 | 0 | 0 |
 | api-18 Context option helpers | 0 | 0 | 0 |
 | api-20 Sub-service shape and constructors | 0 | 0 | 0 |
 | api-21 Request methods outside the core verbs (round 3) | 142 | 78 | 78 |
-| All items (each key once) | 348 | 227 | 210 |
+| All items (each key once) | 304 | 203 | 187 |
 
 ## api-04 CRUD shape (Get, Create, Update, Delete; Raw variants; List and Download without options)
 
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
-| `agents.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `agents.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `alarms.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Alarm]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `alarms.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.Alarm]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `alarms.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Alarm]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -50,13 +48,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `dataprep.DiagnosticsService.Download` | `Download(ctx context.Context) op.Result[core.BinaryResponse]` | Download(ctx, opt DownloadOptions)  [no-options] | yes | 0 |
 | `dataprep.RuleService.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `dataprep.RuleService.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
-| `devicegroups.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `devicegroups.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `deviceprofiles.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `deviceprofiles.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `devices.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `devices.Service.Get` | `Get(ctx context.Context, ID string, opt managedobjects.GetOptions) op.Result[jsonmodels.ManagedObject]` | Get(ctx, id string, opt GetOptions)  [foreign-options] | no | 1 |
-| `devices.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
 | `devices/registration.Service.CreateCredentialsRaw` | `CreateCredentialsRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceCredentials]` | deleted: CreateCredentials(ctx, ..., opt CreateCredentialsOptions{Body: body}) | yes | 1 |
 | `devices/registration.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.DeviceRequest]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
 | `devices/registration.Service.Delete` | `Delete(ctx context.Context, id string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
@@ -88,14 +79,6 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `identity.Service.Delete` | `Delete(ctx context.Context, opts IdentityOptions) op.Result[core.NoContent]` | Delete(ctx, externalType string, externalID string, opt DeleteOptions)  [identity-in-options,options-name] | yes | 1 |
 | `identity.Service.Get` | `Get(ctx context.Context, opts IdentityOptions) op.Result[jsonmodels.Identity]` | Get(ctx, externalType string, externalID string, opt GetOptions)  [identity-in-options,options-name] | yes | 1 |
 | `identity.Service.List` | `List(ctx context.Context, id string) op.Result[jsonmodels.Identity]` | List(ctx, id string, opt ListOptions)  [no-options] | yes | 1 |
-| `inventory/managedobjects.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `inventory/managedobjects.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
-| `inventory/managedobjects/childadditions.Service.Create` | `Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 2 |
-| `inventory/managedobjects/childadditions.Service.Get` | `Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject]` | Get(ctx, parentID string, childID string, opt GetOptions)  [no-options] | yes | 1 |
-| `inventory/managedobjects/childassets.Service.Create` | `Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `inventory/managedobjects/childassets.Service.Get` | `Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject]` | Get(ctx, parentID string, childID string, opt GetOptions)  [no-options] | yes | 1 |
-| `inventory/managedobjects/childdevices.Service.Create` | `Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, parentID string, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `inventory/managedobjects/childdevices.Service.Get` | `Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject]` | Get(ctx, parentID string, childID string, opt GetOptions)  [no-options] | yes | 1 |
 | `loginoptions.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.LoginOption]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `loginoptions.Service.Delete` | `Delete(ctx context.Context, typeOrID string) op.Result[core.NoContent]` | Delete(ctx, typeOrID string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `loginoptions.Service.Get` | `Get(ctx context.Context, typeOrID string) op.Result[jsonmodels.LoginOption]` | Get(ctx, typeOrID string, opt GetOptions)  [no-options] | yes | 0 |
@@ -130,19 +113,10 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `remoteaccess/remoteaccess_configurations.Service.Delete` | `Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent]` | Delete(ctx, managedObjectID string, configurationID string, opt DeleteOptions)  [identity-in-options] | yes | 1 |
 | `remoteaccess/remoteaccess_configurations.Service.Get` | `Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration]` | Get(ctx, managedObjectID string, configurationID string, opt GetOptions)  [identity-in-options] | yes | 1 |
 | `remoteaccess/remoteaccess_configurations.Service.Update` | `Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration]` | Update(ctx, managedObjectID string, configurationID string, opt UpdateOptions)  [identity-in-options] | yes | 1 |
-| `repository/firmware/firmwareitems.Service.CreateRaw` | `CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Firmware]` | deleted: Create(ctx, ..., opt CreateOptions{Body: body}) | yes | 1 |
-| `repository/firmware/firmwareitems.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Firmware]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `repository/firmware/firmwarepatches.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwarePatch]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `repository/firmware/firmwareversions.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwareVersion]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
-| `repository/software/softwareitems.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.Software]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `repository/software/softwareitems.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Software]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `repository/software/softwareversions.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.SoftwareVersion]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 0 |
 | `retentionrules.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.RetentionRule]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `retentionrules.Service.Delete` | `Delete(ctx context.Context, ID string) op.Result[core.NoContent]` | Delete(ctx, id string, opt DeleteOptions)  [no-options] | yes | 1 |
 | `retentionrules.Service.Get` | `Get(ctx context.Context, ID string) op.Result[jsonmodels.RetentionRule]` | Get(ctx, id string, opt GetOptions)  [no-options] | yes | 1 |
 | `retentionrules.Service.Update` | `Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.RetentionRule]` | Update(ctx, id string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `smartgroups.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `smartgroups.Service.Update` | `Update(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject]` | Update(ctx, ref string, opt UpdateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `smartresttemplates.Service.Delete` | `Delete(ctx context.Context, name string) op.Result[core.NoContent]` | Delete(ctx, name string, opt DeleteOptions)  [no-options] | yes | 0 |
 | `smartresttemplates.Service.Get` | `Get(ctx context.Context, name string) op.Result[jsonmodels.SmartRestTemplateCollection]` | Get(ctx, name string, opt GetOptions)  [no-options] | yes | 0 |
 | `tenants.Service.Create` | `Create(ctx context.Context, body any) op.Result[jsonmodels.Tenant]` | Create(ctx, opt CreateOptions) with opt.Body  [body-param,no-options] | yes | 1 |
@@ -225,36 +199,18 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | Key | Now | Target | Edit | CLI |
 |---|---|---|---|---:|
 | `alarms.Service.Upsert` | `Upsert(ctx context.Context, opts CreateOptions) op.Result[jsonmodels.Alarm]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `devices.Service.GetOrCreateByExternalID` | `GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `devices.Service.GetOrCreateByFragment` | `GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `devices.Service.GetOrCreateByName` | `GetOrCreateByName(ctx context.Context, name string, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `devices.Service.GetOrCreateWith` | `GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.AssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.AssetService.Upsert` | `Upsert(ctx context.Context, opt AssetUpsertOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.DefinitionService.GetOrCreate` | `GetOrCreate(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.DefinitionService.Upsert` | `Upsert(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `dtm.SubAssetService.GetOrCreate` | `GetOrCreate(ctx context.Context, parent string, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `events/eventbinaries.Service.Upsert` | `Upsert(ctx context.Context, eventID string, opt UploadFileOptions) op.Result[jsonmodels.EventBinary]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `inventory/managedobjects.Service.GetOrCreateByExternalID` | `GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `inventory/managedobjects.Service.GetOrCreateByFragment` | `GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `inventory/managedobjects.Service.GetOrCreateByName` | `GetOrCreateByName(ctx context.Context, name string, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `inventory/managedobjects.Service.GetOrCreateWith` | `GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/configuration.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/configuration.Service.UpsertByName` | `UpsertByName(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwareitems.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwareitems.Service.UpsertByName` | `UpsertByName(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwarepatches.Service.GetOrCreatePatch` | `GetOrCreatePatch(ctx context.Context, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwarepatches.Service.UpsertByVersionAndDependency` | `UpsertByVersionAndDependency(ctx context.Context, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwareversions.Service.GetOrCreateVersion` | `GetOrCreateVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwareversions.Service.UpsertByVersion` | `UpsertByVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/firmware/firmwareversions.Service.UpsertWith` | `UpsertWith(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareitems.Service.GetOrCreateByName` | `GetOrCreateByName(ctx context.Context, name string, softwareType string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareitems.Service.GetOrCreateWith` | `GetOrCreateWith(ctx context.Context, query string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareitems.Service.UpsertByName` | `UpsertByName(ctx context.Context, name string, softwareType string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareitems.Service.UpsertWith` | `UpsertWith(ctx context.Context, query string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareversions.Service.GetOrCreateVersion` | `GetOrCreateVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareversions.Service.UpsertByVersion` | `UpsertByVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
-| `repository/software/softwareversions.Service.UpsertWith` | `UpsertWith(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `repository/firmware/firmwarepatches.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `repository/firmware/firmwarepatches.Service.Upsert` | `Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `repository/firmware/firmwareversions.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `repository/firmware/firmwareversions.Service.Upsert` | `Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `repository/software/softwareversions.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
+| `repository/software/softwareversions.Service.Upsert` | `Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `smartresttemplates.Service.Upsert` | `Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection]` | Upsert(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 | `trustedcertificates/certificateauthority.Service.GetOrCreate` | `GetOrCreate(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate]` | GetOrCreate(ctx, [parent string,] ref string, opt CreateOptions) | yes | 0 |
 
@@ -335,13 +291,13 @@ One row per exported identifier that changes. `CLI uses` counts the uses in go-c
 | `inventory/managedobjects.Service.UpdateBulk` | `UpdateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject]` | UpdateBulk(ctx, opt UpdateBulkOptions)  [extra-param:managedObjects,no-options] | yes | 0 |
 | `inventory/managedobjects.Service.UpdateBulkStream` | `UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject]` | UpdateBulkStream(ctx, opt UpdateBulkStreamOptions)  [extra-param:items,options-name] | yes | 0 |
 | `inventory/managedobjects.Service.UpdateUser` | `UpdateUser(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObjectUser]` | UpdateUser(ctx, id string, opt UpdateUserOptions) with opt.Body  [body-param,no-options] | yes | 1 |
-| `inventory/managedobjects/childadditions.Service.Assign` | `Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 1 |
+| `inventory/managedobjects/childadditions.Service.Assign` | `Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects/childadditions.Service.Unassign` | `Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]` | Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects/childadditions.Service.UnassignMany` | `UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent]` | UnassignMany(ctx, parentID string, opt UnassignManyOptions)  [extra-param:childIDs,no-options] | yes | 0 |
-| `inventory/managedobjects/childassets.Service.Assign` | `Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 3 |
+| `inventory/managedobjects/childassets.Service.Assign` | `Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 3 |
 | `inventory/managedobjects/childassets.Service.Unassign` | `Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]` | Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options] | yes | 3 |
 | `inventory/managedobjects/childassets.Service.UnassignMany` | `UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent]` | UnassignMany(ctx, parentID string, opt UnassignManyOptions)  [extra-param:childIDs,no-options] | yes | 0 |
-| `inventory/managedobjects/childdevices.Service.Assign` | `Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 1 |
+| `inventory/managedobjects/childdevices.Service.Assign` | `Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent]` | Assign(ctx, parentID string, opt AssignOptions) with opt.Body  [body-param,no-options] | yes | 1 |
 | `inventory/managedobjects/childdevices.Service.Unassign` | `Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent]` | Unassign(ctx, parentID string, childID string, opt UnassignOptions)  [no-options] | yes | 1 |
 | `inventory/managedobjects/childdevices.Service.UnassignMany` | `UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent]` | UnassignMany(ctx, parentID string, opt UnassignManyOptions)  [extra-param:childIDs,no-options] | yes | 0 |
 | `loginoptions.Service.ListNoAuth` | `ListNoAuth(ctx context.Context, opt ListOptions) op.Result[jsonmodels.LoginOption]` | ListNoAuth(ctx, opt ListNoAuthOptions)  [options-name] | yes | 3 |
