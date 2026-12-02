@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
@@ -27,7 +28,7 @@ func TestListAll_BackToBackCreatesTerminate(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	dev := client.ManagedObjects.Create(ctx, map[string]any{"name": "listall-dev"})
+	dev := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "listall-dev"}})
 	require.NoError(t, dev.Err)
 	src := dev.Data.ID()
 	page := pagination.PaginationOptions{PageSize: 2}

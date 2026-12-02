@@ -546,7 +546,9 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 **R9 Sub-services and constructors.** A nested service is an exported named field of pointer type. A service struct does not embed another service and does not export helpers such as resolvers. Constructors which take internal types (`NewService(*httpcore.Service, ...)`) are not exported; `api.NewClient` is the entry point.
 
-Until the rules are applied, two facts about the existing methods hold:
+The inventory family (managed objects, devices, agents, device groups, device profiles, smart groups, the child services and the repository services) has R1 and the get-or-create and upsert methods of R7: `Create(ctx, managedobjects.CreateOptions{Body: body})` is the raw form (typed `Name`, `Type` and `Fragments` go over the `Body`), and `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` take the lookup as `ref` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `softwareitems.ByName`, `firmwareversions.ByVersion`, ...) and what `Create` would send as `opt`.
+
+Until the rules are applied to the other services, two facts about their methods hold:
 
 * The software and firmware `CreateVersion` / `CreatePatch` are not duplicates of `Create`: `Create(ctx, parentID, opt)` adds a version or patch to an item that exists, while `CreateVersion` / `CreatePatch` first look up or create the item and upload the file.
 * The `Raw` suffix (`CreateRaw`, `UpdateRaw`, `UpsertRaw`, `CreateTokenRaw`) means the method takes a pre-built body (`any`, e.g. a map or `json.RawMessage`) that is sent as-is. Device references in the body (`source.id`, `groupId`) are still resolved. R1 replaces these methods with `opt.Body`.
@@ -573,12 +575,15 @@ result := client.Operations.List(ctx, operations.ListOptions{
 Idempotent operations that create if not exists:
 
 ```go
-// Also available: GetOrCreateByFragment, GetOrCreateByExternalID and
-// GetOrCreateWith (custom query).
-result := client.ManagedObjects.GetOrCreateByName(ctx, "my-device", "c8y_Device", map[string]any{
-    "c8y_IsDevice": map[string]any{},
-    // Additional properties...
-})
+// The ref is the lookup: managedobjects.ByName, ByExternalID (the identity is
+// created together with the managed object), ByQuery or an id. The options are
+// what Create would send.
+result := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName("my-device"),
+    managedobjects.CreateOptions{
+        Type: "c8y_Device",
+        Fragments: []model.Fragment{model.Frag("c8y_IsDevice", map[string]any{})},
+        // Body: additional properties...
+    })
 
 // Result.Status indicates what happened
 switch result.Status {

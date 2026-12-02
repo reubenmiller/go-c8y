@@ -59,9 +59,9 @@ func TestGetOrCreateByExternalIDIdentityConflict(t *testing.T) {
 			})
 			defer closeFn()
 
-			res := svc.GetOrCreateByExternalID(ctx, GetOrCreateByExternalIDOptions{ExternalID: "dev1", Body: map[string]any{"name": "dev1"}})
+			res := svc.GetOrCreate(ctx, ByExternalID("c8y_Serial", "dev1"), CreateOptions{Body: map[string]any{"name": "dev1"}})
 			if res.Err != nil {
-				t.Fatalf("GetOrCreateByExternalID: %v", res.Err)
+				t.Fatalf("GetOrCreate: %v", res.Err)
 			}
 			if res.Status != op.StatusDuplicate {
 				t.Errorf("status = %q, want %q", res.Status, op.StatusDuplicate)

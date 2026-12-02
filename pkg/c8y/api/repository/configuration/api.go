@@ -2,22 +2,22 @@ package configuration
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
-	"github.com/tidwall/sjson"
 	"resty.dev/v3"
 )
 
@@ -535,7 +535,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 		if err != nil {
 			return op.Failed[jsonmodels.Configuration](err, false)
 		}
-		body, binaryID, err := s.uploadAndSetURL(execCtx, opt.Body, opt.File)
+		body, binaryID, err := repoitem.UploadAndSetURL(execCtx, s.binaries, opt.Body, opt.File)
 		if err != nil {
 			return op.Failed[jsonmodels.Configuration](err, true)
 		}
@@ -543,7 +543,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 		if res.Err != nil {
 			return res
 		}
-		s.linkBinary(execCtx, id, binaryID)
+		repoitem.LinkBinary(execCtx, s.managedObjects, id, binaryID)
 		return res
 	}), "operation", "update"))
 }
@@ -572,34 +572,13 @@ func (s *Service) resolveRef(ctx context.Context, ref string, meta map[string]an
 
 // createFromBody creates a configuration from the Body of the options.
 func (s *Service) createFromBody(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration] {
-	if opt.File.IsZero() {
-		body, err := opt.applyTo(withDefaults(opt.Body))
-		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, false)
-		}
-		return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewConfiguration)
-	}
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Configuration]{}, func(execCtx context.Context) op.Result[jsonmodels.Configuration] {
-		body, binaryID, err := s.uploadAndSetURL(execCtx, opt.Body, opt.File)
-		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, true)
-		}
-		body, err = opt.applyTo(withDefaults(body))
-		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, false)
-		}
-		res := httpcore.Execute(execCtx, s.createB(body), jsonmodels.NewConfiguration)
-		if res.Err != nil {
-			return res
-		}
-		s.linkBinary(execCtx, res.Data.ID(), binaryID)
-		return res
-	}), "operation", "create"))
+	return repoitem.CreateFromBody(ctx, repoitem.Writer{MO: s.managedObjects, Binaries: s.binaries, Request: s.createB},
+		opt.Body, withDefaults, opt.values(), opt.File, jsonmodels.NewConfiguration)
 }
 
-// applyTo applies the typed fields which are not empty over the body. A body
-// which no typed field changes is returned as it is.
-func (opt CreateOptions) applyTo(body any) (any, error) {
+// values are the typed fields which are not empty, by key: they are set over the
+// body.
+func (opt CreateOptions) values() map[string]any {
 	values := map[string]any{}
 	set := func(key, value string) {
 		if value != "" {
@@ -618,32 +597,7 @@ func (opt CreateOptions) applyTo(body any) (any, error) {
 			}
 		}
 	}
-	if len(values) == 0 {
-		return body, nil
-	}
-	switch b := body.(type) {
-	case map[string]any:
-		for key, value := range values {
-			b[key] = value
-		}
-		return b, nil
-	case json.RawMessage:
-		return setKeys(b, values)
-	case []byte:
-		return setKeys(b, values)
-	default:
-		return body, nil
-	}
-}
-
-func setKeys(body []byte, values map[string]any) (any, error) {
-	var err error
-	for key, value := range values {
-		if body, err = sjson.SetBytes(body, key, value); err != nil {
-			return nil, err
-		}
-	}
-	return json.RawMessage(body), nil
+	return values
 }
 
 // withDefaults adds the configuration type and the c8y_Global fragment to a map
@@ -661,52 +615,6 @@ func withDefaults(body any) any {
 		m["c8y_Global"] = map[string]any{}
 	}
 	return m
-}
-
-// uploadAndSetURL uploads the binary file and writes its self url onto the body,
-// returning the updated body and the uploaded binary's id.
-//
-// The upload runs for real even under dry run (like a name to id resolution):
-// the url of the configuration must reference an uploaded binary for the
-// rendered request to be meaningful.
-func (s *Service) uploadAndSetURL(ctx context.Context, body any, file UploadFileOptions) (any, string, error) {
-	res := s.binaries.Create(ctxhelpers.ResolutionContext(ctx), file)
-	if res.IsError() {
-		return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
-	}
-	out, err := setURL(body, res.Data.Self())
-	if err != nil {
-		return body, "", err
-	}
-	return out, res.Data.ID(), nil
-}
-
-// setURL writes the url onto a body which is nil, a map, a json.RawMessage or
-// bytes; another kind of body is returned unchanged.
-func setURL(body any, url string) (any, error) {
-	switch b := body.(type) {
-	case nil:
-		return map[string]any{"url": url}, nil
-	case map[string]any:
-		b["url"] = url
-		return b, nil
-	case json.RawMessage:
-		return sjson.SetBytes(b, "url", url)
-	case []byte:
-		return sjson.SetBytes(b, "url", url)
-	default:
-		return body, nil
-	}
-}
-
-// linkBinary links an uploaded binary to the configuration as a child addition.
-// It is best effort: a missing id (a dry run) or a failure of the link does not
-// fail the create or update.
-func (s *Service) linkBinary(ctx context.Context, moID, binaryID string) {
-	if moID == "" || binaryID == "" {
-		return
-	}
-	_ = s.managedObjects.ChildAdditions.Assign(ctx, moID, binaryID)
 }
 
 // Delete a configuration. The ID is an id or a resolver form (name:, query:); a
@@ -729,114 +637,77 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
 }
 
-// GetOrCreate searches by name and optional configuration type, creating if not found
-func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Configuration]{}, func(execCtx context.Context) op.Result[jsonmodels.Configuration] {
-		finder := func(ctx context.Context) (op.Result[jsonmodels.Configuration], bool) {
-			listResult := s.List(ctx, ListOptions{
-				Name:              opt.Name,
-				ConfigurationType: opt.ConfigurationType,
-				PaginationOptions: pagination.PaginationOptions{
-					PageSize: 1,
-				},
-			})
-
-			if listResult.Err != nil {
-				return op.Result[jsonmodels.Configuration]{}, false
-			}
-
-			for item := range listResult.Data.Iter() {
-				found := jsonmodels.NewConfiguration(item.Bytes())
-				result := op.OK(found)
-				result.HTTPStatus = listResult.HTTPStatus
-				result.Meta["lookupMethod"] = "name"
-				return result, true
-			}
-
-			return op.Result[jsonmodels.Configuration]{}, false
-		}
-
-		creator := func(ctx context.Context) op.Result[jsonmodels.Configuration] {
-			return s.Create(ctx, opt)
-		}
-
-		return op.GetOrCreateR(execCtx, finder, creator)
-	}), "operation", "getOrCreate"))
+// find returns the lookup of the configuration a reference names.
+func (s *Service) find(ref string) repoitem.Find[jsonmodels.Configuration] {
+	return repoitem.FindByRef(s.resolver.ResolveID, ref, func(ctx context.Context, id string) op.Result[jsonmodels.Configuration] {
+		return s.Get(ctx, id, GetOptions{})
+	})
 }
 
-// UpsertByName searches by name and optional configuration type, updating if found or creating if not found
-func (s *Service) UpsertByName(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Configuration] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Configuration]{}, func(execCtx context.Context) op.Result[jsonmodels.Configuration] {
-		finder := func(ctx context.Context) (op.Result[jsonmodels.Configuration], bool) {
-			listResult := s.List(ctx, ListOptions{
-				Name:              opt.Name,
-				ConfigurationType: opt.ConfigurationType,
-				PaginationOptions: pagination.PaginationOptions{
-					PageSize: 1,
-				},
-			})
+// GetOrCreate returns the configuration which ref names and creates it from opt
+// when there is none. The ref is an id or a resolver form: ByName(name,
+// configurationType) or ByQuery(query). The result has Meta["found"] set.
+//
+//	client.Repository.Configuration.GetOrCreate(ctx,
+//	    configuration.ByName("agent", "tedge"),
+//	    configuration.CreateOptions{Name: "agent", ConfigurationType: "tedge"})
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Configuration] {
+	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.Configuration] {
+		return s.Create(ctx, opt)
+	})
+}
 
-			if listResult.Err != nil {
-				return op.Result[jsonmodels.Configuration]{}, false
-			}
+// Upsert updates the configuration which ref names with opt and creates it
+// when there is none (see GetOrCreate for the ref). An update which would not
+// change the configuration is skipped; the annotations never trigger an update
+// by themselves.
+func (s *Service) Upsert(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Configuration] {
+	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.Configuration] {
+		return s.Create(ctx, opt)
+	})
+}
 
-			for item := range listResult.Data.Iter() {
-				found := jsonmodels.NewConfiguration(item.Bytes())
-				result := op.OK(found)
-				result.HTTPStatus = listResult.HTTPStatus
-				result.Meta["lookupMethod"] = "name"
-				return result, true
-			}
+// updater updates an existing configuration to the desired state of opt.
+func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jsonmodels.Configuration]) op.Result[jsonmodels.Configuration] {
+	return func(ctx context.Context, existing op.Result[jsonmodels.Configuration]) op.Result[jsonmodels.Configuration] {
+		updateBody := opt.desiredBody()
 
-			return op.Result[jsonmodels.Configuration]{}, false
+		// Skip the update when the desired state already matches and no
+		// binary needs replacing; annotations are excluded from the
+		// comparison so they never force an update
+		if opt.File.IsZero() && op.DesiredStateMatches(updateBody, existing.Data.Bytes()) {
+			result := op.Skipped(existing.Data, "no changes detected")
+			result.HTTPStatus = existing.HTTPStatus
+			return result
 		}
 
-		updater := func(ctx context.Context, existing op.Result[jsonmodels.Configuration]) op.Result[jsonmodels.Configuration] {
-			updateBody := opt.desiredBody()
-
-			// Skip the update when the desired state already matches and no
-			// binary needs replacing; annotations are excluded from the
-			// comparison so they never force an update
-			if opt.File.IsZero() && op.DesiredStateMatches(updateBody, existing.Data.Bytes()) {
-				result := op.Skipped(existing.Data, "no changes detected")
-				result.HTTPStatus = existing.HTTPStatus
-				return result
+		// Handle binary upload and child addition linking
+		if opt.URL != "" || opt.File.FilePath != "" {
+			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
+			if err != nil {
+				return op.Failed[jsonmodels.Configuration](err, true)
 			}
+			if url != "" {
+				updateBody["url"] = url
 
-			// Handle binary upload and child addition linking
-			if opt.URL != "" || opt.File.FilePath != "" {
-				url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
-				if err != nil {
-					return op.Failed[jsonmodels.Configuration](err, true)
-				}
-				if url != "" {
-					updateBody["url"] = url
-
-					// If a new binary was uploaded (not just URL provided), link it as child addition
-					if opt.File.FilePath != "" {
-						// Extract binary ID from URL (last segment)
-						// URL format: https://.../inventory/binaries/{id}
-						binaryID := extractIDFromURL(url)
-						if binaryID != "" {
-							additionResult := s.managedObjects.ChildAdditions.Create(ctx, existing.Data.ID(), binaryID)
-							if additionResult.IsError() {
-								// Don't fail the update if child addition fails, just note in meta
-								updateBody["_childAdditionError"] = additionResult.Err.Error()
-							}
+				// If a new binary was uploaded (not just URL provided), link it as child addition
+				if opt.File.FilePath != "" {
+					// Extract binary ID from URL (last segment)
+					// URL format: https://.../inventory/binaries/{id}
+					binaryID := extractIDFromURL(url)
+					if binaryID != "" {
+						additionResult := s.managedObjects.ChildAdditions.Create(ctx, existing.Data.ID(), childadditions.CreateOptions{Body: binaryID})
+						if additionResult.IsError() {
+							// Don't fail the update if child addition fails, just note in meta
+							updateBody["_childAdditionError"] = additionResult.Err.Error()
 						}
 					}
 				}
 			}
-
-			return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)})
 		}
 
-		creator := func(ctx context.Context) op.Result[jsonmodels.Configuration] {
-			return s.Create(ctx, opt)
-		}
-
-		return op.UpsertR(execCtx, finder, updater, creator)
-	}), "operation", "upsertByName"))
+		return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)})
+	}
 }
 
 // Builder methods

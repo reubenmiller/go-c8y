@@ -2,6 +2,7 @@ package configuration
 
 import (
 	"encoding/json"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
@@ -20,10 +21,10 @@ func TestWithDefaults(t *testing.T) {
 	assert.Equal(t, raw, withDefaults(raw), "a body of another kind is sent as it is")
 }
 
-func TestCreateOptionsApplyTo(t *testing.T) {
+func TestCreateOptionsValues(t *testing.T) {
 	raw := json.RawMessage(`{"name":"a","type":"c8y_ConfigurationDump"}`)
 
-	same, err := CreateOptions{}.applyTo(raw)
+	same, err := repoitem.SetFields(raw, CreateOptions{}.values())
 	require.NoError(t, err)
 	assert.Equal(t, raw, same, "no typed field: the body is unchanged")
 
@@ -32,11 +33,11 @@ func TestCreateOptionsApplyTo(t *testing.T) {
 		DeviceType:  "c8y_Linux",
 		Fragments:   []model.Fragment{model.Frag("c8y_Extra", map[string]any{"a": 1})},
 	}
-	got, err := opt.applyTo(raw)
+	got, err := repoitem.SetFields(raw, opt.values())
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"name":"a","type":"c8y_ConfigurationDump","description":"desc","deviceType":"c8y_Linux","c8y_Extra":{"a":1}}`, string(got.(json.RawMessage)))
 
-	m, err := opt.applyTo(map[string]any{"name": "a"})
+	m, err := repoitem.SetFields(map[string]any{"name": "a"}, opt.values())
 	require.NoError(t, err)
 	assert.Equal(t, "desc", m.(map[string]any)["description"])
 }

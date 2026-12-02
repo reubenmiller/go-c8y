@@ -20,9 +20,9 @@ func Test_ManagedObjectCreation(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	client.SetDebug(true)
 
-	result := client.ManagedObjects.Create(context.Background(), map[string]any{
+	result := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: map[string]any{
 		"name": testingutils.RandomString(16),
-	})
+	}})
 	require.NoError(t, result.Err)
 	assert.Equal(t, result.Data.Length(), 1)
 
@@ -92,11 +92,11 @@ func Test_ManagedObjectCRUD(t *testing.T) {
 
 	// Create
 	name := testingutils.RandomString(16)
-	createResult := client.ManagedObjects.Create(ctx, map[string]any{
+	createResult := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name":         name,
 		"type":         "test_device",
 		"c8y_IsDevice": map[string]any{},
-	})
+	}})
 	assert.NoError(t, createResult.Err)
 	assert.Equal(t, "Created", string(createResult.Status))
 	assert.NotEmpty(t, createResult.Data.ID())
@@ -113,9 +113,9 @@ func Test_ManagedObjectCRUD(t *testing.T) {
 
 	// Update
 	newName := testingutils.RandomString(16)
-	updateResult := client.ManagedObjects.Update(ctx, id, map[string]any{
+	updateResult := client.ManagedObjects.Update(ctx, id, managedobjects.UpdateOptions{Body: map[string]any{
 		"name": newName,
-	})
+	}})
 	assert.NoError(t, updateResult.Err)
 	assert.Equal(t, "Updated", string(updateResult.Status))
 	assert.Equal(t, id, updateResult.Data.ID())
@@ -188,9 +188,9 @@ func Test_ManagedObject_GetOrCreateByNameExists_Deferred(t *testing.T) {
 	deferredCtx := api.WithDeferredExecution(context.Background(), true)
 	name := mo.Data.Name()
 	namePattern := name[0:len(name)-4] + "*"
-	req := client.ManagedObjects.GetOrCreateByName(deferredCtx, namePattern, "", map[string]any{
+	req := client.ManagedObjects.GetOrCreate(deferredCtx, managedobjects.ByName(namePattern), managedobjects.CreateOptions{Body: map[string]any{
 		"foo": "bar",
-	})
+	}})
 
 	assert.True(t, req.IsDeferred())
 	assert.NotEmpty(t, req.Meta["operation"])
@@ -208,9 +208,9 @@ func Test_ManagedObject_GetOrCreateByNameNotExists_Deferred(t *testing.T) {
 	// It should create a new managed object as an existing one matching the same name does not exist
 	deferredCtx := api.WithDeferredExecution(context.Background(), true)
 	name := testingutils.RandomString(16)
-	req := client.ManagedObjects.GetOrCreateByName(deferredCtx, name, "", map[string]any{
+	req := client.ManagedObjects.GetOrCreate(deferredCtx, managedobjects.ByName(name), managedobjects.CreateOptions{Body: map[string]any{
 		"foo": "bar",
-	})
+	}})
 
 	assert.True(t, req.IsDeferred())
 	assert.NotEmpty(t, req.Meta["operation"])

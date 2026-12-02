@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/smartgroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -38,14 +39,14 @@ func scopedServices(c *api.Client) []scopedService {
 		{
 			resource: "agent",
 			create: func(ctx context.Context, name string) op.Result[jsonmodels.ManagedObject] {
-				return c.Agents.Create(ctx, map[string]any{"name": name})
+				return c.Agents.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": name}})
 			},
 			resolveID: c.Agents.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
 				return c.Agents.Get(ctx, ref, agents.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.Agents.Update(ctx, ref, body)
+				return c.Agents.Update(ctx, ref, managedobjects.UpdateOptions{Body: body})
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
 				return c.Agents.Delete(ctx, ref, agents.DeleteOptions{})
@@ -61,14 +62,14 @@ func scopedServices(c *api.Client) []scopedService {
 		{
 			resource: "device group",
 			create: func(ctx context.Context, name string) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceGroups.Create(ctx, map[string]any{"name": name})
+				return c.DeviceGroups.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": name}})
 			},
 			resolveID: c.DeviceGroups.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
 				return c.DeviceGroups.Get(ctx, ref, devicegroups.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceGroups.Update(ctx, ref, body)
+				return c.DeviceGroups.Update(ctx, ref, managedobjects.UpdateOptions{Body: body})
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
 				return c.DeviceGroups.Delete(ctx, ref, devicegroups.DeleteOptions{})
@@ -84,14 +85,14 @@ func scopedServices(c *api.Client) []scopedService {
 		{
 			resource: "smart group",
 			create: func(ctx context.Context, name string) op.Result[jsonmodels.ManagedObject] {
-				return c.SmartGroups.Create(ctx, map[string]any{"name": name})
+				return c.SmartGroups.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": name}})
 			},
 			resolveID: c.SmartGroups.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
 				return c.SmartGroups.Get(ctx, ref, smartgroups.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.SmartGroups.Update(ctx, ref, body)
+				return c.SmartGroups.Update(ctx, ref, managedobjects.UpdateOptions{Body: body})
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
 				return c.SmartGroups.Delete(ctx, ref, smartgroups.DeleteOptions{})
@@ -107,14 +108,14 @@ func scopedServices(c *api.Client) []scopedService {
 		{
 			resource: "device profile",
 			create: func(ctx context.Context, name string) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceProfiles.Create(ctx, map[string]any{"name": name})
+				return c.DeviceProfiles.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": name}})
 			},
 			resolveID: c.DeviceProfiles.ResolveID,
 			get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
 				return c.DeviceProfiles.Get(ctx, ref, deviceprofiles.GetOptions{})
 			},
 			update: func(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-				return c.DeviceProfiles.Update(ctx, ref, body)
+				return c.DeviceProfiles.Update(ctx, ref, managedobjects.UpdateOptions{Body: body})
 			},
 			delete: func(ctx context.Context, ref string) op.Result[core.NoContent] {
 				return c.DeviceProfiles.Delete(ctx, ref, deviceprofiles.DeleteOptions{})

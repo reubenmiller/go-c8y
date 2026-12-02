@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -372,26 +373,18 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewFirmwareVersion, meta)
 }
 
+// UpdateOptions are the options to update a firmware version (see
+// managedobjects.UpdateOptions): the update sends Body with the typed fields
+// applied over it.
+type UpdateOptions = managedobjects.UpdateOptions
+
 // Update a firmware version
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwareVersion] {
-	// Resolve ID (supports "version:1.0.0:firmware:12345", "version:1.0.0:name:MyFirmware", etc.)
-	// If deferred execution is enabled, we still need to resolve the ID first
-	// But do it in a normal context so the resolution actually completes
-	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-
-	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
-	if err != nil {
-		return op.Failed[jsonmodels.FirmwareVersion](err, false)
-	}
-	meta["id"] = id
-
-	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewFirmwareVersion, meta)
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.FirmwareVersion] {
+	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmwareVersion)
 }
 
 // Delete a firmware version
@@ -444,7 +437,7 @@ func (s *Service) CreateVersion(ctx context.Context, opt CreateVersionOptions) o
 		if opt.FirmwareID != "" {
 			firmwareID = opt.FirmwareID
 		} else if opt.FirmwareName != "" {
-			firmwareResult := s.firmware.GetOrCreate(execCtx, firmwareitems.CreateOptions{
+			firmwareResult := s.firmware.GetOrCreate(execCtx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.CreateOptions{
 				Name: opt.FirmwareName,
 			})
 			if firmwareResult.Err != nil {
@@ -472,69 +465,22 @@ func (s *Service) CreateVersion(ctx context.Context, opt CreateVersionOptions) o
 	}), "operation", "createVersion"))
 }
 
-// GetOrCreateVersion searches by firmware + version, creating if not found
-func (s *Service) GetOrCreateVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
-		// Define finder function
-		finder := func(ctx context.Context) (op.Result[jsonmodels.FirmwareVersion], bool) {
-			// First resolve firmware ID
-			firmwareID := opt.FirmwareID
-			if firmwareID == "" && opt.FirmwareName != "" {
-				// Use string-based resolver
-				firmwareResult := s.firmware.Get(
-					ctx,
-					firmwareitems.ByName(opt.FirmwareName),
-					firmwareitems.GetOptions{},
-				)
-				if firmwareResult.Err != nil {
-					return op.Result[jsonmodels.FirmwareVersion]{}, false
-				}
-				firmwareID = firmwareResult.Data.ID()
-			}
+// find returns the lookup of the firmware version a reference names.
+func (s *Service) find(ref string) repoitem.Find[jsonmodels.FirmwareVersion] {
+	return repoitem.FindByRef(s.resolver.ResolveID, ref, func(ctx context.Context, id string) op.Result[jsonmodels.FirmwareVersion] {
+		return s.Get(ctx, id, GetOptions{})
+	})
+}
 
-			if firmwareID == "" {
-				return op.Result[jsonmodels.FirmwareVersion]{}, false
-			}
-
-			// Search for version
-			listResult := s.List(ctx, ListOptions{
-				FirmwareID: firmwareID,
-				Version:    opt.Version,
-				PaginationOptions: pagination.PaginationOptions{
-					PageSize: 1,
-				},
-			})
-
-			if listResult.Err != nil {
-				return op.Result[jsonmodels.FirmwareVersion]{}, false
-			}
-
-			// Check if any items were found
-			for item := range listResult.Data.Iter() {
-				version := jsonmodels.NewFirmwareVersion(item.Bytes())
-				result := op.OK(version)
-				result.HTTPStatus = listResult.HTTPStatus
-				result.Meta["found"] = true
-				result.Meta["lookupMethod"] = "version"
-				return result, true
-			}
-
-			return op.Result[jsonmodels.FirmwareVersion]{}, false
-		}
-
-		// Define creator function
-		creator := func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {
-			createResult := s.CreateVersion(ctx, opt)
-			if createResult.Err != nil {
-				return createResult
-			}
-			createResult.Meta["found"] = false
-			return createResult
-		}
-
-		// Execute get-or-create pattern
-		return op.GetOrCreateR(execCtx, finder, creator)
-	}), "operation", "getOrCreateVersion"))
+// GetOrCreate returns the firmware version which ref names and creates it from
+// opt when there is none. The ref is an id or a resolver form: ByVersion(version, id)
+// or ByVersionAndName(version, name). opt is what CreateVersion would send
+// (it names the firmware item, the version and the binary). The result has
+// Meta["found"] set.
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
+	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {
+		return s.CreateVersion(ctx, opt)
+	})
 }
 
 func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
@@ -553,109 +499,21 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Cre
 	}), "operation", "deleteAndCreate"))
 }
 
-// Upsert Methods
-// These methods follow the finder/updater/creator pattern from op.UpsertR
-// They search for an existing version, update it if found (optionally replacing binaries), or create it if not found.
-//
-// Key behaviours:
-// - When updating: deletes old binary (if hosted on tenant) and uploads new one
-// - When creating: uploads binary and creates version
-// - Returns Status: "Created" or "Updated" with Meta["found"] indicating if resource existed
-//
-// Available methods:
-// - UpsertByVersion: Upserts by version number and firmware ID/name (most common)
-// - UpsertWith: Generic query-based upsert (for advanced filtering)
-
-// UpsertByVersion upserts a firmware version by version number and firmware ID
-// If the version exists, updates it (optionally replacing the binary).
-// If the version doesn't exist, creates it.
-// This is useful for ensuring a version exists with the latest binary.
-func (s *Service) UpsertByVersion(ctx context.Context, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
-		// Resolve firmware ID if needed
-		firmwareID := opt.FirmwareID
-		if firmwareID == "" && opt.FirmwareName != "" {
-			firmwareResult := s.firmware.Get(
-				execCtx,
-				firmwareitems.ByName(opt.FirmwareName),
-				firmwareitems.GetOptions{},
-			)
-			if firmwareResult.Err != nil {
-				return op.Failed[jsonmodels.FirmwareVersion](
-					fmt.Errorf("failed to resolve firmware name: %w", firmwareResult.Err),
-					true,
-				)
-			}
-			firmwareID = firmwareResult.Data.ID()
-		}
-
-		if firmwareID == "" {
-			return op.Failed[jsonmodels.FirmwareVersion](
-				fmt.Errorf("must specify FirmwareID or FirmwareName"),
-				false,
-			)
-		}
-
-		// Build query for lookup
-		query := model.NewInventoryQuery().
-			AddFilterEqStr("type", "c8y_FirmwareBinary").
-			AddFilterEqStr("c8y_Firmware.version", opt.Version).
-			ByGroupID(firmwareID).
-			Build()
-
-		return s.upsertWithQuery(execCtx, query, opt)
-	}), "operation", "upsertByVersion"))
+// Upsert updates the firmware version which ref names with opt and creates it
+// when there is none (see GetOrCreate for the ref). The update replaces the
+// binary when opt has a File or a URL: the old binary is deleted when it is
+// hosted on the tenant, and the new one is uploaded. An update which would not
+// change the version is skipped; the annotations never trigger an update by
+// themselves. The result has Meta["found"] set.
+func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
+	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {
+		return s.CreateVersion(ctx, opt)
+	})
 }
 
-// UpsertWith provides a generic query-based upsert for firmware versions
-// Updates existing version if found, creates if not found
-// Example queries:
-//   - "c8y_Firmware.version eq '1.0.0'" (requires firmwareID in opt)
-func (s *Service) UpsertWith(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
-		query_ := model.NewInventoryQuery().
-			AddFilterEqStr("type", "c8y_FirmwareBinary").
-			AddFilterPart(query).
-			AddOrderBy("c8y_Firmware.version").
-			AddOrderBy("creationTime").
-			Build()
-
-		return s.upsertWithQuery(execCtx, query_, opt)
-	}), "operation", "upsertWith"))
-}
-
-// upsertWithQuery is the internal implementation for upsert
-func (s *Service) upsertWithQuery(ctx context.Context, query string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
-	// Define finder function
-	finder := func(ctx context.Context) (op.Result[jsonmodels.FirmwareVersion], bool) {
-		// Search for existing version
-		moResult := s.managedObjects.List(ctx, managedobjects.ListOptions{
-			Query: query,
-			PaginationOptions: pagination.PaginationOptions{
-				PageSize: 1,
-			},
-		})
-
-		if moResult.Err != nil {
-			return op.Result[jsonmodels.FirmwareVersion]{}, false
-		}
-
-		// Check if any items were found
-		for item := range moResult.Data.Iter() {
-			found := jsonmodels.NewFirmwareVersion(item.Bytes())
-			result := op.OK(found)
-			result.HTTPStatus = moResult.HTTPStatus
-			result.Meta["lookupMethod"] = "query"
-			result.Meta["query"] = query
-			return result, true
-		}
-
-		// Not found
-		return op.Result[jsonmodels.FirmwareVersion]{}, false
-	}
-
-	// Define updater function
-	updater := func(ctx context.Context, existing op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
+// updater updates an existing firmware version to the desired state of opt.
+func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
+	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
 		// Skip the update (and the binary replacement) when no file is being
 		// uploaded and the desired state already matches, e.g. a URL-only
 		// version whose version and url are unchanged. Annotations are
@@ -703,24 +561,12 @@ func (s *Service) upsertWithQuery(ctx context.Context, query string, opt CreateV
 		}
 
 		// Update the version
-		updateResult := s.Update(ctx, existing.Data.ID(), updateBody)
+		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
 		if updateResult.Err != nil {
 			return updateResult
 		}
 		return updateResult
 	}
-
-	// Define creator function
-	creator := func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {
-		createResult := s.CreateVersion(ctx, opt)
-		if createResult.Err != nil {
-			return createResult
-		}
-		return createResult
-	}
-
-	// Execute upsert pattern
-	return op.UpsertR(ctx, finder, updater, creator)
 }
 
 // extractBinaryID extracts the binary ID from a Cumulocity binary URL

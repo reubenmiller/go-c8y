@@ -124,13 +124,13 @@ func Test_CachedClientWithMissingBodyKeys(t *testing.T) {
 	for _, params := range parameters {
 		client := createCachedClient(params.Keys)
 
-		result1 := client.ManagedObjects.Create(context.Background(), params.Body1)
+		result1 := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: params.Body1})
 		require.NoError(t, result1.Err)
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.Background(), result1.Data.ID(), managedobjects.DeleteOptions{})
 		})
 
-		result2 := client.ManagedObjects.Create(context.Background(), params.Body2)
+		result2 := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: params.Body2})
 		require.NoError(t, result2.Err)
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.Background(), result2.Data.ID(), managedobjects.DeleteOptions{})
@@ -198,13 +198,13 @@ func Test_CachedClientWithSelectKeys(t *testing.T) {
 	for _, params := range parameters {
 		client := createCachedClient(params.Keys)
 
-		result1 := client.ManagedObjects.Create(context.Background(), params.Body1)
+		result1 := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: params.Body1})
 		require.NoError(t, result1.Err)
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.Background(), result1.Data.ID(), managedobjects.DeleteOptions{})
 		})
 
-		result2 := client.ManagedObjects.Create(context.Background(), params.Body2)
+		result2 := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: params.Body2})
 		require.NoError(t, result2.Err)
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.Background(), result2.Data.ID(), managedobjects.DeleteOptions{})

@@ -21,7 +21,7 @@ func Test_FirmwareVersion(t *testing.T) {
 	version := "1.0.1"
 	tempFile := testingutils.CreateTempFile(t, "test firmware binary content")
 
-	result := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	result := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(version, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      version,
 		File: firmwareversions.UploadFileOptions{
@@ -46,7 +46,7 @@ func Test_FirmwareVersion(t *testing.T) {
 	assert.Equal(t, result.Data.ID(), getResult.Data.ID())
 	assert.Equal(t, "id", getResult.Meta["resolverType"])
 
-	result2 := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	result2 := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(version, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      version,
 	})
@@ -71,7 +71,7 @@ func Test_FirmwareVersionResolver_ByID(t *testing.T) {
 	version := "1.0.0"
 	tempFile := testingutils.CreateTempFile(t, "test firmware binary content")
 
-	result := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	result := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(version, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      version,
 		File: firmwareversions.UploadFileOptions{
@@ -109,7 +109,7 @@ func Test_FirmwareVersionResolver_ByVersionAndName(t *testing.T) {
 	version := "3.0.0"
 	tempFile := testingutils.CreateTempFile(t, "test firmware binary content")
 
-	result := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	result := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(version, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      version,
 		File: firmwareversions.UploadFileOptions{
@@ -141,7 +141,7 @@ func Test_FirmwareVersionDeferredExecution(t *testing.T) {
 	version := "6.0.0"
 	tempFile := testingutils.CreateTempFile(t, "test firmware binary content")
 
-	result := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	result := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(version, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      version,
 		File: firmwareversions.UploadFileOptions{
@@ -197,7 +197,7 @@ func Test_FirmwareVersionList(t *testing.T) {
 	firmwareName := "firmware" + testingutils.RandomString(16)
 	tempFile := testingutils.CreateTempFile(t, "test firmware binary content")
 
-	v1 := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	v1 := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName("1.0.0", firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      "1.0.0",
 		File: firmwareversions.UploadFileOptions{
@@ -208,7 +208,7 @@ func Test_FirmwareVersionList(t *testing.T) {
 	})
 	require.NoError(t, v1.Err)
 
-	v2 := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	v2 := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName("2.0.0", firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 		Version:      "2.0.0",
 		File: firmwareversions.UploadFileOptions{

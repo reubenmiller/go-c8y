@@ -28,15 +28,15 @@ func (m *Microservice) GetAgent() op.Result[jsonmodels.ManagedObject] {
 
 // CreateMicroserviceRepresentation Create a microservice representation in the Cumulocity platform, so that the microservice can store its configuration in the managed object
 func (m *Microservice) CreateMicroserviceRepresentation() op.Result[jsonmodels.ManagedObject] {
-	mo := m.Client.ManagedObjects.GetOrCreateByExternalID(m.ServiceUserContext(), managedobjects.GetOrCreateByExternalIDOptions{
-		ExternalIDType: m.Config.GetIdentityType(),
-		ExternalID:     m.Config.GetApplicationName(),
-		Body: map[string]any{
+	mo := m.Client.ManagedObjects.GetOrCreate(
+		m.ServiceUserContext(),
+		m.Client.ManagedObjects.ByExternalID(m.Config.GetIdentityType(), m.Config.GetApplicationName()),
+		managedobjects.CreateOptions{Body: map[string]any{
 			"c8y_IsDevice":               map[string]any{},
 			"c8y_SupportedOperations":    m.SupportedOperations,
 			"com_cumulocity_model_Agent": map[string]any{},
-		},
-	})
+		}},
+	)
 	if mo.Err != nil {
 		return mo
 	}
@@ -68,7 +68,7 @@ func (m *Microservice) CreateMicroserviceRepresentation() op.Result[jsonmodels.M
 		},
 	}
 
-	return m.Client.ManagedObjects.Update(m.ServiceUserContext(), mo.Data.ID(), agentMo)
+	return m.Client.ManagedObjects.Update(m.ServiceUserContext(), mo.Data.ID(), managedobjects.UpdateOptions{Body: agentMo})
 }
 
 // GetConfiguration returns the Agent configuration as text. This needs to be parsed separately by the calling function.
@@ -104,7 +104,7 @@ func (m *Microservice) SaveConfiguration(rawConfiguration string) error {
 	configuration["config"] = strings.Join(lines, "\n")
 	body["c8y_Configuration"] = configuration
 
-	if result := m.Client.ManagedObjects.Update(m.ServiceUserContext(), m.AgentID, body); result.Err != nil {
+	if result := m.Client.ManagedObjects.Update(m.ServiceUserContext(), m.AgentID, managedobjects.UpdateOptions{Body: body}); result.Err != nil {
 		return fmt.Errorf("error updating the configuration in the managed object. %w", result.Err)
 	}
 

@@ -8,8 +8,10 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -45,7 +47,19 @@ type Service struct {
 
 type UploadFileOptions = core.UploadFileOptions
 
+// CreateOptions are the options to create a firmware item.
+//
+// Body is the base document of the request, as a map, json.RawMessage or any
+// JSON value. When it is set, the typed fields which are not empty (Name,
+// Description, URL, DeviceType, Fragments and Annotations) are applied over it,
+// and with only Body set the request body is Body unchanged: no type or
+// c8y_Global fragment is added, the caller assembles the whole body (for
+// example from a template). Without a Body the request body is built from the
+// typed fields.
 type CreateOptions struct {
+	// Body is the base document of the request.
+	Body any
+
 	Name        string
 	Description string
 	URL         string
@@ -102,8 +116,41 @@ func (opt CreateOptions) annotate(body map[string]any) map[string]any {
 	return body
 }
 
-// Create a firmware item
+// values are the typed fields which are not empty, by key: they are set over
+// the Body.
+func (opt CreateOptions) values() map[string]any {
+	values := map[string]any{}
+	if opt.Name != "" {
+		values["name"] = opt.Name
+	}
+	if opt.Description != "" {
+		values["description"] = opt.Description
+	}
+	if opt.URL != "" {
+		values["url"] = opt.URL
+	}
+	if opt.DeviceType != "" {
+		values["c8y_Filter"] = map[string]any{"type": opt.DeviceType}
+	}
+	for _, list := range [][]model.Fragment{opt.Fragments, opt.Annotations} {
+		for _, fr := range list {
+			if fr != nil {
+				values[fr.FragmentKey()] = fr
+			}
+		}
+	}
+	return values
+}
+
+// Create a firmware item. With a Body, the item is created from the Body (see
+// CreateOptions); a File is uploaded as an inventory binary first, its url is
+// written onto the body and the binary is linked to the new item as a child
+// addition.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware] {
+	if opt.Body != nil {
+		return repoitem.CreateFromBody(ctx, repoitem.Writer{MO: s.managedObjects, Binaries: s.binaries, Request: s.createB},
+			opt.Body, nil, opt.values(), opt.File, jsonmodels.NewFirmware)
+	}
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Firmware]{}, func(execCtx context.Context) op.Result[jsonmodels.Firmware] {
 		// Build body - start with custom properties if provided
 		body := make(map[string]any)
@@ -166,14 +213,6 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 
 		return firmwareResult
 	}), "operation", "create"))
-}
-
-// CreateRaw creates a firmware item (managed object) from a pre-built body,
-// passed through to the API as-is. Use it when the caller assembles the full
-// body itself (e.g. the CLI's --data/--template body building); the typed
-// Create is for the structured Name/Description/DeviceType/File path.
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Firmware] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewFirmware)
 }
 
 // uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL
@@ -444,19 +483,14 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewFirmware, meta)
 }
 
-// Update a firmware
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Firmware] {
-	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
+// UpdateOptions are the options to update a firmware item (see
+// managedobjects.UpdateOptions): the update sends Body with the typed fields
+// applied over it.
+type UpdateOptions = managedobjects.UpdateOptions
 
-	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
-	if err != nil {
-		return op.Failed[jsonmodels.Firmware](err, false)
-	}
-	meta["id"] = id
-
-	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewFirmware, meta)
+// Update a firmware. The ref is an id or a resolver form (name:, query:).
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.Firmware] {
+	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmware)
 }
 
 // Delete a firmware
@@ -477,112 +511,72 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
 }
 
-// GetOrCreate searches by name, creating if not found
-func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Firmware]{}, func(execCtx context.Context) op.Result[jsonmodels.Firmware] {
-		finder := func(ctx context.Context) (op.Result[jsonmodels.Firmware], bool) {
-			listResult := s.List(ctx, ListOptions{
-				Name: opt.Name,
-				PaginationOptions: pagination.PaginationOptions{
-					PageSize: 1,
-				},
-			})
-
-			if listResult.Err != nil {
-				return op.Result[jsonmodels.Firmware]{}, false
-			}
-
-			for item := range listResult.Data.Iter() {
-				found := jsonmodels.NewFirmware(item.Bytes())
-				result := op.OK(found)
-				result.HTTPStatus = listResult.HTTPStatus
-				result.Meta["lookupMethod"] = "name"
-				return result, true
-			}
-
-			return op.Result[jsonmodels.Firmware]{}, false
-		}
-
-		creator := func(ctx context.Context) op.Result[jsonmodels.Firmware] {
-			return s.Create(ctx, opt)
-		}
-
-		return op.GetOrCreateR(execCtx, finder, creator)
-	}), "operation", "getOrCreate"))
+// find returns the lookup of the firmware item a reference names.
+func (s *Service) find(ref string) repoitem.Find[jsonmodels.Firmware] {
+	return repoitem.FindByRef(s.resolver.ResolveID, ref, func(ctx context.Context, id string) op.Result[jsonmodels.Firmware] {
+		return s.Get(ctx, id, GetOptions{})
+	})
 }
 
-// UpsertByName searches by name, updating if found or creating if not found
-func (s *Service) UpsertByName(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Firmware] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Firmware]{}, func(execCtx context.Context) op.Result[jsonmodels.Firmware] {
-		finder := func(ctx context.Context) (op.Result[jsonmodels.Firmware], bool) {
-			listResult := s.List(ctx, ListOptions{
-				Name: opt.Name,
-				PaginationOptions: pagination.PaginationOptions{
-					PageSize: 1,
-				},
-			})
+// GetOrCreate returns the firmware item which ref names and creates it from opt
+// when there is none. The ref is an id or a resolver form: ByName(name) or
+// ByQuery(query). The result has Meta["found"] set.
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Firmware] {
+	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.Firmware] {
+		return s.Create(ctx, opt)
+	})
+}
 
-			if listResult.Err != nil {
-				return op.Result[jsonmodels.Firmware]{}, false
-			}
+// Upsert updates the firmware item which ref names with opt and creates it when
+// there is none (see GetOrCreate for the ref). An update which would not change
+// the item is skipped; the annotations never trigger an update by themselves.
+func (s *Service) Upsert(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Firmware] {
+	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.Firmware] {
+		return s.Create(ctx, opt)
+	})
+}
 
-			for item := range listResult.Data.Iter() {
-				found := jsonmodels.NewFirmware(item.Bytes())
-				result := op.OK(found)
-				result.HTTPStatus = listResult.HTTPStatus
-				result.Meta["lookupMethod"] = "name"
-				return result, true
-			}
+// updater updates an existing firmware item to the desired state of opt.
+func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jsonmodels.Firmware]) op.Result[jsonmodels.Firmware] {
+	return func(ctx context.Context, existing op.Result[jsonmodels.Firmware]) op.Result[jsonmodels.Firmware] {
+		updateBody := opt.desiredBody()
 
-			return op.Result[jsonmodels.Firmware]{}, false
+		// Skip the update when the desired state already matches and no
+		// binary needs replacing; annotations are excluded from the
+		// comparison so they never force an update
+		if opt.File.IsZero() && op.DesiredStateMatches(updateBody, existing.Data.Bytes()) {
+			result := op.Skipped(existing.Data, "no changes detected")
+			result.HTTPStatus = existing.HTTPStatus
+			return result
 		}
 
-		updater := func(ctx context.Context, existing op.Result[jsonmodels.Firmware]) op.Result[jsonmodels.Firmware] {
-			updateBody := opt.desiredBody()
-
-			// Skip the update when the desired state already matches and no
-			// binary needs replacing; annotations are excluded from the
-			// comparison so they never force an update
-			if opt.File.IsZero() && op.DesiredStateMatches(updateBody, existing.Data.Bytes()) {
-				result := op.Skipped(existing.Data, "no changes detected")
-				result.HTTPStatus = existing.HTTPStatus
-				return result
+		// Handle binary upload and child addition linking
+		if opt.URL != "" || opt.File.FilePath != "" {
+			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
+			if err != nil {
+				return op.Failed[jsonmodels.Firmware](err, true)
 			}
+			if url != "" {
+				updateBody["url"] = url
 
-			// Handle binary upload and child addition linking
-			if opt.URL != "" || opt.File.FilePath != "" {
-				url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
-				if err != nil {
-					return op.Failed[jsonmodels.Firmware](err, true)
-				}
-				if url != "" {
-					updateBody["url"] = url
-
-					// If a new binary was uploaded (not just URL provided), link it as child addition
-					if opt.File.FilePath != "" {
-						// Extract binary ID from URL (last segment)
-						// URL format: https://.../inventory/binaries/{id}
-						binaryID := extractIDFromURL(url)
-						if binaryID != "" {
-							additionResult := s.managedObjects.ChildAdditions.Create(ctx, existing.Data.ID(), binaryID)
-							if additionResult.IsError() {
-								// Don't fail the update if child addition fails, just note in meta
-								updateBody["_childAdditionError"] = additionResult.Err.Error()
-							}
+				// If a new binary was uploaded (not just URL provided), link it as child addition
+				if opt.File.FilePath != "" {
+					// Extract binary ID from URL (last segment)
+					// URL format: https://.../inventory/binaries/{id}
+					binaryID := extractIDFromURL(url)
+					if binaryID != "" {
+						additionResult := s.managedObjects.ChildAdditions.Create(ctx, existing.Data.ID(), childadditions.CreateOptions{Body: binaryID})
+						if additionResult.IsError() {
+							// Don't fail the update if child addition fails, just note in meta
+							updateBody["_childAdditionError"] = additionResult.Err.Error()
 						}
 					}
 				}
 			}
-
-			return s.Update(ctx, existing.Data.ID(), opt.annotate(updateBody))
 		}
 
-		creator := func(ctx context.Context) op.Result[jsonmodels.Firmware] {
-			return s.Create(ctx, opt)
-		}
-
-		return op.UpsertR(execCtx, finder, updater, creator)
-	}), "operation", "upsertByName"))
+		return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)})
+	}
 }
 
 // Builder methods

@@ -1,0 +1,273 @@
+// Package repoitem holds the code shared by the repository services (software
+// items, software versions, firmware items, firmware versions, firmware patches
+// and configurations): the update by reference, the get-or-create and upsert
+// flows and the helpers to write a request body.
+package repoitem
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/tidwall/sjson"
+)
+
+// Resolve resolves a reference of a service to an id.
+type Resolve func(ctx context.Context, ref string, meta map[string]any) (string, error)
+
+// Update resolves ref, builds the request body from opt and sends the request
+// which build returns for the id and the body. A deferred or dry run still
+// resolves the reference.
+func Update[T any](
+	ctx context.Context,
+	resolve Resolve,
+	ref string,
+	opt managedobjects.UpdateOptions,
+	build func(id string, body any) *httpcore.TryRequest,
+	newT func([]byte) T,
+) op.Result[T] {
+	meta := map[string]any{"identifier": ref}
+	id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, meta)
+	if err != nil {
+		return op.Failed[T](err, false)
+	}
+	meta["id"] = id
+
+	body, err := opt.Document()
+	if err != nil {
+		return op.Failed[T](err, false)
+	}
+	return httpcore.Execute(ctx, build(id, body), newT, meta)
+}
+
+// Find looks an existing item up. It returns the item and true when there is
+// one, false when there is none, and an error when the lookup failed.
+type Find[T any] func(ctx context.Context) (op.Result[T], bool, error)
+
+// FindByRef finds the item a reference names: the reference is resolved to an
+// id and get reads the item. A reference which matches nothing is not an
+// error.
+func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context, id string) op.Result[T]) Find[T] {
+	return func(ctx context.Context) (op.Result[T], bool, error) {
+		if ref == "" {
+			return op.Result[T]{}, false, fmt.Errorf("the reference of the item to look up is empty")
+		}
+		id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, nil)
+		if err != nil {
+			return op.Result[T]{}, false, ignoreNotFound(err)
+		}
+		found := get(ctx, id)
+		if found.Err != nil {
+			return op.Result[T]{}, false, ignoreNotFound(found.Err)
+		}
+		method := "id"
+		if scheme, _, ok := strings.Cut(ref, ":"); ok {
+			method = scheme
+		}
+		if found.Meta == nil {
+			found.Meta = map[string]any{}
+		}
+		found.Meta["lookupMethod"] = method
+		return found, true, nil
+	}
+}
+
+// ignoreNotFound turns a not found error into nil.
+func ignoreNotFound(err error) error {
+	if core.IsNotFound(err) {
+		return nil
+	}
+	return err
+}
+
+// GetOrCreate returns the item find finds and runs create when there is none.
+// A failed lookup fails the operation (nothing is created). The whole flow is
+// one deferred operation, so confirmation and dry run apply to it.
+func GetOrCreate[T any](ctx context.Context, operation string, find Find[T], create func(context.Context) op.Result[T]) op.Result[T] {
+	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
+		var findErr error
+		return op.GetOrCreateR(execCtx,
+			func(ctx context.Context) (op.Result[T], bool) {
+				var found op.Result[T]
+				var ok bool
+				found, ok, findErr = find(ctx)
+				return found, ok
+			},
+			func(ctx context.Context) op.Result[T] {
+				if findErr != nil {
+					return op.Failed[T](findErr, false)
+				}
+				return create(ctx)
+			})
+	}), "operation", operation))
+}
+
+// Upsert updates the item find finds with update and runs create when there is
+// none. A failed lookup fails the operation. Like GetOrCreate it is one
+// deferred operation.
+func Upsert[T any](
+	ctx context.Context,
+	operation string,
+	find Find[T],
+	update func(context.Context, op.Result[T]) op.Result[T],
+	create func(context.Context) op.Result[T],
+) op.Result[T] {
+	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
+		var findErr error
+		return op.UpsertR(execCtx,
+			func(ctx context.Context) (op.Result[T], bool) {
+				var found op.Result[T]
+				var ok bool
+				found, ok, findErr = find(ctx)
+				return found, ok
+			},
+			update,
+			func(ctx context.Context) op.Result[T] {
+				if findErr != nil {
+					return op.Failed[T](findErr, false)
+				}
+				return create(ctx)
+			})
+	}), "operation", operation))
+}
+
+// SetFields sets the keys of values on a body which is a map or a JSON
+// document (json.RawMessage or bytes); a body of another kind is returned
+// unchanged. A map is changed in place.
+func SetFields(body any, values map[string]any) (any, error) {
+	if len(values) == 0 {
+		return body, nil
+	}
+	switch b := body.(type) {
+	case map[string]any:
+		for key, value := range values {
+			b[key] = value
+		}
+		return b, nil
+	case json.RawMessage:
+		return setKeys(b, values)
+	case []byte:
+		return setKeys(b, values)
+	default:
+		return body, nil
+	}
+}
+
+func setKeys(body []byte, values map[string]any) (any, error) {
+	var err error
+	for key, value := range values {
+		if body, err = sjson.SetBytes(body, key, value); err != nil {
+			return nil, err
+		}
+	}
+	return json.RawMessage(body), nil
+}
+
+// SetURL writes the url onto a body which is nil, a map, a json.RawMessage or
+// bytes; another kind of body is returned unchanged.
+func SetURL(body any, url string) (any, error) {
+	switch b := body.(type) {
+	case nil:
+		return map[string]any{"url": url}, nil
+	case map[string]any:
+		b["url"] = url
+		return b, nil
+	case json.RawMessage:
+		return sjson.SetBytes(b, "url", url)
+	case []byte:
+		return sjson.SetBytes(b, "url", url)
+	default:
+		return body, nil
+	}
+}
+
+// UploadAndSetURL uploads the binary file and writes its self url onto the
+// body, returning the updated body and the uploaded binary's id.
+//
+// The upload runs for real even under dry run (like a name to id resolution):
+// the url of the item must reference an uploaded binary for the rendered
+// request to be meaningful.
+func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file core.UploadFileOptions) (any, string, error) {
+	res := bins.Create(ctxhelpers.ResolutionContext(ctx), file)
+	if res.IsError() {
+		return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
+	}
+	out, err := SetURL(body, res.Data.Self())
+	if err != nil {
+		return body, "", err
+	}
+	return out, res.Data.ID(), nil
+}
+
+// LinkBinary links an uploaded binary to the item as a child addition. It is
+// best effort: a missing id (a dry run) or a failure of the link does not fail
+// the create or update.
+func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID string) {
+	if moID == "" || binaryID == "" {
+		return
+	}
+	_ = mo.ChildAdditions.Assign(ctx, moID, binaryID)
+}
+
+// Writer writes the Body of the create options of an item.
+type Writer struct {
+	// MO links an uploaded binary to the item.
+	MO *managedobjects.Service
+	// Binaries uploads the file of the options.
+	Binaries *binaries.Service
+	// Request builds the create request for a body.
+	Request func(body any) *httpcore.TryRequest
+}
+
+// CreateFromBody creates an item from a body. When prepare is not nil it adds
+// the defaults of the kind of item to the body, and the non-empty values are
+// set over it. With a file, the file is uploaded as an inventory binary first,
+// its url is written onto the body and the binary is linked to the new item as
+// a child addition. The upload, the create and the link run in one deferred
+// operation, so confirmation and dry run apply to all of them.
+func CreateFromBody[T interface{ ID() string }](
+	ctx context.Context,
+	w Writer,
+	body any,
+	prepare func(any) any,
+	values map[string]any,
+	file core.UploadFileOptions,
+	newT func([]byte) T,
+) op.Result[T] {
+	finish := func(body any) (any, error) {
+		if prepare != nil {
+			body = prepare(body)
+		}
+		return SetFields(body, values)
+	}
+	if file.IsZero() {
+		body, err := finish(body)
+		if err != nil {
+			return op.Failed[T](err, false)
+		}
+		return httpcore.Execute(ctx, w.Request(body), newT)
+	}
+	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
+		body, binaryID, err := UploadAndSetURL(execCtx, w.Binaries, body, file)
+		if err != nil {
+			return op.Failed[T](err, true)
+		}
+		body, err = finish(body)
+		if err != nil {
+			return op.Failed[T](err, false)
+		}
+		res := httpcore.Execute(execCtx, w.Request(body), newT)
+		if res.Err != nil {
+			return res
+		}
+		LinkBinary(execCtx, w.MO, res.Data.ID(), binaryID)
+		return res
+	}), "operation", "create"))
+}

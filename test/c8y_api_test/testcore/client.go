@@ -191,9 +191,9 @@ func CreateTestClientWithToken(t *testing.T) *api.Client {
 }
 
 func CreateManagedObject(t *testing.T, client *api.Client) op.Result[jsonmodels.ManagedObject] {
-	mo := client.ManagedObjects.Create(context.TODO(), map[string]any{
+	mo := client.ManagedObjects.Create(context.TODO(), managedobjects.CreateOptions{Body: map[string]any{
 		"name": "ci_" + testingutils.RandomString(16),
-	})
+	}})
 	if !mo.IsError() {
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.TODO(), mo.Data.ID(), managedobjects.DeleteOptions{})
@@ -206,7 +206,7 @@ func CreateManagedObject(t *testing.T, client *api.Client) op.Result[jsonmodels.
 // CreateDevice creates a new test device in Cumulocity IoT and registers a cleanup function
 // to delete the device after the test completes.
 func CreateDevice(t *testing.T, client *api.Client) op.Result[jsonmodels.ManagedObject] {
-	mo := client.Devices.Create(context.TODO(), jsonmodels.NewDevice("ci_"+testingutils.RandomString(16)))
+	mo := client.Devices.Create(context.TODO(), managedobjects.CreateOptions{Body: jsonmodels.NewDevice("ci_" + testingutils.RandomString(16))})
 	if !mo.IsError() {
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.TODO(), mo.Data.ID(), managedobjects.DeleteOptions{
@@ -221,10 +221,10 @@ func CreateDevice(t *testing.T, client *api.Client) op.Result[jsonmodels.Managed
 // CreateDeviceAgent creates a new test agent in Cumulocity IoT and registers a cleanup function
 // to delete the agent after the test completes.
 func CreateDeviceAgent(t *testing.T, client *api.Client) op.Result[jsonmodels.ManagedObject] {
-	mo := client.ManagedObjects.Create(context.TODO(), map[string]any{
+	mo := client.ManagedObjects.Create(context.TODO(), managedobjects.CreateOptions{Body: map[string]any{
 		"name":                       "ci_" + testingutils.RandomString(16),
 		"com_cumulocity_model_Agent": map[string]any{},
-	})
+	}})
 	if !mo.IsError() {
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.TODO(), mo.Data.ID(), managedobjects.DeleteOptions{

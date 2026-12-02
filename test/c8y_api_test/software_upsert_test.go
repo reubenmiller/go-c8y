@@ -25,7 +25,7 @@ func Test_SoftwareUpsertByName_Create(t *testing.T) {
 	}
 
 	// First upsert should create
-	result1 := client.Repository.Software.Items.UpsertByName(ctx, name, softwareType, body)
+	result1 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByName(name, softwareType), softwareitems.CreateOptions{Body: body})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.False(t, result1.Meta["found"].(bool))
@@ -34,7 +34,7 @@ func Test_SoftwareUpsertByName_Create(t *testing.T) {
 
 	// Second upsert with same name/type should update
 	body["description"] = "Updated description"
-	result2 := client.Repository.Software.Items.UpsertByName(ctx, name, softwareType, body)
+	result2 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByName(name, softwareType), softwareitems.CreateOptions{Body: body})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "Updated", string(result2.Status))
 	assert.True(t, result2.Meta["found"].(bool))
@@ -70,7 +70,7 @@ func Test_SoftwareUpsertWith_ArchitectureSupport(t *testing.T) {
 	query := "name eq '" + name + "' and softwareType eq '" + softwareType + "' and deviceType eq '" + arch + "'"
 
 	// First upsert should create
-	result1 := client.Repository.Software.Items.UpsertWith(ctx, query, body)
+	result1 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByQuery(query), softwareitems.CreateOptions{Body: body})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 
@@ -78,7 +78,7 @@ func Test_SoftwareUpsertWith_ArchitectureSupport(t *testing.T) {
 
 	// Second upsert should update
 	body["description"] = "Updated ARM64 package"
-	result2 := client.Repository.Software.Items.UpsertWith(ctx, query, body)
+	result2 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByQuery(query), softwareitems.CreateOptions{Body: body})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "Updated", string(result2.Status))
 	assert.Equal(t, id1, result2.Data.ID(), "Should update same software item")
@@ -100,7 +100,7 @@ func Test_SoftwareUpsertWith_ArchitectureSupport(t *testing.T) {
 	}
 	query2 := "name eq '" + name + "' and softwareType eq '" + softwareType + "' and deviceType eq '" + arch2 + "'"
 
-	result3 := client.Repository.Software.Items.UpsertWith(ctx, query2, body2)
+	result3 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByQuery(query2), softwareitems.CreateOptions{Body: body2})
 	assert.NoError(t, result3.Err)
 	assert.Equal(t, "Created", string(result3.Status))
 	assert.NotEqual(t, id1, result3.Data.ID(), "Should create different software item for different architecture")
@@ -126,7 +126,7 @@ func Test_SoftwareUpsertByName_MetadataUpdate(t *testing.T) {
 		"custom_field": "value1",
 	}
 
-	result1 := client.Repository.Software.Items.UpsertByName(ctx, name, softwareType, body1)
+	result1 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByName(name, softwareType), softwareitems.CreateOptions{Body: body1})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 
@@ -142,7 +142,7 @@ func Test_SoftwareUpsertByName_MetadataUpdate(t *testing.T) {
 		"new_field":    "new_value",
 	}
 
-	result2 := client.Repository.Software.Items.UpsertByName(ctx, name, softwareType, body2)
+	result2 := client.Repository.Software.Items.Upsert(ctx, softwareitems.ByName(name, softwareType), softwareitems.CreateOptions{Body: body2})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "Updated", string(result2.Status))
 	assert.Equal(t, id, result2.Data.ID())

@@ -52,13 +52,13 @@ func Test_Software_CRUD(t *testing.T) {
 	ctx := context.Background()
 
 	name := "sw-" + testingutils.RandomString(8)
-	createRes := client.Repository.Software.Items.Create(ctx, map[string]any{
+	createRes := client.Repository.Software.Items.Create(ctx, softwareitems.CreateOptions{Body: map[string]any{
 		"name":         name,
 		"type":         "c8y_Software",
 		"description":  "test software",
 		"softwareType": "rpm",
 		"c8y_Filter":   map[string]any{"type": "c8y_Linux"},
-	})
+	}})
 	require.NoError(t, createRes.Err)
 	id := createRes.Data.ID()
 	t.Cleanup(func() {
@@ -69,7 +69,7 @@ func Test_Software_CRUD(t *testing.T) {
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.Repository.Software.Items.Update(ctx, id, map[string]any{"description": "updated"})
+	updRes := client.Repository.Software.Items.Update(ctx, id, softwareitems.UpdateOptions{Body: map[string]any{"description": "updated"}})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.Repository.Software.Items.List(ctx, softwareitems.ListOptions{Name: name})
@@ -84,10 +84,10 @@ func Test_SoftwareVersions_CRUD(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	parent := client.Repository.Software.Items.Create(ctx, map[string]any{
+	parent := client.Repository.Software.Items.Create(ctx, softwareitems.CreateOptions{Body: map[string]any{
 		"name": "swParent-" + testingutils.RandomString(6),
 		"type": "c8y_Software",
-	})
+	}})
 	require.NoError(t, parent.Err)
 	parentID := parent.Data.ID()
 	t.Cleanup(func() {
@@ -111,7 +111,7 @@ func Test_SoftwareVersions_CRUD(t *testing.T) {
 	})
 	require.NoError(t, itAll.Err())
 
-	updRes := client.Repository.Software.Versions.Update(ctx, id, map[string]any{"description": "updated"})
+	updRes := client.Repository.Software.Versions.Update(ctx, id, softwareversions.UpdateOptions{Body: map[string]any{"description": "updated"}})
 	require.NoError(t, updRes.Err)
 
 	delRes := client.Repository.Software.Versions.Delete(ctx, id, softwareversions.DeleteOptions{})

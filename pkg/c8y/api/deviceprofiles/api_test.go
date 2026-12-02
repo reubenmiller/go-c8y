@@ -106,7 +106,7 @@ func TestCreateInjectsTypeAndFragments(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Create(context.Background(), map[string]any{"name": "p1"}); res.Err != nil {
+	if res := svc.Create(context.Background(), CreateOptions{Body: map[string]any{"name": "p1"}}); res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
 	if body["type"] != TypeProfile {
@@ -136,7 +136,7 @@ func TestCreatePreservesExistingFragments(t *testing.T) {
 		"name":       "p1",
 		"c8y_Filter": map[string]any{"type": "myType"},
 	}
-	if res := svc.Create(context.Background(), in); res.Err != nil {
+	if res := svc.Create(context.Background(), CreateOptions{Body: in}); res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
 	filter, ok := body[FragmentFilter].(map[string]any)

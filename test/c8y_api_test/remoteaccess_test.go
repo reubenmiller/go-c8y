@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -19,7 +20,7 @@ func Test_RemoteAccess(t *testing.T) {
 	mo := testcore.CreateManagedObject(t, client)
 	assert.NoError(t, mo.Err)
 
-	client.ManagedObjects.Update(context.Background(), mo.Data.ID(), map[string]any{
+	client.ManagedObjects.Update(context.Background(), mo.Data.ID(), managedobjects.UpdateOptions{Body: map[string]any{
 		"c8y_SupportedOperations": []string{
 			"c8y_Command",
 			"c8y_DeviceProfile",
@@ -31,7 +32,7 @@ func Test_RemoteAccess(t *testing.T) {
 			"c8y_SoftwareUpdate",
 			"c8y_UploadConfigFile",
 		},
-	})
+	}})
 
 	// create
 	createResult := client.RemoteAccess.Configurations.Create(ctx, remoteaccess_configurations.CreateOptions{

@@ -86,7 +86,7 @@ func TestInventoryService_UpdateManagedObject(t *testing.T) {
 		"name": updatedName,
 	}
 
-	updated := client.ManagedObjects.Update(context.Background(), device.Data.ID(), update)
+	updated := client.ManagedObjects.Update(context.Background(), device.Data.ID(), managedobjects.UpdateOptions{Body: update})
 	assert.NoError(t, updated.Err)
 	assert.Equal(t, http.StatusOK, updated.HTTPStatus)
 	assert.Equal(t, updatedName, updated.Data.Name())
@@ -96,7 +96,7 @@ func TestInventoryService_DeleteManagedObject(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Create a device without auto-cleanup so we can test deletion explicitly
-	device := client.Devices.Create(context.Background(), jsonmodels.NewDevice("ci"+testingutils.RandomString(16)))
+	device := client.Devices.Create(context.Background(), managedobjects.CreateOptions{Body: jsonmodels.NewDevice("ci" + testingutils.RandomString(16))})
 	assert.NoError(t, device.Err)
 	assert.Equal(t, http.StatusCreated, device.HTTPStatus)
 
@@ -120,10 +120,10 @@ func TestInventoryService_GetChildAdditions(t *testing.T) {
 	child01 := client.ManagedObjects.ChildAdditions.Create(
 		context.Background(),
 		device.Data.ID(),
-		map[string]any{
+		childadditions.CreateOptions{Body: map[string]any{
 			"name": "ntp",
 			"type": "c8y_Service",
-		},
+		}},
 	)
 	assert.NoError(t, child01.Err)
 	assert.Equal(t, http.StatusCreated, child01.HTTPStatus)
@@ -131,10 +131,10 @@ func TestInventoryService_GetChildAdditions(t *testing.T) {
 	child02 := client.ManagedObjects.ChildAdditions.Create(
 		context.Background(),
 		device.Data.ID(),
-		map[string]any{
+		childadditions.CreateOptions{Body: map[string]any{
 			"name": "mosquitto",
 			"type": "c8y_Service",
-		},
+		}},
 	)
 	assert.NoError(t, child02.Err)
 	assert.Equal(t, http.StatusCreated, child02.HTTPStatus)

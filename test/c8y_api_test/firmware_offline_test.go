@@ -34,7 +34,7 @@ func Test_FirmwareItems_CRUD(t *testing.T) {
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.Repository.Firmware.Items.Update(ctx, id, map[string]any{"description": "updated"})
+	updRes := client.Repository.Firmware.Items.Update(ctx, id, firmwareitems.UpdateOptions{Body: map[string]any{"description": "updated"}})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.Repository.Firmware.Items.List(ctx, firmwareitems.ListOptions{Name: name})
@@ -50,7 +50,7 @@ func Test_FirmwareItems_GetOrCreate(t *testing.T) {
 	ctx := context.Background()
 
 	name := "fw-goc-" + testingutils.RandomString(8)
-	res := client.Repository.Firmware.Items.GetOrCreate(ctx, firmwareitems.CreateOptions{
+	res := client.Repository.Firmware.Items.GetOrCreate(ctx, firmwareitems.ByName(name), firmwareitems.CreateOptions{
 		Name: name,
 	})
 	require.NoError(t, res.Err)
@@ -60,7 +60,7 @@ func Test_FirmwareItems_GetOrCreate(t *testing.T) {
 	})
 
 	// Second call - should find existing
-	res2 := client.Repository.Firmware.Items.GetOrCreate(ctx, firmwareitems.CreateOptions{
+	res2 := client.Repository.Firmware.Items.GetOrCreate(ctx, firmwareitems.ByName(name), firmwareitems.CreateOptions{
 		Name: name,
 	})
 	require.NoError(t, res2.Err)
@@ -101,7 +101,7 @@ func Test_FirmwareVersions_CRUD(t *testing.T) {
 	getRes := client.Repository.Firmware.Versions.Get(ctx, versionID, firmwareversions.GetOptions{})
 	require.NoError(t, getRes.Err)
 
-	updRes := client.Repository.Firmware.Versions.Update(ctx, versionID, map[string]any{"description": "updated"})
+	updRes := client.Repository.Firmware.Versions.Update(ctx, versionID, firmwareversions.UpdateOptions{Body: map[string]any{"description": "updated"}})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.Repository.Firmware.Versions.List(ctx, firmwareversions.ListOptions{
@@ -145,7 +145,7 @@ func Test_FirmwarePatches_CRUD(t *testing.T) {
 	getRes := client.Repository.Firmware.Patches.Get(ctx, patchID, firmwarepatches.GetOptions{})
 	require.NoError(t, getRes.Err)
 
-	updRes := client.Repository.Firmware.Patches.Update(ctx, patchID, map[string]any{"description": "patched"})
+	updRes := client.Repository.Firmware.Patches.Update(ctx, patchID, firmwarepatches.UpdateOptions{Body: map[string]any{"description": "patched"}})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.Repository.Firmware.Patches.List(ctx, firmwarepatches.ListOptions{

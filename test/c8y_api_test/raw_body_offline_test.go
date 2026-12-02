@@ -23,7 +23,7 @@ func Test_RawBody_Collections(t *testing.T) {
 	ctx := context.Background()
 
 	typ := "rawbody_" + testingutils.RandomString(8)
-	created := client.ManagedObjects.Create(ctx, map[string]any{"name": "rawbody", "type": typ})
+	created := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "rawbody", "type": typ}})
 	require.NoError(t, created.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(ctx, created.Data.ID(), managedobjects.DeleteOptions{})

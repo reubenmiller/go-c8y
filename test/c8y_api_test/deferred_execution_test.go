@@ -68,7 +68,7 @@ func Test_DeferredExecution_Create(t *testing.T) {
 		"name": "Test Device",
 		"type": "c8y_TestDevice",
 	}
-	prepared := client.ManagedObjects.Create(ctx, data)
+	prepared := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: data})
 
 	// Should be deferred
 	assert.True(t, prepared.IsDeferred())

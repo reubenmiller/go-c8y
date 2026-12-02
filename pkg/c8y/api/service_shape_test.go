@@ -191,7 +191,7 @@ var shapeSingletons = map[string]bool{
 // ListAll<Noun> takes List<Noun>Options.
 func optionsName(method string) string {
 	switch method {
-	case "List", "ListAll", "Count", "Download":
+	case "List", "ListAll", "Count", "Download", "GetOrCreate", "Upsert":
 		return ""
 	}
 	if noun, ok := strings.CutPrefix(method, "ListAll"); ok {
@@ -281,6 +281,10 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 				f, ok := last.FieldByName(fn)
 				if !ok || declaringType(last, f).PkgPath() == corePkgPath {
 					// core.UploadFileOptions.Name is the file name of a multipart body, not an identity
+					continue
+				}
+				if fn == "Name" && last.PkgPath() == apiModulePath+"/inventory/managedobjects" {
+					// managedobjects.UpdateOptions.Name sets the "name" of the managed object
 					continue
 				}
 				v = append(v, "identity is positional, not the option field "+fn)

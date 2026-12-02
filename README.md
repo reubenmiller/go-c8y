@@ -150,6 +150,7 @@ import (
 	"net/http"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 )
 
 func main() {
@@ -163,7 +164,7 @@ func main() {
 		fmt.Println(req.Method, req.URL.Path)
 	})
 
-	result := client.ManagedObjects.Create(ctx, map[string]any{"name": "sensor-01"})
+	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Name: "sensor-01"})
 	fmt.Println("error:", result.Err)
 }
 ```

@@ -25,7 +25,7 @@ func Test_FirmwarePatch(t *testing.T) {
 
 	tempFile := testingutils.CreateTempFile(t, "test patch binary content")
 
-	baseResult := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	baseResult := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(baseVersion, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 
 		Version: baseVersion,
@@ -37,7 +37,7 @@ func Test_FirmwarePatch(t *testing.T) {
 	})
 	require.NoError(t, baseResult.Err)
 
-	result := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	result := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+patchVersion+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           patchVersion,
 		DependencyVersion: baseVersion,
@@ -64,7 +64,7 @@ func Test_FirmwarePatch(t *testing.T) {
 	assert.Equal(t, result.Data.ID(), getResult.Data.ID())
 	assert.Equal(t, "id", getResult.Meta["resolverType"])
 
-	result2 := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	result2 := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+patchVersion+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           patchVersion,
 		DependencyVersion: baseVersion,
@@ -97,7 +97,7 @@ func Test_FirmwarePatchResolver_ByID(t *testing.T) {
 
 	tempFile := testingutils.CreateTempFile(t, "test patch binary content")
 
-	baseResult := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	baseResult := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(baseVersion, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 
 		Version: baseVersion,
@@ -109,7 +109,7 @@ func Test_FirmwarePatchResolver_ByID(t *testing.T) {
 	})
 	require.NoError(t, baseResult.Err)
 
-	result := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	result := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+patchVersion+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           patchVersion,
 		DependencyVersion: baseVersion,
@@ -151,7 +151,7 @@ func Test_FirmwarePatchResolver_ByVersionAndDependency(t *testing.T) {
 
 	tempFile := testingutils.CreateTempFile(t, "test patch binary content")
 
-	baseResult := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	baseResult := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(baseVersion, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 
 		Version: baseVersion,
@@ -163,7 +163,7 @@ func Test_FirmwarePatchResolver_ByVersionAndDependency(t *testing.T) {
 	})
 	require.NoError(t, baseResult.Err)
 
-	result := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	result := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+patchVersion+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           patchVersion,
 		DependencyVersion: baseVersion,
@@ -208,7 +208,7 @@ func Test_FirmwarePatchDeferredExecution(t *testing.T) {
 
 	tempFile := testingutils.CreateTempFile(t, "test patch binary content")
 
-	baseResult := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	baseResult := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(baseVersion, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 
 		Version: baseVersion,
@@ -220,7 +220,7 @@ func Test_FirmwarePatchDeferredExecution(t *testing.T) {
 	})
 	require.NoError(t, baseResult.Err)
 
-	result := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	result := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+patchVersion+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           patchVersion,
 		DependencyVersion: baseVersion,
@@ -269,7 +269,7 @@ func Test_FirmwarePatchList(t *testing.T) {
 
 	tempFile := testingutils.CreateTempFile(t, "test patch binary content")
 
-	baseResult := client.Repository.Firmware.Versions.GetOrCreateVersion(context.Background(), firmwareversions.CreateVersionOptions{
+	baseResult := client.Repository.Firmware.Versions.GetOrCreate(context.Background(), firmwareversions.ByVersionAndName(baseVersion, firmwareName), firmwareversions.CreateVersionOptions{
 		FirmwareName: firmwareName,
 
 		Version: baseVersion,
@@ -281,7 +281,7 @@ func Test_FirmwarePatchList(t *testing.T) {
 	})
 	require.NoError(t, baseResult.Err)
 
-	p1 := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	p1 := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+"6.0.1"+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           "6.0.1",
 		DependencyVersion: baseVersion,
@@ -293,7 +293,7 @@ func Test_FirmwarePatchList(t *testing.T) {
 	})
 	require.NoError(t, p1.Err)
 
-	p2 := client.Repository.Firmware.Patches.GetOrCreatePatch(context.Background(), firmwarepatches.CreatePatchOptions{
+	p2 := client.Repository.Firmware.Patches.GetOrCreate(context.Background(), "version:"+"6.0.2"+":dependency:"+baseVersion+":name:"+firmwareName, firmwarepatches.CreatePatchOptions{
 		FirmwareName:      firmwareName,
 		Version:           "6.0.2",
 		DependencyVersion: baseVersion,

@@ -149,6 +149,36 @@ Third step of the change `openspec/changes/one-crud-shape`. Every other request 
   | `model.RetentionRuleDataType`, `model.RetentionRuleDataTypeAlarm`, ... | `types.RetentionRuleDataType`, `types.RetentionRuleDataTypeAlarm`, ... |
   | `model.TrustedCertificateStatus`, `model.TrustedCertificateStatusEnabled`, `...Disabled` | `types.TrustedCertificateStatus`, `types.TrustedCertificateStatusEnabled`, `...Disabled` |
 
+### Service shape, step 4a: CRUD shape of the inventory family
+
+Fourth step of the change `openspec/changes/one-crud-shape`, for managed objects, devices, agents, device groups, device profiles, smart groups, the three child services and the repository services (software, firmware and configuration). Every call which exists before and after sends the same method, path, query, headers and body, and the options have `Body` first: `Create(ctx, CreateOptions{Body: body})` sends `body` as it is. go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: `Create` and `Update` of the managed-object family take the options, with the body in `opt.Body`. The options also have the typed fields `Name`, `Type` and `Fragments` (a `model.Fragment` is deep-merged under its key); they are applied over `Body` when they are set, and a `Body` which no typed field changes is sent unchanged. `CreateOptions.Document()` and `UpdateOptions.Document()` return the body which will be sent. `agents`, `devicegroups`, `deviceprofiles`, `smartgroups` and `devices` use the options of `managedobjects` (`type CreateOptions = managedobjects.CreateOptions`), and still add the fragments of their kind to a map body.
+* **Breaking**: `Update` of software items, software versions, firmware items, firmware versions and firmware patches takes `UpdateOptions` (the options of `managedobjects`); `softwareitems.Create` takes `CreateOptions{Body, Annotations}`; `firmwareitems.CreateOptions` has a `Body` and `CreateRaw` is removed (a `Body` is sent as it is, the typed fields go over it). The child services take `CreateOptions{Body}` to create and an empty `GetOptions` to get.
+* **Breaking**: `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` replace the `GetOrCreateBy*`, `GetOrCreateWith`, `UpsertBy*` and `UpsertWith` variants. The `ref` is the lookup (an id or a `By*` reference); the options are what `Create` would send. The result has `Meta["found"]`. A lookup which fails with anything but "not found" fails the call (nothing is created).
+
+  | Before | After |
+  |---|---|
+  | `ManagedObjects.Create(ctx, body)`, `Devices.Create`, `Agents.Create`, `DeviceGroups.Create`, `DeviceProfiles.Create`, `SmartGroups.Create` | `...Create(ctx, managedobjects.CreateOptions{Body: body})`, or `{Name: n, Type: t}` |
+  | `ManagedObjects.Update(ctx, ref, body)` (and the same on the other five) | `...Update(ctx, ref, managedobjects.UpdateOptions{Body: body})` |
+  | `ChildAdditions.Create(ctx, parent, body)` (also `ChildAssets`, `ChildDevices`) | `...Create(ctx, parent, childadditions.CreateOptions{Body: body})` |
+  | `ChildAdditions.Get(ctx, parent, child)` | `...Get(ctx, parent, child, childadditions.GetOptions{})` |
+  | `ManagedObjects.GetOrCreateByName(ctx, name, typ, body)` | `ManagedObjects.GetOrCreate(ctx, managedobjects.ByName(name), managedobjects.CreateOptions{Type: typ, Body: body})` (a `Type` narrows the name lookup) |
+  | `ManagedObjects.GetOrCreateByFragment(ctx, frag, body)` | `GetOrCreate(ctx, managedobjects.ByQuery("has(" + frag + ")"), CreateOptions{Body: body})` |
+  | `ManagedObjects.GetOrCreateWith(ctx, body, query)` | `GetOrCreate(ctx, managedobjects.ByQuery(query), CreateOptions{Body: body})` |
+  | `ManagedObjects.GetOrCreateByExternalID(ctx, GetOrCreateByExternalIDOptions{ExternalIDType: t, ExternalID: id, Body: body})` | `GetOrCreate(ctx, managedobjects.ByExternalID(t, id), CreateOptions{Body: body})` (the identity is created together with the managed object, as before) |
+  | `Devices.GetOrCreateByName`, `ByFragment`, `With`, `ByExternalID` | `Devices.GetOrCreate(ctx, ref, opt)`, which also adds the `c8y_IsDevice` fragment to a device it creates |
+  | `Configuration.GetOrCreate(ctx, opt)`, `Configuration.UpsertByName(ctx, opt)` | `GetOrCreate(ctx, configuration.ByName(name, type), opt)`, `Upsert(ctx, configuration.ByName(name, type), opt)` |
+  | `Repository.Firmware.Items.GetOrCreate(ctx, opt)`, `UpsertByName(ctx, opt)`, `CreateRaw(ctx, body)` | `GetOrCreate(ctx, firmwareitems.ByName(name), opt)`, `Upsert(ctx, firmwareitems.ByName(name), opt)`, `Create(ctx, CreateOptions{Body: body})` |
+  | `Repository.Software.Items.GetOrCreateByName(ctx, n, t, body, annotations...)`, `UpsertByName(...)` | `GetOrCreate(ctx, softwareitems.ByName(n, t), softwareitems.CreateOptions{Body: body, Annotations: annotations})`, `Upsert(...)` |
+  | `Repository.Software.Items.GetOrCreateWith(ctx, query, body)`, `UpsertWith(ctx, query, body)` | `GetOrCreate(ctx, softwareitems.ByQuery(query), CreateOptions{Body: body})`, `Upsert(...)` |
+  | `Repository.Firmware.Versions.GetOrCreateVersion(ctx, opt)`, `UpsertByVersion(ctx, opt)` | `GetOrCreate(ctx, firmwareversions.ByVersion(v, id), opt)` or `ByVersionAndName(v, name)`; `Upsert(...)`; the same for software versions |
+  | `Repository.Firmware.Versions.UpsertWith(ctx, query, opt)`, `Repository.Software.Versions.UpsertWith(...)` | removed: use `Upsert` with `ByVersion` or `ByVersionAndName`, or `List` with the query and `Update` |
+  | `Repository.Firmware.Patches.GetOrCreatePatch(ctx, opt)`, `UpsertByVersionAndDependency(ctx, opt)` | `GetOrCreate(ctx, firmwarepatches.ByVersionAndDependency(v, d, id), opt)`, `Upsert(...)` |
+* `GetOrCreate` and `Upsert` of the repository services find the item with its reference resolver and read it with `Get`, so a lookup is a resolve plus a get where the variants listed one page. A name which contains a colon cannot be used in the `ByName` reference of software items, as before for `Get`.
+* The three child services (child additions, assets and devices) share one implementation (`managedobjects/internal/childrefs`), and the agents, device groups, device profiles and smart groups share their `Get`, `Update`, `Delete` and `Create` (`internal/lookup.Family`); the repository services share the update, get-or-create and upsert flows (`repository/internal/repoitem`). The public types and their method sets are unchanged.
+* `TestServiceShape` accepts the options of the service's own create (`CreateVersionOptions`, `CreatePatchOptions`) for `GetOrCreate` and `Upsert`, and `Name` of `managedobjects.UpdateOptions` is not an identity field.
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

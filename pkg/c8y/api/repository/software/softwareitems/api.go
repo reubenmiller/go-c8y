@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -44,8 +45,34 @@ type Service struct {
 	resolver       *resolver
 }
 
-// Create a software item
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.Software] {
+// CreateOptions are the options to create a software item.
+type CreateOptions struct {
+	// Body is the request body: a map, a json.RawMessage or any JSON value.
+	Body any
+
+	// Annotations are bookkeeping fragments (e.g. sync timestamps, provenance
+	// metadata) which are merged into the body on create and on every real
+	// update, but are excluded from the upsert change detection, so they never
+	// trigger an update by themselves.
+	Annotations []model.Fragment
+}
+
+// document returns the request body: Body with the annotations merged. A Body
+// without annotations is returned as it is.
+func (opt CreateOptions) document() (any, error) {
+	if len(opt.Annotations) == 0 {
+		return opt.Body, nil
+	}
+	return model.ApplyFragments(opt.Body, opt.Annotations)
+}
+
+// Create a software item. With only opt.Body set, the request body is Body
+// unchanged.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Software] {
+	body, err := opt.document()
+	if err != nil {
+		return op.Failed[jsonmodels.Software](err, false)
+	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewSoftware)
 }
 
@@ -341,27 +368,18 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewSoftware, meta)
 }
 
-// Update a software item
-// ID supports both direct IDs and string-based resolver patterns:
+// UpdateOptions are the options to update a software item (see
+// managedobjects.UpdateOptions): the update sends Body with the typed fields
+// applied over it.
+type UpdateOptions = managedobjects.UpdateOptions
+
+// Update a software item. The ref is an id or a resolver form:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.Software] {
-	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
-	// If deferred execution is enabled, we still need to resolve the ID first
-	// But do it in a normal context so the resolution actually completes
-	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-
-	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
-	if err != nil {
-		return op.Failed[jsonmodels.Software](err, false)
-	}
-	meta["id"] = id
-
-	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewSoftware, meta)
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.Software] {
+	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftware)
 }
 
 // Delete a software item
@@ -390,189 +408,54 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
 }
 
-// GetOrCreateByName searches by name and optional software type, creating if not found
-func (s *Service) GetOrCreateByName(ctx context.Context, name, softwareType string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Software]{}, func(execCtx context.Context) op.Result[jsonmodels.Software] {
-		query := model.NewInventoryQuery().
-			AddFilterEqStr("type", FragmentSoftware).
-			AddFilterEqStr("name", name).
-			AddFilterEqStr("softwareType", softwareType).
-			AddOrderBy("name").
-			AddOrderBy("creationTime").
-			Build()
-		return s.getOrCreateWithQuery(execCtx, body, query, annotations)
-	}), "operation", "getOrCreateByName"))
+// find returns the lookup of the software item a reference names.
+func (s *Service) find(ref string) repoitem.Find[jsonmodels.Software] {
+	return repoitem.FindByRef(s.resolver.ResolveID, ref, func(ctx context.Context, id string) op.Result[jsonmodels.Software] {
+		return s.Get(ctx, id, GetOptions{})
+	})
 }
 
-// GetOrCreateWith provides a generic query-based lookup
-// Example queries:
-//   - "name eq 'MySoftware' and softwareType eq 'application'"
-//   - "name eq 'MySoftware'"
-func (s *Service) GetOrCreateWith(ctx context.Context, query string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Software]{}, func(execCtx context.Context) op.Result[jsonmodels.Software] {
-		query_ := model.NewInventoryQuery().
-			AddFilterEqStr("type", FragmentSoftware).
-			AddFilterPart(query).
-			AddOrderBy("name").
-			AddOrderBy("creationTime").
-			Build()
-		return s.getOrCreateWithQuery(execCtx, body, query_, annotations)
-	}), "operation", "getOrCreateWith"))
-}
-
-// getOrCreateWithQuery is the internal implementation
-func (s *Service) getOrCreateWithQuery(ctx context.Context, body any, query string, annotations []model.Fragment) op.Result[jsonmodels.Software] {
-	// Define finder function
-	finder := func(ctx context.Context) (op.Result[jsonmodels.Software], bool) {
-		searchOpts := ListOptions{}
-		searchOpts.PageSize = 1
-		// Build query with the search criteria
-		moResult := s.managedObjects.List(ctx, managedobjects.ListOptions{
-			Query: query,
-			PaginationOptions: pagination.PaginationOptions{
-				PageSize: 1,
-			},
-		})
-
-		if moResult.Err != nil {
-			return op.Result[jsonmodels.Software]{}, false
-		}
-
-		// Check if any items were found
-		for item := range moResult.Data.Iter() {
-			found := jsonmodels.NewSoftware(item.Bytes())
-			result := op.OK(found)
-			result.HTTPStatus = moResult.HTTPStatus
-			result.Meta["lookupMethod"] = "query"
-			result.Meta["query"] = query
-			return result, true
-		}
-
-		// Not found
-		return op.Result[jsonmodels.Software]{}, false
-	}
-
-	// Define creator function
-	creator := func(ctx context.Context) op.Result[jsonmodels.Software] {
-		createBody, err := model.ApplyFragments(body, annotations)
-		if err != nil {
-			return op.Failed[jsonmodels.Software](err, false)
-		}
-		createResult := s.Create(ctx, createBody)
-		if createResult.Err != nil {
-			return createResult
-		}
-		return createResult
-	}
-
-	// Execute get-or-create pattern
-	return op.GetOrCreateR(ctx, finder, creator)
-}
-
-// UpsertByName searches by name and optional software type, updating if found or creating if not found
-// This ensures metadata stays up-to-date on subsequent calls
-// Annotations are written together with the body on create and on every real
-// update, but are excluded from the change detection so they never trigger an
-// update by themselves (e.g. sync timestamps, provenance metadata).
-func (s *Service) UpsertByName(ctx context.Context, name, softwareType string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Software]{}, func(execCtx context.Context) op.Result[jsonmodels.Software] {
-		query := model.NewInventoryQuery().
-			AddFilterEqStr("type", FragmentSoftware).
-			AddFilterEqStr("name", name).
-			AddFilterEqStr("softwareType", softwareType).
-			AddOrderBy("name").
-			AddOrderBy("creationTime").
-			Build()
-		return s.upsertWithQuery(execCtx, query, body, annotations)
-	}), "operation", "upsertByName"))
-}
-
-// UpsertWith provides a generic query-based upsert
-// Updates existing item if found, creates if not found
-// Example queries:
-//   - "name eq 'MySoftware' and softwareType eq 'application'"
-//   - "name eq 'MySoftware' and softwareType eq 'apt' and deviceType eq 'arm64'"
+// GetOrCreate returns the software item which ref names and creates it from opt
+// when there is none. The ref is an id or a resolver form: ByName(name,
+// softwareType) or ByQuery(query). The result has Meta["found"] set.
 //
-// Annotations are written together with the body on create and on every real
-// update, but are excluded from the change detection (see UpsertByName).
-func (s *Service) UpsertWith(ctx context.Context, query string, body any, annotations ...model.Fragment) op.Result[jsonmodels.Software] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Software]{}, func(execCtx context.Context) op.Result[jsonmodels.Software] {
-		query_ := model.NewInventoryQuery().
-			AddFilterEqStr("type", FragmentSoftware).
-			AddFilterPart(query).
-			AddOrderBy("name").
-			AddOrderBy("creationTime").
-			Build()
-		return s.upsertWithQuery(execCtx, query_, body, annotations)
-	}), "operation", "upsertWith"))
+//	client.Repository.Software.Items.GetOrCreate(ctx,
+//	    softwareitems.ByName("tedge", "apt"),
+//	    softwareitems.CreateOptions{Body: map[string]any{
+//	        "type": "c8y_Software", "name": "tedge", "softwareType": "apt"}})
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Software] {
+	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.Software] {
+		return s.Create(ctx, opt)
+	})
 }
 
-// upsertWithQuery is the internal implementation for upsert
-func (s *Service) upsertWithQuery(ctx context.Context, query string, body any, annotations []model.Fragment) op.Result[jsonmodels.Software] {
-	// Define finder function
-	finder := func(ctx context.Context) (op.Result[jsonmodels.Software], bool) {
-		// Build query with the search criteria
-		moResult := s.managedObjects.List(ctx, managedobjects.ListOptions{
-			Query: query,
-			PaginationOptions: pagination.PaginationOptions{
-				PageSize: 1,
-			},
-		})
+// Upsert updates the software item which ref names with opt.Body and creates it
+// when there is none (see GetOrCreate for the ref). An update which would not
+// change the item is skipped; the annotations never trigger an update by
+// themselves.
+func (s *Service) Upsert(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Software] {
+	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.Software] {
+		return s.Create(ctx, opt)
+	})
+}
 
-		if moResult.Err != nil {
-			return op.Result[jsonmodels.Software]{}, false
-		}
-
-		// Check if any items were found
-		for item := range moResult.Data.Iter() {
-			found := jsonmodels.NewSoftware(item.Bytes())
-			result := op.OK(found)
-			result.HTTPStatus = moResult.HTTPStatus
-			result.Meta["lookupMethod"] = "query"
-			result.Meta["query"] = query
-			return result, true
-		}
-
-		// Not found
-		return op.Result[jsonmodels.Software]{}, false
-	}
-
-	// Define updater function
-	updater := func(ctx context.Context, existing op.Result[jsonmodels.Software]) op.Result[jsonmodels.Software] {
+// updater updates an existing software item to the desired state of opt.
+func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jsonmodels.Software]) op.Result[jsonmodels.Software] {
+	return func(ctx context.Context, existing op.Result[jsonmodels.Software]) op.Result[jsonmodels.Software] {
 		// Skip the update when the desired state already matches; annotations
 		// are excluded from the comparison so they never force an update
-		if op.DesiredStateMatches(body, existing.Data.Bytes()) {
+		if op.DesiredStateMatches(opt.Body, existing.Data.Bytes()) {
 			result := op.Skipped(existing.Data, "no changes detected")
 			result.HTTPStatus = existing.HTTPStatus
 			return result
 		}
 
-		updateBody, err := model.ApplyFragments(body, annotations)
+		body, err := opt.document()
 		if err != nil {
 			return op.Failed[jsonmodels.Software](err, false)
 		}
-		updateResult := s.Update(ctx, existing.Data.ID(), updateBody)
-		if updateResult.Err != nil {
-			return updateResult
-		}
-		return updateResult
+		return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: body})
 	}
-
-	// Define creator function
-	creator := func(ctx context.Context) op.Result[jsonmodels.Software] {
-		createBody, err := model.ApplyFragments(body, annotations)
-		if err != nil {
-			return op.Failed[jsonmodels.Software](err, false)
-		}
-		createResult := s.Create(ctx, createBody)
-		if createResult.Err != nil {
-			return createResult
-		}
-		return createResult
-	}
-
-	// Execute upsert pattern
-	return op.UpsertR(ctx, finder, updater, creator)
 }
 
 // Builder methods for backwards compatibility and flexibility

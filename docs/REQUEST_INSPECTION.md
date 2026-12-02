@@ -90,7 +90,7 @@ func formatAsCurl(req *http.Request) string {
 }
 
 // Usage
-result := client.ManagedObjects.Create(ctx, data)
+result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: data})
 curlCmd := formatAsCurl(result.Request)
 fmt.Println(curlCmd)
 ```
