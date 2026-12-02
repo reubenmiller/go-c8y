@@ -25,22 +25,25 @@ const (
 type Service struct {
 	svc        httpcore.Service
 	collection string
+	item       string
 }
 
-// New creates the service of the child collection of a managed object, for
-// example "childAdditions".
-func New(svc *httpcore.Service, collection string) *Service {
-	return &Service{svc: *svc, collection: collection}
+// New creates the service of the child collection of a managed object from
+// the path of the collection and the path of one child reference in it. The
+// public services pass their paths as literals, so the API drift check sees
+// them. The path parameters are {id} (the parent) and {child}.
+func New(svc *httpcore.Service, collectionPath, itemPath string) *Service {
+	return &Service{svc: *svc, collection: collectionPath, item: itemPath}
 }
 
 // collectionPath is the path of the child collection of a parent.
 func (s *Service) collectionPath() string {
-	return "/inventory/managedObjects/{" + paramID + "}/" + s.collection
+	return s.collection
 }
 
 // itemPath is the path of one child reference.
 func (s *Service) itemPath() string {
-	return s.collectionPath() + "/{" + paramChild + "}"
+	return s.item
 }
 
 // List the children of a parent.

@@ -17,8 +17,14 @@ import (
 // implementation with the other child services (see the childrefs package).
 type Service struct{ additions *childrefs.Service }
 
+// The paths of the childAdditions of a managed object.
+const (
+	apiChildAdditions = "/inventory/managedObjects/{id}/childAdditions"
+	apiChildAddition  = "/inventory/managedObjects/{id}/childAdditions/{child}"
+)
+
 func newService(common *httpcore.Service) *Service {
-	return &Service{additions: childrefs.New(common, "childAdditions")}
+	return &Service{additions: childrefs.New(common, apiChildAdditions, apiChildAddition)}
 }
 
 // ListOptions filter the child additions of a parent.

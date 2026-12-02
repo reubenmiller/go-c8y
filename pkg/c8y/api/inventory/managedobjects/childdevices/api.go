@@ -17,8 +17,14 @@ import (
 // implementation with the other child services (see the childrefs package).
 type Service struct{ devices *childrefs.Service }
 
+// The paths of the childDevices of a managed object.
+const (
+	apiChildDevices = "/inventory/managedObjects/{id}/childDevices"
+	apiChildDevice  = "/inventory/managedObjects/{id}/childDevices/{child}"
+)
+
 func newService(common *httpcore.Service) *Service {
-	return &Service{devices: childrefs.New(common, "childDevices")}
+	return &Service{devices: childrefs.New(common, apiChildDevices, apiChildDevice)}
 }
 
 // ListOptions filter the child devices of a parent.

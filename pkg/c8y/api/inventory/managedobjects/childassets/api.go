@@ -17,8 +17,14 @@ import (
 // implementation with the other child services (see the childrefs package).
 type Service struct{ assets *childrefs.Service }
 
+// The paths of the childAssets of a managed object.
+const (
+	apiChildAssets = "/inventory/managedObjects/{id}/childAssets"
+	apiChildAsset  = "/inventory/managedObjects/{id}/childAssets/{child}"
+)
+
 func newService(common *httpcore.Service) *Service {
-	return &Service{assets: childrefs.New(common, "childAssets")}
+	return &Service{assets: childrefs.New(common, apiChildAssets, apiChildAsset)}
 }
 
 // ListOptions filter the child assets of a parent.
