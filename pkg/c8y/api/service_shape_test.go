@@ -188,7 +188,8 @@ var shapeSingletons = map[string]bool{
 // when any name ending in Options is accepted. The four CRUD verbs and the
 // other methods use <Method>Options; List, ListAll, Count and Download may
 // share the options of their sibling (ListAll takes ListOptions), and
-// ListAll<Noun> takes List<Noun>Options.
+// ListAll<Noun> takes List<Noun>Options. GetOrCreate and Upsert take the
+// options of the create of their service (see optionsNameOK).
 func optionsName(method string) string {
 	switch method {
 	case "List", "ListAll", "Count", "Download", "GetOrCreate", "Upsert":
@@ -268,6 +269,10 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 		v = append(v, "last parameter is one <Method>Options struct value")
 	} else if want := optionsName(name); last.Name() != want && want != "" {
 		v = append(v, "options type is named "+want)
+	} else if (name == "GetOrCreate" || name == "Upsert") && !strings.HasPrefix(last.Name(), "Create") {
+		// the options are what Create sends: CreateOptions, or the
+		// Create<Noun>Options of the service's create (CreateVersionOptions)
+		v = append(v, "options type is the Create<Noun>Options of the create")
 	}
 	for i := 1; i < in-1; i++ {
 		if !isPlainString(arg(i)) {
