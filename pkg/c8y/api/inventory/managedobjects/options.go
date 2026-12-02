@@ -101,11 +101,12 @@ func document(body any, name, typ string, fragments []model.Fragment) (any, erro
 	if err != nil {
 		return nil, err
 	}
-	for key, value := range map[string]string{"name": name, "type": typ} {
-		if value == "" {
+	// name before type, so a raw body which has neither gets them in a fixed order
+	for _, kv := range [...][2]string{{"name", name}, {"type", typ}} {
+		if kv[1] == "" {
 			continue
 		}
-		if raw, err = sjson.SetBytes(raw, key, value); err != nil {
+		if raw, err = sjson.SetBytes(raw, kv[0], kv[1]); err != nil {
 			return nil, err
 		}
 	}

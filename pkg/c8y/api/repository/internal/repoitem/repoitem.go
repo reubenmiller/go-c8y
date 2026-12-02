@@ -8,6 +8,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
@@ -161,10 +163,13 @@ func SetFields(body any, values map[string]any) (any, error) {
 	}
 }
 
+// setKeys sets the values on a JSON document. The keys are set in sorted
+// order, so the keys which the document does not have are appended in a fixed
+// order.
 func setKeys(body []byte, values map[string]any) (any, error) {
 	var err error
-	for key, value := range values {
-		if body, err = sjson.SetBytes(body, key, value); err != nil {
+	for _, key := range slices.Sorted(maps.Keys(values)) {
+		if body, err = sjson.SetBytes(body, key, values[key]); err != nil {
 			return nil, err
 		}
 	}

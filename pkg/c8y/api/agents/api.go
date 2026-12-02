@@ -112,18 +112,18 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// Get returns a agent by reference (id, name:, or query:).
+// Get returns an agent by reference (id, name:, or query:).
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.agents().Get(ctx, ref, opt)
 }
 
-// Update updates a agent by reference. With only opt.Body set, the request
+// Update updates an agent by reference. With only opt.Body set, the request
 // body is Body unchanged (see managedobjects.UpdateOptions).
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.agents().Update(ctx, ref, opt)
 }
 
-// Delete deletes a agent by reference.
+// Delete deletes an agent by reference.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	return s.agents().Delete(ctx, ref, opt)
 }
