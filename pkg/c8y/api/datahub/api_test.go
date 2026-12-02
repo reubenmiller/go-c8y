@@ -64,13 +64,13 @@ func TestJobs(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Jobs.Create(context.Background(), map[string]any{"sql": "SELECT 1"}); res.Err != nil {
+	if res := svc.Jobs.Create(context.Background(), jobs.CreateOptions{Body: map[string]any{"sql": "SELECT 1"}}); res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	} else if method != http.MethodPost || gotPath != "/service/datahub/dremio/api/v3/sql" {
 		t.Errorf("create = %s %s", method, gotPath)
 	}
 
-	if res := svc.Jobs.Get(context.Background(), "job1"); res.Err != nil || res.Data.JobState() != "COMPLETED" {
+	if res := svc.Jobs.Get(context.Background(), "job1", jobs.GetOptions{}); res.Err != nil || res.Data.JobState() != "COMPLETED" {
 		t.Errorf("Get = %+v err=%v", res.Data, res.Err)
 	}
 	if gotPath != "/service/datahub/dremio/api/v3/job/job1" {

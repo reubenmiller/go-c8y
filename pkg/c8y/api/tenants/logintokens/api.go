@@ -27,7 +27,8 @@ type Service struct {
 	svc httpcore.Service
 }
 
-type CreateTokenOptions struct {
+// CreateOptions are the options to obtain an access token.
+type CreateOptions struct {
 	// Unique identifier of a Cumulocity tenant. If not provided, the tenant is calculated based on the request domain
 	Tenant string `url:"-"`
 
@@ -57,12 +58,12 @@ type CreateTokenOptions struct {
 }
 
 // Obtain an OAI-Secure access token
-func (s *Service) Create(ctx context.Context, opt CreateTokenOptions) op.Result[jsonmodels.OAIToken] {
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.OAIToken] {
 	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewOAIToken)
 }
 
 // Obtain an OAI-Secure access token
-func (s *Service) createB(opt CreateTokenOptions) *httpcore.TryRequest {
+func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 	params := map[string]string{}
 	if opt.Tenant != "" {
 		params["tenant_id"] = opt.Tenant
@@ -104,7 +105,7 @@ var (
 )
 
 // Obtain an OAI-Secure and XSRF tokens in cookies
-func (s *Service) CreateCookies(ctx context.Context, opt CreateTokenOptions) error {
+func (s *Service) CreateCookies(ctx context.Context, opt CreateOptions) error {
 	resp, err := httpcore.ExecuteResponseOnly(ctx, s.createCookiesB(opt))
 	if err != nil {
 		return err
@@ -114,7 +115,7 @@ func (s *Service) CreateCookies(ctx context.Context, opt CreateTokenOptions) err
 }
 
 // Obtain an OAI-Secure and XSRF tokens in cookies
-func (s *Service) createCookiesB(opt CreateTokenOptions) *httpcore.TryRequest {
+func (s *Service) createCookiesB(opt CreateOptions) *httpcore.TryRequest {
 	params := map[string]string{}
 	if opt.Tenant != "" {
 		params["tenant_id"] = opt.Tenant

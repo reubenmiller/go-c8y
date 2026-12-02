@@ -246,7 +246,7 @@ func TestDeleteMissingCollectionIsSkipped(t *testing.T) {
 	ts := newTestServer(nil)
 	defer ts.server.Close()
 
-	result := ts.service().Delete(context.Background(), "does-not-exist")
+	result := ts.service().Delete(context.Background(), "does-not-exist", DeleteOptions{})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusSkipped, result.Status)
 	assert.False(t, ts.deletedMO)
@@ -256,7 +256,7 @@ func TestDeleteExistingCollection(t *testing.T) {
 	ts := newTestServer(existingCollection("custom_devmgmt", templates(), templates()))
 	defer ts.server.Close()
 
-	result := ts.service().Delete(context.Background(), "custom_devmgmt")
+	result := ts.service().Delete(context.Background(), "custom_devmgmt", DeleteOptions{})
 	require.NoError(t, result.Err)
 	assert.True(t, ts.deletedMO)
 }

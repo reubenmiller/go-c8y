@@ -66,22 +66,19 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// GetOptions are the options of [Service.Get].
-type GetOptions struct {
-	Key      string `url:"-"`
-	Category string `url:"-"`
-}
+// GetOptions are the options of [Service.Get]. It has no fields yet.
+type GetOptions struct{}
 
 // Get a system option
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.SystemOption] {
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewSystemOption)
+func (s *Service) Get(ctx context.Context, category, key string, opt GetOptions) op.Result[jsonmodels.SystemOption] {
+	return httpcore.Execute(ctx, s.getB(category, key), jsonmodels.NewSystemOption)
 }
 
-func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(category, key string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
-		SetPathParam(paramCategory, opt.Category).
-		SetPathParam(paramKey, opt.Key).
+		SetPathParam(paramCategory, category).
+		SetPathParam(paramKey, key).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiSystemOption)
 	return httpcore.NewTryRequest(s.svc.Client, req)

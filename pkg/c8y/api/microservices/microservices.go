@@ -21,7 +21,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 )
 
-type CreateOptions struct {
+// DeployOptions are the options to deploy a microservice from a zip or a
+// manifest.
+type DeployOptions struct {
 	File             string
 	Name             string
 	Key              string
@@ -33,7 +35,7 @@ type CreateOptions struct {
 	SkipUpload       bool
 }
 
-func getApplicationDetails(log *slog.Logger, opt CreateOptions) (*model.Microservice, error) {
+func getApplicationDetails(log *slog.Logger, opt DeployOptions) (*model.Microservice, error) {
 	// Manifest is a pointer: always allocate it so a missing/invalid manifest does not panic
 	app := model.Microservice{Manifest: &model.MicroserviceManifest{}}
 
@@ -117,13 +119,13 @@ func getApplicationDetails(log *slog.Logger, opt CreateOptions) (*model.Microser
 // microservice and StatusUpdated for an existing one. In a dry run the lookup
 // is still sent, so the result shows whether the microservice would be
 // created, and the later steps are skipped.
-func (s *Service) Deploy(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Microservice] {
+func (s *Service) Deploy(ctx context.Context, opt DeployOptions) op.Result[jsonmodels.Microservice] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Microservice]{}, func(execCtx context.Context) op.Result[jsonmodels.Microservice] {
 		return s.deploy(execCtx, opt)
 	}), "operation", "deployMicroservice"))
 }
 
-func (s *Service) deploy(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Microservice] {
+func (s *Service) deploy(ctx context.Context, opt DeployOptions) op.Result[jsonmodels.Microservice] {
 	if _, err := os.Stat(opt.File); err != nil {
 		return op.Failed[jsonmodels.Microservice](fmt.Errorf("could not read manifest file. path=%s. %w", opt.File, err), false)
 	}
@@ -152,10 +154,10 @@ func (s *Service) deploy(ctx context.Context, opt CreateOptions) op.Result[jsonm
 		s.svc.Log().Info("updating microservice roles", "id", id,
 			"requiredRoles", strings.Join(details.Manifest.RequiredRoles, ","),
 			"roles", strings.Join(details.Manifest.Roles, ","))
-		result = s.Update(ctx, id, &model.Microservice{
+		result = s.Update(ctx, id, UpdateOptions{Body: &model.Microservice{
 			RequiredRoles: details.Manifest.RequiredRoles,
 			Roles:         details.Manifest.Roles,
-		})
+		}})
 		if result.Err != nil {
 			return result
 		}
@@ -187,13 +189,13 @@ func (s *Service) findOrCreate(ctx context.Context, details *model.Microservice)
 		return found, false
 	}
 	if exists && found.Data.Exists("id") {
-		existing := s.Get(lookupCtx, found.Data.ID())
+		existing := s.Get(lookupCtx, found.Data.ID(), GetOptions{})
 		if existing.Err != nil {
 			existing.Err = fmt.Errorf("failed to get microservice. %w", existing.Err)
 		}
 		return existing, false
 	}
-	created := s.Create(ctx, details)
+	created := s.Create(ctx, CreateOptions{Body: details})
 	if created.Err != nil {
 		created.Err = fmt.Errorf("failed to create microservice. %w", created.Err)
 	}

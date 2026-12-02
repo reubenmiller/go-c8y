@@ -133,10 +133,11 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
+// CreateOptions are the options to create a UI plugin.
 type CreateOptions struct {
-	Plugin         *Plugin
-	SkipActivation bool
-	Version        *Version
+	// Body is the request body, sent as it is: a *Plugin (see [NewPlugin]) or
+	// any raw JSON-serializable value (a map or a json.RawMessage).
+	Body any
 }
 
 type Version struct {
@@ -249,11 +250,14 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get a UI plugin. It has no fields yet.
+type GetOptions struct{}
+
 // Get retrieves a UI plugin by ID or resolver string
 // Examples:
 //   - Get(ctx, "12345") - direct ID
 //   - Get(ctx, "name:my-plugin") - lookup by name or contextPath
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.UIPlugin] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.UIPlugin] {
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {
@@ -271,12 +275,12 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create creates a new UI plugin
-func (s *Service) Create(ctx context.Context, plugin *Plugin) op.Result[jsonmodels.UIPlugin] {
-	return httpcore.Execute(ctx, s.createB(plugin), jsonmodels.NewUIPlugin)
+// Create creates a new UI plugin. The body of the request is opt.Body.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.UIPlugin] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewUIPlugin)
 }
 
-func (s *Service) createB(body *Plugin) *httpcore.TryRequest {
+func (s *Service) createB(body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -286,16 +290,22 @@ func (s *Service) createB(body *Plugin) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a UI plugin.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update updates a UI plugin's properties by ID or resolver string.
 // The body may be a *Plugin or any raw JSON-serializable value (e.g. a
 // map[string]any / json.RawMessage built CLI-side from --data/--template).
-func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jsonmodels.UIPlugin] {
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.UIPlugin] {
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.UIPlugin](err, false)
 	}
-	return httpcore.Execute(ctx, s.updateB(resolvedID, body), jsonmodels.NewUIPlugin, meta)
+	return httpcore.Execute(ctx, s.updateB(resolvedID, opt.Body), jsonmodels.NewUIPlugin, meta)
 }
 
 func (s *Service) updateB(id string, body any) *httpcore.TryRequest {
@@ -309,8 +319,11 @@ func (s *Service) updateB(id string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a UI plugin. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete deletes a UI plugin by ID or resolver string
-func (s *Service) Delete(ctx context.Context, id string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {

@@ -86,11 +86,13 @@ func definitionKey(body map[string]any) (string, []string, error) {
 	return id, contexts, nil
 }
 
-// Create creates a definition (POST /definitions/{kind}). body is a
-// Definition, a map, or any struct that marshals to the definition JSON.
+// Create creates a definition (POST /definitions/{kind}). opt.Body is a
+// Definition, a map, or any struct that marshals to the definition JSON; the
+// other fields of opt are not used by the definitions.
 //
 // A 409 for a title that another definition uses wraps ErrDuplicateTitle.
-func (s *DefinitionService) Create(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition] {
+func (s *DefinitionService) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
+	body := opt.Body
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetPathParam(paramKind, string(s.kind)).
@@ -103,6 +105,10 @@ func (s *DefinitionService) Create(ctx context.Context, body any) op.Result[json
 
 // UpdateDefinitionOptions selects the definition to update.
 type UpdateDefinitionOptions struct {
+	// Body is a Definition, a map, or any struct that marshals to the
+	// definition JSON.
+	Body any
+
 	// Contexts selects the property definition that applies to exactly
 	// these domain entities. Property definitions only; empty selects the
 	// definition that applies to no entity.
@@ -113,7 +119,7 @@ type contextsQuery struct {
 	Contexts []string `url:"contexts,comma,omitempty"`
 }
 
-// Update replaces the definition identifier with body. The PUT replaces the
+// Update replaces the definition identifier with opt.Body. The PUT replaces the
 // whole jsonSchema, including the fields the server generated when the
 // definition was created (for example the required "source" of a
 // measurement definition). Use Upsert to merge the desired schema with the
@@ -121,11 +127,11 @@ type contextsQuery struct {
 //
 // Property definitions are addressed by identifier and opt.Contexts; the
 // other kinds take the identifier from the body, so Update sets it.
-func (s *DefinitionService) Update(ctx context.Context, identifier string, body any, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
+func (s *DefinitionService) Update(ctx context.Context, identifier string, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
 	if identifier == "" {
 		return op.Failed[jsonmodels.DigitalTwinDefinition](fmt.Errorf("empty definition identifier"), false)
 	}
-	m, err := toMap(body)
+	m, err := toMap(opt.Body)
 	if err != nil {
 		return op.Failed[jsonmodels.DigitalTwinDefinition](err, false)
 	}
@@ -139,7 +145,7 @@ func (s *DefinitionService) Update(ctx context.Context, identifier string, body 
 		SetBody(m)
 	if s.kind == KindProperties {
 		req.SetPathParam(paramIdentifier, identifier).
-			SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery(opt))).
+			SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery{Contexts: opt.Contexts})).
 			SetURL(apiDefinition)
 	} else {
 		req.SetURL(apiDefinitions)
@@ -168,7 +174,7 @@ func (s *DefinitionService) Delete(ctx context.Context, identifier string, opt D
 		SetPathParam(paramIdentifier, identifier).
 		SetURL(apiDefinition)
 	if s.kind == KindProperties {
-		req.SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery(opt)))
+		req.SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery{Contexts: opt.Contexts}))
 	}
 	res := httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), map[string]any{"identifier": identifier})
 	return skipIfNotFound(classifyDefinitionError(res))
@@ -223,9 +229,9 @@ func (s *DefinitionService) find(ctx context.Context, identifier string, context
 // It never updates an existing definition.
 //
 // Status: StatusCreated (new) or StatusOK (existed, no write).
-func (s *DefinitionService) GetOrCreate(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition] {
+func (s *DefinitionService) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
 	return deferrable(ctx, "getOrCreate", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinDefinition] {
-		m, err := toMap(body)
+		m, err := toMap(opt.Body)
 		if err != nil {
 			return op.Failed[jsonmodels.DigitalTwinDefinition](err, false)
 		}
@@ -238,7 +244,7 @@ func (s *DefinitionService) GetOrCreate(ctx context.Context, body any) op.Result
 		} else if existing.Err != nil {
 			return existing
 		}
-		return s.Create(ctx, m)
+		return s.Create(ctx, CreateOptions{Body: m})
 	})
 }
 
@@ -261,9 +267,9 @@ func (s *DefinitionService) GetOrCreate(ctx context.Context, body any) op.Result
 // ErrReadOnlyDefinition, without a write.
 //
 // Status: StatusCreated, StatusUpdated or StatusSkipped.
-func (s *DefinitionService) Upsert(ctx context.Context, body any) op.Result[jsonmodels.DigitalTwinDefinition] {
+func (s *DefinitionService) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
 	return deferrable(ctx, "upsert", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinDefinition] {
-		desired, err := toMap(body)
+		desired, err := toMap(opt.Body)
 		if err != nil {
 			return op.Failed[jsonmodels.DigitalTwinDefinition](err, false)
 		}
@@ -277,7 +283,7 @@ func (s *DefinitionService) Upsert(ctx context.Context, body any) op.Result[json
 			if existing.Err != nil {
 				return existing
 			}
-			return s.Create(ctx, desired)
+			return s.Create(ctx, CreateOptions{Body: desired})
 		}
 
 		changed := definitionChanges(desired, existing.Data.Bytes())
@@ -297,7 +303,7 @@ func (s *DefinitionService) Upsert(ctx context.Context, body any) op.Result[json
 				}
 			}
 		}
-		res := s.Update(ctx, id, update, UpdateDefinitionOptions{Contexts: contexts})
+		res := s.Update(ctx, id, UpdateDefinitionOptions{Body: update, Contexts: contexts})
 		return op.WithMeta(res, "changed", changed)
 	})
 }

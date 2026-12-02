@@ -30,9 +30,12 @@ func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
+// GetOptions are the options to get a current application. It has no fields yet.
+type GetOptions struct{}
+
 // Get the current application. Only works with application bootstrap credentials
 // (not user credentials).
-func (s *Service) Get(ctx context.Context) op.Result[jsonmodels.Application] {
+func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.Application] {
 	return httpcore.Execute(ctx, s.getB(), jsonmodels.NewApplication)
 }
 
@@ -44,10 +47,16 @@ func (s *Service) getB() *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a current application.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update the current application. Requires authentication with the application
 // bootstrap user.
-func (s *Service) Update(ctx context.Context, body any) op.Result[jsonmodels.Application] {
-	return httpcore.Execute(ctx, s.updateB(body), jsonmodels.NewApplication)
+func (s *Service) Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.Application] {
+	return httpcore.Execute(ctx, s.updateB(opt.Body), jsonmodels.NewApplication)
 }
 
 func (s *Service) updateB(body any) *httpcore.TryRequest {

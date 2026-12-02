@@ -80,10 +80,10 @@ func TestUpdateAndDeleteResolveNames(t *testing.T) {
 	defer closeFn()
 	ctx := context.Background()
 
-	if res := svc.Update(ctx, UpdateOptions{Tenant: "t1", ID: ByName("mygroup")}, map[string]any{"description": "d"}); res.Err != nil {
+	if res := svc.Update(ctx, ByName("mygroup"), UpdateOptions{Tenant: "t1", Body: map[string]any{"description": "d"}}); res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
-	if res := svc.Delete(ctx, DeleteOptions{Tenant: "t1", ID: ByName("mygroup")}); res.Err != nil {
+	if res := svc.Delete(ctx, ByName("mygroup"), DeleteOptions{Tenant: "t1"}); res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}
 	want := []string{

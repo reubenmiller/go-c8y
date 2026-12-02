@@ -226,9 +226,16 @@ func (s *Service) CreateFromFile(ctx context.Context, applicationID string, file
 	return s.Create(ctx, applicationID, opts)
 }
 
-// Update updates the tags for a specific application version
-func (s *Service) Update(ctx context.Context, applicationID string, version string, tags []string) op.Result[jsonmodels.ApplicationVersion] {
-	return httpcore.Execute(ctx, s.updateB(applicationID, version, tags), jsonmodels.NewApplicationVersion)
+// UpdateOptions are the options to update a version of an application.
+type UpdateOptions struct {
+	// Tags are the tags of the version. They replace the tags the version has.
+	Tags []string
+}
+
+// Update updates the tags of a specific application version. The tags are
+// opt.Tags.
+func (s *Service) Update(ctx context.Context, applicationID string, version string, opt UpdateOptions) op.Result[jsonmodels.ApplicationVersion] {
+	return httpcore.Execute(ctx, s.updateB(applicationID, version, opt.Tags), jsonmodels.NewApplicationVersion)
 }
 
 func (s *Service) updateB(applicationID string, version string, tags []string) *httpcore.TryRequest {

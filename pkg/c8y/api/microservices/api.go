@@ -252,12 +252,15 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyApplications)
 }
 
+// GetOptions are the options to get a microservice. It has no fields yet.
+type GetOptions struct{}
+
 // Get a microservice by ID or resolver string
 // Examples:
 //   - Get(ctx, "12345") - direct ID
 //   - Get(ctx, "name:my-microservice") - lookup by name
 //   - Get(ctx, "contextPath:/my-microservice") - lookup by context path
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.Microservice] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Microservice] {
 	// Resolve ID (supports "name:serviceName", "contextPath:/path", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
@@ -282,9 +285,15 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
 
+// CreateOptions are the options to create a microservice.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create a microservice
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.Microservice] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewMicroservice, nil)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Microservice] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewMicroservice, nil)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -298,11 +307,17 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
 
+// UpdateOptions are the options to update a microservice.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update a microservice by ID or resolver string
 // Examples:
 //   - Update(ctx, "12345", body) - direct ID
 //   - Update(ctx, "name:my-microservice", body) - lookup by name
-func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jsonmodels.Microservice] {
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Microservice] {
 	// Resolve ID (supports "name:serviceName", "contextPath:/path", etc.)
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -312,7 +327,7 @@ func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jso
 		return op.Failed[jsonmodels.Microservice](err, false)
 	}
 
-	return httpcore.Execute(ctx, s.updateB(resolvedID, body), jsonmodels.NewMicroservice, meta)
+	return httpcore.Execute(ctx, s.updateB(resolvedID, opt.Body), jsonmodels.NewMicroservice, meta)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {

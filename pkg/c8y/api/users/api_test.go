@@ -79,7 +79,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{ID: ByID("alice"), Tenant: "t123"})
+	res := svc.Get(context.Background(), ByID("alice"), GetOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -97,7 +97,7 @@ func TestGetWithCertificates(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{ID: ByDeviceUser("x"), Tenant: "t123", WithCertificates: true})
+	res := svc.Get(context.Background(), ByDeviceUser("x"), GetOptions{Tenant: "t123", WithCertificates: true})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -115,7 +115,7 @@ func TestGetWithCertificates(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	})
 	defer closeFn2()
-	svc2.Get(context.Background(), GetOptions{ID: ByID("a"), Tenant: "t"})
+	svc2.Get(context.Background(), ByID("a"), GetOptions{Tenant: "t"})
 	if gotQuery != "" {
 		t.Errorf("query = %q, want empty", gotQuery)
 	}
@@ -156,7 +156,7 @@ func TestCreatePassesBodyThrough(t *testing.T) {
 	// middleware (not present on this bare test client), so the {tenantId}
 	// placeholder is left unresolved here — we only assert method/body passthrough.
 	body := json.RawMessage(`{"userName":"bob","email":"bob@example.com"}`)
-	res := svc.Create(context.Background(), body)
+	res := svc.Create(context.Background(), CreateOptions{Body: body})
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
@@ -185,7 +185,7 @@ func TestUpdate(t *testing.T) {
 	defer closeFn()
 
 	body := json.RawMessage(`{"firstName":"Alice"}`)
-	res := svc.Update(context.Background(), UpdateOptions{ID: ByID("alice"), Tenant: "t123"}, body)
+	res := svc.Update(context.Background(), ByID("alice"), UpdateOptions{Tenant: "t123", Body: body})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -209,7 +209,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), DeleteOptions{ID: ByID("alice"), Tenant: "t123"})
+	res := svc.Delete(context.Background(), ByID("alice"), DeleteOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}

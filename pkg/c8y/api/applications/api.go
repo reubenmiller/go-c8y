@@ -253,12 +253,15 @@ func (s *Service) listByUserB(opt ListByUserOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options to get an application. It has no fields yet.
+type GetOptions struct{}
+
 // Get an application by ID or resolver string
 // Examples:
 //   - Get(ctx, "12345") - direct ID
 //   - Get(ctx, "name:cockpit") - lookup by name
 //   - Get(ctx, "name:cockpit:HOSTED") - lookup by name and type
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.Application] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Application] {
 	// Resolve ID (supports "name:appName", "name:appName:HOSTED", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
@@ -282,9 +285,15 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateOptions are the options to create an application.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create an application
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.Application] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewApplication, nil)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Application] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewApplication, nil)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -297,11 +306,17 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update an application.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update an application by ID or resolver string
 // Examples:
 //   - Update(ctx, "12345", body) - direct ID
 //   - Update(ctx, "name:cockpit", body) - lookup by name
-func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jsonmodels.Application] {
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Application] {
 	// Resolve ID (supports "name:appName", etc.)
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -311,7 +326,7 @@ func (s *Service) Update(ctx context.Context, id string, body any) op.Result[jso
 		return op.Failed[jsonmodels.Application](err, false)
 	}
 
-	return httpcore.Execute(ctx, s.updateB(resolvedID, body), jsonmodels.NewApplication, meta)
+	return httpcore.Execute(ctx, s.updateB(resolvedID, opt.Body), jsonmodels.NewApplication, meta)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {

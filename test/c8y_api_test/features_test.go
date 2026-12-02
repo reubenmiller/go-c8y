@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/features"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/features/tenantoverrides"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +22,7 @@ func Test_Features_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), false)
 
-	result := client.Features.List(ctx)
+	result := client.Features.List(ctx, features.ListOptions{})
 	require.NoError(t, result.Err)
 
 	for item := range result.Seq() {
@@ -33,7 +35,7 @@ func Test_Features_List_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.List(ctx)
+	prepared := client.Features.List(ctx, features.ListOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -53,7 +55,7 @@ func Test_Features_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Features.Get(ctx, "my-feature")
+	result := client.Features.Get(ctx, "my-feature", features.GetOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusOK, result.HTTPStatus)
@@ -63,7 +65,7 @@ func Test_Features_Get_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Get(ctx, "my-feature")
+	prepared := client.Features.Get(ctx, "my-feature", features.GetOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -107,7 +109,7 @@ func Test_Features_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Features.Delete(ctx, "my-feature")
+	result := client.Features.Delete(ctx, "my-feature", features.DeleteOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusNoContent, result.HTTPStatus)
@@ -117,7 +119,7 @@ func Test_Features_Delete_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Delete(ctx, "my-feature")
+	prepared := client.Features.Delete(ctx, "my-feature", features.DeleteOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -133,7 +135,7 @@ func Test_Features_Tenants_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Features.Tenants.List(ctx, "my-feature")
+	result := client.Features.Tenants.List(ctx, "my-feature", tenantoverrides.ListOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusOK, result.HTTPStatus)
@@ -143,7 +145,7 @@ func Test_Features_Tenants_List_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.List(ctx, "my-feature")
+	prepared := client.Features.Tenants.List(ctx, "my-feature", tenantoverrides.ListOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -191,7 +193,7 @@ func Test_Features_Tenants_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Features.Tenants.Delete(ctx, "my-feature")
+	result := client.Features.Tenants.Delete(ctx, "my-feature", tenantoverrides.DeleteOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusNoContent, result.HTTPStatus)
@@ -201,7 +203,7 @@ func Test_Features_Tenants_Delete_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.Delete(ctx, "my-feature")
+	prepared := client.Features.Tenants.Delete(ctx, "my-feature", tenantoverrides.DeleteOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -65,14 +66,14 @@ func Test_UIPlugin_CreateWithVersions(t *testing.T) {
 	plugin.ContextPath = appName
 
 	// Create the plugin application
-	createResult := client.UIPlugins.Create(ctx, plugin)
+	createResult := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: plugin})
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
 	pluginID := createResult.Data.ID()
 	assert.NotEmpty(t, pluginID, "Plugin ID should not be empty")
 
 	t.Cleanup(func() {
-		client.UIPlugins.Delete(context.Background(), pluginID)
+		client.UIPlugins.Delete(context.Background(), pluginID, plugins.DeleteOptions{})
 	})
 
 	// Upload first version (2.4.3) with tag1.

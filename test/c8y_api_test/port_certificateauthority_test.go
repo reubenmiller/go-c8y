@@ -55,10 +55,7 @@ func Test_CertificateAuthority_Get(t *testing.T) {
 		"autoRegistrationEnabled": false,
 		"status":                  "DISABLED",
 	}
-	updateResult := client.TrustedCertificates.Update(ctx, trustedcertificates.UpdateOptions{
-		Tenant:      client.Auth().Tenant,
-		Fingerprint: getResult.Data.Fingerprint(),
-	}, updateBody)
+	updateResult := client.TrustedCertificates.Update(ctx, getResult.Data.Fingerprint(), trustedcertificates.UpdateOptions{Tenant: client.Auth().Tenant, Body: updateBody})
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)
 	assert.Equal(t, createResult.Data.Fingerprint(), updateResult.Data.Fingerprint())

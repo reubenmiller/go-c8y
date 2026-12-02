@@ -83,7 +83,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "dev-1")
+	res := svc.Get(context.Background(), "dev-1", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -137,7 +137,7 @@ func TestCreateRaw(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.CreateRaw(context.Background(), map[string]any{"id": "dev-1", "extra": "kept"})
+	res := svc.Create(context.Background(), CreateOptions{Body: map[string]any{"id": "dev-1", "extra": "kept"}})
 	if res.Err != nil {
 		t.Fatalf("CreateRaw: %v", res.Err)
 	}
@@ -188,7 +188,7 @@ func TestUpdateRaw(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.UpdateRaw(context.Background(), "dev-1", map[string]any{"status": "ACCEPTED", "securityToken": "tok"})
+	res := svc.Update(context.Background(), "dev-1", UpdateOptions{Body: map[string]any{"status": "ACCEPTED", "securityToken": "tok"}})
 	if res.Err != nil {
 		t.Fatalf("UpdateRaw: %v", res.Err)
 	}
@@ -209,7 +209,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), "dev-1")
+	res := svc.Delete(context.Background(), "dev-1", DeleteOptions{})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}
@@ -264,7 +264,7 @@ func TestCreateCredentialsRaw(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.CreateCredentialsRaw(context.Background(), map[string]any{"id": "dev-1"})
+	res := svc.CreateCredentials(context.Background(), CreateCredentialsOptions{Body: map[string]any{"id": "dev-1"}})
 	if res.Err != nil {
 		t.Fatalf("CreateCredentialsRaw: %v", res.Err)
 	}

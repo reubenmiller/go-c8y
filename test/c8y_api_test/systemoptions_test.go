@@ -36,10 +36,7 @@ func Test_SystemOptions(t *testing.T) {
 	require.NotNil(t, firstOption)
 
 	// get
-	option := client.Tenants.SystemOptions.Get(context.Background(), systemoptions.GetOptions{
-		Category: firstOption.Category(),
-		Key:      firstOption.Key(),
-	})
+	option := client.Tenants.SystemOptions.Get(context.Background(), firstOption.Category(), firstOption.Key(), systemoptions.GetOptions{})
 	assert.NoError(t, option.Err)
 	assert.Equal(t, option.Data.Category(), firstOption.Category())
 	assert.Equal(t, option.Data.Key(), firstOption.Key())

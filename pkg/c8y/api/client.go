@@ -1984,7 +1984,7 @@ func (c *Client) loginInternalSSOWithTFA(ctx context.Context, opts LoginOptions)
 	}
 
 	// Retry login with the TOTP code supplied.
-	tok := c.Tenants.LoginTokens.Create(ctx, logintokens.CreateTokenOptions{
+	tok := c.Tenants.LoginTokens.Create(ctx, logintokens.CreateOptions{
 		Tenant:    c.Auth().Tenant,
 		Username:  c.Auth().Username,
 		Password:  c.Auth().Password,
@@ -2040,7 +2040,7 @@ func computeTOTPCode(secret string) (string, error) {
 func (c *Client) loginInternalSSO(ctx context.Context) (string, error) {
 	// Do not start a token source exchange for the token request itself.
 	ctx = ctxhelpers.WithSkipTokenSource(ctx)
-	tok := c.Tenants.LoginTokens.Create(ctx, logintokens.CreateTokenOptions{
+	tok := c.Tenants.LoginTokens.Create(ctx, logintokens.CreateOptions{
 		Username:  c.Auth().Username,
 		Password:  c.Auth().Password,
 		GrantType: logintokens.GrantTypePassword,

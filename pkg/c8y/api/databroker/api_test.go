@@ -57,14 +57,14 @@ func TestGetUpdate(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Get(context.Background(), "123"); res.Err != nil {
+	if res := svc.Get(context.Background(), "123", GetOptions{}); res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
 	if gotPath != "/databroker/connectors/123" {
 		t.Errorf("get path = %q", gotPath)
 	}
 
-	res := svc.Update(context.Background(), "123", map[string]any{"status": "SUSPENDED"})
+	res := svc.Update(context.Background(), "123", UpdateOptions{Body: map[string]any{"status": "SUSPENDED"}})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}

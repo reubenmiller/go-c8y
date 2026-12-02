@@ -157,7 +157,7 @@ func TestUpdateRawBody(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Update(context.Background(), "55", json.RawMessage(`{"availability":"SHARED","contextPath":"cp"}`))
+	res := svc.Update(context.Background(), "55", UpdateOptions{Body: json.RawMessage(`{"availability":"SHARED","contextPath":"cp"}`)})
 	require.NoError(t, res.Err)
 	assert.Equal(t, http.MethodPut, method)
 	assert.Equal(t, "/application/applications/55", path)

@@ -132,18 +132,22 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // UpdateOptions options to update the tenant CA certificate
 type UpdateOptions struct {
 	Tenant string `url:"-"`
+
+	// Body is the request body, sent as it is (for example
+	// {"status": "DISABLED"}).
+	Body any `url:"-"`
 }
 
 // Update changes the tenant's CA certificate, e.g.
 // {"status": "DISABLED", "autoRegistrationEnabled": false}. The certificate
 // authority is looked up first to get its fingerprint; that lookup is always
 // sent, also in a dry run, so the update request is complete.
-func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.TrustedCertificate] {
-	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
+func (s *Service) Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.TrustedCertificate] {
+	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions{Tenant: opt.Tenant})
 	if cert.Err != nil {
 		return cert
 	}
-	return httpcore.Execute(ctx, s.updateB(opt.Tenant, cert.Data.Fingerprint(), body), jsonmodels.NewTrustedCertificate)
+	return httpcore.Execute(ctx, s.updateB(opt.Tenant, cert.Data.Fingerprint(), opt.Body), jsonmodels.NewTrustedCertificate)
 }
 
 func (s *Service) updateB(tenantID, fingerprint string, body any) *httpcore.TryRequest {
@@ -167,13 +171,15 @@ func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 }
 
 // Get or create a certificate authority
-// If the certificate does not exist it will be created
-func (s *Service) GetOrCreate(ctx context.Context, opt GetOptions) op.Result[jsonmodels.TrustedCertificate] {
-	result := s.Create(ctx, CreateOptions{})
+// If the certificate does not exist it will be created, with the settings of
+// opt as Create applies them. The certificate authority of opt.Tenant is
+// returned.
+func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
+	result := s.Create(ctx, opt)
 	if result.IsError() && !core.ErrHasStatus(result.Err, http.StatusConflict) {
 		return result
 	}
-	return s.Get(ctx, opt)
+	return s.Get(ctx, GetOptions{Tenant: opt.Tenant})
 }
 
 // DeleteOptions options to delete the tenant CA certificate
@@ -188,7 +194,7 @@ type DeleteOptions struct {
 func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
 	// Step 1: get the CA certificate so we can extract the fingerprint. The
 	// lookup is always sent, also in a dry run, so the delete is complete.
-	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
+	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions{Tenant: opt.Tenant})
 	if cert.IsError() {
 		// No CA present — intent is already fulfilled, but surface the fact as metadata
 		if cert.HTTPStatus == 404 {

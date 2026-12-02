@@ -24,8 +24,11 @@ func newService(common *httpcore.Service) *Service {
 	return &Service{svc: *common}
 }
 
+// GetOptions are the options to get a current microservice. It has no fields yet.
+type GetOptions struct{}
+
 // Get the current microservice
-func (s *Service) Get(ctx context.Context) op.Result[jsonmodels.Microservice] {
+func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.Microservice] {
 	return httpcore.Execute(ctx, s.getB(), jsonmodels.NewMicroservice)
 }
 

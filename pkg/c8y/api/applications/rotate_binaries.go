@@ -81,7 +81,7 @@ func (s *Service) rotateBinaries(ctx context.Context, appID string, opt RotateBi
 
 	activeID := opt.ActiveVersionID
 	if activeID == "" {
-		app := s.Get(readCtx, id)
+		app := s.Get(readCtx, id, GetOptions{})
 		if app.Err != nil {
 			return withMeta(op.Failed[core.NoContent](fmt.Errorf("failed to get the active application binary. %w", app.Err), false), id)
 		}

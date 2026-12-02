@@ -49,9 +49,9 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 4c. CRUD shape, the rest (api-04)
 
-- [ ] 4c.1 Identity out of options for users, usergroups, userroles, trustedcertificates, tenantoptions, systemoptions, identity, remoteaccess configurations (19 methods)
-- [ ] 4c.2 Options struct on every other core verb (tenants/*, applications/*, microservices/*, loginoptions/*, ui/*, notification2, features, retentionrules, smartresttemplates, databroker, datahub, dataprep, dtm); `applications/versions.Update` tags and `applicationplugins.Delete` plugins move into the options
-- [ ] 4c.3 Offline tests for each moved identity (path built from positional parameters, tenant from options)
+- [x] 4c.1 Identity out of options for users, usergroups, userroles, trustedcertificates, tenantoptions, systemoptions, identity, remoteaccess configurations (19 methods)
+- [x] 4c.2 Options struct on every other core verb (tenants/*, applications/*, microservices/*, loginoptions/*, ui/*, notification2, features, retentionrules, smartresttemplates, databroker, datahub, dataprep, dtm); `applications/versions.Update` tags and `applicationplugins.Delete` plugins move into the options
+- [x] 4c.3 Offline tests for each moved identity (path built from positional parameters, tenant from options)
 - [ ] 4c.4 CLI: 75 edits
 
 ## 6. Round 3: remaining request methods (api-21)

@@ -20,9 +20,7 @@ func Test_UserRoles(t *testing.T) {
 	firstItem, err := collection.First()
 	assert.NoError(t, err)
 
-	role := client.UserRoles.Get(context.Background(), userroles.GetOptions{
-		Name: firstItem.Name(),
-	})
+	role := client.UserRoles.Get(context.Background(), firstItem.Name(), userroles.GetOptions{})
 	assert.NoError(t, role.Err)
 	assert.Equal(t, role.Data.Name(), firstItem.Name())
 }

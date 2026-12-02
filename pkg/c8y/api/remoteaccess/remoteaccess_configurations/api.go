@@ -82,26 +82,26 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-type GetOptions struct {
-	ManagedObjectID string `url:"-"`
-	ConfigurationID string `url:"-"`
-}
+// GetOptions are the options to get a remote access configuration. It has no
+// fields yet.
+type GetOptions struct{}
 
-// Get remote access configuration
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
-	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+// Get remote access configuration. device is the id of the device, or a
+// resolver form (name:, ext:, query:); configurationID is the id of the
+// configuration.
+func (s *Service) Get(ctx context.Context, device, configurationID string, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
 		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
 	}
-	opt.ManagedObjectID = id
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewRemoteAccessConfiguration)
+	return httpcore.Execute(ctx, s.getB(id, configurationID), jsonmodels.NewRemoteAccessConfiguration)
 }
 
-func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(managedObjectID, configurationID string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
-		SetPathParam(paramManagedObjectID, opt.ManagedObjectID).
-		SetPathParam(paramID, opt.ConfigurationID).
+		SetPathParam(paramManagedObjectID, managedObjectID).
+		SetPathParam(paramID, configurationID).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiConfiguration)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -212,7 +212,7 @@ func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.Rem
 	}
 	opt.ManagedObjectID = id
 	if source.IsID(opt.Name) {
-		res := s.Get(ctx, GetOptions{ManagedObjectID: opt.ManagedObjectID, ConfigurationID: opt.Name})
+		res := s.Get(ctx, opt.ManagedObjectID, opt.Name, GetOptions{})
 		if res.Err == nil {
 			return res.Data, nil
 		}
@@ -292,27 +292,28 @@ func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a remote access configuration.
 type UpdateOptions struct {
-	ManagedObjectID string
-	ConfigurationID string
-	Body            any
+	// Body is the request body, sent as it is.
+	Body any
 }
 
-// Update remote access configuration
-func (s *Service) Update(ctx context.Context, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
-	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+// Update remote access configuration. device is the id of the device, or a
+// resolver form (name:, ext:, query:); configurationID is the id of the
+// configuration. The body of the request is opt.Body.
+func (s *Service) Update(ctx context.Context, device, configurationID string, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
 		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
 	}
-	opt.ManagedObjectID = id
-	return httpcore.Execute(ctx, s.updateB(opt), jsonmodels.NewRemoteAccessConfiguration)
+	return httpcore.Execute(ctx, s.updateB(id, configurationID, opt), jsonmodels.NewRemoteAccessConfiguration)
 }
 
-func (s *Service) updateB(opt UpdateOptions) *httpcore.TryRequest {
+func (s *Service) updateB(managedObjectID, configurationID string, opt UpdateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
-		SetPathParam(paramManagedObjectID, opt.ManagedObjectID).
-		SetPathParam(paramID, opt.ConfigurationID).
+		SetPathParam(paramManagedObjectID, managedObjectID).
+		SetPathParam(paramID, configurationID).
 		SetBody(opt.Body).
 		SetContentType(types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -320,26 +321,26 @@ func (s *Service) updateB(opt UpdateOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-type DeleteOptions struct {
-	ManagedObjectID string
-	ConfigurationID string
-}
+// DeleteOptions are the options to delete a remote access configuration. It
+// has no fields yet.
+type DeleteOptions struct{}
 
-// Delete remote access configuration
-func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
-	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+// Delete remote access configuration. device is the id of the device, or a
+// resolver form (name:, ext:, query:); configurationID is the id of the
+// configuration.
+func (s *Service) Delete(ctx context.Context, device, configurationID string, opt DeleteOptions) op.Result[core.NoContent] {
+	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
 		return op.Failed[core.NoContent](err, true)
 	}
-	opt.ManagedObjectID = id
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, configurationID)).IgnoreNotFound()
 }
 
-func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
+func (s *Service) deleteB(managedObjectID, configurationID string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(paramManagedObjectID, opt.ManagedObjectID).
-		SetPathParam(paramID, opt.ConfigurationID).
+		SetPathParam(paramManagedObjectID, managedObjectID).
+		SetPathParam(paramID, configurationID).
 		SetURL(apiConfiguration)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

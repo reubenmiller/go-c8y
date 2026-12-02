@@ -14,6 +14,7 @@ import (
 	userrolesgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
 	userrolesusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -39,10 +40,7 @@ func Test_GetUser(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	result := client.Users.Get(ctx, users.GetOptions{
-		ID:     users.ByID(client.Auth().Username),
-		Tenant: client.Auth().Tenant,
-	})
+	result := client.Users.Get(ctx, users.ByID(client.Auth().Username), users.GetOptions{Tenant: client.Auth().Tenant})
 
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
@@ -79,7 +77,7 @@ func Test_CRUD_User(t *testing.T) {
 	}
 
 	// Create user
-	createResult := client.Users.Create(ctx, userInput)
+	createResult := client.Users.Create(ctx, users.CreateOptions{Body: userInput})
 
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
@@ -91,21 +89,15 @@ func Test_CRUD_User(t *testing.T) {
 	userID := createResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.Users.Delete(ctx, users.DeleteOptions{
-			ID:     users.ByID(userID),
-			Tenant: client.Auth().Tenant,
-		})
+		client.Users.Delete(ctx, users.ByID(userID), users.DeleteOptions{Tenant: client.Auth().Tenant})
 	})
 
 	// Update user
-	updateResult := client.Users.Update(ctx, users.UpdateOptions{
-		ID:     users.ByID(userID),
-		Tenant: client.Auth().Tenant,
-	}, map[string]any{
+	updateResult := client.Users.Update(ctx, users.ByID(userID), users.UpdateOptions{Tenant: client.Auth().Tenant, Body: map[string]any{
 		"firstName": "Alfred",
 		"lastName":  "Peabody",
 		"phone":     "+61 7 1234 5678",
-	})
+	}})
 
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)
@@ -114,10 +106,7 @@ func Test_CRUD_User(t *testing.T) {
 	assert.Equal(t, "+61 7 1234 5678", updateResult.Data.Get("phone").String())
 
 	// Delete user
-	deleteResult := client.Users.Delete(ctx, users.DeleteOptions{
-		ID:     users.ByID(userID),
-		Tenant: client.Auth().Tenant,
-	})
+	deleteResult := client.Users.Delete(ctx, users.ByID(userID), users.DeleteOptions{Tenant: client.Auth().Tenant})
 
 	require.NoError(t, deleteResult.Err)
 	assert.Equal(t, 204, deleteResult.HTTPStatus)
@@ -127,7 +116,7 @@ func Test_GetCurrentUser(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	result := client.Users.Current.Get(ctx)
+	result := client.Users.Current.Get(ctx, currentuser.GetOptions{})
 
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
@@ -139,9 +128,9 @@ func Test_UpdateCurrentUser(t *testing.T) {
 	ctx := context.Background()
 
 	randomFirstName := fmt.Sprintf("testUser-%d", time.Now().Unix())
-	result := client.Users.Current.Update(ctx, map[string]any{
+	result := client.Users.Current.Update(ctx, currentuser.UpdateOptions{Body: map[string]any{
 		"firstName": randomFirstName,
-	})
+	}})
 
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
@@ -164,10 +153,7 @@ func Test_GetGroupByName(t *testing.T) {
 
 	// Get group by id
 	groupID := result.Data.ID()
-	getResult := client.UserGroups.Get(ctx, usergroups.GetOptions{
-		ID:     usergroups.ByID(groupID),
-		Tenant: client.Auth().Tenant,
-	})
+	getResult := client.UserGroups.Get(ctx, usergroups.ByID(groupID), usergroups.GetOptions{Tenant: client.Auth().Tenant})
 
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
@@ -187,18 +173,15 @@ func Test_AddUserToGroup(t *testing.T) {
 
 	// Create random group
 	groupName := "ci-group" + testingutils.RandomString(7)
-	createGroupResult := client.UserGroups.Create(ctx, map[string]any{
+	createGroupResult := client.UserGroups.Create(ctx, usergroups.CreateOptions{Body: map[string]any{
 		"name": groupName,
-	})
+	}})
 	require.NoError(t, createGroupResult.Err)
 
 	groupID := createGroupResult.Data.ID()
 
 	t.Cleanup(func() {
-		client.UserGroups.Delete(ctx, usergroups.DeleteOptions{
-			ID:     usergroups.ByID(groupID),
-			Tenant: client.Auth().Tenant,
-		})
+		client.UserGroups.Delete(ctx, usergroups.ByID(groupID), usergroups.DeleteOptions{Tenant: client.Auth().Tenant})
 	})
 
 	// Get group
@@ -260,9 +243,9 @@ func Test_GetUsersByGroup(t *testing.T) {
 
 	// Create temp group
 	name := "group" + testingutils.RandomString(8)
-	createResult := client.UserGroups.Create(ctx, map[string]any{
+	createResult := client.UserGroups.Create(ctx, usergroups.CreateOptions{Body: map[string]any{
 		"name": name,
-	})
+	}})
 	require.NoError(t, createResult.Err)
 	assert.Equal(t, 201, createResult.HTTPStatus)
 	assert.Equal(t, name, createResult.Data.Name())
@@ -296,21 +279,15 @@ func Test_GetUsersByGroup(t *testing.T) {
 
 	// Update temp group
 	updatedName := name + "-UpdatedName"
-	updateResult := client.UserGroups.Update(ctx, usergroups.UpdateOptions{
-		ID:     usergroups.ByID(groupID),
-		Tenant: client.Auth().Tenant,
-	}, map[string]any{
+	updateResult := client.UserGroups.Update(ctx, usergroups.ByID(groupID), usergroups.UpdateOptions{Tenant: client.Auth().Tenant, Body: map[string]any{
 		"name": updatedName,
-	})
+	}})
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)
 	assert.Equal(t, updatedName, updateResult.Data.Name())
 
 	// Remove temp group
-	deleteResult := client.UserGroups.Delete(ctx, usergroups.DeleteOptions{
-		ID:     usergroups.ByID(groupID),
-		Tenant: client.Auth().Tenant,
-	})
+	deleteResult := client.UserGroups.Delete(ctx, usergroups.ByID(groupID), usergroups.DeleteOptions{Tenant: client.Auth().Tenant})
 	require.NoError(t, deleteResult.Err)
 	assert.Equal(t, 204, deleteResult.HTTPStatus)
 }

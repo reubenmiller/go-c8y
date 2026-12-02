@@ -67,7 +67,7 @@ func Test_InventoryRoles_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.UserRoles.Inventory.Get(ctx, "1")
+	result := client.UserRoles.Inventory.Get(ctx, "1", inventoryroles.GetOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusOK, result.HTTPStatus)
@@ -77,7 +77,7 @@ func Test_InventoryRoles_Get_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.UserRoles.Inventory.Get(ctx, "42")
+	prepared := client.UserRoles.Inventory.Get(ctx, "42", inventoryroles.GetOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -98,7 +98,7 @@ func Test_InventoryRoles_Create_DryRun(t *testing.T) {
 		"description": "A test inventory role",
 	}
 
-	result := client.UserRoles.Inventory.Create(ctx, body)
+	result := client.UserRoles.Inventory.Create(ctx, inventoryroles.CreateOptions{Body: body})
 
 	assert.NoError(t, result.Err)
 }
@@ -112,7 +112,7 @@ func Test_InventoryRoles_Create_RequestInspection(t *testing.T) {
 		"description": "A test inventory role",
 	}
 
-	prepared := client.UserRoles.Inventory.Create(ctx, body)
+	prepared := client.UserRoles.Inventory.Create(ctx, inventoryroles.CreateOptions{Body: body})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -133,7 +133,7 @@ func Test_InventoryRoles_Update_DryRun(t *testing.T) {
 		"description": "Updated description",
 	}
 
-	result := client.UserRoles.Inventory.Update(ctx, "42", body)
+	result := client.UserRoles.Inventory.Update(ctx, "42", inventoryroles.UpdateOptions{Body: body})
 
 	assert.NoError(t, result.Err)
 }
@@ -146,7 +146,7 @@ func Test_InventoryRoles_Update_RequestInspection(t *testing.T) {
 		"name": "UpdatedInventoryRole",
 	}
 
-	prepared := client.UserRoles.Inventory.Update(ctx, "42", body)
+	prepared := client.UserRoles.Inventory.Update(ctx, "42", inventoryroles.UpdateOptions{Body: body})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -162,7 +162,7 @@ func Test_InventoryRoles_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.UserRoles.Inventory.Delete(ctx, "42")
+	result := client.UserRoles.Inventory.Delete(ctx, "42", inventoryroles.DeleteOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusNoContent, result.HTTPStatus)
@@ -172,7 +172,7 @@ func Test_InventoryRoles_Delete_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.UserRoles.Inventory.Delete(ctx, "42")
+	prepared := client.UserRoles.Inventory.Delete(ctx, "42", inventoryroles.DeleteOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)

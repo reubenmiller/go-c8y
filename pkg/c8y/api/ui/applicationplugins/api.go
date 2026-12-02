@@ -137,9 +137,12 @@ func (s *Service) updateB(applicationID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListOptions are the options to list an application's plugins. It has no fields yet.
+type ListOptions struct{}
+
 // List returns the application; its Plugins method lists the installed
 // plugins. ListPlugins returns them with the details of each plugin.
-func (s *Service) List(ctx context.Context, applicationID string) op.Result[ApplicationWithPlugins] {
+func (s *Service) List(ctx context.Context, applicationID string, opt ListOptions) op.Result[ApplicationWithPlugins] {
 	return s.get(ctx, applicationID)
 }
 
@@ -309,9 +312,15 @@ func (s *Service) Replace(ctx context.Context, applicationID string, plugins ...
 	return s.Update(ctx, applicationID, UpdateOptions{RemoveAll: true, Install: plugins})
 }
 
-// Delete removes plugins from an application.
-func (s *Service) Delete(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins] {
-	return s.Update(ctx, applicationID, UpdateOptions{Remove: plugins})
+// DeleteOptions are the options to remove plugins from an application.
+type DeleteOptions struct {
+	// Plugins are the plugins to remove: a plugin id, name or context path.
+	Plugins []string
+}
+
+// Delete removes the plugins of opt.Plugins from an application.
+func (s *Service) Delete(ctx context.Context, applicationID string, opt DeleteOptions) op.Result[ApplicationWithPlugins] {
+	return s.Update(ctx, applicationID, UpdateOptions{Remove: opt.Plugins})
 }
 
 // resolveVersion finds the version (or tag) of a plugin. An empty version is
@@ -446,7 +455,7 @@ type pluginLookup struct {
 
 func (l *pluginLookup) find(ref string) (jsonmodels.UIPlugin, bool, error) {
 	if refresolve.IsDigits(ref) {
-		res := l.s.plugins.Get(ctxhelpers.ResolutionContext(l.ctx), ref)
+		res := l.s.plugins.Get(ctxhelpers.ResolutionContext(l.ctx), ref, plugins.GetOptions{})
 		if res.Err == nil {
 			return res.Data, true, nil
 		}

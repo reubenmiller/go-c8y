@@ -9,24 +9,49 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
-// List returns all external identities for a managed object
-func (s *Service) List(ctx context.Context, id string) op.Result[jsonmodels.Identity] {
+// ListOptions are the options to list the external identities of a managed
+// object. It has no fields yet.
+type ListOptions struct{}
+
+// List returns all external identities for a managed object. id is the id of
+// the managed object.
+func (s *Service) List(ctx context.Context, id string, opt ListOptions) op.Result[jsonmodels.Identity] {
 	return httpcore.ExecuteCollection(ctx, s.listB(id), "externalIds", "", jsonmodels.NewIdentity)
 }
 
-// Get retrieves a specific external identity
-func (s *Service) Get(ctx context.Context, opts IdentityOptions) op.Result[jsonmodels.Identity] {
-	return httpcore.Execute(ctx, s.getB(opts), jsonmodels.NewIdentity)
+// GetOptions are the options to get an external identity. It has no fields yet.
+type GetOptions struct{}
+
+// Get retrieves a specific external identity. externalType is the type of the
+// external id; empty is [DefaultType].
+func (s *Service) Get(ctx context.Context, externalType, externalID string, opt GetOptions) op.Result[jsonmodels.Identity] {
+	return httpcore.Execute(ctx, s.getB(IdentityOptions{Type: externalType, ExternalID: externalID}), jsonmodels.NewIdentity)
 }
 
-// Create creates a new external identity for a managed object
-func (s *Service) Create(ctx context.Context, id string, opts IdentityOptions) op.Result[jsonmodels.Identity] {
-	return httpcore.Execute(ctx, s.createB(id, opts), jsonmodels.NewIdentity).IgnoreConflict()
+// CreateOptions are the options to create an external identity. The fields are
+// the whole request body, so there is no Body field.
+type CreateOptions struct {
+	// ExternalID is the external id.
+	ExternalID string
+
+	// Type is the type of the external id. Defaults to [DefaultType].
+	Type string
 }
 
-// Delete removes an external identity
-func (s *Service) Delete(ctx context.Context, opts IdentityOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opts)).IgnoreNotFound()
+// Create creates a new external identity for a managed object. id is the id
+// of the managed object. A 409 (the external id exists) is not an error.
+func (s *Service) Create(ctx context.Context, id string, opt CreateOptions) op.Result[jsonmodels.Identity] {
+	return httpcore.Execute(ctx, s.createB(id, IdentityOptions{Type: opt.Type, ExternalID: opt.ExternalID}), jsonmodels.NewIdentity).IgnoreConflict()
+}
+
+// DeleteOptions are the options to delete an external identity. It has no
+// fields yet.
+type DeleteOptions struct{}
+
+// Delete removes an external identity. externalType is the type of the
+// external id; empty is [DefaultType].
+func (s *Service) Delete(ctx context.Context, externalType, externalID string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(IdentityOptions{Type: externalType, ExternalID: externalID})).IgnoreNotFound()
 }
 
 // Search looks up the global identifiers matching a list of external identifiers

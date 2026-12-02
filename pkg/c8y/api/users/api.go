@@ -168,8 +168,9 @@ func ByID(id string) string { return id }
 // registered with ID "abc123" get a user account named "device_abc123".
 func ByDeviceUser(deviceID string) string { return "device_" + deviceID }
 
+// GetOptions are the options to get a user.
 type GetOptions struct {
-	ID     string `url:"-"`
+	// Tenant is the tenant of the user. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
 
 	// WithCertificates includes the user's provisioned (trusted) certificates
@@ -180,17 +181,17 @@ type GetOptions struct {
 	WithCertificates bool `url:"withCertificates,omitempty"`
 }
 
-// Get a user
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.User] {
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewUser)
+// Get a user. id is the id (the user name) of the user.
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.User] {
+	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewUser)
 }
 
-func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(id string, opt GetOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiUser)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -216,57 +217,73 @@ func (s *Service) getByUsernameB(opt GetByUsernameOptions) *httpcore.TryRequest 
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create a user
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.User] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewUser)
+// CreateOptions are the options to create a user.
+type CreateOptions struct {
+	// Tenant is the tenant of the user. Defaults to the tenant of the client.
+	Tenant string `url:"-"`
+
+	// Body is the request body, sent as it is (userName, password, email, ...).
+	Body any `url:"-"`
 }
 
-func (s *Service) createB(body any) *httpcore.TryRequest {
+// Create a user. The body of the request is opt.Body.
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.User] {
+	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewUser)
+}
+
+func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetBody(body).
+		SetPathParam(core.PathParamTenantID, opt.Tenant).
+		SetBody(opt.Body).
 		SetURL(apiUsers)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a user.
 type UpdateOptions struct {
-	ID     string `url:"-"`
+	// Tenant is the tenant of the user. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
+
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
 }
 
-// Update a user
-func (s *Service) Update(ctx context.Context, opt UpdateOptions, body any) op.Result[jsonmodels.User] {
-	return httpcore.Execute(ctx, s.updateB(opt, body), jsonmodels.NewUser)
+// Update a user. id is the id (the user name) of the user; the body of the
+// request is opt.Body.
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.User] {
+	return httpcore.Execute(ctx, s.updateB(id, opt), jsonmodels.NewUser)
 }
 
-func (s *Service) updateB(opt UpdateOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateB(id string, opt UpdateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetBody(body).
+		SetBody(opt.Body).
 		SetURL(apiUser)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options to delete a user.
 type DeleteOptions struct {
-	ID     string `url:"-"`
+	// Tenant is the tenant of the user. Defaults to the tenant of the client.
 	Tenant string `url:"-"`
 }
 
-// Delete a user
-func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt)).IgnoreNotFound()
+// Delete a user. id is the id (the user name) of the user.
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt)).IgnoreNotFound()
 }
 
-func (s *Service) deleteB(opt DeleteOptions) *httpcore.TryRequest {
+func (s *Service) deleteB(id string, opt DeleteOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetURL(apiUser)
 	return httpcore.NewTryRequest(s.svc.Client, req)

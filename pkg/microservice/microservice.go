@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/currentmicroservice"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pipeline"
@@ -93,7 +94,7 @@ func New(opts Options) (*Microservice, error) {
 // metadata is logged but not fatal.
 func (m *Microservice) Bootstrap(ctx context.Context) error {
 	// Retrieve current application metadata.
-	currentApplication := m.Client.Microservices.Current.Get(ctx)
+	currentApplication := m.Client.Microservices.Current.Get(ctx, currentmicroservice.GetOptions{})
 	if currentApplication.Err != nil {
 		m.Client.Logger().Warn("Failed to get current application information", "err", currentApplication.Err)
 	} else {

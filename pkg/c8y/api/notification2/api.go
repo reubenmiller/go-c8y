@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
@@ -53,6 +54,11 @@ type Service struct {
 }
 
 type TokenOptions struct {
+	// Body is the request body of CreateToken, sent as it is. The typed fields
+	// which are set are written over it, and the default subscriber is not
+	// applied to it. It is used by CreateToken only.
+	Body any `json:"-"`
+
 	ExpiresInMinutes  int64  `json:"expiresInMinutes,omitempty"`
 	Subscriber        string `json:"subscriber,omitempty"`
 	DefaultSubscriber string `json:"-"`
@@ -74,7 +80,14 @@ type DeleteBySourceOptions struct {
 	Source  string `url:"source,omitempty"`
 }
 
+// CreateOptions are the options to create a subscription.
 type CreateOptions struct {
+	// Body is the request body, sent as it is (a map, a json.RawMessage). The
+	// typed fields which are set are written over it. A device reference in
+	// "source.id" which is not an id (for example "name:dev01") is resolved to
+	// the device id. Without a Body the typed fields are the request body.
+	Body any `json:"-"`
+
 	Context            string             `json:"context,omitempty"`
 	FragmentsToCopy    []string           `json:"fragmentsToCopy,omitempty"`
 	Source             any                `json:"source,omitempty"`
@@ -145,7 +158,11 @@ func (s *Service) log(opt ClientOptions) *slog.Logger {
 	return s.svc.Log()
 }
 
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.Notification2Subscription] {
+// GetOptions are the options to get a notification 2 subscription. It has no fields yet.
+type GetOptions struct{}
+
+// Get returns a subscription. id is the id of the subscription.
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Notification2Subscription] {
 	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewNotification2Subscription)
 }
 
@@ -201,18 +218,27 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// Create creates a subscription. A 409 (the subscription exists) is not an
+// error. With opt.Body, the request body is the body with the typed fields
+// written over it, and a device reference in "source.id" that is not an id
+// (e.g. "dev01", "name:dev01") is resolved to the device id first.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Notification2Subscription] {
-	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewNotification2Subscription).IgnoreConflict()
-}
-
-// CreateRaw creates a subscription from a raw body (map / json.RawMessage),
-// preserving the CLI's --data/--template body fidelity. A device reference at
-// "source.id" that is not an id (e.g. "dev01", "name:dev01") is resolved to
-// the device id first; this is the equivalent of Create for an untyped body.
-func (s *Service) CreateRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Subscription] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
-	if err != nil {
-		return op.Failed[jsonmodels.Notification2Subscription](err, false)
+	var body any = opt
+	if opt.Body != nil {
+		var err error
+		body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{
+			{Path: "context", Value: opt.Context},
+			{Path: "fragmentsToCopy", Value: opt.FragmentsToCopy},
+			{Path: "source", Value: opt.Source},
+			{Path: "subscription", Value: opt.Subscription},
+			{Path: "subscriptionFilter", Value: opt.SubscriptionFilter},
+		}, nil)
+		if err == nil {
+			body, err = s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+		}
+		if err != nil {
+			return op.Failed[jsonmodels.Notification2Subscription](err, false)
+		}
 	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewNotification2Subscription).IgnoreConflict()
 }
@@ -227,7 +253,11 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func (s *Service) Delete(ctx context.Context, id string) op.Result[core.NoContent] {
+// DeleteOptions are the options to delete a notification 2 subscription. It has no fields yet.
+type DeleteOptions struct{}
+
+// Delete removes a subscription. id is the id of the subscription.
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id)).IgnoreNotFound()
 }
 
@@ -256,19 +286,26 @@ func (s *Service) deleteBySourceB(opt DeleteBySourceOptions) *httpcore.TryReques
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateToken creates a token for a subscription. With opt.Body, the request
+// body is the body with the typed fields written over it, and the default
+// subscriber is not applied.
 func (s *Service) CreateToken(ctx context.Context, opt TokenOptions) op.Result[jsonmodels.Notification2Token] {
+	if opt.Body != nil {
+		body, err := bodydoc.Apply(opt.Body, []bodydoc.Value{
+			{Path: "expiresInMinutes", Value: opt.ExpiresInMinutes},
+			{Path: "subscriber", Value: opt.Subscriber},
+			{Path: "subscription", Value: opt.Subscription},
+			{Path: "shared", Value: opt.Shared},
+		}, nil)
+		if err != nil {
+			return op.Failed[jsonmodels.Notification2Token](err, false)
+		}
+		return httpcore.Execute(ctx, s.createTokenB(body), jsonmodels.NewNotification2Token)
+	}
 	if opt.Subscriber == "" {
 		opt.Subscriber = opt.GetDefaultSubscriber()
 	}
 	return httpcore.Execute(ctx, s.createTokenB(opt), jsonmodels.NewNotification2Token)
-}
-
-// CreateTokenRaw creates a token from a raw body (map / json.RawMessage),
-// preserving the CLI's --data/--template body fidelity and any extra fields the
-// typed TokenOptions does not model (e.g. type/signed/nonPersistent). The
-// default subscriber must already be applied by the caller.
-func (s *Service) CreateTokenRaw(ctx context.Context, body any) op.Result[jsonmodels.Notification2Token] {
-	return httpcore.Execute(ctx, s.createTokenB(body), jsonmodels.NewNotification2Token)
 }
 
 func (s *Service) createTokenB(body any) *httpcore.TryRequest {

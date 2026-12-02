@@ -110,6 +110,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/currenttenant"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	"github.com/reubenmiller/go-c8y/v2/pkg/oauth/device"
 	"golang.org/x/term"
@@ -434,7 +435,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	userResult := client.Users.Current.Get(ctx)
+	userResult := client.Users.Current.Get(ctx, currentuser.GetOptions{})
 	if userResult.Err != nil {
 		slog.Error("API call failed", "err", userResult.Err)
 		os.Exit(1)

@@ -31,9 +31,15 @@ func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
+// CreateOptions are the options to create a DataHub job.
+type CreateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Create submits a SQL query as a job and returns its id/state.
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.DataHubJob] {
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewDataHubJob)
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DataHubJob] {
+	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewDataHubJob)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -46,8 +52,11 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetOptions are the options to get a DataHub job. It has no fields yet.
+type GetOptions struct{}
+
 // Get returns a job's status by id.
-func (s *Service) Get(ctx context.Context, id string) op.Result[jsonmodels.DataHubJob] {
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.DataHubJob] {
 	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewDataHubJob)
 }
 

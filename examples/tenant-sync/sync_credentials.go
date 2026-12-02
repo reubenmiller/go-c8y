@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/bootstrapuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"gopkg.in/yaml.v3"
@@ -82,7 +83,7 @@ func (s *Syncer) resolveServiceUserCredentials(ctx context.Context, targets []Ta
 	} else {
 		app := model.NewMicroservice(name)
 		app.ContextPath = name
-		created := s.Client.Microservices.Create(ctx, app)
+		created := s.Client.Microservices.Create(ctx, microservices.CreateOptions{Body: app})
 		if created.Err != nil {
 			return fmt.Errorf("failed to create credentials application %q: %w", name, created.Err)
 		}
@@ -92,9 +93,9 @@ func (s *Syncer) resolveServiceUserCredentials(ctx context.Context, targets []Ta
 	}
 
 	if !rolesUpToDate {
-		update := s.Client.Microservices.Update(ctx, appID, &model.Microservice{
+		update := s.Client.Microservices.Update(ctx, appID, microservices.UpdateOptions{Body: &model.Microservice{
 			RequiredRoles: serviceUserRequiredRoles,
-		})
+		}})
 		if update.Err != nil {
 			return fmt.Errorf("failed to update required roles of credentials application %q: %w", name, update.Err)
 		}
@@ -112,7 +113,7 @@ func (s *Syncer) resolveServiceUserCredentials(ctx context.Context, targets []Ta
 	}
 
 	// Fetch the per-tenant service users via the application bootstrap user
-	bootstrap := s.Client.Microservices.BootstrapUser.Get(ctx, appID)
+	bootstrap := s.Client.Microservices.BootstrapUser.Get(ctx, appID, bootstrapuser.GetOptions{})
 	if bootstrap.Err != nil {
 		return fmt.Errorf("failed to get bootstrap user of credentials application %q: %w", name, bootstrap.Err)
 	}

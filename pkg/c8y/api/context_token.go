@@ -135,7 +135,7 @@ func (c *Client) fetchTokenFor(auth authentication.AuthOptions) (*authentication
 		}
 	}
 
-	tok := c.Tenants.LoginTokens.Create(ctx, logintokens.CreateTokenOptions{
+	tok := c.Tenants.LoginTokens.Create(ctx, logintokens.CreateOptions{
 		Tenant:    auth.Tenant,
 		Username:  auth.Username,
 		Password:  auth.Password,

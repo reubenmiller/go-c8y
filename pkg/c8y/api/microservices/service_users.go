@@ -5,6 +5,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/bootstrapuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -26,7 +27,7 @@ func (s *Service) ListServiceUsers(ctx context.Context, id string) op.Result[jso
 	if err != nil {
 		return op.Failed[jsonmodels.ApplicationUser](err, false)
 	}
-	user := s.BootstrapUser.Get(lookupCtx, appID)
+	user := s.BootstrapUser.Get(lookupCtx, appID, bootstrapuser.GetOptions{})
 	if user.Err != nil {
 		return op.Result[jsonmodels.ApplicationUser]{
 			Err:        user.Err,

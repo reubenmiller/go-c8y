@@ -29,11 +29,42 @@ type WriteOptions struct {
 	FetchTypeFromSource bool `url:"fetchTypeFromSource,omitempty"`
 }
 
+// CreateOptions are the options to create an asset. GetOrCreate and Upsert of
+// the assets and of the sub-assets, and Create of the sub-assets, take them
+// too.
+type CreateOptions struct {
+	// Body is the asset (a map, a struct or a json.RawMessage). For GetOrCreate
+	// and Upsert it is the asset without the external id, which is the
+	// parameter of the call.
+	Body any
+
+	// Annotations are merged into the body when the asset is written. For
+	// Upsert they are written on create and on every real update, but not
+	// compared, so they never cause an update on their own.
+	Annotations []model.Fragment
+
+	// SkipCompare sends the server-side upsert directly, without reading the
+	// asset first. It is one request instead of two, but always writes and
+	// never returns StatusSkipped. Used by Upsert only.
+	SkipCompare bool
+
+	WriteOptions
+}
+
 // Create creates an asset (POST /assets). If the body has a c8y_ExternalId
 // that is already used, the server returns 409; use GetOrCreate or Upsert to
-// handle that case.
-func (s *AssetService) Create(ctx context.Context, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
-	return httpcore.Execute(ctx, s.createB(body, opt, false), jsonmodels.NewDigitalTwinAsset)
+// handle that case. The body of the request is opt.Body, with opt.Annotations
+// merged into it.
+func (s *AssetService) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+	body := opt.Body
+	if len(opt.Annotations) > 0 {
+		m, err := toMap(opt.Body, opt.Annotations...)
+		if err != nil {
+			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		}
+		body = m
+	}
+	return httpcore.Execute(ctx, s.createB(body, opt.WriteOptions, false), jsonmodels.NewDigitalTwinAsset)
 }
 
 func (s *AssetService) createB(body any, opt WriteOptions, upsert bool) *httpcore.TryRequest {
@@ -50,14 +81,23 @@ func (s *AssetService) createB(body any, opt WriteOptions, upsert bool) *httpcor
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Update updates an asset (PUT /assets/{id}).
-func (s *AssetService) Update(ctx context.Context, ref string, body any, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+// UpdateOptions are the options to update an asset.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any
+
+	WriteOptions
+}
+
+// Update updates an asset (PUT /assets/{id}). The body of the request is
+// opt.Body.
+func (s *AssetService) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 	}
-	return httpcore.Execute(ctx, s.updateB(id, body, opt), jsonmodels.NewDigitalTwinAsset, meta)
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body, opt.WriteOptions), jsonmodels.NewDigitalTwinAsset, meta)
 }
 
 func (s *AssetService) updateB(id string, body any, opt WriteOptions) *httpcore.TryRequest {
@@ -126,51 +166,45 @@ func (s *AssetService) deleteB(id string, opt DeleteOptions) *httpcore.TryReques
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// AssetCreateOptions describes an asset identified by its external id.
-type AssetCreateOptions struct {
-	// ExternalID is written to c8y_ExternalId and identifies the asset.
-	// Required.
-	ExternalID string
-	// Body is the asset (a map or a struct), without the external id.
-	Body any
-
-	WriteOptions
-}
-
-// body returns the request body with c8y_ExternalId set.
-func (o AssetCreateOptions) body(annotations ...model.Fragment) (map[string]any, error) {
-	if o.ExternalID == "" {
-		return nil, fmt.Errorf("ExternalID is required")
+// assetBody returns the request body with c8y_ExternalId set to externalID and,
+// when withAnnotations is true, the annotations merged in.
+func (o CreateOptions) assetBody(externalID string, withAnnotations bool) (map[string]any, error) {
+	if externalID == "" {
+		return nil, fmt.Errorf("external id is required")
+	}
+	var annotations []model.Fragment
+	if withAnnotations {
+		annotations = o.Annotations
 	}
 	m, err := toMap(o.Body, annotations...)
 	if err != nil {
 		return nil, err
 	}
-	if v, ok := m[FragmentExternalID]; ok && v != o.ExternalID {
-		return nil, fmt.Errorf("body %s %v does not match ExternalID %q", FragmentExternalID, v, o.ExternalID)
+	if v, ok := m[FragmentExternalID]; ok && v != externalID {
+		return nil, fmt.Errorf("body %s %v does not match the external id %q", FragmentExternalID, v, externalID)
 	}
-	m[FragmentExternalID] = o.ExternalID
+	m[FragmentExternalID] = externalID
 	return m, nil
 }
 
-// GetOrCreate returns the asset with opt.ExternalID, creating it from
-// opt.Body when it does not exist. It never updates an existing asset.
+// GetOrCreate returns the asset with the external id externalID, creating it
+// from opt.Body when it does not exist. It never updates an existing asset.
 //
 // Status: StatusCreated (new) or StatusOK (existed, no write).
 //
-// annotations are merged into the body when the asset is created.
-func (s *AssetService) GetOrCreate(ctx context.Context, opt AssetCreateOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset] {
+// opt.Annotations are merged into the body when the asset is created.
+func (s *AssetService) GetOrCreate(ctx context.Context, externalID string, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	return deferrable(ctx, "getOrCreate", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinAsset] {
-		body, err := opt.body(annotations...)
+		body, err := opt.assetBody(externalID, true)
 		if err != nil {
 			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 		}
-		res := s.Create(ctx, body, opt.WriteOptions)
+		res := s.Create(ctx, CreateOptions{Body: body, WriteOptions: opt.WriteOptions})
 		if !core.ErrHasStatus(res.Err, http.StatusConflict) {
 			return res
 		}
 		// The external id is taken: return the existing asset.
-		existing := s.GetByExternalID(ctx, opt.ExternalID, GetOptions{})
+		existing := s.GetByExternalID(ctx, externalID, GetOptions{})
 		if existing.Err != nil {
 			return existing
 		}
@@ -178,43 +212,33 @@ func (s *AssetService) GetOrCreate(ctx context.Context, opt AssetCreateOptions, 
 	})
 }
 
-// AssetUpsertOptions describes the desired state of an asset identified by
-// its external id.
-type AssetUpsertOptions struct {
-	AssetCreateOptions
-
-	// SkipCompare sends the server-side upsert directly, without reading
-	// the asset first. It is one request instead of two, but always writes
-	// and never returns StatusSkipped.
-	SkipCompare bool
-}
-
-// Upsert creates the asset with opt.ExternalID or updates it to match
-// opt.Body, using the server-side upsert (POST /assets with X-Upsert-Mode).
+// Upsert creates the asset with the external id externalID or updates it to
+// match opt.Body, using the server-side upsert (POST /assets with
+// X-Upsert-Mode).
 //
 // The server upsert always writes, even when nothing changed. Unless
-// SkipCompare is set, Upsert therefore reads the asset first and returns
+// opt.SkipCompare is set, Upsert therefore reads the asset first and returns
 // StatusSkipped, with no write, when every field in the body already has the
 // same value (a subset match: fields the body does not mention are ignored).
 //
 // Status: StatusCreated, StatusUpdated or StatusSkipped.
 //
-// annotations (for example a sync timestamp) are written on create and on
+// opt.Annotations (for example a sync timestamp) are written on create and on
 // every real update, but are not compared, so they never cause an update on
 // their own.
-func (s *AssetService) Upsert(ctx context.Context, opt AssetUpsertOptions, annotations ...model.Fragment) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *AssetService) Upsert(ctx context.Context, externalID string, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	return deferrable(ctx, "upsert", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinAsset] {
-		desired, err := opt.body()
+		desired, err := opt.assetBody(externalID, false)
 		if err != nil {
 			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 		}
-		body, err := opt.body(annotations...)
+		body, err := opt.assetBody(externalID, true)
 		if err != nil {
 			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 		}
 
 		if !opt.SkipCompare {
-			existing := s.GetByExternalID(ctx, opt.ExternalID, GetOptions{})
+			existing := s.GetByExternalID(ctx, externalID, GetOptions{})
 			switch {
 			case existing.Err == nil:
 				if op.DesiredStateMatches(desired, existing.Data.Bytes()) {

@@ -194,7 +194,7 @@ func (s *Syncer) syncTrustedCertificate(ctx context.Context, spec TrustedCertifi
 
 	current, found := existing[strings.ToLower(cert.Fingerprint)]
 	if !found {
-		result := s.Client.TrustedCertificates.Create(ctx, trustedcertificates.CreateOptions{}, cert)
+		result := s.Client.TrustedCertificates.Create(ctx, trustedcertificates.CreateOptions{Body: cert})
 		action := ActionCreated
 		if result.Status == op.StatusDuplicate {
 			// 409: already trusted (e.g. by the platform or a parent tenant)
@@ -222,9 +222,7 @@ func (s *Syncer) syncTrustedCertificate(ctx context.Context, spec TrustedCertifi
 	if cert.AutoRegistrationEnabled != nil {
 		body["autoRegistrationEnabled"] = *cert.AutoRegistrationEnabled
 	}
-	result := s.Client.TrustedCertificates.Update(ctx, trustedcertificates.UpdateOptions{
-		Fingerprint: current.Fingerprint(),
-	}, body)
+	result := s.Client.TrustedCertificates.Update(ctx, current.Fingerprint(), trustedcertificates.UpdateOptions{Body: body})
 	s.record(SectionTrustedCertificates, cert.Name, ActionUpdated, fmt.Sprintf("status=%s", cert.Status), result.Err)
 }
 

@@ -6,6 +6,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	me := client.Users.Current.Get(ctx)
+//	me := client.Users.Current.Get(ctx, currentuser.GetOptions{})
 //	fmt.Println(me.Data.Get("userName").String(), me.Err)
 package currentuser

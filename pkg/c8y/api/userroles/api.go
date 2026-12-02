@@ -81,21 +81,19 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// GetOptions are the options of [Service.Get].
-type GetOptions struct {
-	Name string `url:"-"`
+// GetOptions are the options of [Service.Get]. It has no fields yet.
+type GetOptions struct{}
+
+// Get a user role. name is the name (the id) of the role.
+func (s *Service) Get(ctx context.Context, name string, opt GetOptions) op.Result[jsonmodels.Role] {
+	return httpcore.Execute(ctx, s.getB(name), jsonmodels.NewRole)
 }
 
-// Get a user role
-func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.Role] {
-	return httpcore.Execute(ctx, s.getB(opt), jsonmodels.NewRole)
-}
-
-func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
+func (s *Service) getB(name string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramName, opt.Name).
+		SetPathParam(paramName, name).
 		SetURL(apiRole)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

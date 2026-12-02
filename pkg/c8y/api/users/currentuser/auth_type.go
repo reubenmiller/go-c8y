@@ -22,5 +22,5 @@ const (
 // resets the value to NONE. Prefer api.Client.EnableCertificateAuth, which
 // checks the certificate first.
 func (s *Service) SetRequiredAuthType(ctx context.Context, authType string) op.Result[jsonmodels.User] {
-	return s.Update(ctx, map[string]any{"requiredAuthType": authType})
+	return s.Update(ctx, UpdateOptions{Body: map[string]any{"requiredAuthType": authType}})
 }

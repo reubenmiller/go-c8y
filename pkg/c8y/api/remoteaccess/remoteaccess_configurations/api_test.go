@@ -63,7 +63,7 @@ func TestGet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), GetOptions{ManagedObjectID: "d1", ConfigurationID: "7"})
+	res := svc.Get(context.Background(), "d1", "7", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -117,7 +117,7 @@ func TestUpdatePassesBodyThrough(t *testing.T) {
 	defer closeFn()
 
 	body := json.RawMessage(`{"name":"renamed"}`)
-	res := svc.Update(context.Background(), UpdateOptions{ManagedObjectID: "d1", ConfigurationID: "7", Body: body})
+	res := svc.Update(context.Background(), "d1", "7", UpdateOptions{Body: body})
 	if res.Err != nil {
 		t.Fatalf("Update: %v", res.Err)
 	}
@@ -140,7 +140,7 @@ func TestDelete(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Delete(context.Background(), DeleteOptions{ManagedObjectID: "d1", ConfigurationID: "7"})
+	res := svc.Delete(context.Background(), "d1", "7", DeleteOptions{})
 	if res.Err != nil {
 		t.Fatalf("Delete: %v", res.Err)
 	}

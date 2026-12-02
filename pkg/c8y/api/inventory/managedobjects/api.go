@@ -48,10 +48,7 @@ func newService(s *httpcore.Service) *Service {
 
 	// Setup lookup functions for resolvers
 	service.lookupByExternalID = func(ctx context.Context, typ, extID string) (string, map[string]any, error) {
-		result := service.identityService.Get(ctx, identity.IdentityOptions{
-			Type:       typ,
-			ExternalID: extID,
-		})
+		result := service.identityService.Get(ctx, typ, extID, identity.GetOptions{})
 		if result.Err != nil {
 			return "", nil, result.Err
 		}

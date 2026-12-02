@@ -47,11 +47,11 @@ func Test_UIPlugins_CRUD(t *testing.T) {
 
 	name := "plug" + testingutils.RandomString(6)
 	p := plugins.NewPlugin(name)
-	createResult := client.UIPlugins.Create(ctx, p)
+	createResult := client.UIPlugins.Create(ctx, plugins.CreateOptions{Body: p})
 	require.NoError(t, createResult.Err)
 
 	id := createResult.Data.ID()
-	getResult := client.UIPlugins.Get(ctx, id)
+	getResult := client.UIPlugins.Get(ctx, id, plugins.GetOptions{})
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, id, getResult.Data.ID())
 
@@ -63,13 +63,13 @@ func Test_UIPlugins_CRUD(t *testing.T) {
 	itAll := client.UIPlugins.ListAll(ctx, plugins.ListOptions{})
 	require.NoError(t, itAll.Err())
 
-	updRes := client.UIPlugins.Update(ctx, id, &plugins.Plugin{ContextPath: name + "-v2"})
+	updRes := client.UIPlugins.Update(ctx, id, plugins.UpdateOptions{Body: &plugins.Plugin{ContextPath: name + "-v2"}})
 	require.NoError(t, updRes.Err)
 
 	actRes := client.UIPlugins.Activate(ctx, id, "binary-1")
 	require.NoError(t, actRes.Err)
 
-	delRes := client.UIPlugins.Delete(ctx, id)
+	delRes := client.UIPlugins.Delete(ctx, id, plugins.DeleteOptions{})
 	require.NoError(t, delRes.Err)
 }
 
@@ -80,7 +80,7 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 	suffix := testingutils.RandomString(6)
 
 	create := func(body map[string]any) string {
-		res := client.Applications.Create(ctx, body)
+		res := client.Applications.Create(ctx, applications.CreateOptions{Body: body})
 		require.NoError(t, res.Err)
 		id := res.Data.ID()
 		t.Cleanup(func() { client.Applications.Delete(ctx, id, applications.DeleteOptions{}) })
@@ -108,7 +108,7 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 	remotes := func(res op.Result[applicationplugins.ApplicationWithPlugins]) map[string]any {
 		t.Helper()
 		require.NoError(t, res.Err)
-		got := client.UIApplicationPlugins.List(ctx, appID)
+		got := client.UIApplicationPlugins.List(ctx, appID, applicationplugins.ListOptions{})
 		require.NoError(t, got.Err)
 		assert.Equal(t, "kept", got.Data.Get("config.other").String(), "other config fields are kept")
 		return got.Data.Get("config.remotes").Value().(map[string]any)
@@ -140,7 +140,7 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 	assert.Error(t, client.UIApplicationPlugins.Install(ctx, appID, plugin+"@9.9.9").Err)
 
 	// delete (by contextPath) keeps the other remotes
-	r = remotes(client.UIApplicationPlugins.Delete(ctx, appID, plugin+"-ctx"))
+	r = remotes(client.UIApplicationPlugins.Delete(ctx, appID, applicationplugins.DeleteOptions{Plugins: []string{plugin + "-ctx"}}))
 	assert.Equal(t, map[string]any{"legacy": []any{"LegacyModule"}}, r)
 
 	// replace
@@ -148,16 +148,16 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 	assert.Contains(t, r, key+"2.0.0")
 
 	// invalid plugins are removed, more application fields are merged
-	require.NoError(t, client.Applications.Update(ctx, appID, map[string]any{
+	require.NoError(t, client.Applications.Update(ctx, appID, applications.UpdateOptions{Body: map[string]any{
 		"config": map[string]any{"other": "kept", "remotes": map[string]any{key + "2.0.0": []string{"PlugModule"}, "gone@1.0.0": []string{"X"}}},
-	}).Err)
+	}}).Err)
 	r = remotes(client.UIApplicationPlugins.Update(ctx, appID, applicationplugins.UpdateOptions{
 		RemoveInvalid: true,
 		Body:          map[string]any{"config": map[string]any{"excludedRemotes": []string{"x"}}},
 	}))
 	assert.NotContains(t, r, "gone@1.0.0")
 	assert.Contains(t, r, key+"2.0.0")
-	got := client.UIApplicationPlugins.List(ctx, appID)
+	got := client.UIApplicationPlugins.List(ctx, appID, applicationplugins.ListOptions{})
 	assert.Equal(t, `["x"]`, got.Data.Get("config.excludedRemotes").Raw)
 }
 

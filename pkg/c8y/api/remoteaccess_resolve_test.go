@@ -45,16 +45,16 @@ func TestRemoteAccessManagedObjectIDResolvesReferences(t *testing.T) {
 			return svc.List(ctx, remoteaccess_configurations.ListOptions{ManagedObjectID: device}).Err
 		},
 		"Get": func(device string) error {
-			return svc.Get(ctx, remoteaccess_configurations.GetOptions{ManagedObjectID: device, ConfigurationID: "c1"}).Err
+			return svc.Get(ctx, device, "c1", remoteaccess_configurations.GetOptions{}).Err
 		},
 		"Create": func(device string) error {
 			return svc.Create(ctx, remoteaccess_configurations.CreateOptions{ManagedObjectID: device, Body: map[string]any{"name": "x"}}).Err
 		},
 		"Update": func(device string) error {
-			return svc.Update(ctx, remoteaccess_configurations.UpdateOptions{ManagedObjectID: device, ConfigurationID: "c1", Body: map[string]any{"name": "x"}}).Err
+			return svc.Update(ctx, device, "c1", remoteaccess_configurations.UpdateOptions{Body: map[string]any{"name": "x"}}).Err
 		},
 		"Delete": func(device string) error {
-			return svc.Delete(ctx, remoteaccess_configurations.DeleteOptions{ManagedObjectID: device, ConfigurationID: "c1"}).Err
+			return svc.Delete(ctx, device, "c1", remoteaccess_configurations.DeleteOptions{}).Err
 		},
 		"Detect": func(device string) error {
 			_, err := svc.Detect(ctx, remoteaccess_configurations.DetectOptions{ManagedObjectID: device})

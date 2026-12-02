@@ -39,8 +39,11 @@ type Service struct {
 	Tenants *tenantoverrides.Service
 }
 
+// ListOptions are the options to list a feature. It has no fields yet.
+type ListOptions struct{}
+
 // Retrieve all the features for the current tenant
-func (s *Service) List(ctx context.Context) op.Result[jsonmodels.Feature] {
+func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Feature] {
 	return httpcore.ExecuteCollection(ctx, s.listB(), "", "", jsonmodels.NewFeature)
 }
 
@@ -52,8 +55,11 @@ func (s *Service) listB() *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetOptions are the options to get a feature. It has no fields yet.
+type GetOptions struct{}
+
 // Get a feature
-func (s *Service) Get(ctx context.Context, key string) op.Result[jsonmodels.Feature] {
+func (s *Service) Get(ctx context.Context, key string, opt GetOptions) op.Result[jsonmodels.Feature] {
 	return httpcore.Execute(ctx, s.getB(key), jsonmodels.NewFeature)
 }
 
@@ -66,9 +72,15 @@ func (s *Service) getB(key string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateOptions are the options to update a feature.
+type UpdateOptions struct {
+	// Body is the request body, sent as it is.
+	Body any `url:"-"`
+}
+
 // Update a feature
-func (s *Service) Update(ctx context.Context, key string, body any) op.Result[jsonmodels.Feature] {
-	return httpcore.Execute(ctx, s.updateB(key, body), jsonmodels.NewFeature)
+func (s *Service) Update(ctx context.Context, key string, opt UpdateOptions) op.Result[jsonmodels.Feature] {
+	return httpcore.Execute(ctx, s.updateB(key, opt.Body), jsonmodels.NewFeature)
 }
 
 func (s *Service) updateB(key string, body any) *httpcore.TryRequest {
@@ -96,8 +108,11 @@ func (s *Service) Disable(ctx context.Context, key string) op.Result[jsonmodels.
 	}), jsonmodels.NewFeature)
 }
 
+// DeleteOptions are the options to delete a feature. It has no fields yet.
+type DeleteOptions struct{}
+
 // Delete removes the feature override for the current tenant.
-func (s *Service) Delete(ctx context.Context, key string) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, key string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(key)).IgnoreNotFound()
 }
 

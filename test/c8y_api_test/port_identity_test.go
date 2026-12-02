@@ -20,7 +20,7 @@ func Test_CreateIdentity(t *testing.T) {
 	identityName := "ext_" + testingutils.RandomString(16)
 
 	// Create external identity
-	result := client.Identity.Create(ctx, device.ID(), identity.IdentityOptions{
+	result := client.Identity.Create(ctx, device.ID(), identity.CreateOptions{
 		Type:       "test_Type",
 		ExternalID: identityName,
 	})
@@ -32,10 +32,7 @@ func Test_CreateIdentity(t *testing.T) {
 	assert.Equal(t, identityName, result.Data.ExternalID())
 
 	// Get identity object
-	getResult := client.Identity.Get(ctx, identity.IdentityOptions{
-		Type:       "test_Type",
-		ExternalID: identityName,
-	})
+	getResult := client.Identity.Get(ctx, "test_Type", identityName, identity.GetOptions{})
 
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
@@ -49,10 +46,7 @@ func Test_GetExternalID(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	result := client.Identity.Get(ctx, identity.IdentityOptions{
-		Type:       "NoExistentType",
-		ExternalID: "Value123",
-	})
+	result := client.Identity.Get(ctx, "NoExistentType", "Value123", identity.GetOptions{})
 
 	assert.Error(t, result.Err, "Error should not be nil")
 	assert.Equal(t, 404, result.HTTPStatus)
@@ -69,7 +63,7 @@ func Test_DeleteIdentity(t *testing.T) {
 	externalID := "ext" + testingutils.RandomString(16)
 
 	// Create identity
-	createResult := client.Identity.Create(ctx, device.ID(), identity.IdentityOptions{
+	createResult := client.Identity.Create(ctx, device.ID(), identity.CreateOptions{
 		Type:       identityType,
 		ExternalID: externalID,
 	})
@@ -80,19 +74,13 @@ func Test_DeleteIdentity(t *testing.T) {
 	assert.Equal(t, externalID, createResult.Data.ExternalID())
 
 	// Remove identity
-	deleteResult := client.Identity.Delete(ctx, identity.IdentityOptions{
-		Type:       identityType,
-		ExternalID: externalID,
-	})
+	deleteResult := client.Identity.Delete(ctx, identityType, externalID, identity.DeleteOptions{})
 
 	require.NoError(t, deleteResult.Err)
 	assert.Equal(t, 204, deleteResult.HTTPStatus)
 
 	// Check that it was really deleted
-	getResult := client.Identity.Get(ctx, identity.IdentityOptions{
-		Type:       identityType,
-		ExternalID: externalID,
-	})
+	getResult := client.Identity.Get(ctx, identityType, externalID, identity.GetOptions{})
 
 	assert.Error(t, getResult.Err, "Error should not be nil")
 	assert.Equal(t, 404, getResult.HTTPStatus)

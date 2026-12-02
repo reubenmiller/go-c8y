@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions/accessmappings"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions/inventoryaccessmappings"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,37 +23,37 @@ func Test_LoginOptionAccessMappings(t *testing.T) {
 	const typeOrID = "OAUTH2"
 
 	// Create
-	created := client.LoginOptions.AccessMappings.Create(ctx, typeOrID, map[string]any{
+	created := client.LoginOptions.AccessMappings.Create(ctx, typeOrID, accessmappings.CreateOptions{Body: map[string]any{
 		"when":             map[string]any{"operator": "AND"},
 		"thenGroups":       []int{1},
 		"thenApplications": []int{2},
-	})
+	}})
 	require.NoError(t, created.Err)
 	id := created.Data.ID()
 	require.NotEmpty(t, id)
 
 	// Get
-	got := client.LoginOptions.AccessMappings.Get(ctx, typeOrID, id)
+	got := client.LoginOptions.AccessMappings.Get(ctx, typeOrID, id, accessmappings.GetOptions{})
 	require.NoError(t, got.Err)
 	assert.Equal(t, id, got.Data.ID())
 
 	// List
-	list := client.LoginOptions.AccessMappings.List(ctx, typeOrID)
+	list := client.LoginOptions.AccessMappings.List(ctx, typeOrID, accessmappings.ListOptions{})
 	require.NoError(t, list.Err)
 	assert.GreaterOrEqual(t, list.Data.Length(), 1)
 
 	// Update
-	updated := client.LoginOptions.AccessMappings.Update(ctx, typeOrID, id, map[string]any{
+	updated := client.LoginOptions.AccessMappings.Update(ctx, typeOrID, id, accessmappings.UpdateOptions{Body: map[string]any{
 		"thenGroups": []int{1, 3},
-	})
+	}})
 	require.NoError(t, updated.Err)
 
 	// Delete
-	del := client.LoginOptions.AccessMappings.Delete(ctx, typeOrID, id)
+	del := client.LoginOptions.AccessMappings.Delete(ctx, typeOrID, id, accessmappings.DeleteOptions{})
 	require.NoError(t, del.Err)
 
 	// Confirm gone
-	missing := client.LoginOptions.AccessMappings.Get(ctx, typeOrID, id)
+	missing := client.LoginOptions.AccessMappings.Get(ctx, typeOrID, id, accessmappings.GetOptions{})
 	assert.Error(t, missing.Err)
 }
 
@@ -65,23 +67,23 @@ func Test_LoginOptionInventoryAccessMappings(t *testing.T) {
 	ctx := context.Background()
 	const typeOrID = "OAUTH2"
 
-	created := client.LoginOptions.InventoryAccessMappings.Create(ctx, typeOrID, map[string]any{
+	created := client.LoginOptions.InventoryAccessMappings.Create(ctx, typeOrID, inventoryaccessmappings.CreateOptions{Body: map[string]any{
 		"when":               map[string]any{"operator": "AND"},
 		"thenInventoryRoles": []map[string]any{{"managedObject": "358104", "roleIds": []int{1}}},
-	})
+	}})
 	require.NoError(t, created.Err)
 	id := created.Data.ID()
 	require.NotEmpty(t, id)
 
-	got := client.LoginOptions.InventoryAccessMappings.Get(ctx, typeOrID, id)
+	got := client.LoginOptions.InventoryAccessMappings.Get(ctx, typeOrID, id, inventoryaccessmappings.GetOptions{})
 	require.NoError(t, got.Err)
 	assert.Equal(t, id, got.Data.ID())
 
-	list := client.LoginOptions.InventoryAccessMappings.List(ctx, typeOrID)
+	list := client.LoginOptions.InventoryAccessMappings.List(ctx, typeOrID, inventoryaccessmappings.ListOptions{})
 	require.NoError(t, list.Err)
 	assert.GreaterOrEqual(t, list.Data.Length(), 1)
 
-	del := client.LoginOptions.InventoryAccessMappings.Delete(ctx, typeOrID, id)
+	del := client.LoginOptions.InventoryAccessMappings.Delete(ctx, typeOrID, id, inventoryaccessmappings.DeleteOptions{})
 	require.NoError(t, del.Err)
 }
 

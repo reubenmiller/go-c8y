@@ -167,7 +167,7 @@ func TestGetAndExists(t *testing.T) {
 	f.handle(http.MethodGet, "/service/dataprep/v1/rules/missing/deployed", reply(http.StatusNotFound, notFound))
 	svc := f.client()
 
-	rule := svc.Rules.Get(context.Background(), "tiny-edge-events")
+	rule := svc.Rules.Get(context.Background(), "tiny-edge-events", dataprep.GetOptions{})
 	if rule.Err != nil {
 		t.Fatal(rule.Err)
 	}
@@ -178,7 +178,7 @@ func TestGetAndExists(t *testing.T) {
 		t.Errorf("tests = %v", rule.Data.TestNames())
 	}
 
-	if res := svc.Rules.Get(context.Background(), "missing"); !core.IsNotFound(res.Err) || !strings.Contains(res.Err.Error(), "not found") {
+	if res := svc.Rules.Get(context.Background(), "missing", dataprep.GetOptions{}); !core.IsNotFound(res.Err) || !strings.Contains(res.Err.Error(), "not found") {
 		t.Errorf("missing err = %v", res.Err)
 	}
 	if ok, err := svc.Rules.Exists(context.Background(), "tiny-edge-events"); !ok || err != nil {
@@ -195,8 +195,8 @@ func TestDelete(t *testing.T) {
 	f.handle(http.MethodDelete, pathRules+"/gone", reply(http.StatusNotFound, `{"error":"Not Found"}`))
 	svc := f.client()
 
-	wantStatus(t, svc.Rules.Delete(context.Background(), "tiny-edge-events"), op.StatusNoContent)
-	wantStatus(t, svc.Rules.Delete(context.Background(), "gone"), op.StatusSkipped)
+	wantStatus(t, svc.Rules.Delete(context.Background(), "tiny-edge-events", dataprep.DeleteOptions{}), op.StatusNoContent)
+	wantStatus(t, svc.Rules.Delete(context.Background(), "gone", dataprep.DeleteOptions{}), op.StatusSkipped)
 }
 
 // --- deploy ---
@@ -348,7 +348,7 @@ func TestExportAndDiff(t *testing.T) {
 		t.Errorf("expected output = %v", got)
 	}
 
-	rule := svc.Rules.Get(context.Background(), "tiny-edge-events").Data
+	rule := svc.Rules.Get(context.Background(), "tiny-edge-events", dataprep.GetOptions{}).Data
 	if changed := dataprep.Diff(p, rule); len(changed) != 0 {
 		t.Errorf("an exported rule must match itself, changed = %v", changed)
 	}
@@ -520,7 +520,7 @@ func TestDiagnosticsDownload(t *testing.T) {
 		w.Header().Set("Content-Type", dataprep.MimeTypeZip)
 		_, _ = w.Write([]byte("PK\x03\x04zip"))
 	})
-	res := f.client().Diagnostics.Download(context.Background())
+	res := f.client().Diagnostics.Download(context.Background(), dataprep.DownloadOptions{})
 	if res.Err != nil {
 		t.Fatal(res.Err)
 	}

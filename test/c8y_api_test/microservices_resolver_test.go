@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 )
 
@@ -93,7 +94,7 @@ func Test_Microservices_Get_WithResolver(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	// Test Get with name resolver
-	result := client.Microservices.Get(ctx, client.Microservices.ByName("my-microservice"))
+	result := client.Microservices.Get(ctx, client.Microservices.ByName("my-microservice"), microservices.GetOptions{})
 	if result.Err != nil {
 		t.Fatalf("Get failed: %v", result.Err)
 	}
@@ -115,7 +116,7 @@ func Test_Microservices_Get_WithContextPathResolver(t *testing.T) {
 	ctx := api.WithMockResponses(context.Background(), true)
 
 	// Test Get with contextPath resolver
-	result := client.Microservices.Get(ctx, client.Microservices.ByContextPath("/my-microservice"))
+	result := client.Microservices.Get(ctx, client.Microservices.ByContextPath("/my-microservice"), microservices.GetOptions{})
 	if result.Err != nil {
 		t.Fatalf("Get failed: %v", result.Err)
 	}

@@ -49,19 +49,13 @@ func Test_ManagedObjectGetOrCreateByExternalID(t *testing.T) {
 	assert.Equal(t, deviceName, result2.Data.Name()) // Should have original name
 
 	// Verify we can get it via identity
-	identResult := client.Identity.Get(ctx, identity.IdentityOptions{
-		ExternalID: externalID,
-		Type:       "c8y_Serial",
-	})
+	identResult := client.Identity.Get(ctx, "c8y_Serial", externalID, identity.GetOptions{})
 	assert.NoError(t, identResult.Err)
 	assert.Equal(t, externalID, identResult.Data.ExternalID())
 	assert.Equal(t, deviceID, identResult.Data.ManagedObjectID())
 
 	// Cleanup
-	deleteIdentity := client.Identity.Delete(ctx, identity.IdentityOptions{
-		ExternalID: externalID,
-		Type:       "c8y_Serial",
-	})
+	deleteIdentity := client.Identity.Delete(ctx, "c8y_Serial", externalID, identity.DeleteOptions{})
 	assert.NoError(t, deleteIdentity.Err)
 
 	deleteMO := client.ManagedObjects.Delete(ctx, deviceID, managedobjects.DeleteOptions{})
@@ -86,16 +80,10 @@ func Test_ManagedObjectGetOrCreateByExternalID_DefaultType(t *testing.T) {
 	assert.Equal(t, "c8y_Serial", result.Meta["externalIDType"])
 
 	// Verify default type was used
-	identResult := client.Identity.Get(ctx, identity.IdentityOptions{
-		ExternalID: externalID,
-		Type:       "c8y_Serial",
-	})
+	identResult := client.Identity.Get(ctx, "c8y_Serial", externalID, identity.GetOptions{})
 	assert.NoError(t, identResult.Err)
 
 	// Cleanup
-	client.Identity.Delete(ctx, identity.IdentityOptions{
-		ExternalID: externalID,
-		Type:       "c8y_Serial",
-	})
+	client.Identity.Delete(ctx, "c8y_Serial", externalID, identity.DeleteOptions{})
 	client.ManagedObjects.Delete(ctx, result.Data.ID(), managedobjects.DeleteOptions{})
 }

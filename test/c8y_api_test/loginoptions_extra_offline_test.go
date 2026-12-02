@@ -15,23 +15,23 @@ func Test_LoginOptions_Lifecycle(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	createRes := client.LoginOptions.Create(ctx, map[string]any{
+	createRes := client.LoginOptions.Create(ctx, loginoptions.CreateOptions{Body: map[string]any{
 		"type":                 "OAUTH2",
 		"grantType":            "AUTHORIZATION_CODE",
 		"userManagementSource": "INTERNAL",
 		"visibleOnLoginPage":   true,
-	})
+	}})
 	require.NoError(t, createRes.Err)
 	id := createRes.Data.ID()
 	require.NotEmpty(t, id)
 
-	getRes := client.LoginOptions.Get(ctx, id)
+	getRes := client.LoginOptions.Get(ctx, id, loginoptions.GetOptions{})
 	require.NoError(t, getRes.Err)
 	assert.Equal(t, id, getRes.Data.ID())
 
-	updRes := client.LoginOptions.Update(ctx, id, map[string]any{
+	updRes := client.LoginOptions.Update(ctx, id, loginoptions.UpdateOptions{Body: map[string]any{
 		"visibleOnLoginPage": false,
-	})
+	}})
 	require.NoError(t, updRes.Err)
 
 	listRes := client.LoginOptions.List(ctx, loginoptions.ListOptions{})
@@ -54,6 +54,6 @@ func Test_LoginOptions_Lifecycle(t *testing.T) {
 	}, loginoptions.LoginOptionTenantAccess{OnlyManagementTenantAccess: false})
 	require.NoError(t, updateAccessRes.Err)
 
-	delRes := client.LoginOptions.Delete(ctx, id)
+	delRes := client.LoginOptions.Delete(ctx, id, loginoptions.DeleteOptions{})
 	require.NoError(t, delRes.Err)
 }

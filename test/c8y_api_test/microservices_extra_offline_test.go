@@ -47,19 +47,19 @@ func Test_Microservices_CRUD(t *testing.T) {
 	ctx := context.Background()
 
 	name := "ms" + testingutils.RandomString(6)
-	createRes := client.Microservices.Create(ctx, map[string]any{
+	createRes := client.Microservices.Create(ctx, microservices.CreateOptions{Body: map[string]any{
 		"name":        name,
 		"key":         name + "-key",
 		"type":        "MICROSERVICE",
 		"contextPath": name,
-	})
+	}})
 	require.NoError(t, createRes.Err)
 	id := createRes.Data.ID()
 	t.Cleanup(func() {
 		client.Microservices.Delete(ctx, id, microservices.DeleteOptions{})
 	})
 
-	updRes := client.Microservices.Update(ctx, id, map[string]any{"availability": "MARKET"})
+	updRes := client.Microservices.Update(ctx, id, microservices.UpdateOptions{Body: map[string]any{"availability": "MARKET"}})
 	require.NoError(t, updRes.Err)
 
 	subRes := client.Microservices.Subscribe(ctx, client.Auth().Tenant, createRes.Data.Self())

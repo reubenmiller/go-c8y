@@ -22,7 +22,7 @@ func Test_RetentionRules(t *testing.T) {
 		firstRule, err := rules.First()
 		require.NoError(t, err)
 
-		rule := client.RetentionRules.Get(context.Background(), firstRule.ID())
+		rule := client.RetentionRules.Get(context.Background(), firstRule.ID(), retentionrules.GetOptions{})
 		assert.NoError(t, rule.Err)
 		assert.Equal(t, rule.Data.ID(), firstRule.ID())
 	}

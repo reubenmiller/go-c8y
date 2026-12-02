@@ -45,20 +45,14 @@ func Test_MicroserviceListAll_WithLimit(t *testing.T) {
 
 func Test_MicroserviceGetByName(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Microservices.Get(
-		context.Background(),
-		client.Microservices.ByName("report-agent"),
-	)
+	result := client.Microservices.Get(context.Background(), client.Microservices.ByName("report-agent"), microservices.GetOptions{})
 	assert.NoError(t, result.Err)
 	assert.Equal(t, "report-agent", result.Data.Name())
 }
 
 func Test_MicroserviceGetByContext(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.Microservices.Get(
-		context.Background(),
-		client.Microservices.ByContextPath("reporting"),
-	)
+	result := client.Microservices.Get(context.Background(), client.Microservices.ByContextPath("reporting"), microservices.GetOptions{})
 	assert.NoError(t, result.Err)
 	assert.Equal(t, "reporting", result.Data.ContextPath())
 }
@@ -88,7 +82,7 @@ func Test_MicroserviceUpload(t *testing.T) {
 	}
 	assert.NotEmpty(t, filename)
 
-	app := client.Microservices.Deploy(context.Background(), microservices.CreateOptions{
+	app := client.Microservices.Deploy(context.Background(), microservices.DeployOptions{
 		File:       filename,
 		Tenant:     client.Auth().Tenant,
 		SkipUpload: false,
