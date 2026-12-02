@@ -144,13 +144,17 @@ func (s *Service) findB(opt FindOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// The create, get, update and delete options are those of the managed objects.
-type (
-	CreateOptions = managedobjects.CreateOptions
-	GetOptions    = managedobjects.GetOptions
-	UpdateOptions = managedobjects.UpdateOptions
-	DeleteOptions = managedobjects.DeleteOptions
-)
+// CreateOptions are the options to create a device (see managedobjects.CreateOptions).
+type CreateOptions = managedobjects.CreateOptions
+
+// GetOptions are the options to get a device (see managedobjects.GetOptions).
+type GetOptions = managedobjects.GetOptions
+
+// UpdateOptions are the options to update a device (see managedobjects.UpdateOptions).
+type UpdateOptions = managedobjects.UpdateOptions
+
+// DeleteOptions are the options to delete a device (see managedobjects.DeleteOptions).
+type DeleteOptions = managedobjects.DeleteOptions
 
 // Create creates a new managed object. With only opt.Body set, the request body
 // is Body unchanged (see managedobjects.CreateOptions).

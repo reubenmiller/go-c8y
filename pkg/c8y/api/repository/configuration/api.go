@@ -579,25 +579,13 @@ func (s *Service) createFromBody(ctx context.Context, opt CreateOptions) op.Resu
 // values are the typed fields which are not empty, by key: they are set over the
 // body.
 func (opt CreateOptions) values() map[string]any {
-	values := map[string]any{}
-	set := func(key, value string) {
-		if value != "" {
-			values[key] = value
-		}
-	}
-	set("name", opt.Name)
-	set("configurationType", opt.ConfigurationType)
-	set("description", opt.Description)
-	set("url", opt.URL)
-	set("deviceType", opt.DeviceType)
-	for _, list := range [][]model.Fragment{opt.Fragments, opt.Annotations} {
-		for _, fr := range list {
-			if fr != nil {
-				values[fr.FragmentKey()] = fr
-			}
-		}
-	}
-	return values
+	return repoitem.Values(map[string]string{
+		"name":              opt.Name,
+		"configurationType": opt.ConfigurationType,
+		"description":       opt.Description,
+		"url":               opt.URL,
+		"deviceType":        opt.DeviceType,
+	}, opt.Fragments, opt.Annotations)
 }
 
 // withDefaults adds the configuration type and the c8y_Global fragment to a map

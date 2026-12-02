@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareversions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -136,11 +137,11 @@ func EnsureSoftwarePackages(
 			}
 		}
 
-		// Use UpsertWith to ensure metadata stays up-to-date
-		result := client.Repository.Software.Items.UpsertWith(
+		// Use Upsert to ensure metadata stays up-to-date
+		result := client.Repository.Software.Items.Upsert(
 			ctx,
-			query,
-			body,
+			softwareitems.ByQuery(query),
+			softwareitems.CreateOptions{Body: body},
 		)
 
 		if result.Err != nil {
@@ -356,13 +357,14 @@ func uploadVersion(
 	}
 
 	// Choose method based on Force mode:
-	// - Force mode: UpsertByVersion (always updates if found, replacing binary)
-	// - Normal mode: GetOrCreateVersion (skips if already exists)
+	// - Force mode: Upsert (always updates if found, replacing binary)
+	// - Normal mode: GetOrCreate (skips if already exists)
+	versionRef := softwareversions.ByVersion(info.Version, softwareID)
 	var result op.Result[jsonmodels.SoftwareVersion]
 	if config.Force {
-		result = config.Client.Repository.Software.Versions.UpsertByVersion(ctx, createOpts)
+		result = config.Client.Repository.Software.Versions.Upsert(ctx, versionRef, createOpts)
 	} else {
-		result = config.Client.Repository.Software.Versions.GetOrCreateVersion(ctx, createOpts)
+		result = config.Client.Repository.Software.Versions.GetOrCreate(ctx, versionRef, createOpts)
 	}
 
 	if result.Err != nil {

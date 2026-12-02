@@ -119,25 +119,13 @@ func (opt CreateOptions) annotate(body map[string]any) map[string]any {
 // values are the typed fields which are not empty, by key: they are set over
 // the Body.
 func (opt CreateOptions) values() map[string]any {
-	values := map[string]any{}
-	if opt.Name != "" {
-		values["name"] = opt.Name
-	}
-	if opt.Description != "" {
-		values["description"] = opt.Description
-	}
-	if opt.URL != "" {
-		values["url"] = opt.URL
-	}
+	values := repoitem.Values(map[string]string{
+		"name":        opt.Name,
+		"description": opt.Description,
+		"url":         opt.URL,
+	}, opt.Fragments, opt.Annotations)
 	if opt.DeviceType != "" {
 		values["c8y_Filter"] = map[string]any{"type": opt.DeviceType}
-	}
-	for _, list := range [][]model.Fragment{opt.Fragments, opt.Annotations} {
-		for _, fr := range list {
-			if fr != nil {
-				values[fr.FragmentKey()] = fr
-			}
-		}
 	}
 	return values
 }

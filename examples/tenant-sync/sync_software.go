@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareversions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -184,8 +185,11 @@ func (s *Syncer) ensureSoftwareItem(ctx context.Context, name, arch, softwareTyp
 		body["c8y_Filter"] = map[string]string{"type": arch}
 	}
 
-	result := s.Client.Repository.Software.Items.UpsertWith(ctx, query, body,
-		model.Frag(SyncToolFragment, syncMeta()))
+	result := s.Client.Repository.Software.Items.Upsert(ctx, softwareitems.ByQuery(query),
+		softwareitems.CreateOptions{
+			Body:        body,
+			Annotations: []model.Fragment{model.Frag(SyncToolFragment, syncMeta())},
+		})
 	if result.Err != nil {
 		return "", ActionFailed, result.Err
 	}
@@ -208,11 +212,12 @@ func (s *Syncer) uploadSoftwareVersion(ctx context.Context, info *SoftwareInfo, 
 		}
 	}
 
+	versionRef := softwareversions.ByVersion(info.Version, softwareID)
 	var result op.Result[jsonmodels.SoftwareVersion]
 	if s.Force {
-		result = s.Client.Repository.Software.Versions.UpsertByVersion(ctx, createOpts)
+		result = s.Client.Repository.Software.Versions.Upsert(ctx, versionRef, createOpts)
 	} else {
-		result = s.Client.Repository.Software.Versions.GetOrCreateVersion(ctx, createOpts)
+		result = s.Client.Repository.Software.Versions.GetOrCreate(ctx, versionRef, createOpts)
 	}
 	if result.Err != nil {
 		return ActionFailed, result.Err

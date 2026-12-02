@@ -204,7 +204,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 
 		if identResult.Err != nil {
 			// Identity not found - need to create
-			return st, nil
+			return st, nil //nolint:nilerr // a failed lookup means there is no identity yet: the next step creates it
 		}
 
 		// Identity exists, get the managed object

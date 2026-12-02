@@ -31,13 +31,17 @@ const (
 	FragmentFilter = "c8y_Filter"
 )
 
-// The get, create, update and delete options are those of the managed objects.
-type (
-	GetOptions    = managedobjects.GetOptions
-	CreateOptions = managedobjects.CreateOptions
-	UpdateOptions = managedobjects.UpdateOptions
-	DeleteOptions = managedobjects.DeleteOptions
-)
+// GetOptions are the options to get a device profile (see managedobjects.GetOptions).
+type GetOptions = managedobjects.GetOptions
+
+// CreateOptions are the options to create a device profile (see managedobjects.CreateOptions).
+type CreateOptions = managedobjects.CreateOptions
+
+// UpdateOptions are the options to update a device profile (see managedobjects.UpdateOptions).
+type UpdateOptions = managedobjects.UpdateOptions
+
+// DeleteOptions are the options to delete a device profile (see managedobjects.DeleteOptions).
+type DeleteOptions = managedobjects.DeleteOptions
 
 // Service interacts with device profiles.
 type Service struct {
@@ -113,18 +117,18 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // Get returns a device profile by reference (id, name:, or query:).
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Get(ctx, ref, opt)
+	return s.profiles().Get(ctx, ref, opt)
 }
 
 // Update updates a device profile by reference. With only opt.Body set, the request
 // body is Body unchanged (see managedobjects.UpdateOptions).
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Update(ctx, ref, opt)
+	return s.profiles().Update(ctx, ref, opt)
 }
 
 // Delete deletes a device profile by reference.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
-	return s.family().Delete(ctx, ref, opt)
+	return s.profiles().Delete(ctx, ref, opt)
 }
 
 // Create creates a device-profile managed object. The c8y_Profile type and the
@@ -135,15 +139,15 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // The options are those of managedobjects.CreateOptions: Body is the base
 // document and Name, Type and Fragments are applied over it.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Create(ctx, opt, func(m map[string]any) {
+	return s.profiles().Create(ctx, opt, func(m map[string]any) {
 		lookup.SetDefault(m, "type", TypeProfile)
 		lookup.SetDefault(m, FragmentDeviceProfile, map[string]any{})
 		lookup.SetDefault(m, FragmentFilter, map[string]any{})
 	})
 }
 
-// family is the shared implementation of Get, Update, Delete and Create.
-func (s *Service) family() lookup.Family {
+// profiles is the shared implementation of Get, Update, Delete and Create.
+func (s *Service) profiles() lookup.Family {
 	return lookup.Family{MO: s.managedObjects, Resolve: s.ResolveID}
 }
 

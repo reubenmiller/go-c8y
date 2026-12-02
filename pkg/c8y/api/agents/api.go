@@ -29,13 +29,17 @@ const (
 	FragmentIsDevice = "c8y_IsDevice"
 )
 
-// The get, create, update and delete options are those of the managed objects.
-type (
-	GetOptions    = managedobjects.GetOptions
-	CreateOptions = managedobjects.CreateOptions
-	UpdateOptions = managedobjects.UpdateOptions
-	DeleteOptions = managedobjects.DeleteOptions
-)
+// GetOptions are the options to get an agent (see managedobjects.GetOptions).
+type GetOptions = managedobjects.GetOptions
+
+// CreateOptions are the options to create an agent (see managedobjects.CreateOptions).
+type CreateOptions = managedobjects.CreateOptions
+
+// UpdateOptions are the options to update an agent (see managedobjects.UpdateOptions).
+type UpdateOptions = managedobjects.UpdateOptions
+
+// DeleteOptions are the options to delete an agent (see managedobjects.DeleteOptions).
+type DeleteOptions = managedobjects.DeleteOptions
 
 // Service interacts with agents.
 type Service struct {
@@ -110,18 +114,18 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // Get returns a agent by reference (id, name:, or query:).
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Get(ctx, ref, opt)
+	return s.agents().Get(ctx, ref, opt)
 }
 
 // Update updates a agent by reference. With only opt.Body set, the request
 // body is Body unchanged (see managedobjects.UpdateOptions).
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Update(ctx, ref, opt)
+	return s.agents().Update(ctx, ref, opt)
 }
 
 // Delete deletes a agent by reference.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
-	return s.family().Delete(ctx, ref, opt)
+	return s.agents().Delete(ctx, ref, opt)
 }
 
 // Create creates an agent managed object. The c8y_IsDevice and
@@ -132,14 +136,14 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // The options are those of managedobjects.CreateOptions: Body is the base
 // document and Name, Type and Fragments are applied over it.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Create(ctx, opt, func(m map[string]any) {
+	return s.agents().Create(ctx, opt, func(m map[string]any) {
 		lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
 		lookup.SetDefault(m, FragmentIsAgent, map[string]any{})
 	})
 }
 
-// family is the shared implementation of Get, Update, Delete and Create.
-func (s *Service) family() lookup.Family {
+// agents is the shared implementation of Get, Update, Delete and Create.
+func (s *Service) agents() lookup.Family {
 	return lookup.Family{MO: s.managedObjects, Resolve: s.ResolveID}
 }
 

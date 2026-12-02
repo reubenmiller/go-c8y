@@ -33,13 +33,17 @@ const (
 	TypeDeviceSubGroup = "c8y_DeviceSubgroup"
 )
 
-// The get, create, update and delete options are those of the managed objects.
-type (
-	GetOptions    = managedobjects.GetOptions
-	CreateOptions = managedobjects.CreateOptions
-	UpdateOptions = managedobjects.UpdateOptions
-	DeleteOptions = managedobjects.DeleteOptions
-)
+// GetOptions are the options to get a device group (see managedobjects.GetOptions).
+type GetOptions = managedobjects.GetOptions
+
+// CreateOptions are the options to create a device group (see managedobjects.CreateOptions).
+type CreateOptions = managedobjects.CreateOptions
+
+// UpdateOptions are the options to update a device group (see managedobjects.UpdateOptions).
+type UpdateOptions = managedobjects.UpdateOptions
+
+// DeleteOptions are the options to delete a device group (see managedobjects.DeleteOptions).
+type DeleteOptions = managedobjects.DeleteOptions
 
 // Service interacts with device groups.
 type Service struct {
@@ -119,18 +123,18 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // Get returns a device group by reference (id, name:, or query:).
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Get(ctx, ref, opt)
+	return s.groups().Get(ctx, ref, opt)
 }
 
 // Update updates a device group by reference. With only opt.Body set, the request
 // body is Body unchanged (see managedobjects.UpdateOptions).
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Update(ctx, ref, opt)
+	return s.groups().Update(ctx, ref, opt)
 }
 
 // Delete deletes a device group by reference.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
-	return s.family().Delete(ctx, ref, opt)
+	return s.groups().Delete(ctx, ref, opt)
 }
 
 // Create creates a device group. When body is a map[string]any, the
@@ -142,14 +146,14 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // The options are those of managedobjects.CreateOptions: Body is the base
 // document and Name, Type and Fragments are applied over it.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Create(ctx, opt, func(m map[string]any) {
+	return s.groups().Create(ctx, opt, func(m map[string]any) {
 		lookup.SetDefault(m, FragmentIsDeviceGroup, map[string]any{})
 		lookup.SetDefault(m, "type", TypeDeviceGroup)
 	})
 }
 
-// family is the shared implementation of Get, Update, Delete and Create.
-func (s *Service) family() lookup.Family {
+// groups is the shared implementation of Get, Update, Delete and Create.
+func (s *Service) groups() lookup.Family {
 	return lookup.Family{MO: s.managedObjects, Resolve: s.ResolveID}
 }
 

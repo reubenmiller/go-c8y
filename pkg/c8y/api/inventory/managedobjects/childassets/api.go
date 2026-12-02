@@ -15,10 +15,10 @@ import (
 
 // Service reads and changes the child assets of a managed object. It shares its
 // implementation with the other child services (see the childrefs package).
-type Service struct{ refs *childrefs.Service }
+type Service struct{ assets *childrefs.Service }
 
 func newService(common *httpcore.Service) *Service {
-	return &Service{refs: childrefs.New(common, "childAssets")}
+	return &Service{assets: childrefs.New(common, "childAssets")}
 }
 
 // ListOptions filter the child assets of a parent.
@@ -34,43 +34,43 @@ type CreateOptions = child.CreateOptions
 
 // List the child assets of a parent.
 func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.refs.List(ctx, parentID, child.ListOptions(opt))
+	return s.assets.List(ctx, parentID, child.ListOptions(opt))
 }
 
 // ListAll returns an iterator for all child assets of a parent.
 func (s *Service) ListAll(ctx context.Context, parentID string, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	return s.refs.ListAll(ctx, parentID, child.ListOptions(opts))
+	return s.assets.ListAll(ctx, parentID, child.ListOptions(opts))
 }
 
 // Get one of the child assets of a parent. The response is a managedObjectReference;
 // its nested managedObject (the child) is returned.
 func (s *Service) Get(ctx context.Context, parentID, childID string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.refs.Get(ctx, parentID, childID)
+	return s.assets.Get(ctx, parentID, childID)
 }
 
 // Create a new managed object (opt.Body) and assign it as a child asset of an existing
 // managed object.
 func (s *Service) Create(ctx context.Context, parentID string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.refs.Create(ctx, parentID, opt.Body)
+	return s.assets.Create(ctx, parentID, opt.Body)
 }
 
 // Assign an existing managed object as a child asset of the parent. A 409 response
 // (already assigned) is treated as a duplicate (StatusDuplicate, Idempotent: true).
 func (s *Service) Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent] {
-	return s.refs.Assign(ctx, parentID, childRef)
+	return s.assets.Assign(ctx, parentID, childRef)
 }
 
 // Unassign removes a single child asset reference from the parent
 // (DELETE …/childAssets/{child}). A 404 response (already unassigned) is treated
 // as skipped (StatusSkipped, Idempotent: true).
 func (s *Service) Unassign(ctx context.Context, parentID, childID string) op.Result[core.NoContent] {
-	return s.refs.Unassign(ctx, parentID, childID)
+	return s.assets.Unassign(ctx, parentID, childID)
 }
 
 // UnassignMany removes several child assets from the parent in one request
 // (DELETE …/childAssets with a reference collection body).
 func (s *Service) UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent] {
-	return s.refs.UnassignMany(ctx, parentID, childIDs...)
+	return s.assets.UnassignMany(ctx, parentID, childIDs...)
 }
 
 func init() { servicefactory.Register(newService) }

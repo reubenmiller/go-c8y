@@ -274,6 +274,15 @@ drift:
     - POST /tenant/trusted-certificates/settings/crl # file upload is covered by PUT (certificaterevocationlist.AddFile)
     - /notification/realtime # realtime client uses CometD over WebSocket on cep/realtime
     - /application/applications/{id}/versions?version=1.0 # spec path with a query string; covered by the versions service
+    # The child references (additions, assets, devices) share one implementation
+    # (managedobjects/internal/childrefs) which builds the path from the collection
+    # name, so no path literal is left in the three public services.
+    - /inventory/managedObjects/{id}/childAdditions
+    - /inventory/managedObjects/{id}/childAdditions/{childId}
+    - /inventory/managedObjects/{id}/childAssets
+    - /inventory/managedObjects/{id}/childAssets/{childId}
+    - /inventory/managedObjects/{id}/childDevices
+    - /inventory/managedObjects/{id}/childDevices/{childId}
   # SDK path literals with no OAS counterpart — non-OAS features and variants.
   ignoreExtra:
     - /meta/*                   # CometD/Bayeux realtime channels (not in the REST OAS)

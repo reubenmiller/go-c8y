@@ -32,7 +32,7 @@ func (s *Syncer) SyncDeviceProfiles(ctx context.Context, specs []DeviceProfileSp
 		}
 
 		query := fmt.Sprintf("type eq 'c8y_Profile' and name eq '%s'", escapeQueryValue(spec.Name))
-		result := s.Client.ManagedObjects.GetOrCreateWith(ctx, body, query)
+		result := s.Client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByQuery(query), managedobjects.CreateOptions{Body: body})
 		if result.Err != nil {
 			s.record(SectionDeviceProfiles, spec.Name, ActionFailed, "", result.Err)
 			continue

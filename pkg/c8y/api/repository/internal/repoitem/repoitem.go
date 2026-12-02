@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -270,4 +271,24 @@ func CreateFromBody[T interface{ ID() string }](
 		LinkBinary(execCtx, w.MO, res.Data.ID(), binaryID)
 		return res
 	}), "operation", "create"))
+}
+
+// Values returns the typed fields of create options which are not empty, by
+// key: the text fields and the fragments (a fragment is set under its key, and
+// a later list wins).
+func Values(fields map[string]string, fragments ...[]model.Fragment) map[string]any {
+	values := map[string]any{}
+	for key, value := range fields {
+		if value != "" {
+			values[key] = value
+		}
+	}
+	for _, list := range fragments {
+		for _, fr := range list {
+			if fr != nil {
+				values[fr.FragmentKey()] = fr
+			}
+		}
+	}
+	return values
 }

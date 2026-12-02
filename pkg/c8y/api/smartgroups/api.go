@@ -29,13 +29,17 @@ const (
 	TypeDynamicGroup = "c8y_DynamicGroup"
 )
 
-// The get, create, update and delete options are those of the managed objects.
-type (
-	GetOptions    = managedobjects.GetOptions
-	CreateOptions = managedobjects.CreateOptions
-	UpdateOptions = managedobjects.UpdateOptions
-	DeleteOptions = managedobjects.DeleteOptions
-)
+// GetOptions are the options to get a smart group (see managedobjects.GetOptions).
+type GetOptions = managedobjects.GetOptions
+
+// CreateOptions are the options to create a smart group (see managedobjects.CreateOptions).
+type CreateOptions = managedobjects.CreateOptions
+
+// UpdateOptions are the options to update a smart group (see managedobjects.UpdateOptions).
+type UpdateOptions = managedobjects.UpdateOptions
+
+// DeleteOptions are the options to delete a smart group (see managedobjects.DeleteOptions).
+type DeleteOptions = managedobjects.DeleteOptions
 
 // Service interacts with smart groups.
 type Service struct {
@@ -113,18 +117,18 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // Get returns a smart group by reference (id, name:, or query:).
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Get(ctx, ref, opt)
+	return s.smartGroups().Get(ctx, ref, opt)
 }
 
 // Update updates a smart group by reference. With only opt.Body set, the request
 // body is Body unchanged (see managedobjects.UpdateOptions).
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Update(ctx, ref, opt)
+	return s.smartGroups().Update(ctx, ref, opt)
 }
 
 // Delete deletes a smart group by reference.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
-	return s.family().Delete(ctx, ref, opt)
+	return s.smartGroups().Delete(ctx, ref, opt)
 }
 
 // Create creates a smart-group managed object. The c8y_DynamicGroup type and the
@@ -135,14 +139,14 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // The options are those of managedobjects.CreateOptions: Body is the base
 // document and Name, Type and Fragments are applied over it.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.family().Create(ctx, opt, func(m map[string]any) {
+	return s.smartGroups().Create(ctx, opt, func(m map[string]any) {
 		lookup.SetDefault(m, "type", TypeDynamicGroup)
 		lookup.SetDefault(m, FragmentIsDynamicGroup, map[string]any{})
 	})
 }
 
-// family is the shared implementation of Get, Update, Delete and Create.
-func (s *Service) family() lookup.Family {
+// smartGroups is the shared implementation of Get, Update, Delete and Create.
+func (s *Service) smartGroups() lookup.Family {
 	return lookup.Family{MO: s.managedObjects, Resolve: s.ResolveID}
 }
 
