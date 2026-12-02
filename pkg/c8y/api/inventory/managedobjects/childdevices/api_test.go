@@ -57,7 +57,7 @@ func TestGetUsesChildDevicesPath(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Get(context.Background(), "100", "77")
+	res := svc.Get(context.Background(), "100", "77", GetOptions{})
 	if res.Err != nil {
 		t.Fatalf("Get: %v", res.Err)
 	}
@@ -83,7 +83,7 @@ func TestCreatePostsManagedObject(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Create(context.Background(), "100", map[string]any{"name": "new"})
+	res := svc.Create(context.Background(), "100", CreateOptions{Body: map[string]any{"name": "new"}})
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}

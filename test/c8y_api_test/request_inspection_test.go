@@ -44,10 +44,10 @@ func Test_RequestInspection_DryRun_POST(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	// Create a managed object
-	result := client.ManagedObjects.Create(ctx, map[string]any{
+	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name": "Test Device",
 		"type": "c8y_TestDevice",
-	})
+	}})
 
 	// Should not error
 	assert.NoError(t, result.Err)

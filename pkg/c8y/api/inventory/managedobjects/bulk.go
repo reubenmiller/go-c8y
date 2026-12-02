@@ -26,7 +26,7 @@ type ExternalID struct {
 //
 //	body := managedobjects.WithExternalIDs(map[string]any{"name": "dev1"},
 //		managedobjects.ExternalID{Type: "c8y_Serial", ExternalID: "SN1"})
-//	result := client.ManagedObjects.Create(ctx, body)
+//	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: body})
 //
 // The platform rejects the request if an external ID is already bound to
 // another managed object. body may be a map or any value that marshals to a

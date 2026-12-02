@@ -48,7 +48,7 @@ func Test_SimpleDefaultRequest(t *testing.T) {
 		"name": "custom",
 	}
 
-	mo := client.ManagedObjects.Create(context.Background(), body)
+	mo := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: body})
 	assert.NoError(t, mo.Err)
 	assert.Greater(t, mo.Data.Length(), 0)
 

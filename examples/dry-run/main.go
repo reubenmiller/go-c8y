@@ -46,10 +46,10 @@ func main() {
 
 	// Example 3: Dry run POST request
 	fmt.Println("\n=== Dry Run POST Request (Mock Create) ===")
-	createResult := client.ManagedObjects.Create(dryRunCtx, map[string]any{
+	createResult := client.ManagedObjects.Create(dryRunCtx, managedobjects.CreateOptions{Body: map[string]any{
 		"name": "Test Device",
 		"type": "c8y_Device",
-	})
+	}})
 	if createResult.Err != nil {
 		log.Printf("Dry run create error: %v\n", createResult.Err)
 	} else {

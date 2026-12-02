@@ -5,126 +5,78 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/child"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/internal/childrefs"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
-	"resty.dev/v3"
 )
 
-var apiManagedObjectChildDevices = "/inventory/managedObjects/{id}/childDevices"
-var apiManagedObjectChildDevice = "/inventory/managedObjects/{id}/childDevices/{child}"
+// Service reads and changes the child devices of a managed object. It shares its
+// implementation with the other child services (see the childrefs package).
+type Service struct{ devices *childrefs.Service }
 
-const paramID = "id"
-const paramChild = "child"
-
-const resultProperty = httpcore.ResultPropertyChildReferences
-
-// Service
-type Service struct{ svc httpcore.Service }
+// The paths of the childDevices of a managed object.
+const (
+	apiChildDevices = "/inventory/managedObjects/{id}/childDevices"
+	apiChildDevice  = "/inventory/managedObjects/{id}/childDevices/{child}"
+)
 
 func newService(common *httpcore.Service) *Service {
-	return &Service{svc: *common}
+	return &Service{devices: childrefs.New(common, apiChildDevices, apiChildDevice)}
 }
 
+// ListOptions filter the child devices of a parent.
 type ListOptions child.ListOptions
 
-// List child devices of a parent
+// GetOptions are the options to get one of the child devices. There are none yet; the
+// empty struct keeps the shape of the other services.
+type GetOptions = child.GetOptions
+
+// CreateOptions are the options to create a managed object as one of the child devices.
+// The Body is the managed object.
+type CreateOptions = child.CreateOptions
+
+// List the child devices of a parent.
 func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	return httpcore.ExecuteCollection(ctx, s.listB(parentID, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
+	return s.devices.List(ctx, parentID, child.ListOptions(opt))
 }
 
-// ListAll returns an iterator for all child devices
+// ListAll returns an iterator for all child devices of a parent.
 func (s *Service) ListAll(ctx context.Context, parentID string, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	return pagination.Paginate(
-		ctx,
-		opts.PaginationOptions,
-		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.ManagedObject] {
-			o := opts
-			o.PaginationOptions = pageOpts
-			return s.List(ctx, parentID, o)
-		},
-		jsonmodels.NewManagedObject,
-	)
+	return s.devices.ListAll(ctx, parentID, child.ListOptions(opts))
 }
 
-func (s *Service) listB(parentID string, opt ListOptions) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodGet).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, parentID).
-		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
-		SetURL(apiManagedObjectChildDevices)
-	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
-}
-
-// Get existing child device from a parent. The response is a managedObjectReference;
+// Get one of the child devices of a parent. The response is a managedObjectReference;
 // its nested managedObject (the child) is returned.
-func (s *Service) Get(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject] {
-	return httpcore.Execute(ctx, s.getB(parentID, childID), child.NewReferencedManagedObject)
+func (s *Service) Get(ctx context.Context, parentID, childID string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.devices.Get(ctx, parentID, childID)
 }
 
-func (s *Service) getB(parentID string, childID string) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodGet).
-		SetPathParam(paramID, parentID).
-		SetPathParam(paramChild, childID).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetURL(apiManagedObjectChildDevice)
-	return httpcore.NewTryRequest(s.svc.Client, req)
+// Create a new managed object (opt.Body) and assign it as a child device of an existing
+// managed object.
+func (s *Service) Create(ctx context.Context, parentID string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.devices.Create(ctx, parentID, opt.Body)
 }
 
-// Create a new child device and assign it to an existing managed object
-func (s *Service) Create(ctx context.Context, parentID string, body any) op.Result[jsonmodels.ManagedObject] {
-	return httpcore.Execute(ctx, s.createB(parentID, body), jsonmodels.NewManagedObject)
+// Assign an existing managed object as a child device of the parent. A 409 response
+// (already assigned) is treated as a duplicate (StatusDuplicate, Idempotent: true).
+func (s *Service) Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent] {
+	return s.devices.Assign(ctx, parentID, childRef)
 }
 
-func (s *Service) createB(parentID string, body any) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodPost).
-		SetPathParam(paramID, parentID).
-		SetContentType(types.MimeTypeManagedObject).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetBody(body).
-		SetURL(apiManagedObjectChildDevices)
-	return httpcore.NewTryRequest(s.svc.Client, req)
-}
-
-// Assign an existing child device to a managed object
-// Assign a child device to a parent managed object.
-// A 409 response (already assigned) is treated as a duplicate (StatusDuplicate, Idempotent: true).
-func (s *Service) Assign(ctx context.Context, parentID string, child any) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.assignB(parentID, child)).IgnoreConflict()
-}
-
-func (s *Service) assignB(parentID string, child any) *httpcore.TryRequest {
-	contentType, body := model.FromManagedObjectChildReferences(child)
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodPost).
-		SetContentType(contentType).
-		SetBody(body).
-		SetPathParam(paramID, parentID).
-		SetURL(apiManagedObjectChildDevices)
-	return httpcore.NewTryRequest(s.svc.Client, req)
-}
-
-// Unassign removes a single child-device reference from a parent managed object
+// Unassign removes a single child device reference from the parent
 // (DELETE …/childDevices/{child}). A 404 response (already unassigned) is treated
 // as skipped (StatusSkipped, Idempotent: true).
-func (s *Service) Unassign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.unassignB(parentID, childID)).IgnoreNotFound()
+func (s *Service) Unassign(ctx context.Context, parentID, childID string) op.Result[core.NoContent] {
+	return s.devices.Unassign(ctx, parentID, childID)
 }
 
-func (s *Service) unassignB(parentID string, childID string) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodDelete).
-		SetPathParam(paramID, parentID).
-		SetPathParam(paramChild, childID).
-		SetURL(apiManagedObjectChildDevice)
-	return httpcore.NewTryRequest(s.svc.Client, req)
+// UnassignMany removes several child devices from the parent in one request
+// (DELETE …/childDevices with a reference collection body).
+func (s *Service) UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent] {
+	return s.devices.UnassignMany(ctx, parentID, childIDs...)
 }
 
 func init() { servicefactory.Register(newService) }

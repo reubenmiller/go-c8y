@@ -154,13 +154,9 @@ func Test_ManagedObjects_CreateWithExternalID(t *testing.T) {
 	ctx := context.Background()
 
 	extID := "extid-" + testingutils.RandomString(6)
-	res := client.Devices.GetOrCreateByExternalID(ctx, managedobjects.GetOrCreateByExternalIDOptions{
-		ExternalID:     extID,
-		ExternalIDType: "c8y_Serial",
-		Body: map[string]any{
-			"name": "ExternalDev",
-		},
-	})
+	res := client.Devices.GetOrCreate(ctx, managedobjects.ByExternalID("c8y_Serial", extID), managedobjects.CreateOptions{Body: map[string]any{
+		"name": "ExternalDev",
+	}})
 	require.NoError(t, res.Err)
 }
 

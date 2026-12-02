@@ -67,10 +67,11 @@ func (s *Syncer) SyncConfiguration(ctx context.Context, specs []ConfigurationSpe
 			}
 
 			var result op.Result[jsonmodels.Configuration]
+			ref := configuration.ByName(name, spec.ConfigurationType)
 			if s.Force {
-				result = s.Client.Repository.Configuration.UpsertByName(ctx, createOpts)
+				result = s.Client.Repository.Configuration.Upsert(ctx, ref, createOpts)
 			} else {
-				result = s.Client.Repository.Configuration.GetOrCreate(ctx, createOpts)
+				result = s.Client.Repository.Configuration.GetOrCreate(ctx, ref, createOpts)
 			}
 			if result.Err != nil {
 				s.record(SectionConfiguration, item, ActionFailed, detail, result.Err)

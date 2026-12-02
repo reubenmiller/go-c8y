@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
@@ -31,7 +32,7 @@ func (s *Syncer) SyncDeviceProfiles(ctx context.Context, specs []DeviceProfileSp
 		}
 
 		query := fmt.Sprintf("type eq 'c8y_Profile' and name eq '%s'", escapeQueryValue(spec.Name))
-		result := s.Client.ManagedObjects.GetOrCreateWith(ctx, body, query)
+		result := s.Client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByQuery(query), managedobjects.CreateOptions{Body: body})
 		if result.Err != nil {
 			s.record(SectionDeviceProfiles, spec.Name, ActionFailed, "", result.Err)
 			continue
@@ -47,7 +48,7 @@ func (s *Syncer) SyncDeviceProfiles(ctx context.Context, specs []DeviceProfileSp
 			if upToDate {
 				action = ActionUnchanged
 			} else {
-				updateResult := s.Client.ManagedObjects.Update(ctx, result.Data.ID(), body)
+				updateResult := s.Client.ManagedObjects.Update(ctx, result.Data.ID(), managedobjects.UpdateOptions{Body: body})
 				if updateResult.Err != nil {
 					s.record(SectionDeviceProfiles, spec.Name, ActionFailed, "update", updateResult.Err)
 					continue

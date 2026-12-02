@@ -19,15 +19,11 @@ func Test_ManagedObjectGetOrCreateByExternalID(t *testing.T) {
 	deviceName := testingutils.RandomString(16)
 
 	// First call - should create both managed object and identity
-	result1 := client.ManagedObjects.GetOrCreateByExternalID(ctx, managedobjects.GetOrCreateByExternalIDOptions{
-		ExternalID:     externalID,
-		ExternalIDType: "c8y_Serial",
-		Body: map[string]any{
-			"name":         deviceName,
-			"type":         "c8y_Device",
-			"c8y_IsDevice": map[string]any{},
-		},
-	})
+	result1 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByExternalID("c8y_Serial", externalID), managedobjects.CreateOptions{Body: map[string]any{
+		"name":         deviceName,
+		"type":         "c8y_Device",
+		"c8y_IsDevice": map[string]any{},
+	}})
 
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
@@ -40,15 +36,11 @@ func Test_ManagedObjectGetOrCreateByExternalID(t *testing.T) {
 	deviceID := result1.Data.ID()
 
 	// Second call - should find existing managed object
-	result2 := client.ManagedObjects.GetOrCreateByExternalID(ctx, managedobjects.GetOrCreateByExternalIDOptions{
-		ExternalID:     externalID,
-		ExternalIDType: "c8y_Serial",
-		Body: map[string]any{
-			"name":         "ShouldNotBeCreated",
-			"type":         "c8y_Device",
-			"c8y_IsDevice": map[string]any{},
-		},
-	})
+	result2 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByExternalID("c8y_Serial", externalID), managedobjects.CreateOptions{Body: map[string]any{
+		"name":         "ShouldNotBeCreated",
+		"type":         "c8y_Device",
+		"c8y_IsDevice": map[string]any{},
+	}})
 
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "OK", string(result2.Status))
@@ -83,15 +75,11 @@ func Test_ManagedObjectGetOrCreateByExternalID_DefaultType(t *testing.T) {
 	externalID := testingutils.RandomString(16)
 
 	// Test with default type (should use c8y_Serial)
-	result := client.ManagedObjects.GetOrCreateByExternalID(ctx, managedobjects.GetOrCreateByExternalIDOptions{
-		ExternalID: externalID,
-		// ExternalIDType not specified - should default to c8y_Serial
-		Body: map[string]any{
-			"name":         "DefaultTypeTest",
-			"type":         "c8y_Device",
-			"c8y_IsDevice": map[string]any{},
-		},
-	})
+	result := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByExternalID("", externalID), managedobjects.CreateOptions{Body: map[string]any{
+		"name":         "DefaultTypeTest",
+		"type":         "c8y_Device",
+		"c8y_IsDevice": map[string]any{},
+	}})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, "Created", string(result.Status))

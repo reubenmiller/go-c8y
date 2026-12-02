@@ -1,0 +1,73 @@
+package lookup
+
+import (
+	"context"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+)
+
+// Family is the Get, Update, Delete and Create of the services whose resources
+// are stored as managed objects (agents, device groups, smart groups and device
+// profiles). A reference is resolved with the scoped lookup of the service and
+// the request goes to the managed objects service.
+type Family struct {
+	// MO is the managed objects service the requests go to.
+	MO *managedobjects.Service
+
+	// Resolve resolves a reference of the service to an id.
+	Resolve func(ctx context.Context, ref string, meta map[string]any) (string, error)
+}
+
+// Get returns the managed object a reference names.
+func (f Family) Get(ctx context.Context, ref string, opt managedobjects.GetOptions) op.Result[jsonmodels.ManagedObject] {
+	id, err := f.Resolve(ctx, ref, nil)
+	if err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
+	return f.MO.Get(ctx, id, opt)
+}
+
+// Update updates the managed object a reference names.
+func (f Family) Update(ctx context.Context, ref string, opt managedobjects.UpdateOptions) op.Result[jsonmodels.ManagedObject] {
+	id, err := f.Resolve(ctx, ref, nil)
+	if err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
+	return f.MO.Update(ctx, id, opt)
+}
+
+// Delete deletes the managed object a reference names.
+func (f Family) Delete(ctx context.Context, ref string, opt managedobjects.DeleteOptions) op.Result[core.NoContent] {
+	id, err := f.Resolve(ctx, ref, nil)
+	if err != nil {
+		return op.Failed[core.NoContent](err, false)
+	}
+	return f.MO.Delete(ctx, id, opt)
+}
+
+// Create creates a managed object from opt (see managedobjects.CreateOptions).
+// When the document is a map, defaults adds the keys of the kind of resource
+// which the document does not set; a document of another kind (for example a
+// json.RawMessage built by a template) is sent as it is, so the caller is
+// responsible for including them.
+func (f Family) Create(ctx context.Context, opt managedobjects.CreateOptions, defaults func(map[string]any)) op.Result[jsonmodels.ManagedObject] {
+	body, err := opt.Document()
+	if err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
+	if m, ok := body.(map[string]any); ok {
+		defaults(m)
+		body = m
+	}
+	return f.MO.Create(ctx, managedobjects.CreateOptions{Body: body})
+}
+
+// SetDefault sets key to value when the map does not have the key.
+func SetDefault(m map[string]any, key string, value any) {
+	if _, ok := m[key]; !ok {
+		m[key] = value
+	}
+}

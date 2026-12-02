@@ -20,20 +20,20 @@ func Test_ManagedObjectPipeline(t *testing.T) {
 	ctx := context.Background()
 
 	createOrGetDevice2 := func(ctx context.Context, mo jsonmodels.ManagedObject) (jsonmodels.ManagedObject, error) {
-		result := client.ManagedObjects.GetOrCreateByName(ctx, mo.Name(), mo.Type(), map[string]any{
+		result := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName(mo.Name()), managedobjects.CreateOptions{Type: mo.Type(), Body: map[string]any{
 			"name":         mo.Name(),
 			"type":         mo.Type(),
 			"c8y_IsDevice": map[string]any{},
-		})
+		}})
 		return result.Data, result.Err
 	}
 
 	// Remaining steps are Step[ManagedObject] (same input/output type)
 	addCustomProperty := func(ctx context.Context, mo jsonmodels.ManagedObject) (jsonmodels.ManagedObject, error) {
-		updateResult := client.ManagedObjects.Update(ctx, mo.ID(), map[string]any{
+		updateResult := client.ManagedObjects.Update(ctx, mo.ID(), managedobjects.UpdateOptions{Body: map[string]any{
 			"customProperty": "customValue",
 			"updatedAt":      time.Now().Format(time.RFC3339),
-		})
+		}})
 		return updateResult.Data, updateResult.Err
 	}
 
@@ -81,11 +81,11 @@ func Test_ManagedObjectPipelineWithRetry(t *testing.T) {
 	deviceType := testingutils.RandomString(16)
 
 	// Create initial device
-	createResult := client.ManagedObjects.Create(ctx, map[string]any{
+	createResult := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name":         deviceName,
 		"type":         deviceType,
 		"c8y_IsDevice": map[string]any{},
-	})
+	}})
 	assert.NoError(t, createResult.Err)
 	device := createResult.Data
 
@@ -97,10 +97,10 @@ func Test_ManagedObjectPipelineWithRetry(t *testing.T) {
 			updateAttempts++
 			t.Logf("Update attempt %d for device %s", updateAttempts, mo.ID())
 
-			result := client.ManagedObjects.Update(ctx, mo.ID(), map[string]any{
+			result := client.ManagedObjects.Update(ctx, mo.ID(), managedobjects.UpdateOptions{Body: map[string]any{
 				"customProp": "value123",
 				"retryCount": updateAttempts,
-			})
+			}})
 			return result.Data, result.Err
 		},
 		op.RetryConfig{
@@ -150,11 +150,11 @@ func Test_ManagedObjectPipelineWithMapResult(t *testing.T) {
 	deviceType := testingutils.RandomString(16)
 
 	// Create a device
-	createResult := client.ManagedObjects.Create(ctx, map[string]any{
+	createResult := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name":         deviceName,
 		"type":         deviceType,
 		"c8y_IsDevice": map[string]any{},
-	})
+	}})
 	assert.NoError(t, createResult.Err)
 	deviceID := createResult.Data.ID()
 
@@ -191,34 +191,34 @@ func Test_ManagedObjectComplexPipeline(t *testing.T) {
 
 	// Step 1: Get or create device
 	step1 := func(ctx context.Context, name string) (jsonmodels.ManagedObject, error) {
-		result := client.ManagedObjects.GetOrCreateByName(ctx, name, deviceType, map[string]any{
+		result := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName(name), managedobjects.CreateOptions{Type: deviceType, Body: map[string]any{
 			"name":         name,
 			"type":         deviceType,
 			"c8y_IsDevice": map[string]any{},
-		})
+		}})
 		return result.Data, result.Err
 	}
 
 	// Step 2: Add hardware info
 	step2 := func(ctx context.Context, mo jsonmodels.ManagedObject) (jsonmodels.ManagedObject, error) {
-		result := client.ManagedObjects.Update(ctx, mo.ID(), map[string]any{
+		result := client.ManagedObjects.Update(ctx, mo.ID(), managedobjects.UpdateOptions{Body: map[string]any{
 			"c8y_Hardware": map[string]any{
 				"model":        "TestModel",
 				"serialNumber": testingutils.RandomString(8),
 			},
-		})
+		}})
 		return result.Data, result.Err
 	}
 
 	// Step 3: Add firmware info
 	step3 := func(ctx context.Context, mo jsonmodels.ManagedObject) (jsonmodels.ManagedObject, error) {
-		result := client.ManagedObjects.Update(ctx, mo.ID(), map[string]any{
+		result := client.ManagedObjects.Update(ctx, mo.ID(), managedobjects.UpdateOptions{Body: map[string]any{
 			"c8y_Firmware": map[string]any{
 				"name":    "firmware-v1",
 				"version": "1.0.0",
 				"url":     "https://example.com/firmware",
 			},
-		})
+		}})
 		return result.Data, result.Err
 	}
 

@@ -14,9 +14,9 @@ func Example() {
 	defer stop()
 	ctx := context.Background()
 
-	created := client.ManagedObjects.Create(ctx, map[string]any{
+	created := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name": "sensor-01", "type": "example_Sensor", "c8y_IsDevice": map[string]any{},
-	})
+	}})
 	if created.Err != nil {
 		fmt.Println("create failed:", created.Err)
 		return

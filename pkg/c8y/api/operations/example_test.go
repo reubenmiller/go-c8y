@@ -16,7 +16,7 @@ func Example() {
 	defer stop()
 	ctx := context.Background()
 
-	client.ManagedObjects.Create(ctx, map[string]any{"name": "sensor-01", "c8y_IsDevice": map[string]any{}})
+	client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "sensor-01", "c8y_IsDevice": map[string]any{}}})
 
 	created := client.Operations.Create(ctx, operations.CreateOptions{
 		DeviceID:    managedobjects.ByName("sensor-01"),

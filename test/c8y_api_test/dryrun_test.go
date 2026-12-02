@@ -67,10 +67,10 @@ func Test_DryRun_ManagedObject_Create(t *testing.T) {
 	ctx := api.WithDryRun(context.Background(), true)
 
 	// Create a managed object (will return mock response)
-	result := client.ManagedObjects.Create(ctx, map[string]any{
+	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name": testingutils.RandomString(16),
 		"type": "c8y_TestDevice",
-	})
+	}})
 
 	// Should not error
 	assert.NoError(t, result.Err)

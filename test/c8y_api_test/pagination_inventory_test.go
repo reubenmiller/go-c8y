@@ -69,11 +69,11 @@ func createTestAgents(t *testing.T, client *api.Client, n int) string {
 	t.Helper()
 	agentType := "ci_agent_" + testingutils.RandomString(8)
 	for i := range n {
-		mo := client.ManagedObjects.Create(context.Background(), map[string]any{
+		mo := client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: map[string]any{
 			"name":      agentType + "_" + strconv.Itoa(i),
 			"type":      agentType,
 			"c8y_Agent": map[string]any{"name": "thin-edge.io", "version": "1.0.0"},
-		})
+		}})
 		require.NoError(t, mo.Err)
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.Background(), mo.Data.ID(), managedobjects.DeleteOptions{})

@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -184,19 +185,15 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewFirmwarePatch, meta)
 }
 
-// Update updates a firmware patch
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.FirmwarePatch] {
-	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
+// UpdateOptions are the options to update a firmware patch (see
+// managedobjects.UpdateOptions): the update sends Body with the typed fields
+// applied over it.
+type UpdateOptions = managedobjects.UpdateOptions
 
-	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
-	if err != nil {
-		return op.Failed[jsonmodels.FirmwarePatch](err, false)
-	}
-	meta["id"] = id
-
-	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewFirmwarePatch, meta)
+// Update updates a firmware patch. The ref is an id or a resolver form (see
+// ResolveID).
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.FirmwarePatch] {
+	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmwarePatch)
 }
 
 type DeleteOptions struct {
@@ -437,121 +434,36 @@ func (s *Service) CreatePatch(ctx context.Context, opt CreatePatchOptions) op.Re
 	}), "operation", "createPatch"))
 }
 
-// GetOrCreatePatch gets or creates a firmware patch
-func (s *Service) GetOrCreatePatch(ctx context.Context, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwarePatch]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwarePatch] {
-		finder := func(ctx context.Context) (op.Result[jsonmodels.FirmwarePatch], bool) {
-			firmwareID := opt.FirmwareID
-			if firmwareID == "" && opt.FirmwareName != "" {
-				firmwareResult := s.firmware.Get(ctx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.GetOptions{})
-				if firmwareResult.Err != nil {
-					return op.Result[jsonmodels.FirmwarePatch]{}, false
-				}
-				firmwareID = firmwareResult.Data.ID()
-			}
-
-			if firmwareID == "" {
-				return op.Result[jsonmodels.FirmwarePatch]{}, false
-			}
-
-			listResult := s.List(ctx, ListOptions{
-				FirmwareID:        firmwareID,
-				Version:           opt.Version,
-				DependencyVersion: opt.DependencyVersion,
-				PaginationOptions: pagination.PaginationOptions{
-					PageSize: 1,
-				},
-			})
-
-			if listResult.Err != nil {
-				return op.Result[jsonmodels.FirmwarePatch]{}, false
-			}
-
-			for item := range listResult.Data.Iter() {
-				patch := jsonmodels.NewFirmwarePatch(item.Bytes())
-				result := op.OK(patch)
-				result.HTTPStatus = listResult.HTTPStatus
-				result.Meta["found"] = true
-				result.Meta["lookupMethod"] = "patch"
-				return result, true
-			}
-
-			return op.Result[jsonmodels.FirmwarePatch]{}, false
-		}
-
-		creator := func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
-			createResult := s.CreatePatch(ctx, opt)
-			if createResult.Err != nil {
-				return createResult
-			}
-			createResult.Meta["found"] = false
-			return createResult
-		}
-
-		return op.GetOrCreateR(execCtx, finder, creator)
-	}), "operation", "getOrCreatePatch"))
+// find returns the lookup of the firmware patch a reference names.
+func (s *Service) find(ref string) repoitem.Find[jsonmodels.FirmwarePatch] {
+	return repoitem.FindByRef(s.resolver.ResolveID, ref, func(ctx context.Context, id string) op.Result[jsonmodels.FirmwarePatch] {
+		return s.Get(ctx, id, GetOptions{})
+	})
 }
 
-// UpsertByVersionAndDependency upserts a firmware patch
-func (s *Service) UpsertByVersionAndDependency(ctx context.Context, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwarePatch]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwarePatch] {
-		firmwareID := opt.FirmwareID
-		if firmwareID == "" && opt.FirmwareName != "" {
-			firmwareResult := s.firmware.Get(execCtx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.GetOptions{})
-			if firmwareResult.Err != nil {
-				return op.Failed[jsonmodels.FirmwarePatch](
-					fmt.Errorf("failed to resolve firmware: %w", firmwareResult.Err),
-					true,
-				)
-			}
-			firmwareID = firmwareResult.Data.ID()
-		}
-
-		if firmwareID == "" {
-			return op.Failed[jsonmodels.FirmwarePatch](
-				fmt.Errorf("must specify FirmwareID or FirmwareName"),
-				false,
-			)
-		}
-
-		query := model.NewInventoryQuery().
-			AddFilterEqStr("type", "c8y_FirmwareBinary").
-			AddFilterEqStr("c8y_Firmware.version", opt.Version).
-			AddFilterEqStr("c8y_Patch.dependency", opt.DependencyVersion).
-			ByGroupID(firmwareID).
-			HasFragment("c8y_Patch").
-			Build()
-
-		return s.upsertWithQuery(execCtx, query, opt)
-	}), "operation", "upsertByVersionAndDependency"))
+// GetOrCreate returns the firmware patch which ref names and creates it from
+// opt when there is none. The ref is an id or a resolver form: ByVersion,
+// ByVersionAndName or ByVersionAndDependency. opt is what CreatePatch would
+// send (it names the firmware, the version, the dependency and the binary).
+// The result has Meta["found"] set.
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
+	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
+		return s.CreatePatch(ctx, opt)
+	})
 }
 
-func (s *Service) upsertWithQuery(ctx context.Context, query string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
-	finder := func(ctx context.Context) (op.Result[jsonmodels.FirmwarePatch], bool) {
-		moResult := s.managedObjects.List(ctx, managedobjects.ListOptions{
-			Query: query,
-			PaginationOptions: pagination.PaginationOptions{
-				PageSize: 1,
-			},
-		})
+// Upsert updates the firmware patch which ref names with opt and creates it
+// when there is none (see GetOrCreate for the ref). The update replaces the
+// binary when opt has a File or a URL. The result has Meta["found"] set.
+func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
+	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
+		return s.CreatePatch(ctx, opt)
+	})
+}
 
-		if moResult.Err != nil {
-			return op.Result[jsonmodels.FirmwarePatch]{}, false
-		}
-
-		for item := range moResult.Data.Iter() {
-			found := jsonmodels.NewFirmwarePatch(item.Bytes())
-			result := op.OK(found)
-			result.HTTPStatus = moResult.HTTPStatus
-			result.Meta["lookupMethod"] = "query"
-			result.Meta["query"] = query
-			return result, true
-		}
-
-		return op.Result[jsonmodels.FirmwarePatch]{}, false
-	}
-
-	updater := func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
+// updater updates an existing firmware patch to the desired state of opt.
+func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
+	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 		if opt.File.FilePath != "" || opt.URL != "" {
 			s.deleteBinaryFromURL(ctx, existing.Data.URL())
 		}
@@ -573,18 +485,12 @@ func (s *Service) upsertWithQuery(ctx context.Context, query string, opt CreateP
 			updateBody["c8y_Firmware"].(map[string]any)["url"] = url
 		}
 
-		updateResult := s.Update(ctx, existing.Data.ID(), updateBody)
+		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
 		if updateResult.Err != nil {
 			return updateResult
 		}
 		return updateResult
 	}
-
-	creator := func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
-		return s.CreatePatch(ctx, opt)
-	}
-
-	return op.UpsertR(ctx, finder, updater, creator)
 }
 
 func extractBinaryID(url string) string {

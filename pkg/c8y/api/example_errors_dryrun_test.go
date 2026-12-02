@@ -50,7 +50,7 @@ func ExampleWithDryRun() {
 		fmt.Println(strings.TrimSpace(string(body)))
 	})
 
-	result := client.ManagedObjects.Create(ctx, map[string]any{"name": "sensor-01"})
+	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "sensor-01"}})
 	// The request is kept in the result, and nothing was created.
 	fmt.Println("error:", result.Err, "request:", result.Request.Method)
 	// Output:

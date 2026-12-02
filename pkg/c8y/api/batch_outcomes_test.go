@@ -225,7 +225,7 @@ func Test_Bulk_WithExternalIDs(t *testing.T) {
 	})
 	body := managedobjects.WithExternalIDs(map[string]any{"name": "dev1"},
 		managedobjects.ExternalID{Type: "c8y_Serial", ExternalID: "SN1"})
-	result := newScriptClient(ss).ManagedObjects.Create(context.Background(), body)
+	result := newScriptClient(ss).ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: body})
 	require.NoError(t, result.Err)
 
 	sent := ss.matching(http.MethodPost, moPath)
@@ -411,8 +411,8 @@ func Test_GetOrCreateByExternalID_Atomic(t *testing.T) {
 		}
 		return 500, `{"error":"unexpected"}`
 	})
-	result := newScriptClient(ss).ManagedObjects.GetOrCreateByExternalID(context.Background(),
-		managedobjects.GetOrCreateByExternalIDOptions{ExternalID: "SN1", ExternalIDType: "c8y_Serial", Body: map[string]any{"name": "dev"}})
+	result := newScriptClient(ss).ManagedObjects.GetOrCreate(context.Background(),
+		"ext:c8y_Serial:SN1", managedobjects.CreateOptions{Body: map[string]any{"name": "dev"}})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusCreated, result.Status)
 
@@ -439,8 +439,8 @@ func Test_GetOrCreateByExternalID_ConcurrentCreation(t *testing.T) {
 		}
 		return 500, `{"error":"unexpected"}`
 	})
-	result := newScriptClient(ss).ManagedObjects.GetOrCreateByExternalID(context.Background(),
-		managedobjects.GetOrCreateByExternalIDOptions{ExternalID: "SN1", ExternalIDType: "c8y_Serial", Body: map[string]any{"name": "dev"}})
+	result := newScriptClient(ss).ManagedObjects.GetOrCreate(context.Background(),
+		"ext:c8y_Serial:SN1", managedobjects.CreateOptions{Body: map[string]any{"name": "dev"}})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusDuplicate, result.Status)
 	assert.Equal(t, "7", result.Data.ID())
@@ -464,8 +464,8 @@ func Test_GetOrCreateByExternalID_FallbackOnOlderPlatform(t *testing.T) {
 		}
 		return 500, `{"error":"unexpected"}`
 	})
-	result := newScriptClient(ss).ManagedObjects.GetOrCreateByExternalID(context.Background(),
-		managedobjects.GetOrCreateByExternalIDOptions{ExternalID: "SN1", ExternalIDType: "c8y_Serial", Body: map[string]any{"name": "dev"}})
+	result := newScriptClient(ss).ManagedObjects.GetOrCreate(context.Background(),
+		"ext:c8y_Serial:SN1", managedobjects.CreateOptions{Body: map[string]any{"name": "dev"}})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusCreated, result.Status)
 	assert.Len(t, ss.matching(http.MethodPost, moPath), 2, "first with externalIds, then without")

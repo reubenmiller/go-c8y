@@ -145,7 +145,7 @@ func TestIDKeyset_PlainFilterFallsBackToOffset(t *testing.T) {
 	const typ = "ci_IDKeysetPlain"
 	want := seedManagedObjects(t, srv, typ, 25)
 	for range 5 { // other-typed objects the filter must exclude
-		require.NoError(t, client.ManagedObjects.Create(context.Background(), map[string]any{"type": "ci_IDKeysetOther"}).Err)
+		require.NoError(t, client.ManagedObjects.Create(context.Background(), managedobjects.CreateOptions{Body: map[string]any{"type": "ci_IDKeysetOther"}}).Err)
 	}
 
 	srv.ResetRequests()

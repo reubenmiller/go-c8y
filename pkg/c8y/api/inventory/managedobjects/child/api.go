@@ -27,3 +27,13 @@ func NewReferencedManagedObject(b []byte) jsonmodels.ManagedObject {
 	}
 	return jsonmodels.NewManagedObject(b)
 }
+
+// GetOptions are the options to get one child reference. There are none yet.
+type GetOptions struct{}
+
+// CreateOptions are the options to create a managed object as a child.
+type CreateOptions struct {
+	// Body is the managed object to create: a map, a json.RawMessage or any
+	// value which marshals to a JSON object.
+	Body any
+}

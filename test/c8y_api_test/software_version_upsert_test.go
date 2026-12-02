@@ -21,11 +21,11 @@ func Test_SoftwareVersionUpsertByVersion_Create(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "application"
 
-	softwareResult := client.Repository.Software.Items.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
+	softwareResult := client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
-	})
+	}})
 	assert.NoError(t, softwareResult.Err)
 	softwareID := softwareResult.Data.ID()
 
@@ -49,7 +49,7 @@ func Test_SoftwareVersionUpsertByVersion_Create(t *testing.T) {
 		},
 	}
 
-	result1 := client.Repository.Software.Versions.UpsertByVersion(ctx, opt)
+	result1 := client.Repository.Software.Versions.Upsert(ctx, softwareversions.ByVersion(opt.Version, opt.SoftwareID), opt)
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.False(t, result1.Meta["found"].(bool))
@@ -64,7 +64,7 @@ func Test_SoftwareVersionUpsertByVersion_Create(t *testing.T) {
 	opt.File.FilePath = testFile2
 	opt.File.Name = "test-binary-v2.bin"
 
-	result2 := client.Repository.Software.Versions.UpsertByVersion(ctx, opt)
+	result2 := client.Repository.Software.Versions.Upsert(ctx, softwareversions.ByVersion(opt.Version, opt.SoftwareID), opt)
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "Updated", string(result2.Status))
 	assert.True(t, result2.Meta["found"].(bool))
@@ -84,11 +84,11 @@ func Test_SoftwareVersionUpsertByVersion_WithSoftwareName(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "firmware"
 
-	softwareResult := client.Repository.Software.Items.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
+	softwareResult := client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
-	})
+	}})
 	assert.NoError(t, softwareResult.Err)
 	softwareID := softwareResult.Data.ID()
 
@@ -113,7 +113,7 @@ func Test_SoftwareVersionUpsertByVersion_WithSoftwareName(t *testing.T) {
 		},
 	}
 
-	result := client.Repository.Software.Versions.UpsertByVersion(ctx, opt)
+	result := client.Repository.Software.Versions.Upsert(ctx, softwareversions.ByVersionAndName(opt.Version, opt.SoftwareName, opt.SoftwareType), opt)
 	assert.NoError(t, result.Err)
 	assert.Equal(t, "Created", string(result.Status))
 
@@ -129,11 +129,11 @@ func Test_SoftwareVersionUpsertByVersion_MultipleVersions(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "apt"
 
-	softwareResult := client.Repository.Software.Items.GetOrCreateByName(ctx, softwareName, softwareType, map[string]any{
+	softwareResult := client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
-	})
+	}})
 	assert.NoError(t, softwareResult.Err)
 	softwareID := softwareResult.Data.ID()
 
@@ -149,7 +149,7 @@ func Test_SoftwareVersionUpsertByVersion_MultipleVersions(t *testing.T) {
 	err := os.WriteFile(testFile1, []byte("version 1.0.0"), 0644)
 	assert.NoError(t, err)
 
-	result1 := client.Repository.Software.Versions.UpsertByVersion(ctx, softwareversions.CreateVersionOptions{
+	result1 := client.Repository.Software.Versions.Upsert(ctx, softwareversions.ByVersion("1.0.0", softwareID), softwareversions.CreateVersionOptions{
 		SoftwareID: softwareID,
 		Version:    "1.0.0",
 		File: softwareversions.UploadFileOptions{
@@ -165,7 +165,7 @@ func Test_SoftwareVersionUpsertByVersion_MultipleVersions(t *testing.T) {
 	err = os.WriteFile(testFile2, []byte("version 2.0.0"), 0644)
 	assert.NoError(t, err)
 
-	result2 := client.Repository.Software.Versions.UpsertByVersion(ctx, softwareversions.CreateVersionOptions{
+	result2 := client.Repository.Software.Versions.Upsert(ctx, softwareversions.ByVersion("2.0.0", softwareID), softwareversions.CreateVersionOptions{
 		SoftwareID: softwareID,
 		Version:    "2.0.0",
 		File: softwareversions.UploadFileOptions{
@@ -184,7 +184,7 @@ func Test_SoftwareVersionUpsertByVersion_MultipleVersions(t *testing.T) {
 	err = os.WriteFile(testFile1Updated, []byte("version 1.0.0 updated"), 0644)
 	assert.NoError(t, err)
 
-	result3 := client.Repository.Software.Versions.UpsertByVersion(ctx, softwareversions.CreateVersionOptions{
+	result3 := client.Repository.Software.Versions.Upsert(ctx, softwareversions.ByVersion("1.0.0", softwareID), softwareversions.CreateVersionOptions{
 		SoftwareID: softwareID,
 		Version:    "1.0.0",
 		File: softwareversions.UploadFileOptions{

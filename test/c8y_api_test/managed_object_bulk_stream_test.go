@@ -100,10 +100,10 @@ func Test_UpdateBulkStream_FromSlice(t *testing.T) {
 	const total = 4
 	var ids []string
 	for range total {
-		result := client.ManagedObjects.Create(ctx, map[string]any{
+		result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 			"name": "ci_" + testingutils.RandomString(12),
 			"type": "test_bulk_update_stream",
-		})
+		}})
 		require.NoError(t, result.Err)
 		ids = append(ids, result.Data.ID())
 	}
@@ -147,10 +147,10 @@ func Test_UpdateBulkStream_BatchSizeRespected(t *testing.T) {
 	const batchSize = 2
 	var ids []string
 	for range total {
-		result := client.ManagedObjects.Create(ctx, map[string]any{
+		result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 			"name": "ci_" + testingutils.RandomString(12),
 			"type": "test_bulk_update_batch",
-		})
+		}})
 		require.NoError(t, result.Err)
 		ids = append(ids, result.Data.ID())
 	}

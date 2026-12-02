@@ -151,22 +151,24 @@ func GetOrCreateWithFind[T any](
 
 **Service implementations:**
 ```go
-// Managed Objects
-func (s *Service) GetOrCreateByName(ctx context.Context, name, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject]
-func (s *Service) GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject]
-func (s *Service) GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject]
-func (s *Service) GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject]
+// Managed Objects: ref is managedobjects.ByName, ByExternalID, ByQuery or an id
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject]
 
-// Software
-func (s *Service) GetOrCreateByName(ctx context.Context, name, softwareType string, body any) op.Result[jsonmodels.Software]
+// Software: ref is softwareitems.ByName(name, softwareType), ByQuery or an id
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Software]
+func (s *Service) Upsert(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Software]
 ```
 
 **Example:**
 ```go
 // Get or create device - idempotent operation
-result := client.ManagedObjects.GetOrCreateByName(ctx, "sensor-01", "c8y_Device", map[string]any{
-    "c8y_IsDevice": struct{}{},
-    "c8y_SupportedMeasurements": []string{"c8y_Temperature"},
+result := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName("sensor-01"), managedobjects.CreateOptions{
+    Name: "sensor-01",
+    Type: "c8y_Device",
+    Body: map[string]any{
+        "c8y_IsDevice": struct{}{},
+        "c8y_SupportedMeasurements": []string{"c8y_Temperature"},
+    },
 })
 
 switch result.Status {
@@ -288,7 +290,7 @@ separate the body into two classes of data:
   ignored). When everything already matches, the update is skipped and
   `StatusSkipped` is returned, so re-applying the same desired state performs
   no writes.
-- **Annotations** (`Annotations` / variadic `annotations ...model.Fragment`):
+- **Annotations** (`CreateOptions.Annotations`):
   bookkeeping fragments (sync timestamps, provenance metadata) written
   together with the body on create and on every *real* update, but excluded
   from the comparison — they never trigger an update by themselves.
@@ -296,23 +298,27 @@ separate the body into two classes of data:
 ```go
 // The c8y_TenantSync fragment may contain a timestamp without breaking
 // idempotency: it is only written when name/description/etc. actually change.
-result := client.Repository.Software.Items.UpsertWith(ctx,
-    "name eq 'tedge' and softwareType eq 'apt'",
-    map[string]any{
-        "name":         "tedge",
-        "type":         "c8y_Software",
-        "softwareType": "apt",
-        "description":  "thin-edge.io",
+result := client.Repository.Software.Items.Upsert(ctx,
+    softwareitems.ByName("tedge", "apt"),
+    softwareitems.CreateOptions{
+        Body: map[string]any{
+            "name":         "tedge",
+            "type":         "c8y_Software",
+            "softwareType": "apt",
+            "description":  "thin-edge.io",
+        },
+        Annotations: []model.Fragment{
+            model.Frag("c8y_TenantSync", map[string]any{
+                "tool":     "tenant-sync",
+                "syncedAt": time.Now().Format(time.RFC3339),
+            }),
+        },
     },
-    model.Frag("c8y_TenantSync", map[string]any{
-        "tool":     "tenant-sync",
-        "syncedAt": time.Now().Format(time.RFC3339),
-    }),
 )
 // result.Status: Created | Updated | Skipped (no changes detected)
 ```
 
-Version upserts (`UpsertByVersion`) skip the binary replacement when no file
+Version upserts (`Upsert` of the version services) skip the binary replacement when no file
 is supplied and the version/url already match. Caveats: arrays are compared
 wholesale (a reordered list counts as a change), and a supplied `File` always
 counts as a change since binary content cannot be compared by value.
@@ -486,13 +492,12 @@ type Service struct {
 // Standard CRUD operations return Result[T]
 func (s *Service) Get(ctx context.Context, id string) op.Result[T]
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[T]
-func (s *Service) Create(ctx context.Context, body any) op.Result[T]
-func (s *Service) Update(ctx context.Context, id string, body any) op.Result[T]
-func (s *Service) Delete(ctx context.Context, id string) op.Result[T]
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[T]
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[T]
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent]
 
-// GetOrCreate patterns
-func (s *Service) GetOrCreateByName(ctx, name, objType string, body any) op.Result[T]
-func (s *Service) GetOrCreateWith(ctx, body any, query string) op.Result[T]
+// GetOrCreate and Upsert: ref is the lookup, opt is what Create sends
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[T]
 ```
 
 ---

@@ -19,12 +19,12 @@ func Test_Software(t *testing.T) {
 	// Get Or Create software item (new item)
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "ci-artifact" //nolint:misspell
-	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+	software := client.Repository.Software.Items.GetOrCreate(context.Background(), softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Some custom artifact name", //nolint:misspell
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -42,12 +42,12 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, 1, collection.Data.Length())
 
 	// Get Or Create software item (existing item)
-	software2 := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+	software2 := client.Repository.Software.Items.GetOrCreate(context.Background(), softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Some custom artifact name", //nolint:misspell
-	})
+	}})
 	assert.NoError(t, software2.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software2.Data.ID(), managedobjects.DeleteOptions{})
@@ -58,10 +58,10 @@ func Test_Software(t *testing.T) {
 	assert.Equal(t, software2.Data.ID(), software.Data.ID())
 
 	// Custom GetOrCreate command
-	result := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+	result := client.Repository.Software.Items.GetOrCreate(context.Background(), softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"softwareType": softwareType,
-	})
+	}})
 	assert.NoError(t, result.Err)
 
 	// get
@@ -87,12 +87,12 @@ func Test_SoftwareResolver(t *testing.T) {
 	softwareName := "software" + testingutils.RandomString(16)
 	softwareType := "ci-artifact" //nolint:misspell
 
-	software := client.Repository.Software.Items.GetOrCreateByName(context.Background(), softwareName, softwareType, map[string]any{
+	software := client.Repository.Software.Items.GetOrCreate(context.Background(), softwareitems.ByName(softwareName, softwareType), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Some custom artifact name", //nolint:misspell
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -120,12 +120,12 @@ func Test_SoftwareResolver_ByID(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -157,12 +157,12 @@ func Test_SoftwareResolver_ByName(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -198,12 +198,12 @@ func Test_SoftwareResolver_ByQuery(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -260,12 +260,12 @@ func Test_SoftwareUpdate_WithResolver(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -276,9 +276,9 @@ func Test_SoftwareUpdate_WithResolver(t *testing.T) {
 	updateResult := client.Repository.Software.Items.Update(
 		context.Background(),
 		softwareitems.ByName(softwareName, softwareType),
-		map[string]any{
+		softwareitems.UpdateOptions{Body: map[string]any{
 			"description": newDescription,
-		},
+		}},
 	)
 	assert.NoError(t, updateResult.Err)
 	assert.Equal(t, newDescription, updateResult.Data.Description())
@@ -291,12 +291,12 @@ func Test_SoftwareDelete_WithResolver(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 
 	// Delete by name
@@ -323,12 +323,12 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})
@@ -355,9 +355,9 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 		deferredResult := client.Repository.Software.Items.Update(
 			api.WithDeferredExecution(context.Background(), true),
 			softwareitems.ByName(softwareName),
-			map[string]any{
+			softwareitems.UpdateOptions{Body: map[string]any{
 				"description": "Deferred update",
-			},
+			}},
 		)
 		assert.NoError(t, deferredResult.Err)
 		assert.True(t, deferredResult.IsDeferred())
@@ -382,12 +382,12 @@ func Test_SoftwareMetadata(t *testing.T) {
 	softwareType := "ci-artifact" //nolint:misspell
 
 	// Create software item
-	software := client.Repository.Software.Items.Create(context.Background(), map[string]any{
+	software := client.Repository.Software.Items.Create(context.Background(), softwareitems.CreateOptions{Body: map[string]any{
 		"name":         softwareName,
 		"type":         "c8y_Software",
 		"softwareType": softwareType,
 		"description":  "Test software",
-	})
+	}})
 	assert.NoError(t, software.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(context.Background(), software.Data.ID(), managedobjects.DeleteOptions{})

@@ -59,9 +59,9 @@ func TestAlarm_Update_NotFound(t *testing.T) {
 
 func TestManagedObject_Update_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	result := client.ManagedObjects.Update(context.Background(), "99999999", map[string]any{
+	result := client.ManagedObjects.Update(context.Background(), "99999999", managedobjects.UpdateOptions{Body: map[string]any{
 		"name": "does-not-exist",
-	})
+	}})
 	assert.Error(t, result.Err)
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
 }
@@ -122,10 +122,10 @@ func TestManagedObject_CreateAndDelete(t *testing.T) {
 	ctx := context.Background()
 
 	// Create
-	createResult := client.ManagedObjects.Create(ctx, map[string]any{
+	createResult := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
 		"name": "ephemeral-object",
 		"type": "test_lifecycle",
-	})
+	}})
 	assert.NoError(t, createResult.Err)
 	assert.Equal(t, http.StatusCreated, createResult.HTTPStatus)
 	id := createResult.Data.ID()

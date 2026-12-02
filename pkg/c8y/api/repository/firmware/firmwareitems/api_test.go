@@ -34,9 +34,9 @@ func TestCreateRawPassesBodyThrough(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"type": "c8y_Firmware", "name": "linux", "c8y_Global": map[string]any{}}
-	res := svc.CreateRaw(context.Background(), body)
+	res := svc.Create(context.Background(), CreateOptions{Body: body})
 	if res.Err != nil {
-		t.Fatalf("CreateRaw: %v", res.Err)
+		t.Fatalf("Create: %v", res.Err)
 	}
 	if gotMethod != http.MethodPost {
 		t.Errorf("method = %q, want POST", gotMethod)
@@ -77,5 +77,35 @@ func TestListForwardsQueryAndGetOptions(t *testing.T) {
 	}
 	if withChildren != "true" {
 		t.Errorf("withChildren = %q, want true", withChildren)
+	}
+}
+
+// TestCreateBodyWithTypedFields verifies a Body is sent as it is (no type or
+// c8y_Global added) and the typed fields which are set go over it.
+func TestCreateBodyWithTypedFields(t *testing.T) {
+	var bodies []map[string]any
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		bodies = append(bodies, body)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id":"1"}`))
+	})
+	defer closeFn()
+
+	if res := svc.Create(context.Background(), CreateOptions{Body: map[string]any{"name": "linux"}}); res.Err != nil {
+		t.Fatalf("Create: %v", res.Err)
+	}
+	if len(bodies[0]) != 1 || bodies[0]["name"] != "linux" {
+		t.Errorf("body = %v, want exactly the Body", bodies[0])
+	}
+
+	opt := CreateOptions{Body: json.RawMessage(`{"name":"linux"}`), Description: "d", DeviceType: "c8y_Linux"}
+	if res := svc.Create(context.Background(), opt); res.Err != nil {
+		t.Fatalf("Create: %v", res.Err)
+	}
+	if bodies[1]["description"] != "d" || bodies[1]["name"] != "linux" || bodies[1]["c8y_Filter"] == nil {
+		t.Errorf("body = %v, want the typed fields over the Body", bodies[1])
 	}
 }

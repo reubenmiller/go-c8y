@@ -25,7 +25,7 @@ func Test_ManagedObjectGetOrCreateByName(t *testing.T) {
 	}
 
 	// First call - should create
-	result1 := client.ManagedObjects.GetOrCreateByName(ctx, name, objType, body)
+	result1 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName(name), managedobjects.CreateOptions{Type: objType, Body: body})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.Equal(t, name, result1.Data.Name())
@@ -35,7 +35,7 @@ func Test_ManagedObjectGetOrCreateByName(t *testing.T) {
 	id := result1.Data.ID()
 
 	// Second call with same name/type - should find existing
-	result2 := client.ManagedObjects.GetOrCreateByName(ctx, name, objType, body)
+	result2 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName(name), managedobjects.CreateOptions{Type: objType, Body: body})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "OK", string(result2.Status))
 	assert.Equal(t, id, result2.Data.ID())
@@ -60,7 +60,7 @@ func Test_ManagedObjectGetOrCreateByFragment(t *testing.T) {
 	}
 
 	// First call - should create
-	result1 := client.ManagedObjects.GetOrCreateByFragment(ctx, uniqueFragment, body)
+	result1 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByQuery("has("+uniqueFragment+")"), managedobjects.CreateOptions{Body: body})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.False(t, result1.Meta["found"].(bool))
@@ -68,7 +68,7 @@ func Test_ManagedObjectGetOrCreateByFragment(t *testing.T) {
 	id := result1.Data.ID()
 
 	// Second call - should find by fragment
-	result2 := client.ManagedObjects.GetOrCreateByFragment(ctx, uniqueFragment, body)
+	result2 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByQuery("has("+uniqueFragment+")"), managedobjects.CreateOptions{Body: body})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "OK", string(result2.Status))
 	assert.Equal(t, id, result2.Data.ID())
@@ -96,7 +96,7 @@ func Test_ManagedObjectGetOrCreateWith(t *testing.T) {
 	query := fmt.Sprintf("has(c8y_Hardware) and c8y_Hardware.serialNumber eq '%s'", serialNumber)
 
 	// First call - should create
-	result1 := client.ManagedObjects.GetOrCreateWith(ctx, body, query)
+	result1 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByQuery(query), managedobjects.CreateOptions{Body: body})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.False(t, result1.Meta["found"].(bool))
@@ -104,7 +104,7 @@ func Test_ManagedObjectGetOrCreateWith(t *testing.T) {
 	id := result1.Data.ID()
 
 	// Second call with same query - should find
-	result2 := client.ManagedObjects.GetOrCreateWith(ctx, body, query)
+	result2 := client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByQuery(query), managedobjects.CreateOptions{Body: body})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "OK", string(result2.Status))
 	assert.Equal(t, id, result2.Data.ID())

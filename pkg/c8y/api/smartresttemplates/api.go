@@ -240,7 +240,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 }
 
 func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection] {
-	created := s.managedObjects.Create(ctx, opt.annotate(opt.desiredBody()))
+	created := s.managedObjects.Create(ctx, managedobjects.CreateOptions{Body: opt.annotate(opt.desiredBody())})
 	if created.Err != nil {
 		return op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.IsRetryable())
 	}
@@ -309,7 +309,7 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			return result
 		}
 
-		updated := s.managedObjects.Update(execCtx, existing.Data.ID(), opt.annotate(desired))
+		updated := s.managedObjects.Update(execCtx, existing.Data.ID(), managedobjects.UpdateOptions{Body: opt.annotate(desired)})
 		if updated.Err != nil {
 			return op.Failed[jsonmodels.SmartRestTemplateCollection](updated.Err, updated.IsRetryable())
 		}

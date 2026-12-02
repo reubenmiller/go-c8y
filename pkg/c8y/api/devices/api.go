@@ -2,6 +2,7 @@ package devices
 
 import (
 	"context"
+	"slices"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/enrollment"
@@ -19,6 +20,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
 )
+
+// FragmentIsDevice marks a managed object as a device.
+const FragmentIsDevice = "c8y_IsDevice"
 
 var apiDeviceControlAccessToken = "/devicecontrol/deviceAccessToken"
 
@@ -140,55 +144,48 @@ func (s *Service) findB(opt FindOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// Create creates a new managed object
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.Create(ctx, body)
-}
+// CreateOptions are the options to create a device (see managedobjects.CreateOptions).
+type CreateOptions = managedobjects.CreateOptions
 
-// Get retrieves a device by ID
-func (s *Service) Get(ctx context.Context, ID string, opt managedobjects.GetOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.Get(ctx, ID, opt)
-}
+// GetOptions are the options to get a device (see managedobjects.GetOptions).
+type GetOptions = managedobjects.GetOptions
 
-// Update updates a device
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.Update(ctx, ID, body)
-}
+// UpdateOptions are the options to update a device (see managedobjects.UpdateOptions).
+type UpdateOptions = managedobjects.UpdateOptions
 
-// DeleteOptions options for deleting a managed object
+// DeleteOptions are the options to delete a device (see managedobjects.DeleteOptions).
 type DeleteOptions = managedobjects.DeleteOptions
 
-// Delete deletes a device by ID
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return s.managedObjects.Delete(ctx, ID, opt)
+// Create creates a new managed object. With only opt.Body set, the request body
+// is Body unchanged (see managedobjects.CreateOptions).
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.managedObjects.Create(ctx, opt)
 }
 
-// GetOrCreateByName searches by name and optionally type, creating if not found
-func (s *Service) GetOrCreateByName(ctx context.Context, name, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.GetOrCreateByName(ctx, name, objType, body)
+// Get retrieves a device by reference (an id, or a resolver form such as
+// name: or ext:).
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.managedObjects.Get(ctx, ref, opt)
 }
 
-// GetOrCreateByFragment searches for objects with a specific fragment property
-func (s *Service) GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.GetOrCreateByFragment(ctx, fragment, body)
+// Update updates a device by reference. With only opt.Body set, the request
+// body is Body unchanged (see managedobjects.UpdateOptions).
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.managedObjects.Update(ctx, ref, opt)
 }
 
-// GetOrCreateWith provides a generic query-based lookup
-// Example queries:
-//   - "name eq 'device01' and type eq 'c8y_Device'"
-//   - "has(c8y_IsDevice) and c8y_Serial eq '12345'"
-//   - "fragmentType eq 'c8y_CustomFragment'"
-func (s *Service) GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.GetOrCreateWith(ctx, body, query)
+// Delete deletes a device by reference.
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
+	return s.managedObjects.Delete(ctx, ref, opt)
 }
 
-// GetOrCreateByExternalIDOptions options for GetOrCreateByExternalID
-type GetOrCreateByExternalIDOptions = managedobjects.GetOrCreateByExternalIDOptions
-
-// GetOrCreateByExternalID looks up a managed object by external identity,
-// creating both the managed object and identity if not found.
-func (s *Service) GetOrCreateByExternalID(ctx context.Context, opts GetOrCreateByExternalIDOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.GetOrCreateByExternalID(ctx, opts)
+// GetOrCreate returns the device which ref names and creates it from opt when
+// there is none. It works like managedobjects.GetOrCreate (see there for the
+// reference forms), and a device which is created gets the c8y_IsDevice
+// fragment.
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
+	opt.Fragments = append(slices.Clone(opt.Fragments), model.Frag(FragmentIsDevice, map[string]any{}))
+	return s.managedObjects.GetOrCreate(ctx, ref, opt)
 }
 
 // ListSupportedMeasurements gets supported measurement types for a device

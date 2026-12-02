@@ -82,7 +82,7 @@ func TestCreateInjectsTypeAndFragment(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Create(context.Background(), map[string]any{"name": "g1"}); res.Err != nil {
+	if res := svc.Create(context.Background(), CreateOptions{Body: map[string]any{"name": "g1"}}); res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}
 	if body["type"] != TypeDynamicGroup {

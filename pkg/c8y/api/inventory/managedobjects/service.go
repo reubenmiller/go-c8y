@@ -10,6 +10,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pipeline"
@@ -20,7 +21,14 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
-func (s *Service) Create(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject] {
+// Create a managed object. With only opt.Body set, the request body is Body
+// unchanged; the typed fields of the options are applied over it (see
+// CreateOptions).
+func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
+	body, err := opt.Document()
+	if err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewManagedObject)
 }
 
@@ -101,9 +109,9 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 		// either by attaching it as a child addition or an independent managed object
 		var createResult op.Result[jsonmodels.ManagedObject]
 		if opt.Parent != "" {
-			createResult = s.ChildAdditions.Create(execCtx, opt.Parent, opt.Body)
+			createResult = s.ChildAdditions.Create(execCtx, opt.Parent, childadditions.CreateOptions{Body: opt.Body})
 		} else {
-			createResult = s.Create(execCtx, opt.Body)
+			createResult = s.Create(execCtx, CreateOptions{Body: opt.Body})
 		}
 
 		if createResult.IsError() {
@@ -182,18 +190,25 @@ func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[
 	return httpcore.Execute(ctx, s.getB(resolvedID, opt), jsonmodels.NewManagedObject, meta)
 }
 
-func (s *Service) Update(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObject] {
+// Update a managed object. The ref is an id or a resolver form (name:, ext:,
+// query:). With only opt.Body set, the request body is Body unchanged; the
+// typed fields of the options are applied over it (see UpdateOptions).
+func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.ManagedObject] {
 	// Resolve ID (supports "name:device", "externalId:type:id", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	resolvedID, err := s.ResolveID(resolutionCtx, ID, meta)
+	resolvedID, err := s.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
 
+	body, err := opt.Document()
+	if err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
 	return httpcore.Execute(ctx, s.updateB(resolvedID, body), jsonmodels.NewManagedObject, meta)
 }
 
@@ -368,344 +383,6 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta).IgnoreNotFound()
-}
-
-// GetOrCreateByName searches by name and optionally type, creating if not found
-func (s *Service) GetOrCreateByName(ctx context.Context, name, objType string, body map[string]any) op.Result[jsonmodels.ManagedObject] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		query := model.NewInventoryQuery().
-			AddFilterEqStr("name", name).
-			AddFilterEqStr("type", objType).
-			Build()
-		return s.getOrCreateWithQuery(execCtx, body, query)
-	}), "operation", "getOrCreateByName"))
-}
-
-// GetOrCreateByFragment searches for objects with a specific fragment property
-func (s *Service) GetOrCreateByFragment(ctx context.Context, fragment string, body map[string]any) op.Result[jsonmodels.ManagedObject] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		if fragment == "" {
-			return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("fragment must be set"), false)
-		}
-		query := model.NewInventoryQuery().
-			HasFragment(fragment).
-			Build()
-		return s.getOrCreateWithQuery(execCtx, body, query)
-	}), "operation", "getOrCreateByFragment"))
-}
-
-// GetOrCreateWith provides a generic query-based lookup
-// Example queries:
-//   - "name eq 'device01' and type eq 'c8y_Device'"
-//   - "has(c8y_IsDevice) and c8y_Serial eq '12345'"
-//   - "fragmentType eq 'c8y_CustomFragment'"
-func (s *Service) GetOrCreateWith(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		query_ := model.NewInventoryQuery().
-			AddFilterPart(query).
-			Build()
-		return s.getOrCreateWithQuery(execCtx, body, query_)
-	}), "operation", "getOrCreateWith"))
-}
-
-// getOrCreateWithQuery is the internal implementation
-func (s *Service) getOrCreateWithQuery(ctx context.Context, body map[string]any, query string) op.Result[jsonmodels.ManagedObject] {
-	// Define finder function
-	finder := func(ctx context.Context) (op.Result[jsonmodels.ManagedObject], bool) {
-		searchOpts := ListOptions{}
-		searchOpts.PageSize = 1
-		searchOpts.Query = query
-
-		listResult := s.List(ctx, searchOpts)
-		if listResult.Err != nil {
-			return listResult, false
-		}
-
-		// Check if any items were found
-		for item := range listResult.Data.Iter() {
-			found := jsonmodels.NewManagedObject(item.Bytes())
-			result := op.OK(found)
-			result.HTTPStatus = listResult.HTTPStatus
-			result.RequestID = listResult.RequestID
-			result.Meta["query"] = query
-			return result, true
-		}
-
-		return op.Result[jsonmodels.ManagedObject]{}, false
-	}
-
-	// Define creator function
-	creator := func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
-		createResult := s.Create(ctx, body)
-		// Preserve the original result (including Failed status if creation failed)
-		createResult.Meta["query"] = query
-		return createResult
-	}
-
-	// Execute get-or-create pattern (automatically sets Meta["found"])
-	return op.GetOrCreateR(ctx, finder, creator)
-}
-
-// GetOrCreateByExternalIDOptions options for GetOrCreateByExternalID
-type GetOrCreateByExternalIDOptions struct {
-	ExternalID     string // External ID to lookup
-	ExternalIDType string // External ID type (defaults to "c8y_Serial")
-	Body           any    // Managed object body to create if not found
-}
-
-// GetOrCreateByExternalID looks up a managed object by external identity,
-// creating both the managed object and identity if not found.
-//
-// This is useful for device provisioning workflows where devices are identified
-// by serial numbers or other external identifiers.
-//
-// Flow:
-//  1. Try to get managed object by external identity
-//  2. If found, return it with Status=OK and Meta["found"]=true
-//  3. If not found, create the managed object with the external ID in one
-//     request (externalIds on create) and return Status=Created,
-//     Meta["found"]=false.
-//  4. If another client bound the external ID first (409), return its managed
-//     object with Status=Duplicate. Nothing is created or deleted.
-//
-// On older platforms that reject externalIds on create, it falls back to
-// creating the managed object and then assigning the identity.
-//
-// Example:
-//
-//	result := client.ManagedObjects.GetOrCreateByExternalID(ctx,
-//	    GetOrCreateByExternalIDOptions{
-//	        ExternalID: "device-serial-12345",
-//	        ExternalIDType: "c8y_Serial",
-//	        Body: map[string]any{
-//	            "name": "My Device",
-//	            "type": "c8y_Device",
-//	            "c8y_IsDevice": map[string]any{},
-//	        },
-//	    },
-//	)
-
-// externalIDState tracks the workflow state for GetOrCreateByExternalID
-type externalIDState struct {
-	// Input parameters
-	externalID     string
-	externalIDType string
-	body           any
-	service        *Service
-
-	// Workflow state
-	managedObject jsonmodels.ManagedObject
-	found         bool
-	created       bool
-	duplicate     bool
-
-	// identityAssigned is true when the create request bound the external ID
-	// itself (externalIds on create), so no separate identity request is needed.
-	identityAssigned bool
-	// orphanDeleted is true when the fallback path deleted a managed object it
-	// created because another client bound the external ID first.
-	orphanDeleted bool
-
-	// Error tracking
-	err        error
-	httpStatus int
-}
-
-func (s *Service) GetOrCreateByExternalID(
-	ctx context.Context,
-	opts GetOrCreateByExternalIDOptions,
-) op.Result[jsonmodels.ManagedObject] {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		// Default external ID type
-		if opts.ExternalIDType == "" {
-			opts.ExternalIDType = "c8y_Serial"
-		}
-
-		return s.executeGetOrCreateByExternalID(execCtx, opts)
-	}), "operation", "getOrCreateByExternalID"))
-}
-
-func (s *Service) executeGetOrCreateByExternalID(
-	ctx context.Context,
-	opts GetOrCreateByExternalIDOptions,
-) op.Result[jsonmodels.ManagedObject] {
-
-	// Initialise state
-	state := &externalIDState{
-		externalID:     opts.ExternalID,
-		externalIDType: opts.ExternalIDType,
-		body:           opts.Body,
-		service:        s,
-	}
-
-	// Step 1: Lookup by external identity
-	lookup := func(ctx context.Context, st *externalIDState) (*externalIDState, error) {
-		if st.err != nil {
-			return st, st.err
-		}
-
-		identResult := st.service.identityService.Get(ctx, identity.IdentityOptions{
-			ExternalID: st.externalID,
-			Type:       st.externalIDType,
-		})
-
-		if identResult.Err != nil {
-			// Identity not found - need to create
-			return st, nil
-		}
-
-		// Identity exists, get the managed object
-		moID := identResult.Data.ManagedObjectID()
-		getResult := st.service.Get(ctx, moID, GetOptions{})
-		if getResult.Err != nil {
-			st.err = getResult.Err
-			st.httpStatus = getResult.HTTPStatus
-			return st, getResult.Err
-		}
-
-		st.managedObject = getResult.Data
-		st.found = true
-		st.httpStatus = getResult.HTTPStatus
-		return st, nil
-	}
-
-	// Step 2: Create managed object if not found
-	create := func(ctx context.Context, st *externalIDState) (*externalIDState, error) {
-		if st.err != nil || st.found {
-			return st, st.err
-		}
-
-		// Create the managed object and bind the external ID in one request.
-		createResult := st.service.Create(ctx, WithExternalIDs(st.body, ExternalID{
-			Type:       st.externalIDType,
-			ExternalID: st.externalID,
-		}))
-		if createResult.Err == nil {
-			st.managedObject = createResult.Data
-			st.created = true
-			st.identityAssigned = true
-			st.httpStatus = createResult.HTTPStatus
-			return st, nil
-		}
-
-		// Another client bound the external ID first: return its object.
-		// Nothing was created, so there is nothing to clean up.
-		if createResult.HTTPStatus == http.StatusConflict {
-			return st, st.loadExisting(ctx)
-		}
-
-		// Older platforms reject the externalIds field: create without it and
-		// bind the identity in a separate request (assignIdentity step).
-		if externalIDsUnsupported(createResult.Err) {
-			createResult = st.service.Create(ctx, st.body)
-			if createResult.Err == nil {
-				st.managedObject = createResult.Data
-				st.created = true
-				st.httpStatus = createResult.HTTPStatus
-				return st, nil
-			}
-		}
-
-		st.err = createResult.Err
-		st.httpStatus = createResult.HTTPStatus
-		return st, createResult.Err
-	}
-
-	// Step 3: Assign external identity
-	assignIdentity := func(ctx context.Context, st *externalIDState) (*externalIDState, error) {
-		if st.err != nil || st.found || st.duplicate || st.identityAssigned {
-			return st, st.err
-		}
-
-		moID := st.managedObject.ID()
-		// The external id is bound to another managed object when this is a 409:
-		// keep the error whatever options the caller set, so the conflict
-		// branch below removes the new managed object and returns the existing one.
-		identResult := st.service.identityService.Create(ctxhelpers.WithConflictAsError(ctx, true), moID, identity.IdentityOptions{
-			ExternalID: st.externalID,
-			Type:       st.externalIDType,
-		})
-
-		if identResult.Err == nil {
-			// Success
-			return st, nil
-		}
-
-		// Identity assignment failed
-		if identResult.HTTPStatus == 409 {
-			// Conflict: identity already exists
-			// Delete the newly created MO
-			_ = st.service.Delete(ctxhelpers.InternalStep(ctx), moID, DeleteOptions{})
-
-			// Fetch the existing managed object
-			lookupResult := st.service.identityService.Get(ctx, identity.IdentityOptions{
-				ExternalID: st.externalID,
-				Type:       st.externalIDType,
-			})
-			if lookupResult.Err != nil {
-				st.err = fmt.Errorf("identity conflict but failed to retrieve existing managed object: %w", identResult.Err)
-				return st, st.err
-			}
-
-			existingMOID := lookupResult.Data.ManagedObjectID()
-			getResult := st.service.Get(ctx, existingMOID, GetOptions{})
-			if getResult.Err != nil {
-				st.err = fmt.Errorf("identity conflict but failed to retrieve existing managed object: %w", getResult.Err)
-				return st, st.err
-			}
-
-			st.managedObject = getResult.Data
-			st.created = false
-			st.duplicate = true
-			st.orphanDeleted = true
-			st.httpStatus = 409
-			return st, nil
-		}
-
-		// Other failure - cleanup the created managed object
-		deleteResult := st.service.Delete(ctxhelpers.InternalStep(ctx), moID, DeleteOptions{})
-		if deleteResult.Err != nil {
-			st.err = fmt.Errorf("failed to assign identity and cleanup failed: identity error: %w, delete error: %v", identResult.Err, deleteResult.Err) //nolint:errorlint // the second error is described, not wrapped
-		} else {
-			st.err = fmt.Errorf("failed to assign identity (managed object deleted): %w", identResult.Err)
-		}
-		st.httpStatus = identResult.HTTPStatus
-		return st, st.err
-	}
-
-	// Execute pipeline
-	pipeline := op.Pipe(lookup, create, assignIdentity)
-	finalState, _ := pipeline(ctx, state)
-
-	// Convert state to Result
-	if finalState.err != nil {
-		return op.WithMeta(op.WithMeta(op.WithHTTPStatus(op.Failed[jsonmodels.ManagedObject](finalState.err, true), finalState.httpStatus), "externalID", finalState.externalID), "externalIDType", finalState.externalIDType)
-	}
-
-	if finalState.duplicate {
-		return op.WithHTTPStatus(op.Duplicate(finalState.managedObject, map[string]any{
-			"externalID":      finalState.externalID,
-			"externalIDType":  finalState.externalIDType,
-			"orphanedDeleted": finalState.orphanDeleted,
-		}), finalState.httpStatus)
-	}
-
-	if finalState.created {
-		return op.WithHTTPStatus(op.Created(finalState.managedObject, map[string]any{
-			"externalID":       finalState.externalID,
-			"externalIDType":   finalState.externalIDType,
-			"identityAssigned": true,
-			"atomicCreate":     finalState.identityAssigned,
-			"found":            false,
-		}), finalState.httpStatus)
-	}
-
-	return op.WithHTTPStatus(op.OK(finalState.managedObject, map[string]any{
-		"externalID":     finalState.externalID,
-		"externalIDType": finalState.externalIDType,
-		"found":          true,
-		"lookupMethod":   "externalIdentity",
-	}), finalState.httpStatus)
 }
 
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {

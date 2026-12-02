@@ -224,6 +224,9 @@ type coverageScan struct {
 	unresolved []string
 }
 
+// childRefsPkg is the package of the shared implementation of the child services.
+const childRefsPkg = "inventory/managedobjects/internal/childrefs"
+
 func (sc *coverageScanner) scan() coverageScan {
 	var out coverageScan
 	seen := map[string]bool{}
@@ -274,8 +277,23 @@ func (sc *coverageScanner) scan() coverageScan {
 			// the URL is the mTLS host (mtlsEndpoint) plus the path
 			add("devices", http.MethodPost, devicesAccessTokenPath)
 		default:
+			if strings.HasPrefix(u, childRefsPkg+": ") {
+				// the collection of the shared child reference implementation is a field:
+				// the endpoints of the three child services are added below
+				continue
+			}
 			unresolved = append(unresolved, u)
 		}
+	}
+	for _, collection := range []string{"childAdditions", "childAssets", "childDevices"} {
+		service := "inventory/managedobjects/child" + strings.ToLower(strings.TrimPrefix(collection, "child"))
+		collectionPath := "/inventory/managedObjects/{id}/" + collection
+		itemPath := collectionPath + "/{child}"
+		add(service, http.MethodGet, collectionPath)    // List
+		add(service, http.MethodGet, itemPath)          // Get
+		add(service, http.MethodPost, collectionPath)   // Create and Assign
+		add(service, http.MethodDelete, itemPath)       // Unassign
+		add(service, http.MethodDelete, collectionPath) // UnassignMany
 	}
 	out.unresolved = unresolved
 	sort.Slice(out.endpoints, func(i, j int) bool {
