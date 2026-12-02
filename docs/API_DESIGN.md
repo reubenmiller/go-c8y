@@ -129,7 +129,7 @@ The `Status` field provides semantic information about the operation outcome:
 
 ```go
 // Basic success/error handling
-result := client.Operations.Get(ctx, "12345")
+result := client.Operations.Get(ctx, "12345", operations.GetOptions{})
 if result.Err != nil {
     return result.Err
 }
@@ -214,7 +214,7 @@ func (o Operation) GetCustomFragment(path string) any {
 
 ```go
 // Structured access
-result := client.Operations.Get(ctx, "12345")
+result := client.Operations.Get(ctx, "12345", operations.GetOptions{})
 op := result.Data
 fmt.Println("ID:", op.ID())
 fmt.Println("Status:", op.Status())
@@ -232,10 +232,10 @@ var custom CustomOperation
 err := json.Unmarshal(op.Bytes(), &custom)
 
 // Direct custom struct creation (bypassing JSONDoc)
-result := client.Operations.Create(ctx, CustomOperation{
+result := client.Operations.Create(ctx, operations.CreateOptions{Body: CustomOperation{
     Description: "My operation",
     MyFragment: struct{Value int}{Value: 42},
-})
+}})
 ```
 
 ## Context-Based Execution Control
@@ -690,7 +690,7 @@ var (
 Match an error by status with `errors.Is`, or use the helpers, which also see through `fmt.Errorf("...: %w", err)` wrapping:
 
 ```go
-result := client.Alarms.Get(ctx, id)
+result := client.Alarms.Get(ctx, id, alarms.GetOptions{})
 switch {
 case errors.Is(result.Err, api.ErrNotFound): // same as api.IsNotFound(result.Err)
     // the alarm does not exist
@@ -948,7 +948,7 @@ password.
    op, resp, err := client.Operation.Get(ctx, "12345")
    
    // v2
-   result := client.Operations.Get(ctx, "12345")
+   result := client.Operations.Get(ctx, "12345", operations.GetOptions{})
    op := result.Data
    err := result.Err
    ```

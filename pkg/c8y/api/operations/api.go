@@ -155,11 +155,12 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 //
 // Body is the base document of the request: a map, a json.RawMessage, a
 // jsonmodels value or any value which marshals to a JSON object. The typed
-// fields which are not empty are applied over it (DeviceID sets "deviceId" and each of
-// the Fragments is deep-merged under its key). When only Body is set, the
-// request body is Body unchanged, except that a device reference at deviceId,agentId
-// which is not an id (for example "dev01", "name:dev01", "ext:c8y_Serial:ABC")
-// is resolved to the device id first.
+// fields which are not empty are applied over it (DeviceID sets "deviceId",
+// Description sets "description" and each of the Fragments is deep-merged under
+// its key). When only Body is set, the request body is Body unchanged, except
+// that a device reference at "deviceId" or "agentId" which is not an id (for
+// example "dev01", "name:dev01", "ext:c8y_Serial:ABC") is resolved to the
+// device id first. A typed DeviceID replaces the "deviceId" of Body.
 type CreateOptions struct {
 	// Body is the base document of the request. Nil builds the operation from the
 	// typed fields alone.
