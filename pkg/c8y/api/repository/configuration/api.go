@@ -241,6 +241,11 @@ type ListOptions struct {
 	// sent when ListAll walks the collection with the IDKeyset strategy.
 	OrderBy string `url:"-"`
 
+	// Unordered sends no $orderby at all, and OrderBy is ignored. ListAll then
+	// walks the collection by _id unless Strategy says otherwise (Offset pages
+	// the unordered query by page number).
+	Unordered bool `url:"-"`
+
 	// GetOptions controls the detail of the returned managed objects
 	// (withChildren, withParents, withGroups, ...).
 	managedobjects.GetOptions
@@ -248,8 +253,9 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// query builds the inventory query of the options. The order is left out when
-// ordered is false (the keyset strategies add their own).
+// query builds the inventory query of the options. The default order is left
+// out when ordered is false (the keyset strategies add their own), and every
+// order is left out when the options are Unordered.
 func (opt ListOptions) query(ordered bool) string {
 	q := model.NewInventoryQuery().
 		AddFilterPart(opt.Query).
@@ -259,6 +265,8 @@ func (opt ListOptions) query(ordered bool) string {
 		AddFilterEqStr("deviceType", opt.DeviceType).
 		AddFilterEqStr("description", opt.Description)
 	switch {
+	case opt.Unordered:
+		// no $orderby
 	case opt.OrderBy != "":
 		q.AddOrderBy(opt.OrderBy)
 	case ordered:

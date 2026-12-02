@@ -259,6 +259,46 @@
       "Body": ""
     }
   ],
+  "list unordered": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered by offset": [
+    {
+      "Method": "GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump')",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
+  "list unordered by offset (dry run)": [
+    {
+      "Method": "DRY GET",
+      "Path": "/inventory/managedObjects",
+      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump')",
+      "Accept": "",
+      "Type": "",
+      "Body": ""
+    }
+  ],
   "list with filters, detail flags and paging": [
     {
       "Method": "GET",

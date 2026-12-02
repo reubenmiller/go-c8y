@@ -187,6 +187,32 @@ func configurationCalls() []configurationCall {
 			},
 		},
 		{
+			// configuration list --orderBy "" (no order: walked by _id)
+			name: "list unordered",
+			run: func(ctx context.Context, c *api.Client, _ string) error {
+				for _, err := range c.Repository.Configuration.ListAll(ctx, repo.ListOptions{Unordered: true}).Items() {
+					if err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+		},
+		{
+			// configuration list --orderBy "" --paginationStrategy offset
+			name: "list unordered by offset",
+			run: func(ctx context.Context, c *api.Client, _ string) error {
+				opt := repo.ListOptions{Unordered: true}
+				opt.Strategy = pagination.StrategyOffset
+				for _, err := range c.Repository.Configuration.ListAll(ctx, opt).Items() {
+					if err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+		},
+		{
 			name: "get by id with detail flags",
 			run: func(ctx context.Context, c *api.Client, _ string) error {
 				return c.Repository.Configuration.Get(ctx, "12345", getOpts).Err
