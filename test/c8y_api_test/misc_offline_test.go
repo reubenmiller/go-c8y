@@ -88,6 +88,41 @@ func Test_Devices_Registration_Lifecycle(t *testing.T) {
 	require.NoError(t, delRes.Err)
 }
 
+// The body of a device request, an update and a credentials request is the
+// Body with the typed fields written over it.
+func Test_Devices_Registration_Body(t *testing.T) {
+	testcore.SkipLive(t)
+	client := testcore.CreateTestClient(t)
+	ctx := context.Background()
+	deviceID := "device-body-" + t.Name()
+
+	createRes := client.Devices.Registration.Create(ctx, registration.CreateOptions{
+		Body: map[string]any{"id": "replaced", "extra": "kept"},
+		ID:   deviceID,
+		Type: "c8y_Linux",
+	})
+	require.NoError(t, createRes.Err)
+	id := createRes.Data.ID()
+
+	updRes := client.Devices.Registration.Update(ctx, id, registration.UpdateOptions{
+		Body:   map[string]any{"status": "PENDING_ACCEPTANCE"},
+		Status: "ACCEPTED",
+	})
+	require.NoError(t, updRes.Err)
+
+	credRes := client.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{
+		Body: map[string]any{"securityToken": "ignored"},
+		ID:   id,
+	})
+	require.NoError(t, credRes.Err)
+
+	// a group reference in the body is resolved, and a failed lookup sends nothing
+	missing := client.Devices.Registration.Create(ctx, registration.CreateOptions{
+		Body: map[string]any{"id": deviceID + "-2", "groupId": "name:no-such-group"},
+	})
+	require.Error(t, missing.Err)
+}
+
 func Test_Devices_Registration_GeneratePassword(t *testing.T) {
 	testcore.SkipLive(t)
 	client := testcore.CreateTestClient(t)

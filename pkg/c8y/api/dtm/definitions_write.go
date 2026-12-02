@@ -174,7 +174,7 @@ func (s *DefinitionService) Delete(ctx context.Context, identifier string, opt D
 		SetPathParam(paramIdentifier, identifier).
 		SetURL(apiDefinition)
 	if s.kind == KindProperties {
-		req.SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery{Contexts: opt.Contexts}))
+		req.SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery(opt)))
 	}
 	res := httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), map[string]any{"identifier": identifier})
 	return skipIfNotFound(classifyDefinitionError(res))

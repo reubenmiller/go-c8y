@@ -194,7 +194,7 @@ type DeleteOptions struct {
 func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
 	// Step 1: get the CA certificate so we can extract the fingerprint. The
 	// lookup is always sent, also in a dry run, so the delete is complete.
-	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions{Tenant: opt.Tenant})
+	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
 	if cert.IsError() {
 		// No CA present — intent is already fulfilled, but surface the fact as metadata
 		if cert.HTTPStatus == 404 {

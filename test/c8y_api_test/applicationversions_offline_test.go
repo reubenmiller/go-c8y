@@ -11,7 +11,6 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	appversions "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -67,7 +66,7 @@ func Test_ApplicationVersions_FullLifecycle(t *testing.T) {
 	byTag := client.Applications.Versions.ListByTag(ctx, pluginID, "latest")
 	require.NoError(t, byTag.Err)
 
-	upd := client.Applications.Versions.Update(ctx, pluginID, "1.0.0", versions.UpdateOptions{Tags: []string{"latest"}})
+	upd := client.Applications.Versions.Update(ctx, pluginID, "1.0.0", appversions.UpdateOptions{Tags: []string{"latest"}})
 	require.NoError(t, upd.Err)
 
 	// Create a second version so we can exercise DeleteByTag while a tag

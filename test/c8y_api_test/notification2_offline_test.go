@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	notif "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -87,7 +86,7 @@ func TestNotification2Offline_CreateSubscription(t *testing.T) {
 	})
 	require.NoError(t, created.Err)
 
-	got := client.Notification2.Get(ctx, created.Data.ID(), notification2.GetOptions{})
+	got := client.Notification2.Get(ctx, created.Data.ID(), notif.GetOptions{})
 	require.NoError(t, got.Err)
 	assert.Equal(t, created.Data.ID(), got.Data.ID())
 
@@ -97,7 +96,7 @@ func TestNotification2Offline_CreateSubscription(t *testing.T) {
 	itAll := client.Notification2.ListAll(ctx, notif.ListOptions{})
 	require.NoError(t, itAll.Err())
 
-	del := client.Notification2.Delete(ctx, created.Data.ID(), notification2.DeleteOptions{})
+	del := client.Notification2.Delete(ctx, created.Data.ID(), notif.DeleteOptions{})
 	require.NoError(t, del.Err)
 }
 

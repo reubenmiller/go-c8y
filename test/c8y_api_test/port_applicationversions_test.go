@@ -7,7 +7,6 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	appversions "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -156,7 +155,7 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	assert.True(t, containsTagA, "Should contain tag 'taga' or 'tagA'")
 
 	// Update tags on first version
-	updatedResult := client.Applications.Versions.Update(ctx, pluginID, "2.5.0", versions.UpdateOptions{Tags: []string{"tag2", "tag3", "latest"}})
+	updatedResult := client.Applications.Versions.Update(ctx, pluginID, "2.5.0", appversions.UpdateOptions{Tags: []string{"tag2", "tag3", "latest"}})
 	require.NoError(t, updatedResult.Err)
 	assert.Equal(t, 200, updatedResult.HTTPStatus)
 	assert.Len(t, updatedResult.Data.Tags(), 3)

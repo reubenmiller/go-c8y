@@ -41,7 +41,7 @@ type CreateOptions struct {
 // Create creates a new external identity for a managed object. id is the id
 // of the managed object. A 409 (the external id exists) is not an error.
 func (s *Service) Create(ctx context.Context, id string, opt CreateOptions) op.Result[jsonmodels.Identity] {
-	return httpcore.Execute(ctx, s.createB(id, IdentityOptions{Type: opt.Type, ExternalID: opt.ExternalID}), jsonmodels.NewIdentity).IgnoreConflict()
+	return httpcore.Execute(ctx, s.createB(id, IdentityOptions(opt)), jsonmodels.NewIdentity).IgnoreConflict()
 }
 
 // DeleteOptions are the options to delete an external identity. It has no
