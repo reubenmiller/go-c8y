@@ -65,7 +65,7 @@ func newTrustedCertificate(in []byte) (*trustedCertificate, error) {
 	return &trustedCertificate{
 		Name:                    x509Cert.Subject.CommonName,
 		CertInPemFormat:         base64.StdEncoding.EncodeToString(contents),
-		Fingerprint:             fmt.Sprintf("%x", sha1.Sum(contents)),
+		Fingerprint:             fmt.Sprintf("%x", sha1.Sum(contents)), // NOSONAR: the Cumulocity fingerprint is the SHA-1 thumbprint, not a security hash
 		AutoRegistrationEnabled: &autoRegistration,
 		Status:                  types.TrustedCertificateStatusEnabled,
 	}, nil
