@@ -40,7 +40,7 @@ func Test_LoginOptions_Lifecycle(t *testing.T) {
 	itAll := client.LoginOptions.ListAll(ctx, loginoptions.ListOptions{})
 	require.NoError(t, itAll.Err())
 
-	noAuth := client.LoginOptions.ListNoAuth(ctx, loginoptions.ListOptions{})
+	noAuth := client.LoginOptions.ListNoAuth(ctx, loginoptions.ListNoAuthOptions{})
 	require.NoError(t, noAuth.Err)
 
 	restrictRes := client.LoginOptions.Restrict(ctx, id, loginoptions.RestrictOptions{
@@ -48,11 +48,23 @@ func Test_LoginOptions_Lifecycle(t *testing.T) {
 	})
 	require.NoError(t, restrictRes.Err)
 
-	updateAccessRes := client.LoginOptions.UpdateAccess(ctx, loginoptions.UpdateAccessOptions{
-		TypeOrId:     id,
+	updateAccessRes := client.LoginOptions.UpdateAccess(ctx, id, loginoptions.UpdateAccessOptions{
 		TargetTenant: "t12345",
-	}, loginoptions.LoginOptionTenantAccess{OnlyManagementTenantAccess: false})
+	})
 	require.NoError(t, updateAccessRes.Err)
+
+	bodyRes := client.LoginOptions.UpdateAccess(ctx, id, loginoptions.UpdateAccessOptions{
+		Body:                       map[string]any{"onlyManagementTenantAccess": false},
+		OnlyManagementTenantAccess: true,
+	})
+	require.NoError(t, bodyRes.Err)
+
+	// a body which cannot be encoded fails before a request is sent
+	badRes := client.LoginOptions.UpdateAccess(ctx, id, loginoptions.UpdateAccessOptions{
+		Body:                       make(chan int),
+		OnlyManagementTenantAccess: true,
+	})
+	require.Error(t, badRes.Err)
 
 	delRes := client.LoginOptions.Delete(ctx, id, loginoptions.DeleteOptions{})
 	require.NoError(t, delRes.Err)

@@ -33,7 +33,14 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewManagedObject)
 }
 
-// CreateBulk creates up to DefaultBulkBatchSize (50) managed objects in one
+// CreateBulkOptions are the options of [Service.CreateBulk].
+type CreateBulkOptions struct {
+	// Items are the managed objects to create: 1 to DefaultBulkBatchSize maps,
+	// json.RawMessage or values which marshal to a JSON object.
+	Items []any
+}
+
+// CreateBulk creates up to DefaultBulkBatchSize (50) managed objects (opt.Items) in one
 // request. Use WithExternalIDs to bind external IDs in the same request; an
 // external ID may occur only once per request. Invalid input fails before
 // anything is sent.
@@ -42,11 +49,11 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // *core.BatchError with Applied == core.BatchAppliedPartial and the result
 // status is op.StatusPartial. Never resend the same request then: use
 // RecoverCreateBulk.
-func (s *Service) CreateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject] {
-	if err := validateBulkItems(managedObjects, true); err != nil {
+func (s *Service) CreateBulk(ctx context.Context, opt CreateBulkOptions) op.Result[jsonmodels.ManagedObject] {
+	if err := validateBulkItems(opt.Items, true); err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
-	return httpcore.ExecuteCollection(ctx, s.createBulkB(managedObjects), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
+	return httpcore.ExecuteCollection(ctx, s.createBulkB(opt.Items), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
 // CreateWithBinaryOptions options for creating a managed object with an associated binary file
@@ -121,7 +128,7 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 
 		// Step 3: Link binary as child addition if requested and binary was uploaded
 		if binaryID != "" && opt.AddChildAddition {
-			additionResult := s.ChildAdditions.Assign(ctxhelpers.InternalStep(execCtx), createResult.Data.ID(), binaryID)
+			additionResult := s.ChildAdditions.Assign(ctxhelpers.InternalStep(execCtx), createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID})
 			if additionResult.IsError() {
 				if opt.FailOnChildAdditionError {
 					// Cleanup: Attempt to delete all created resources
@@ -213,49 +220,57 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return httpcore.Execute(ctx, s.updateB(resolvedID, body), jsonmodels.NewManagedObject, meta)
 }
 
-// UpdateBulk updates up to DefaultBulkBatchSize (50) managed objects by ID in
+// UpdateBulkOptions are the options of [Service.UpdateBulk].
+type UpdateBulkOptions struct {
+	// Items are the managed objects to update, each with its "id": 1 to
+	// DefaultBulkBatchSize maps, json.RawMessage or values which marshal to a
+	// JSON object.
+	Items []any
+}
+
+// UpdateBulk updates up to DefaultBulkBatchSize (50) managed objects (opt.Items) by ID in
 // one request. Each ID may occur only once. External IDs cannot be changed
 // here; use the Identity API. Invalid input fails before anything is sent.
 //
 // A validation failure is a *core.BatchError naming the failing item; nothing
 // was updated then.
-func (s *Service) UpdateBulk(ctx context.Context, managedObjects []any) op.Result[jsonmodels.ManagedObject] {
-	if err := validateBulkItems(managedObjects, false); err != nil {
+func (s *Service) UpdateBulk(ctx context.Context, opt UpdateBulkOptions) op.Result[jsonmodels.ManagedObject] {
+	if err := validateBulkItems(opt.Items, false); err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
-	return httpcore.ExecuteCollection(ctx, s.updateBulkB(managedObjects), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
+	return httpcore.ExecuteCollection(ctx, s.updateBulkB(opt.Items), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
 // DefaultBulkBatchSize is the Cumulocity API limit for bulk managed object requests.
 const DefaultBulkBatchSize = 50
 
-// BulkStreamOptions controls behaviour of UpdateBulkStream and CreateBulkStream.
-type BulkStreamOptions struct {
-	// BatchSize is the maximum number of managed objects per API request.
-	// Defaults to DefaultBulkBatchSize (50) when 0 or not set.
-	// Values above DefaultBulkBatchSize are silently capped to DefaultBulkBatchSize.
-	BatchSize int
-
-	// RecoverPartial makes CreateBulkStream recover a request that failed after
-	// part of it was written (see RecoverCreateBulk) and continue with the next
-	// request, instead of stopping. Ignored by UpdateBulkStream.
-	RecoverPartial bool
-}
-
-func (o BulkStreamOptions) batchSize() int {
-	if o.BatchSize > 0 && o.BatchSize < DefaultBulkBatchSize {
-		return o.BatchSize
+// effectiveBatchSize clamps a requested batch size to 1..DefaultBulkBatchSize
+// (0 and values above DefaultBulkBatchSize mean DefaultBulkBatchSize).
+func effectiveBatchSize(requested int) int {
+	if requested > 0 && requested < DefaultBulkBatchSize {
+		return requested
 	}
 	return DefaultBulkBatchSize
 }
 
-// EffectiveBatchSize returns the batch size that will be used for requests.
-// Zero or values above DefaultBulkBatchSize are clamped to DefaultBulkBatchSize.
-func (o BulkStreamOptions) EffectiveBatchSize() int {
-	return o.batchSize()
+// UpdateBulkStreamOptions are the options of [Service.UpdateBulkStream].
+type UpdateBulkStreamOptions struct {
+	// Items are the managed objects to update, each with its "id".
+	Items iter.Seq2[any, error]
+
+	// BatchSize is the maximum number of managed objects per API request.
+	// Defaults to DefaultBulkBatchSize (50) when 0 or not set.
+	// Values above DefaultBulkBatchSize are silently capped to DefaultBulkBatchSize.
+	BatchSize int
 }
 
-// UpdateBulkStream accepts an iter.Seq2[any, error] of managed objects and returns a
+// EffectiveBatchSize returns the batch size that will be used for requests.
+// Zero or values above DefaultBulkBatchSize are clamped to DefaultBulkBatchSize.
+func (o UpdateBulkStreamOptions) EffectiveBatchSize() int {
+	return effectiveBatchSize(o.BatchSize)
+}
+
+// UpdateBulkStream accepts an iter.Seq2[any, error] of managed objects (opt.Items) and returns a
 // *pagination.Iterator[jsonmodels.ManagedObject] that streams all updated objects back. Batching up to
 // DefaultBulkBatchSize items per request is handled transparently.
 //
@@ -265,14 +280,14 @@ func (o BulkStreamOptions) EffectiveBatchSize() int {
 //
 // For timeout-based flushing of sparse or real-time inputs, compose the input
 // with pipeline.Batch before passing it here.
-func (s *Service) UpdateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	return pagination.NewIterator(s.updateBulkSeq(ctx, items, opts))
+func (s *Service) UpdateBulkStream(ctx context.Context, opt UpdateBulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	return pagination.NewIterator(s.updateBulkSeq(ctx, opt))
 }
 
-func (s *Service) updateBulkSeq(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) iter.Seq2[jsonmodels.ManagedObject, error] {
+func (s *Service) updateBulkSeq(ctx context.Context, opt UpdateBulkStreamOptions) iter.Seq2[jsonmodels.ManagedObject, error] {
 	return func(yield func(jsonmodels.ManagedObject, error) bool) {
 		offset := 0
-		for batch, err := range pipeline.Batch(items, opts.batchSize()) {
+		for batch, err := range pipeline.Batch(opt.Items, opt.EffectiveBatchSize()) {
 			if err != nil {
 				yield(*new(jsonmodels.ManagedObject), err)
 				return
@@ -304,7 +319,29 @@ func (s *Service) updateBulkSeq(ctx context.Context, items iter.Seq2[any, error]
 	}
 }
 
-// CreateBulkStream accepts an iter.Seq2[any, error] of managed objects and returns a
+// CreateBulkStreamOptions are the options of [Service.CreateBulkStream].
+type CreateBulkStreamOptions struct {
+	// Items are the managed objects to create.
+	Items iter.Seq2[any, error]
+
+	// BatchSize is the maximum number of managed objects per API request.
+	// Defaults to DefaultBulkBatchSize (50) when 0 or not set.
+	// Values above DefaultBulkBatchSize are silently capped to DefaultBulkBatchSize.
+	BatchSize int
+
+	// RecoverPartial makes CreateBulkStream recover a request that failed after
+	// part of it was written (see RecoverCreateBulk) and continue with the next
+	// request, instead of stopping.
+	RecoverPartial bool
+}
+
+// EffectiveBatchSize returns the batch size that will be used for requests.
+// Zero or values above DefaultBulkBatchSize are clamped to DefaultBulkBatchSize.
+func (o CreateBulkStreamOptions) EffectiveBatchSize() int {
+	return effectiveBatchSize(o.BatchSize)
+}
+
+// CreateBulkStream accepts an iter.Seq2[any, error] of managed objects (opt.Items) and returns a
 // *pagination.Iterator[jsonmodels.ManagedObject] that streams all created objects back. Batching up to
 // DefaultBulkBatchSize items per request is handled transparently.
 //
@@ -314,14 +351,14 @@ func (s *Service) updateBulkSeq(ctx context.Context, items iter.Seq2[any, error]
 //
 // For timeout-based flushing of sparse or real-time inputs, compose the input
 // with pipeline.Batch before passing it here.
-func (s *Service) CreateBulkStream(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	return pagination.NewIterator(s.createBulkSeq(ctx, items, opts))
+func (s *Service) CreateBulkStream(ctx context.Context, opt CreateBulkStreamOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	return pagination.NewIterator(s.createBulkSeq(ctx, opt))
 }
 
-func (s *Service) createBulkSeq(ctx context.Context, items iter.Seq2[any, error], opts BulkStreamOptions) iter.Seq2[jsonmodels.ManagedObject, error] {
+func (s *Service) createBulkSeq(ctx context.Context, opt CreateBulkStreamOptions) iter.Seq2[jsonmodels.ManagedObject, error] {
 	return func(yield func(jsonmodels.ManagedObject, error) bool) {
 		offset := 0
-		for batch, err := range pipeline.Batch(items, opts.batchSize()) {
+		for batch, err := range pipeline.Batch(opt.Items, opt.EffectiveBatchSize()) {
 			if err != nil {
 				yield(*new(jsonmodels.ManagedObject), err)
 				return
@@ -341,7 +378,7 @@ func (s *Service) createBulkSeq(ctx context.Context, items iter.Seq2[any, error]
 			)
 			if result.Err != nil {
 				var be *core.BatchError
-				if opts.RecoverPartial && errors.As(result.Err, &be) && be.Applied == core.BatchAppliedPartial {
+				if opt.RecoverPartial && errors.As(result.Err, &be) && be.Applied == core.BatchAppliedPartial {
 					recovered, recoverErr := s.RecoverCreateBulk(ctx, batch, be)
 					if recoverErr != nil && recovered == nil {
 						yield(*new(jsonmodels.ManagedObject), withBatchOffset(fmt.Errorf("%w (recovery failed: %v)", result.Err, recoverErr), offset)) //nolint:errorlint // the second error is described, not wrapped

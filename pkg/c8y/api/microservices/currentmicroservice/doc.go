@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Microservices.Current.ListSettings(ctx)
+//	result := client.Microservices.Current.ListSettings(ctx, currentmicroservice.ListSettingsOptions{})
 //	fmt.Println(result.Err)
 package currentmicroservice

@@ -25,8 +25,6 @@ import (
 // manifest.
 type DeployOptions struct {
 	File             string
-	Name             string
-	Key              string
 	Availability     string
 	ContextPath      string
 	ResourceURL      string
@@ -35,7 +33,7 @@ type DeployOptions struct {
 	SkipUpload       bool
 }
 
-func getApplicationDetails(log *slog.Logger, opt DeployOptions) (*model.Microservice, error) {
+func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions) (*model.Microservice, error) {
 	// Manifest is a pointer: always allocate it so a missing/invalid manifest does not panic
 	app := model.Microservice{Manifest: &model.MicroserviceManifest{}}
 
@@ -77,13 +75,13 @@ func getApplicationDetails(log *slog.Logger, opt DeployOptions) (*model.Microser
 		app.Name = appNameFromFile
 	}
 
-	if opt.Name != "" {
-		app.Name = opt.Name
+	if name != "" {
+		app.Name = name
 	}
 
 	app.Key = app.Name
-	if opt.Key != "" {
-		app.Key = opt.Key
+	if key != "" {
+		app.Key = key
 	}
 
 	app.Type = applications.TypeMicroservice
@@ -105,7 +103,10 @@ func getApplicationDetails(log *slog.Logger, opt DeployOptions) (*model.Microser
 }
 
 // Deploy creates a microservice, or updates the existing one with the same
-// name in the current tenant, from a zip file or a manifest (cumulocity.json):
+// name in the current tenant, from a zip file or a manifest (cumulocity.json).
+// The key is the application key and the name the name of the microservice;
+// each defaults when empty: the name to the name in the manifest or the name
+// of the zip file, and the key to the name:
 //
 //  1. Look for the microservice by name; create it when none exists.
 //  2. For a zip file, upload it as the microservice's binary. For any other
@@ -119,17 +120,17 @@ func getApplicationDetails(log *slog.Logger, opt DeployOptions) (*model.Microser
 // microservice and StatusUpdated for an existing one. In a dry run the lookup
 // is still sent, so the result shows whether the microservice would be
 // created, and the later steps are skipped.
-func (s *Service) Deploy(ctx context.Context, opt DeployOptions) op.Result[jsonmodels.Microservice] {
+func (s *Service) Deploy(ctx context.Context, key string, name string, opt DeployOptions) op.Result[jsonmodels.Microservice] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Microservice]{}, func(execCtx context.Context) op.Result[jsonmodels.Microservice] {
-		return s.deploy(execCtx, opt)
+		return s.deploy(execCtx, key, name, opt)
 	}), "operation", "deployMicroservice"))
 }
 
-func (s *Service) deploy(ctx context.Context, opt DeployOptions) op.Result[jsonmodels.Microservice] {
+func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOptions) op.Result[jsonmodels.Microservice] {
 	if _, err := os.Stat(opt.File); err != nil {
 		return op.Failed[jsonmodels.Microservice](fmt.Errorf("could not read manifest file. path=%s. %w", opt.File, err), false)
 	}
-	details, err := getApplicationDetails(s.svc.Log(), opt)
+	details, err := getApplicationDetails(s.svc.Log(), key, name, opt)
 	if err != nil {
 		return op.Failed[jsonmodels.Microservice](err, false)
 	}
@@ -146,7 +147,7 @@ func (s *Service) deploy(ctx context.Context, opt DeployOptions) op.Result[jsonm
 	result := app
 	if !opt.SkipUpload && strings.HasSuffix(opt.File, ".zip") {
 		s.svc.Log().Info("uploading microservice binary", "id", id)
-		upload := s.Upload(ctx, id, UploadFileOptions{FilePath: opt.File})
+		upload := s.Upload(ctx, id, UploadOptions{FilePath: opt.File})
 		if upload.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to upload file. path=%s. %w", opt.File, upload.Err), false)
 		}

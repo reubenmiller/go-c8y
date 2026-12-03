@@ -186,7 +186,7 @@ func TestWebsocketConnectorOptions(t *testing.T) {
 	})
 
 	t.Run("notification2 with its own connector", func(t *testing.T) {
-		opt := notification2.ClientOptions{Consumer: "c", Options: notification2.TokenOptions{Subscription: "sub"}}
+		opt := notification2.ClientOptions{Consumer: "c", Options: notification2.CreateTokenOptions{Subscription: "sub"}}
 		// the HTTP client skips the verification, the connector enforces it
 		lax := wsTestClient(srv.URL, wsBasicAuth(), true)
 		cl, err := lax.Notification2.CreateClient(ctx, opt)
@@ -227,7 +227,7 @@ func TestWebsocketClientsLogThroughClientLogger(t *testing.T) {
 	require.NoError(t, <-rt.Subscribe(ctx, "/alarms/*", out))
 	require.NoError(t, rt.Close())
 
-	res := client.Notification2.SubscribeStream(ctx, notification2.ClientOptions{Consumer: "c", Options: notification2.TokenOptions{Subscription: "sub"}})
+	res := client.Notification2.SubscribeStream(ctx, notification2.ClientOptions{Consumer: "c", Options: notification2.CreateTokenOptions{Subscription: "sub"}})
 	require.NoError(t, res.Err)
 	require.NoError(t, res.Data.Close())
 

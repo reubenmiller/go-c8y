@@ -7,6 +7,9 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childdevices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/restrictedroles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/stretchr/testify/assert"
@@ -73,9 +76,9 @@ func Test_ChildUnassignMany(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) { return 204, `` })
 	client := newScriptClient(ss)
 
-	require.NoError(t, client.ManagedObjects.ChildDevices.UnassignMany(context.Background(), "1", "2", "3").Err)
-	require.NoError(t, client.ManagedObjects.ChildAssets.UnassignMany(context.Background(), "1", "4").Err)
-	require.NoError(t, client.ManagedObjects.ChildAdditions.UnassignMany(context.Background(), "1", "5").Err)
+	require.NoError(t, client.ManagedObjects.ChildDevices.UnassignMany(context.Background(), "1", childdevices.UnassignManyOptions{ChildIDs: []string{"2", "3"}}).Err)
+	require.NoError(t, client.ManagedObjects.ChildAssets.UnassignMany(context.Background(), "1", childassets.UnassignManyOptions{ChildIDs: []string{"4"}}).Err)
+	require.NoError(t, client.ManagedObjects.ChildAdditions.UnassignMany(context.Background(), "1", childadditions.UnassignManyOptions{ChildIDs: []string{"5"}}).Err)
 
 	dev := ss.matching(http.MethodDelete, "/inventory/managedObjects/1/childDevices")
 	require.Len(t, dev, 1)

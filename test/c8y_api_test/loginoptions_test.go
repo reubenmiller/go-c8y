@@ -12,7 +12,7 @@ import (
 func Test_LoginOptionsWithoutAuth(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
-	collection := client.LoginOptions.ListNoAuth(context.Background(), loginoptions.ListOptions{})
+	collection := client.LoginOptions.ListNoAuth(context.Background(), loginoptions.ListNoAuthOptions{})
 	assert.NoError(t, collection.Err)
 	assert.Greater(t, collection.Data.Length(), 0)
 }

@@ -20,7 +20,7 @@ func TestListSettingsFlatMap(t *testing.T) {
 	defer ts.Close()
 	svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
 
-	res := svc.ListSettings(context.Background())
+	res := svc.ListSettings(context.Background(), ListSettingsOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListSettings: %v", res.Err)
 	}

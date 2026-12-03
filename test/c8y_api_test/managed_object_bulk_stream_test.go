@@ -36,7 +36,7 @@ func Test_CreateBulkStream_FromSlice(t *testing.T) {
 		}
 	}
 
-	iter := client.ManagedObjects.CreateBulkStream(ctx, pipeline.FromSlice(items), managedobjects.BulkStreamOptions{})
+	iter := client.ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items)})
 
 	var created []string
 	for mo, err := range iter.Items() {
@@ -69,7 +69,7 @@ func Test_CreateBulkStream_BatchSizeRespected(t *testing.T) {
 		}
 	}
 
-	iter := client.ManagedObjects.CreateBulkStream(ctx, pipeline.FromSlice(items), managedobjects.BulkStreamOptions{
+	iter := client.ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items),
 		BatchSize: batchSize,
 	})
 
@@ -117,7 +117,7 @@ func Test_UpdateBulkStream_FromSlice(t *testing.T) {
 		}
 	}
 
-	iter := client.ManagedObjects.UpdateBulkStream(ctx, pipeline.FromSlice(updates), managedobjects.BulkStreamOptions{})
+	iter := client.ManagedObjects.UpdateBulkStream(ctx, managedobjects.UpdateBulkStreamOptions{Items: pipeline.FromSlice(updates)})
 
 	var updatedIDs []string
 	for mo, err := range iter.Items() {
@@ -163,7 +163,7 @@ func Test_UpdateBulkStream_BatchSizeRespected(t *testing.T) {
 		}
 	}
 
-	iter := client.ManagedObjects.UpdateBulkStream(ctx, pipeline.FromSlice(updates), managedobjects.BulkStreamOptions{
+	iter := client.ManagedObjects.UpdateBulkStream(ctx, managedobjects.UpdateBulkStreamOptions{Items: pipeline.FromSlice(updates),
 		BatchSize: batchSize,
 	})
 
@@ -186,7 +186,7 @@ func Test_CreateBulkStream_Empty(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	iter := client.ManagedObjects.CreateBulkStream(ctx, pipeline.FromSlice[any](nil), managedobjects.BulkStreamOptions{})
+	iter := client.ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice[any](nil)})
 
 	var count int
 	for _, err := range iter.Items() {
@@ -201,7 +201,7 @@ func Test_UpdateBulkStream_Empty(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	iter := client.ManagedObjects.UpdateBulkStream(ctx, pipeline.FromSlice[any](nil), managedobjects.BulkStreamOptions{})
+	iter := client.ManagedObjects.UpdateBulkStream(ctx, managedobjects.UpdateBulkStreamOptions{Items: pipeline.FromSlice[any](nil)})
 
 	var count int
 	for _, err := range iter.Items() {
@@ -214,13 +214,13 @@ func Test_UpdateBulkStream_Empty(t *testing.T) {
 // Test_BulkStreamOptions_DefaultBatchSize verifies the effective batch size logic:
 // zero and above-max values resolve to DefaultBulkBatchSize, smaller values are used as-is.
 func Test_BulkStreamOptions_DefaultBatchSize(t *testing.T) {
-	assert.Equal(t, managedobjects.DefaultBulkBatchSize, managedobjects.BulkStreamOptions{}.EffectiveBatchSize(),
+	assert.Equal(t, managedobjects.DefaultBulkBatchSize, managedobjects.CreateBulkStreamOptions{}.EffectiveBatchSize(),
 		"zero BatchSize should default to DefaultBulkBatchSize")
-	assert.Equal(t, managedobjects.DefaultBulkBatchSize, managedobjects.BulkStreamOptions{BatchSize: 100}.EffectiveBatchSize(),
+	assert.Equal(t, managedobjects.DefaultBulkBatchSize, managedobjects.CreateBulkStreamOptions{BatchSize: 100}.EffectiveBatchSize(),
 		"BatchSize above DefaultBulkBatchSize should be capped to DefaultBulkBatchSize")
-	assert.Equal(t, 25, managedobjects.BulkStreamOptions{BatchSize: 25}.EffectiveBatchSize(),
+	assert.Equal(t, 25, managedobjects.CreateBulkStreamOptions{BatchSize: 25}.EffectiveBatchSize(),
 		"BatchSize below DefaultBulkBatchSize should be used as-is")
-	assert.Equal(t, 1, managedobjects.BulkStreamOptions{BatchSize: 1}.EffectiveBatchSize(),
+	assert.Equal(t, 1, managedobjects.CreateBulkStreamOptions{BatchSize: 1}.EffectiveBatchSize(),
 		"minimum BatchSize of 1 should be accepted")
 }
 
@@ -239,7 +239,7 @@ func Test_CreateBulkStream_ContextCancellation(t *testing.T) {
 		}
 	}
 
-	iter := client.ManagedObjects.CreateBulkStream(ctx, pipeline.FromSlice(items), managedobjects.BulkStreamOptions{
+	iter := client.ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items),
 		BatchSize: 2,
 	})
 
@@ -362,7 +362,7 @@ func Test_DryRun_CreateBulkStream(t *testing.T) {
 		map[string]any{"name": "dry-run-device-2", "type": "c8y_TestDevice"},
 	}
 
-	iter := client.ManagedObjects.CreateBulkStream(ctx, pipeline.FromSlice(items), managedobjects.BulkStreamOptions{})
+	iter := client.ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items)})
 
 	// The dry-run transport returns a single-item mock response (not a collection
 	// envelope), so ExecuteCollection finds no items — count is 0. The key
@@ -391,7 +391,7 @@ func Test_DryRun_CreateBulkStream_RequestInspection(t *testing.T) {
 	// on the deferred execution pattern: build the request via WithDryRun so the
 	// transport intercepts it, then inspect via result.Request on a non-streaming
 	// call (CreateBulk) — which shares the same request builder as CreateBulkStream.
-	result := client.ManagedObjects.CreateBulk(ctx, items)
+	result := client.ManagedObjects.CreateBulk(ctx, managedobjects.CreateBulkOptions{Items: items})
 
 	require.NotNil(t, result.Request, "dry run should capture the request")
 	assert.Equal(t, http.MethodPost, result.Request.Method)
@@ -411,7 +411,7 @@ func Test_DryRun_UpdateBulkStream(t *testing.T) {
 		map[string]any{"id": "22222", "customField": "dry-run-update"},
 	}
 
-	iter := client.ManagedObjects.UpdateBulkStream(ctx, pipeline.FromSlice(updates), managedobjects.BulkStreamOptions{})
+	iter := client.ManagedObjects.UpdateBulkStream(ctx, managedobjects.UpdateBulkStreamOptions{Items: pipeline.FromSlice(updates)})
 
 	// The dry-run transport returns a single-item mock response (not a collection
 	// envelope), so ExecuteCollection finds no items — count is 0. The key
@@ -432,7 +432,7 @@ func Test_DryRun_UpdateBulkStream_RequestInspection(t *testing.T) {
 	}
 
 	// Use UpdateBulk directly (same request builder) so we get result.Request back.
-	result := client.ManagedObjects.UpdateBulk(ctx, updates)
+	result := client.ManagedObjects.UpdateBulk(ctx, managedobjects.UpdateBulkOptions{Items: updates})
 
 	require.NotNil(t, result.Request, "dry run should capture the request")
 	assert.Equal(t, http.MethodPut, result.Request.Method)
@@ -458,7 +458,7 @@ func Test_DryRun_CreateBulkStream_MultiBatch(t *testing.T) {
 		map[string]any{"name": "dry-c", "type": "c8y_Test"},
 	}
 
-	iter := client.ManagedObjects.CreateBulkStream(ctx, pipeline.FromSlice(items), managedobjects.BulkStreamOptions{
+	iter := client.ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items),
 		BatchSize: batchSize,
 	})
 

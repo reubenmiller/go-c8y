@@ -328,7 +328,7 @@ func Test_CreateMeasurements(t *testing.T) {
 		},
 	}
 
-	result := client.Measurements.CreateList(ctx, body)
+	result := client.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: body})
 	require.NoError(t, result.Err)
 	assert.Equal(t, 201, result.HTTPStatus)
 
@@ -356,9 +356,9 @@ func Test_CreateMeasurements_DeviceName(t *testing.T) {
 		}
 	}
 
-	result := client.Measurements.CreateList(ctx, map[string]any{
+	result := client.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: map[string]any{
 		"measurements": []map[string]any{item(1), item(2)},
-	})
+	}})
 	require.NoError(t, result.Err)
 
 	list := client.Measurements.List(ctx, measurements.ListOptions{

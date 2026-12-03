@@ -138,7 +138,7 @@ func TestEnable(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Enable(context.Background(), "t100", map[string]any{"application": map[string]any{"id": "123"}})
+	res := svc.Enable(context.Background(), "t100", EnableOptions{Body: map[string]any{"application": map[string]any{"id": "123"}}})
 	if res.Err != nil {
 		t.Fatalf("Enable: %v", res.Err)
 	}
@@ -165,7 +165,7 @@ func TestUnsubscribe(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Unsubscribe(context.Background(), "t100", "123")
+	res := svc.Unsubscribe(context.Background(), "t100", "123", UnsubscribeOptions{})
 	if res.Err != nil {
 		t.Fatalf("Unsubscribe: %v", res.Err)
 	}
@@ -186,7 +186,7 @@ func TestGetStatus(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.GetStatus(context.Background(), "123")
+	res := svc.GetStatus(context.Background(), "123", GetStatusOptions{})
 	if res.Err != nil {
 		t.Fatalf("GetStatus: %v", res.Err)
 	}
@@ -239,7 +239,7 @@ func TestUpload(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Upload(context.Background(), "123", UploadFileOptions{FilePath: file})
+	res := svc.Upload(context.Background(), "123", UploadOptions{FilePath: file})
 	if res.Err != nil {
 		t.Fatalf("Upload: %v", res.Err)
 	}
@@ -325,7 +325,7 @@ func TestDeploy(t *testing.T) {
 			})
 			defer closeFn()
 
-			res := svc.Deploy(context.Background(), DeployOptions{File: file, SkipSubscription: true})
+			res := svc.Deploy(context.Background(), "", "", DeployOptions{File: file, SkipSubscription: true})
 			if res.Err != nil {
 				t.Fatalf("Deploy: %v", res.Err)
 			}

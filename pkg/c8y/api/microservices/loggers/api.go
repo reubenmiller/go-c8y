@@ -76,12 +76,20 @@ func (s *Service) getB(name string, loggerName string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Set configures the log level of a logger by POSTing the given body (e.g.
+// SetOptions are the options of [Service.Set].
+type SetOptions struct {
+	// Body is the request body, sent as it is: a map, a json.RawMessage or any
+	// value which marshals to a JSON object, for example
+	// {"configuredLevel": "DEBUG"}.
+	Body any `url:"-"`
+}
+
+// Set configures the log level of a logger by POSTing the given body (opt.Body, e.g.
 // {"configuredLevel":"DEBUG"}). Passing {"configuredLevel":null} resets the
 // logger to its default level (the CLI delete command). The endpoint returns no
 // body on success.
-func (s *Service) Set(ctx context.Context, name string, loggerName string, body any) op.Result[jsonmodels.MicroserviceLogger] {
-	return httpcore.Execute(ctx, s.setB(name, loggerName, body), jsonmodels.NewMicroserviceLogger)
+func (s *Service) Set(ctx context.Context, name string, loggerName string, opt SetOptions) op.Result[jsonmodels.MicroserviceLogger] {
+	return httpcore.Execute(ctx, s.setB(name, loggerName, opt.Body), jsonmodels.NewMicroserviceLogger)
 }
 
 func (s *Service) setB(name string, loggerName string, body any) *httpcore.TryRequest {

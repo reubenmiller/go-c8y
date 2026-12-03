@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -219,7 +220,7 @@ func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID 
 	if moID == "" || binaryID == "" {
 		return
 	}
-	_ = mo.ChildAdditions.Assign(ctx, moID, binaryID)
+	_ = mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{Body: binaryID})
 }
 
 // Writer writes the Body of the create options of an item.

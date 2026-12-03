@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pipeline"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -120,7 +121,7 @@ func Test_BatchError_ValidationFailure(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 422, bulkErr("undefined/validationError", 2, "")
 	})
-	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), items(3))
+	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: items(3)})
 
 	var be *core.BatchError
 	require.True(t, errors.As(result.Err, &be), "expected *core.BatchError, got %T", result.Err)
@@ -138,7 +139,7 @@ func Test_BatchError_WholeRequestErrorIsPlain(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 422, `{"error":"undefined/validationError","message":"too many items"}`
 	})
-	result := newScriptClient(ss).ManagedObjects.UpdateBulk(context.Background(), []any{map[string]any{"id": "1"}})
+	result := newScriptClient(ss).ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
 
 	var be *core.BatchError
 	assert.False(t, errors.As(result.Err, &be))
@@ -150,9 +151,9 @@ func Test_BatchError_MeasurementsUseSameType(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 422, bulkErr("undefined/validationError", 0, "")
 	})
-	result := newScriptClient(ss).Measurements.CreateList(context.Background(), map[string]any{
+	result := newScriptClient(ss).Measurements.CreateList(context.Background(), measurements.CreateListOptions{Body: map[string]any{
 		"measurements": []any{map[string]any{"type": "t"}},
-	})
+	}})
 	var be *core.BatchError
 	require.True(t, errors.As(result.Err, &be), "expected *core.BatchError, got %T: %v", result.Err, result.Err)
 	assert.Equal(t, 0, be.Index)
@@ -162,7 +163,7 @@ func Test_BatchError_PartialCreate(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 409, bulkErr("identity/Duplicate", 3, "c8y_BatchId_abc")
 	})
-	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), items(5))
+	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: items(5)})
 
 	var be *core.BatchError
 	require.True(t, errors.As(result.Err, &be))
@@ -179,7 +180,7 @@ func Test_BatchError_UnknownWithoutMarker(t *testing.T) {
 	})
 	client := newScriptClient(ss)
 	client.Resty().SetRetryCount(0)
-	result := client.ManagedObjects.UpdateBulk(context.Background(), []any{map[string]any{"id": "1"}})
+	result := client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
 
 	var be *core.BatchError
 	require.True(t, errors.As(result.Err, &be))
@@ -191,7 +192,7 @@ func Test_BatchError_BulkCreateNeverResent(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 500, bulkErr("inventory/Internal Server Error", 1, "c8y_BatchId_abc")
 	})
-	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), items(3))
+	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: items(3)})
 	require.Error(t, result.Err)
 	assert.Len(t, ss.matching(http.MethodPost, moPath), 1, "a failed bulk create must not be resent")
 }
@@ -208,11 +209,11 @@ func Test_Bulk_SizeLimits(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) { return 200, mos() })
 	client := newScriptClient(ss)
 
-	tooMany := client.ManagedObjects.CreateBulk(context.Background(), items(51))
+	tooMany := client.ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: items(51)})
 	require.Error(t, tooMany.Err)
 	assert.Contains(t, tooMany.Err.Error(), "50")
 
-	empty := client.ManagedObjects.UpdateBulk(context.Background(), nil)
+	empty := client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: nil})
 	require.Error(t, empty.Err)
 	assert.Contains(t, empty.Err.Error(), "at least 1")
 
@@ -238,11 +239,11 @@ func Test_Bulk_WithExternalIDs(t *testing.T) {
 func Test_Bulk_DuplicateExternalIDInRequest(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) { return 200, mos() })
 	id := managedobjects.ExternalID{Type: "c8y_Serial", ExternalID: "SN1"}
-	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), []any{
+	result := newScriptClient(ss).ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: []any{
 		managedobjects.WithExternalIDs(map[string]any{"name": "a"}, id),
 		map[string]any{"name": "b"},
 		managedobjects.WithExternalIDs(map[string]any{"name": "c"}, id),
-	})
+	}})
 	require.Error(t, result.Err)
 	assert.Contains(t, result.Err.Error(), "items 0 and 2")
 	assert.Equal(t, 0, ss.total())
@@ -330,8 +331,7 @@ func Test_CreateBulkStream_OffsetOnFailure(t *testing.T) {
 		_ = json.Unmarshal([]byte(r.Body), &env)
 		return 200, mos(env.ManagedObjects...)
 	})
-	stream := newScriptClient(ss).ManagedObjects.CreateBulkStream(context.Background(),
-		pipeline.FromSlice(items(120)), managedobjects.BulkStreamOptions{})
+	stream := newScriptClient(ss).ManagedObjects.CreateBulkStream(context.Background(), managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items(120))})
 
 	var gotErr error
 	count := 0
@@ -379,8 +379,7 @@ func Test_CreateBulkStream_RecoversPartial(t *testing.T) {
 		}
 		return 404, "{}"
 	})
-	stream := newScriptClient(ss).ManagedObjects.CreateBulkStream(context.Background(),
-		pipeline.FromSlice(items(6)), managedobjects.BulkStreamOptions{BatchSize: 2, RecoverPartial: true})
+	stream := newScriptClient(ss).ManagedObjects.CreateBulkStream(context.Background(), managedobjects.CreateBulkStreamOptions{Items: pipeline.FromSlice(items(6)), BatchSize: 2, RecoverPartial: true})
 
 	var ids []string
 	for mo, err := range stream.Items() {

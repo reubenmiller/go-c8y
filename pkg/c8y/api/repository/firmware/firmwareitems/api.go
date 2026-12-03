@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
@@ -552,7 +553,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					// URL format: https://.../inventory/binaries/{id}
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
-						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), binaryID)
+						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{Body: binaryID})
 						if additionResult.IsError() {
 							// Don't fail the update if child addition fails, just note in meta
 							updateBody["_childAdditionError"] = additionResult.Err.Error()

@@ -40,8 +40,11 @@ func (s *Service) getB() *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListUsersOptions are the options of [Service.ListUsers]. It has no fields yet.
+type ListUsersOptions struct{}
+
 // Retrieve the subscribed users of the current application
-func (s *Service) ListUsers(ctx context.Context) op.Result[jsonmodels.MicroserviceUser] {
+func (s *Service) ListUsers(ctx context.Context, opt ListUsersOptions) op.Result[jsonmodels.MicroserviceUser] {
 	return httpcore.ExecuteCollection(ctx, s.listUsersB(), "users", "", jsonmodels.NewMicroserviceUser)
 }
 
@@ -53,12 +56,15 @@ func (s *Service) listUsersB() *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListSettingsOptions are the options of [Service.ListSettings]. It has no fields yet.
+type ListSettingsOptions struct{}
+
 // ListSettings returns the current application settings.
 //
 // Cumulocity answers with a flat key/value JSON object (for example
 // {"key1":"v1","key2":"v2"}), not a collection, so the result is a single
 // MicroserviceSettings document. Use Map() or Get(key) to read the values.
-func (s *Service) ListSettings(ctx context.Context) op.Result[jsonmodels.MicroserviceSettings] {
+func (s *Service) ListSettings(ctx context.Context, opt ListSettingsOptions) op.Result[jsonmodels.MicroserviceSettings] {
 	return httpcore.Execute(ctx, s.listSettingsB(), jsonmodels.NewMicroserviceSettings)
 }
 

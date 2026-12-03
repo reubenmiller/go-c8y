@@ -88,7 +88,7 @@ func Test_ChildDevices_AssignUnassign(t *testing.T) {
 	parent := testcore.CreateManagedObject(t, client)
 	c1 := testcore.CreateManagedObject(t, client)
 
-	assignRes := client.Devices.ChildDevices.Assign(ctx, parent.Data.ID(), c1.Data.ID())
+	assignRes := client.Devices.ChildDevices.Assign(ctx, parent.Data.ID(), childdevices.AssignOptions{Body: c1.Data.ID()})
 	require.NoError(t, assignRes.Err)
 
 	listRes := client.Devices.ChildDevices.List(ctx, parent.Data.ID(), childdevices.ListOptions{})
@@ -105,7 +105,7 @@ func Test_ChildDevices_AssignUnassign(t *testing.T) {
 	}})
 	require.NoError(t, createRes.Err)
 
-	unassignRes := client.Devices.ChildDevices.Unassign(ctx, parent.Data.ID(), c1.Data.ID())
+	unassignRes := client.Devices.ChildDevices.Unassign(ctx, parent.Data.ID(), c1.Data.ID(), childdevices.UnassignOptions{})
 	require.NoError(t, unassignRes.Err)
 }
 
@@ -117,7 +117,7 @@ func Test_ChildAssets_AssignUnassign(t *testing.T) {
 	parent := testcore.CreateManagedObject(t, client)
 	c1 := testcore.CreateManagedObject(t, client)
 
-	assignRes := client.Devices.ChildAssets.Assign(ctx, parent.Data.ID(), c1.Data.ID())
+	assignRes := client.Devices.ChildAssets.Assign(ctx, parent.Data.ID(), childassets.AssignOptions{Body: c1.Data.ID()})
 	require.NoError(t, assignRes.Err)
 
 	listRes := client.Devices.ChildAssets.List(ctx, parent.Data.ID(), childassets.ListOptions{})
@@ -134,7 +134,7 @@ func Test_ChildAssets_AssignUnassign(t *testing.T) {
 	}})
 	require.NoError(t, createRes.Err)
 
-	unassignRes := client.Devices.ChildAssets.Unassign(ctx, parent.Data.ID(), c1.Data.ID())
+	unassignRes := client.Devices.ChildAssets.Unassign(ctx, parent.Data.ID(), c1.Data.ID(), childassets.UnassignOptions{})
 	require.NoError(t, unassignRes.Err)
 }
 
@@ -146,7 +146,7 @@ func Test_ChildAdditions_AssignUnassign(t *testing.T) {
 	parent := testcore.CreateManagedObject(t, client)
 	c1 := testcore.CreateManagedObject(t, client)
 
-	assignRes := client.Devices.ChildAdditions.Assign(ctx, parent.Data.ID(), c1.Data.ID())
+	assignRes := client.Devices.ChildAdditions.Assign(ctx, parent.Data.ID(), childadditions.AssignOptions{Body: c1.Data.ID()})
 	require.NoError(t, assignRes.Err)
 
 	listRes := client.Devices.ChildAdditions.List(ctx, parent.Data.ID(), childadditions.ListOptions{})
@@ -163,6 +163,6 @@ func Test_ChildAdditions_AssignUnassign(t *testing.T) {
 	}})
 	require.NoError(t, createRes.Err)
 
-	unassignRes := client.Devices.ChildAdditions.Unassign(ctx, parent.Data.ID(), c1.Data.ID())
+	unassignRes := client.Devices.ChildAdditions.Unassign(ctx, parent.Data.ID(), c1.Data.ID(), childadditions.UnassignOptions{})
 	require.NoError(t, unassignRes.Err)
 }

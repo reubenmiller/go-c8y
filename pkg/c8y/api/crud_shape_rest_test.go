@@ -343,7 +343,7 @@ func restCases() []restCase {
 		}},
 		{"notification2.CreateRaw id", func(c *Client) error { return c.Notification2.Create(ctx, notification2.CreateOptions{Body: raw}).Err }},
 		{"notification2.CreateTokenRaw", func(c *Client) error {
-			return c.Notification2.CreateToken(ctx, notification2.TokenOptions{Body: raw}).Err
+			return c.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{Body: raw}).Err
 		}},
 		// features, retention rules, smart rest templates, data services
 		{"features.List", func(c *Client) error { return c.Features.List(ctx, features.ListOptions{}).Err }},
@@ -528,7 +528,7 @@ func TestRestBody_TypedFieldsOverBody(t *testing.T) {
 	})
 	t.Run("token without the default subscriber", func(t *testing.T) {
 		lines := restRequests(t, func(c *Client) error {
-			return c.Notification2.CreateToken(ctx, notification2.TokenOptions{
+			return c.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{
 				Body: map[string]any{"subscription": "s", "type": "mqtt"}, ExpiresInMinutes: 5,
 			}).Err
 		})

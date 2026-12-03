@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childdevices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 )
@@ -35,7 +36,7 @@ func Test_WithNotFoundAsError_Delete(t *testing.T) {
 			return op.Result[any]{Err: r.Err, Status: r.Status, HTTPStatus: r.HTTPStatus}
 		},
 		"child devices unassign": func(ctx context.Context) op.Result[any] {
-			r := client.ManagedObjects.ChildDevices.Unassign(ctx, "1", "2")
+			r := client.ManagedObjects.ChildDevices.Unassign(ctx, "1", "2", childdevices.UnassignOptions{})
 			return op.Result[any]{Err: r.Err, Status: r.Status, HTTPStatus: r.HTTPStatus}
 		},
 	}

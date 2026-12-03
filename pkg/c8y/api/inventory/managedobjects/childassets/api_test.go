@@ -113,7 +113,7 @@ func TestAssignPostsReference(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Assign(context.Background(), "100", "55"); res.Err != nil {
+	if res := svc.Assign(context.Background(), "100", AssignOptions{Body: "55"}); res.Err != nil {
 		t.Fatalf("Assign: %v", res.Err)
 	}
 	if method != http.MethodPost || path != "/inventory/managedObjects/100/childAssets" {
@@ -137,7 +137,7 @@ func TestUnassignDeletesByPath(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Unassign(context.Background(), "100", "55"); res.Err != nil {
+	if res := svc.Unassign(context.Background(), "100", "55", UnassignOptions{}); res.Err != nil {
 		t.Fatalf("Unassign: %v", res.Err)
 	}
 	if method != http.MethodDelete || path != "/inventory/managedObjects/100/childAssets/55" {

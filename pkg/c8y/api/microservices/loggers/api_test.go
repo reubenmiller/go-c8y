@@ -86,7 +86,7 @@ func TestSet(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Set(context.Background(), "my-svc", "org.example", map[string]any{"configuredLevel": "DEBUG"})
+	res := svc.Set(context.Background(), "my-svc", "org.example", SetOptions{Body: map[string]any{"configuredLevel": "DEBUG"}})
 	if res.Err != nil {
 		t.Fatalf("Set: %v", res.Err)
 	}

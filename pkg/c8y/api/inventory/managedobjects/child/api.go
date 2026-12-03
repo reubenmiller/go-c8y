@@ -37,3 +37,21 @@ type CreateOptions struct {
 	// value which marshals to a JSON object.
 	Body any
 }
+
+// AssignOptions are the options to assign an existing managed object as a child.
+type AssignOptions struct {
+	// Body is the child to assign: the ID of the managed object (a string), a
+	// list of IDs ([]string, one request), or a managed object reference (a
+	// map, a json.RawMessage or any value which marshals to a JSON object, for
+	// example {"managedObject": {"id": "42"}}), which is sent as it is.
+	Body any
+}
+
+// UnassignOptions are the options to remove one child reference. There are none yet.
+type UnassignOptions struct{}
+
+// UnassignManyOptions are the options to remove several child references in one request.
+type UnassignManyOptions struct {
+	// ChildIDs are the IDs of the managed objects to remove from the parent.
+	ChildIDs []string
+}

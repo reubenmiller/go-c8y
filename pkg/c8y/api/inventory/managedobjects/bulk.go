@@ -122,7 +122,7 @@ func (s *Service) RecoverCreateBulk(ctx context.Context, items []any, err *core.
 		for _, i := range missing {
 			toCreate = append(toCreate, items[i])
 		}
-		created := s.CreateBulk(ctx, toCreate)
+		created := s.CreateBulk(ctx, CreateBulkOptions{Items: toCreate})
 		if created.Err != nil {
 			return nil, fmt.Errorf("recover bulk create: create the %d missing managed objects: %w", len(missing), created.Err)
 		}
@@ -144,7 +144,7 @@ func (s *Service) RecoverCreateBulk(ctx context.Context, items []any, err *core.
 		for _, mo := range found {
 			updates = append(updates, map[string]any{"id": mo.ID(), err.Marker: nil})
 		}
-		if res := s.UpdateBulk(ctx, updates); res.Err != nil {
+		if res := s.UpdateBulk(ctx, UpdateBulkOptions{Items: updates}); res.Err != nil {
 			return results, fmt.Errorf("recover bulk create: all managed objects exist, but removing marker %s failed: %w", err.Marker, res.Err)
 		}
 	}

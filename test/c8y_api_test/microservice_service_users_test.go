@@ -20,7 +20,7 @@ func Test_Microservices_ListServiceUsers(t *testing.T) {
 		t.Skip("the tenant owns no microservice to read the service users of")
 	}
 
-	users := client.Microservices.ListServiceUsers(ctx, app.ID())
+	users := client.Microservices.ListServiceUsers(ctx, app.ID(), microservices.ListServiceUsersOptions{})
 	require.NoError(t, users.Err)
 	n := 0
 	for user, err := range users.Items() {
@@ -30,6 +30,6 @@ func Test_Microservices_ListServiceUsers(t *testing.T) {
 	}
 	assert.Positive(t, n, "a microservice has at least the service user of its own tenant")
 
-	byName := client.Microservices.ListServiceUsers(ctx, "name:"+app.Name())
+	byName := client.Microservices.ListServiceUsers(ctx, "name:"+app.Name(), microservices.ListServiceUsersOptions{})
 	require.NoError(t, byName.Err, "the microservice can also be given by name")
 }

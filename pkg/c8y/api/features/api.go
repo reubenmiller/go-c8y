@@ -94,15 +94,21 @@ func (s *Service) updateB(key string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// EnableOptions are the options of [Service.Enable]. It has no fields yet.
+type EnableOptions struct{}
+
 // Enable a feature
-func (s *Service) Enable(ctx context.Context, key string) op.Result[jsonmodels.Feature] {
+func (s *Service) Enable(ctx context.Context, key string, opt EnableOptions) op.Result[jsonmodels.Feature] {
 	return httpcore.Execute(ctx, s.updateB(key, &model.Feature{
 		Active: true,
 	}), jsonmodels.NewFeature)
 }
 
+// DisableOptions are the options of [Service.Disable]. It has no fields yet.
+type DisableOptions struct{}
+
 // Disable a feature
-func (s *Service) Disable(ctx context.Context, key string) op.Result[jsonmodels.Feature] {
+func (s *Service) Disable(ctx context.Context, key string, opt DisableOptions) op.Result[jsonmodels.Feature] {
 	return httpcore.Execute(ctx, s.updateB(key, &model.Feature{
 		Active: false,
 	}), jsonmodels.NewFeature)

@@ -194,7 +194,7 @@ type ListSupportedMeasurementsOptions struct{}
 
 // ListSupportedMeasurements gets supported measurement types for a device
 func (s *Service) ListSupportedMeasurements(ctx context.Context, id string, opt ListSupportedMeasurementsOptions) op.Result[jsonmodels.SupportedMeasurements] {
-	return s.managedObjects.ListSupportedMeasurements(ctx, id)
+	return s.managedObjects.ListSupportedMeasurements(ctx, id, managedobjects.ListSupportedMeasurementsOptions{})
 }
 
 // ListSupportedSeriesOptions are the options of [Service.ListSupportedSeries].
@@ -203,7 +203,7 @@ type ListSupportedSeriesOptions struct{}
 
 // ListSupportedSeries gets supported series for a device
 func (s *Service) ListSupportedSeries(ctx context.Context, id string, opt ListSupportedSeriesOptions) op.Result[jsonmodels.SupportedSeries] {
-	return s.managedObjects.ListSupportedSeries(ctx, id)
+	return s.managedObjects.ListSupportedSeries(ctx, id, managedobjects.ListSupportedSeriesOptions{})
 }
 
 func init() { servicefactory.Register(newService) }

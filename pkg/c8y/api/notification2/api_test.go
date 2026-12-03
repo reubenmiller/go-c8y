@@ -216,7 +216,7 @@ func TestDeleteBySourceResolvesSource(t *testing.T) {
 }
 
 // TestCreateTokenRawPassesRawBody verifies the token body is POSTed as-is,
-// including fields the typed TokenOptions does not model (type/signed).
+// including fields the typed CreateTokenOptions does not model (type/signed).
 func TestCreateTokenRawPassesRawBody(t *testing.T) {
 	var path, method string
 	var body map[string]any
@@ -230,7 +230,7 @@ func TestCreateTokenRawPassesRawBody(t *testing.T) {
 	defer closeFn()
 
 	raw := json.RawMessage(`{"subscriber":"sub1","subscription":"mySub","type":"notification","signed":true}`)
-	res := svc.CreateToken(context.Background(), TokenOptions{Body: raw})
+	res := svc.CreateToken(context.Background(), CreateTokenOptions{Body: raw})
 	if res.Err != nil {
 		t.Fatalf("CreateTokenRaw: %v", res.Err)
 	}
@@ -256,7 +256,7 @@ func TestCreateTokenDefaultsSubscriber(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.CreateToken(context.Background(), TokenOptions{Subscription: "mySub"}); res.Err != nil {
+	if res := svc.CreateToken(context.Background(), CreateTokenOptions{Subscription: "mySub"}); res.Err != nil {
 		t.Fatalf("CreateToken: %v", res.Err)
 	}
 	if body["subscriber"] != "goc8y" {
@@ -277,7 +277,7 @@ func TestUnsubscribeSubscriber(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.UnsubscribeSubscriber(context.Background(), "my-token")
+	res := svc.UnsubscribeSubscriber(context.Background(), "my-token", UnsubscribeSubscriberOptions{})
 	if res.Err != nil {
 		t.Fatalf("UnsubscribeSubscriber: %v", res.Err)
 	}
@@ -308,7 +308,7 @@ func TestRenewTokenLogger(t *testing.T) {
 	svc.svc.Logger = slog.New(slog.NewTextHandler(&svcBuf, nil))
 
 	if _, err := svc.RenewToken(context.Background(), ClientOptions{
-		Options: TokenOptions{Subscription: "mySub", Subscriber: "me"},
+		Options: CreateTokenOptions{Subscription: "mySub", Subscriber: "me"},
 	}); err != nil {
 		t.Fatalf("RenewToken: %v", err)
 	}
@@ -318,7 +318,7 @@ func TestRenewTokenLogger(t *testing.T) {
 
 	svcBuf.Reset()
 	if _, err := svc.RenewToken(context.Background(), ClientOptions{
-		Options: TokenOptions{Subscription: "mySub", Subscriber: "me"},
+		Options: CreateTokenOptions{Subscription: "mySub", Subscriber: "me"},
 		Logger:  slog.New(slog.NewTextHandler(&optBuf, nil)),
 	}); err != nil {
 		t.Fatalf("RenewToken: %v", err)

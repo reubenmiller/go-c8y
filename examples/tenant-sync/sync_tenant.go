@@ -117,9 +117,9 @@ func (s *Syncer) SyncFeatures(ctx context.Context, specs []FeatureSpec) error {
 
 			var err error
 			if spec.IsEnabled() {
-				err = s.Client.Features.Enable(ctx, spec.Key).Err
+				err = s.Client.Features.Enable(ctx, spec.Key, features.EnableOptions{}).Err
 			} else {
-				err = s.Client.Features.Disable(ctx, spec.Key).Err
+				err = s.Client.Features.Disable(ctx, spec.Key, features.DisableOptions{}).Err
 			}
 			s.record(SectionFeatures, spec.Key, ActionUpdated, desired, err)
 			continue
@@ -130,7 +130,7 @@ func (s *Syncer) SyncFeatures(ctx context.Context, specs []FeatureSpec) error {
 			s.record(SectionFeatures, spec.Key, ActionUnchanged, desired, nil)
 			continue
 		}
-		result := s.Client.Features.Tenants.SetForTenant(ctx, spec.Key, tenantID, spec.IsEnabled())
+		result := s.Client.Features.Tenants.SetForTenant(ctx, spec.Key, tenantID, tenantoverrides.SetForTenantOptions{Active: spec.IsEnabled()})
 		s.record(SectionFeatures, spec.Key, ActionUpdated, desired, result.Err)
 	}
 	return nil

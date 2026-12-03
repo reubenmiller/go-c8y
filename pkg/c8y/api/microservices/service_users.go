@@ -14,6 +14,9 @@ import (
 	"resty.dev/v3"
 )
 
+// ListServiceUsersOptions are the options of [Service.ListServiceUsers]. It has no fields yet.
+type ListServiceUsersOptions struct{}
+
 // ListServiceUsers lists the service users of a microservice: one per tenant
 // subscribed to it, with the credentials the microservice uses there.
 //
@@ -21,7 +24,7 @@ import (
 // ResolveID accepts). The microservice is resolved and its bootstrap user
 // fetched first; both are reads and are sent also in a dry run, so the dry
 // run shows the subscriptions request with the bootstrap user's credentials.
-func (s *Service) ListServiceUsers(ctx context.Context, id string) op.Result[jsonmodels.ApplicationUser] {
+func (s *Service) ListServiceUsers(ctx context.Context, id string, opt ListServiceUsersOptions) op.Result[jsonmodels.ApplicationUser] {
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	appID, err := s.ResolveID(lookupCtx, id, nil)
 	if err != nil {

@@ -53,7 +53,9 @@ type Service struct {
 	deviceResolver *managedobjects.DeviceResolver
 }
 
-type TokenOptions struct {
+// CreateTokenOptions are the options of [Service.CreateToken] and the options
+// of the token of a notification client ([ClientOptions.Options]).
+type CreateTokenOptions struct {
 	// Body is the request body of CreateToken, sent as it is. The typed fields
 	// which are set are written over it, and the default subscriber is not
 	// applied to it. It is used by CreateToken only.
@@ -66,7 +68,8 @@ type TokenOptions struct {
 	Shared            bool   `json:"shared,omitempty"`
 }
 
-func (nt *TokenOptions) GetDefaultSubscriber() string {
+// GetDefaultSubscriber returns DefaultSubscriber, or "goc8y" when it is empty.
+func (nt *CreateTokenOptions) GetDefaultSubscriber() string {
 	if nt.DefaultSubscriber != "" {
 		return nt.DefaultSubscriber
 	}
@@ -140,7 +143,7 @@ func (c *TokenClaim) HasExpired() bool {
 type ClientOptions struct {
 	Token             string
 	Consumer          string
-	Options           TokenOptions
+	Options           CreateTokenOptions
 	ConnectionOptions notification2.ConnectionOptions
 
 	// Logger receives the log messages of the token handling and of the client
@@ -289,7 +292,7 @@ func (s *Service) deleteBySourceB(opt DeleteBySourceOptions) *httpcore.TryReques
 // CreateToken creates a token for a subscription. With opt.Body, the request
 // body is the body with the typed fields written over it, and the default
 // subscriber is not applied.
-func (s *Service) CreateToken(ctx context.Context, opt TokenOptions) op.Result[jsonmodels.Notification2Token] {
+func (s *Service) CreateToken(ctx context.Context, opt CreateTokenOptions) op.Result[jsonmodels.Notification2Token] {
 	if opt.Body != nil {
 		body, err := bodydoc.Apply(opt.Body, []bodydoc.Value{
 			{Path: "expiresInMinutes", Value: opt.ExpiresInMinutes},
@@ -318,7 +321,11 @@ func (s *Service) createTokenB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func (s *Service) UnsubscribeSubscriber(ctx context.Context, token string) op.Result[UnsubscribeResponse] {
+// UnsubscribeSubscriberOptions are the options of [Service.UnsubscribeSubscriber]. It has no fields yet.
+type UnsubscribeSubscriberOptions struct{}
+
+// UnsubscribeSubscriber unsubscribes the subscriber of the token.
+func (s *Service) UnsubscribeSubscriber(ctx context.Context, token string, opt UnsubscribeSubscriberOptions) op.Result[UnsubscribeResponse] {
 	return httpcore.Execute(ctx, s.unsubscribeSubscriberB(token), func(data []byte) UnsubscribeResponse {
 		var result UnsubscribeResponse
 		json.Unmarshal(data, &result)
@@ -415,7 +422,7 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 	}
 
 	s.log(opt).Info("Creating new notification2 token")
-	result := s.CreateToken(ctx, TokenOptions{
+	result := s.CreateToken(ctx, CreateTokenOptions{
 		ExpiresInMinutes:  expiresInMinutes,
 		Subscription:      subscription,
 		Subscriber:        subscriber,

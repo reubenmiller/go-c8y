@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Features.Tenants.Enable(ctx, "my-feature")
+//	result := client.Features.Tenants.Enable(ctx, "my-feature", tenantoverrides.EnableOptions{})
 //	fmt.Println(result.Err)
 package tenantoverrides
