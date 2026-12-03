@@ -74,7 +74,6 @@ func round3aCases(t *testing.T) []restCase {
 	csvFile := "devices.csv"
 	require.NoError(t, os.WriteFile(csvFile, []byte("ID\tNAME\ndev1\tn\n"), 0o600))
 	model := &dtm.Model{Assets: []dtm.ModelAsset{{ExternalID: "a1", Asset: map[string]any{"name": "n"}}}}
-	_, _, _, _, _, _, _, _, _ = raw, m, dir, zipFile, csvFile, model, ctx, types.AlarmSeverity(""), pagination.PaginationOptions{}
 	return []restCase{
 		{"alarms.UpdateList", func(c *Client) error {
 			return c.Alarms.UpdateList(ctx, alarms.UpdateListOptions{Status: []types.AlarmStatus{"ACTIVE"}, Source: "7", Body: m}).Err
@@ -212,8 +211,6 @@ func round3aCases(t *testing.T) []restCase {
 		}},
 	}
 }
-
-var _ = []any{applications.DeleteOptions{}, currentapplication.Service{}, versions.Service{}, datahub.Service{}, jobs.Service{}, dataprep.Service{}, devices.Service{}, registration.Service{}, alarms.Service{}}
 
 // TestRound3a_RequestsUnchanged compares the requests of every changed call
 // with the ones recorded from the API before the step (round3aGolden).

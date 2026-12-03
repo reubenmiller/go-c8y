@@ -280,7 +280,7 @@ First part of round 3 of the change `openspec/changes/one-crud-shape`: the reque
   | `DigitalTwin.Assets.LinkedSeries.GetSource(ctx, asset, fragment, series)` | `... GetSource(ctx, asset, fragment, series, dtm.GetSourceOptions{})` |
   | `DigitalTwin.Assets.LinkedSeries.DeleteSource(ctx, asset, fragment, series)` | `... DeleteSource(ctx, asset, fragment, series, dtm.DeleteSourceOptions{})` |
   | `DigitalTwin.Assets.LinkedSeries.SetLabel(ctx, asset, fragment, series, label)` | `... SetLabel(ctx, asset, fragment, series, label, dtm.SetLabelOptions{})` |
-* **Breaking**: options types are renamed to `<Method>Options` (`UploadFileOptions` of an upload is the type of the options of that method, as `binaries.CreateOptions`):
+* **Breaking**: options types are renamed to `<Method>Options` (the options of an upload are a type of their own with the fields of `core.UploadFileOptions`, as `binaries.CreateOptions`):
 
   | Before | After |
   |---|---|
