@@ -241,8 +241,8 @@ func TestUnassign(t *testing.T) {
 			svc := f.client()
 
 			for _, res := range []op.Result[core.NoContent]{
-				svc.Assets.SubAssets.Unassign(context.Background(), "1", "2"),
-				svc.Assets.Devices.Unassign(context.Background(), "1", "3"),
+				svc.Assets.SubAssets.Unassign(context.Background(), "1", "2", dtm.UnassignOptions{}),
+				svc.Assets.Devices.Unassign(context.Background(), "1", "3", dtm.UnassignOptions{}),
 			} {
 				if tt.err {
 					if res.Err == nil {
@@ -261,7 +261,7 @@ func TestAssignDeviceByName(t *testing.T) {
 	f.handle(http.MethodGet, "/inventory/managedObjects", reply(http.StatusOK, `{"managedObjects":[{"id":"555476","name":"pump-ctrl"}],"statistics":{"currentPage":1,"pageSize":5}}`))
 	f.handle(http.MethodPost, "/service/dtm/assets/1/devices/555476", reply(http.StatusCreated, `{"id":"1"}`))
 
-	res := f.client().Assets.Devices.Assign(context.Background(), "1", "name:pump-ctrl")
+	res := f.client().Assets.Devices.Assign(context.Background(), "1", "name:pump-ctrl", dtm.AssignOptions{})
 	wantStatus(t, res, op.StatusCreated)
 	if res.Meta["deviceId"] != "555476" {
 		t.Errorf("meta = %v", res.Meta)
@@ -377,7 +377,7 @@ func TestLinkedSeriesDeleteAndLabel(t *testing.T) {
 		t.Errorf("delete query = %v", q)
 	}
 
-	res := svc.Assets.LinkedSeries.SetLabel(context.Background(), "1", "c8y_Flow", "F", "Flow")
+	res := svc.Assets.LinkedSeries.SetLabel(context.Background(), "1", "c8y_Flow", "F", "Flow", dtm.SetLabelOptions{})
 	mustOK(t, res)
 	reqs, bodies := f.sent(http.MethodPut, "/service/dtm/assets/1/linkedSeries/c8y_Flow/F/label")
 	if !strings.HasPrefix(reqs[0].Header.Get("Content-Type"), "text/plain") || bodies[0] != "Flow" {
@@ -596,14 +596,14 @@ func TestCompose(t *testing.T) {
 	f.handle(http.MethodPost, "/service/dtm/definitions/properties/compose", reply(http.StatusOK, `{"type":"object","properties":{"maxFlow":{"type":"number"}}}`))
 	svc := f.client()
 
-	res := svc.Definitions.Properties.Compose(context.Background(), []dtm.ComposeItem{{Identifier: "maxFlow", Context: dtm.ContextAsset}})
+	res := svc.Definitions.Properties.Compose(context.Background(), dtm.ComposeOptions{Items: []dtm.ComposeItem{{Identifier: "maxFlow", Context: dtm.ContextAsset}}})
 	if mustOK(t, res).Get("properties.maxFlow.type").String() != "number" {
 		t.Errorf("schema = %s", res.Data.Bytes())
 	}
 	if _, bodies := f.sent(http.MethodPost, "/service/dtm/definitions/properties/compose"); strings.TrimSpace(bodies[0]) != `[{"identifier":"maxFlow","context":"asset"}]` {
 		t.Errorf("compose body = %s", bodies[0])
 	}
-	if res := svc.Definitions.Events.Compose(context.Background(), []dtm.ComposeItem{{Identifier: "a"}}); res.Err == nil {
+	if res := svc.Definitions.Events.Compose(context.Background(), dtm.ComposeOptions{Items: []dtm.ComposeItem{{Identifier: "a"}}}); res.Err == nil {
 		t.Error("compose must fail for non-property definitions")
 	}
 }

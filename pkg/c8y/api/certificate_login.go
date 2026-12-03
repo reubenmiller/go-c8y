@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/jwe"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/logintokens"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -36,7 +37,7 @@ func (c *Client) certificateLogin(ctx context.Context, opts *LoginOptions) (stri
 		return "", time.Time{}, fmt.Errorf("certificate login: %w", err)
 	}
 	if transport == authentication.CertificateTransportMTLS {
-		tok := c.Devices.CreateAccessToken(ctx)
+		tok := c.Devices.CreateAccessToken(ctx, devices.CreateAccessTokenOptions{})
 		if tok.Err != nil {
 			return "", time.Time{}, mtlsLoginError(tok.Err, c.common.MTLSPort)
 		}

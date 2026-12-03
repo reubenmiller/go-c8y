@@ -95,7 +95,7 @@ type GetOptions struct {
 // to an id first.
 func (s *AssetService) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	if ext, ok := externalIDOf(ref); ok {
-		return s.GetByExternalID(ctx, ext, opt)
+		return s.GetByExternalID(ctx, ext, GetByExternalIDOptions(opt))
 	}
 	meta := map[string]any{}
 	id, err := s.ResolveID(ctx, ref, meta)
@@ -115,14 +115,19 @@ func (s *AssetService) getB(id string, opt GetOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetByExternalIDOptions are the options of [AssetService.GetByExternalID]. They
+// are the fields of [GetOptions]; WithLatestValues is not supported by the
+// endpoint and is not sent.
+type GetByExternalIDOptions GetOptions
+
 // GetByExternalID returns the asset whose c8y_ExternalId is externalID.
 // WithLatestValues is not supported by this endpoint and is not sent.
-func (s *AssetService) GetByExternalID(ctx context.Context, externalID string, opt GetOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *AssetService) GetByExternalID(ctx context.Context, externalID string, opt GetByExternalIDOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	if externalID == "" {
 		return op.Failed[jsonmodels.DigitalTwinAsset](fmt.Errorf("empty asset external id"), false)
 	}
 	opt.WithLatestValues = false
-	return httpcore.Execute(ctx, s.getByExternalIDB(externalID, opt), jsonmodels.NewDigitalTwinAsset)
+	return httpcore.Execute(ctx, s.getByExternalIDB(externalID, GetOptions(opt)), jsonmodels.NewDigitalTwinAsset)
 }
 
 func (s *AssetService) getByExternalIDB(externalID string, opt GetOptions) *httpcore.TryRequest {
@@ -223,7 +228,7 @@ func (s *AssetService) resolveID(ctx context.Context, ref string, meta map[strin
 	ctx = ctxhelpers.ResolutionContext(ctx)
 
 	if ext, ok := externalIDOf(ref); ok {
-		res := s.GetByExternalID(ctx, ext, GetOptions{})
+		res := s.GetByExternalID(ctx, ext, GetByExternalIDOptions{})
 		if res.Err != nil {
 			return "", res.Err
 		}

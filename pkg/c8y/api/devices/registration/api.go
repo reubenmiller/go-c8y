@@ -218,15 +218,13 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 /*
 * Device Credentials
  */
-// CreateCredentialsOptions are the options to request device credentials.
+// CreateCredentialsOptions are the options to request device credentials. The
+// external ID of the device is a parameter of [Service.CreateCredentials].
 type CreateCredentialsOptions struct {
 	// Body is the request body, sent as it is (a map, a json.RawMessage). The
-	// typed fields which are set are written over it. Without a Body the typed
-	// fields are the request body.
+	// typed fields which are set (and the external ID of the device) are
+	// written over it. Without a Body they are the request body.
 	Body any `json:"-"`
-
-	// External ID of the device
-	ID string `json:"id,omitempty"`
 
 	// Security token which is required and verified against during device request acceptance.
 	// See Security token policy for more details on configuration. See Update specific new device
@@ -236,13 +234,14 @@ type CreateCredentialsOptions struct {
 
 // CreateCredentials requests device credentials for a device that does not yet
 // have credentials. It posts to the device-credentials endpoint, which is
-// distinct from the new-device-requests endpoint used by Create.
-func (s *Service) CreateCredentials(ctx context.Context, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials] {
-	var body any = opt
+// distinct from the new-device-requests endpoint used by Create. The id is the
+// external ID of the device.
+func (s *Service) CreateCredentials(ctx context.Context, id string, opt CreateCredentialsOptions) op.Result[jsonmodels.DeviceCredentials] {
+	var body any = credentialsRequest{ID: id, SecurityToken: opt.SecurityToken}
 	if opt.Body != nil {
 		var err error
 		body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{
-			{Path: "id", Value: opt.ID},
+			{Path: "id", Value: id},
 			{Path: "securityToken", Value: opt.SecurityToken},
 		}, nil)
 		if err != nil {
@@ -250,6 +249,13 @@ func (s *Service) CreateCredentials(ctx context.Context, opt CreateCredentialsOp
 		}
 	}
 	return httpcore.Execute(ctx, s.createCredentialsB(body), jsonmodels.NewDeviceCredentials)
+}
+
+// credentialsRequest is the body of the request for device credentials, when
+// the options have no Body.
+type credentialsRequest struct {
+	ID            string `json:"id,omitempty"`
+	SecurityToken string `json:"securityToken,omitempty"`
 }
 
 func (s *Service) createCredentialsB(body any) *httpcore.TryRequest {
@@ -302,7 +308,9 @@ func (s *Service) PollNewDeviceRequest(ctx context.Context, id string, interval 
 	return done, err
 }
 
-type UploadFileOptions = core.UploadFileOptions
+// CreateBulkOptions are the options to register devices in bulk. The CSV file
+// is read from FilePath or Reader (see core.UploadFileOptions for the fields).
+type CreateBulkOptions core.UploadFileOptions
 
 /*
 * Bulk Registration
@@ -312,11 +320,11 @@ type UploadFileOptions = core.UploadFileOptions
 // registration documentation for the columns). It is sent as the only part of
 // the multipart request; Name and ContentType name the part. Rows that fail
 // are listed in the result's FailedCreationList, the request itself succeeds.
-func (s *Service) CreateBulk(ctx context.Context, opt UploadFileOptions) op.Result[jsonmodels.BulkNewDeviceRequests] {
-	return httpcore.Execute(ctx, s.createBulkB(opt), jsonmodels.NewBulkNewDeviceRequests)
+func (s *Service) CreateBulk(ctx context.Context, opt CreateBulkOptions) op.Result[jsonmodels.BulkNewDeviceRequests] {
+	return httpcore.Execute(ctx, s.createBulkB(core.UploadFileOptions(opt)), jsonmodels.NewBulkNewDeviceRequests)
 }
 
-func (s *Service) createBulkB(opt UploadFileOptions) *httpcore.TryRequest {
+func (s *Service) createBulkB(opt core.UploadFileOptions) *httpcore.TryRequest {
 	// The endpoint takes only the file, without the "object" metadata part
 	// that binary uploads carry.
 	file := httpcore.NewMultiPartFileFields(opt)[0]

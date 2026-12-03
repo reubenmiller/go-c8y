@@ -277,7 +277,7 @@ func statusRule(inProgress bool, errMsg, at string) string {
 }
 
 func TestDeployWait(t *testing.T) {
-	wait := dataprep.WaitOptions{Timeout: 5 * time.Second, PollInterval: time.Millisecond}
+	wait := dataprep.WaitDeployedOptions{Timeout: 5 * time.Second, PollInterval: time.Millisecond}
 
 	t.Run("waits for a fresh, finished status", func(t *testing.T) {
 		f := newFake(t)
@@ -319,7 +319,7 @@ func TestDeployWait(t *testing.T) {
 	t.Run("times out", func(t *testing.T) {
 		f := newFake(t)
 		f.handle(http.MethodGet, pathDeployed, reply(http.StatusOK, statusRule(true, "", "2026-11-24T00:01:00.000Z")))
-		res := f.client().Rules.WaitDeployed(context.Background(), "tiny-edge-events", dataprep.WaitOptions{Timeout: 50 * time.Millisecond, PollInterval: 5 * time.Millisecond})
+		res := f.client().Rules.WaitDeployed(context.Background(), "tiny-edge-events", dataprep.WaitDeployedOptions{Timeout: 50 * time.Millisecond, PollInterval: 5 * time.Millisecond})
 		if res.Err == nil || !errors.Is(res.Err, context.DeadlineExceeded) {
 			t.Errorf("err = %v", res.Err)
 		}
@@ -415,7 +415,7 @@ func TestRunTests(t *testing.T) {
 	f.handle(http.MethodPost, pathRunTests, reply(http.StatusOK, fixture(t, "run_tests_response.json")))
 	svc := f.client()
 
-	res := svc.Tests.Run(context.Background(), dataprep.RunTestsOptions{Package: samplePackage()})
+	res := svc.Tests.Run(context.Background(), dataprep.RunOptions{Package: samplePackage()})
 	if res.Err != nil {
 		t.Fatal(res.Err)
 	}
@@ -448,7 +448,7 @@ func TestRunTests(t *testing.T) {
 		t.Errorf("broken = %s", broken.Bytes())
 	}
 
-	if res := svc.Tests.Run(context.Background(), dataprep.RunTestsOptions{JSCode: "x"}); res.Err == nil {
+	if res := svc.Tests.Run(context.Background(), dataprep.RunOptions{JSCode: "x"}); res.Err == nil {
 		t.Error("expected an error without tests")
 	}
 }
@@ -456,7 +456,7 @@ func TestRunTests(t *testing.T) {
 func TestCompareResults(t *testing.T) {
 	f := newFake(t)
 	f.handle(http.MethodPost, pathRunTests, reply(http.StatusOK, fixture(t, "run_tests_response.json")))
-	data := f.client().Tests.Run(context.Background(), dataprep.RunTestsOptions{JSCode: "x", Tests: map[string]dataprep.TestCase{
+	data := f.client().Tests.Run(context.Background(), dataprep.RunOptions{JSCode: "x", Tests: map[string]dataprep.TestCase{
 		"t": {Inputs: []dataprep.TestInput{dataprep.JSONInput("a", "b", "{}")}},
 	}}).Data
 

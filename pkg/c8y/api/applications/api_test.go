@@ -25,7 +25,7 @@ func TestListBinaries(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListBinaries(context.Background(), "123")
+	res := svc.ListBinaries(context.Background(), "123", ListBinariesOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListBinaries: %v", res.Err)
 	}
@@ -51,7 +51,7 @@ func TestDeleteBinary(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.DeleteBinary(context.Background(), "123", "b1")
+	res := svc.DeleteBinary(context.Background(), "123", "b1", DeleteBinaryOptions{})
 	if res.Err != nil {
 		t.Fatalf("DeleteBinary: %v", res.Err)
 	}
@@ -80,7 +80,7 @@ func TestListBinariesResolvesName(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.ListBinaries(context.Background(), "name:cockpit"); res.Err != nil {
+	if res := svc.ListBinaries(context.Background(), "name:cockpit", ListBinariesOptions{}); res.Err != nil {
 		t.Fatalf("ListBinaries: %v", res.Err)
 	}
 	if binariesPath != "/application/applications/42/binaries" {

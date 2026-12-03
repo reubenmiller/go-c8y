@@ -188,14 +188,22 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	return s.managedObjects.GetOrCreate(ctx, ref, opt)
 }
 
+// ListSupportedMeasurementsOptions are the options of [Service.ListSupportedMeasurements].
+// It has no fields yet.
+type ListSupportedMeasurementsOptions struct{}
+
 // ListSupportedMeasurements gets supported measurement types for a device
-func (s *Service) ListSupportedMeasurements(ctx context.Context, ID string) op.Result[jsonmodels.SupportedMeasurements] {
-	return s.managedObjects.ListSupportedMeasurements(ctx, ID)
+func (s *Service) ListSupportedMeasurements(ctx context.Context, id string, opt ListSupportedMeasurementsOptions) op.Result[jsonmodels.SupportedMeasurements] {
+	return s.managedObjects.ListSupportedMeasurements(ctx, id)
 }
 
+// ListSupportedSeriesOptions are the options of [Service.ListSupportedSeries].
+// It has no fields yet.
+type ListSupportedSeriesOptions struct{}
+
 // ListSupportedSeries gets supported series for a device
-func (s *Service) ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries] {
-	return s.managedObjects.ListSupportedSeries(ctx, ID)
+func (s *Service) ListSupportedSeries(ctx context.Context, id string, opt ListSupportedSeriesOptions) op.Result[jsonmodels.SupportedSeries] {
+	return s.managedObjects.ListSupportedSeries(ctx, id)
 }
 
 func init() { servicefactory.Register(newService) }

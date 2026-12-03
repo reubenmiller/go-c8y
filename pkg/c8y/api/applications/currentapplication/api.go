@@ -69,10 +69,13 @@ func (s *Service) updateB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListSubscriptionsOptions are the options of [Service.ListSubscriptions]. It has no fields yet.
+type ListSubscriptionsOptions struct{}
+
 // ListSubscriptions retrieves the subscribed users of the current application.
 // The applicationUserCollection response embeds them under "users"; it is not
 // separately paginated.
-func (s *Service) ListSubscriptions(ctx context.Context) op.Result[jsonmodels.ApplicationUser] {
+func (s *Service) ListSubscriptions(ctx context.Context, opt ListSubscriptionsOptions) op.Result[jsonmodels.ApplicationUser] {
 	return httpcore.ExecuteCollection(ctx, s.listSubscriptionsB(), SubscriptionsResultProperty, "", jsonmodels.NewApplicationUser)
 }
 

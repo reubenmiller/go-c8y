@@ -56,7 +56,7 @@ func TestDeployHostedAlreadyActiveWithConflictAsError(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.DeployHosted(strictCtx(), DeployHostedOptions{Path: zip, KeepBinaries: 1})
+	res := svc.DeployHosted(strictCtx(), "", "", DeployHostedOptions{Path: zip, KeepBinaries: 1})
 	if res.Err != nil {
 		t.Fatalf("DeployHosted: %v", res.Err)
 	}
@@ -91,10 +91,10 @@ func TestDeleteBinaryKeepsNotFoundWithOption(t *testing.T) {
 		w.WriteHeader(http.StatusNotFound)
 	})
 	defer closeFn()
-	if res := svc.DeleteBinary(strictCtx(), "123", "b1"); res.Err == nil {
+	if res := svc.DeleteBinary(strictCtx(), "123", "b1", DeleteBinaryOptions{}); res.Err == nil {
 		t.Error("DeleteBinary with WithNotFoundAsError returned no error for 404")
 	}
-	if res := svc.DeleteBinary(context.Background(), "123", "b1"); res.Err != nil {
+	if res := svc.DeleteBinary(context.Background(), "123", "b1", DeleteBinaryOptions{}); res.Err != nil {
 		t.Errorf("DeleteBinary without option: %v", res.Err)
 	}
 }

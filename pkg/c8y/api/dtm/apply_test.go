@@ -446,9 +446,9 @@ func TestPlanApplyIsIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	opt := dtm.ApplyOptions{ManagedBy: "plant-model"}
+	opt := dtm.ApplyOptions{Body: m, ManagedBy: "plant-model"}
 
-	plan := svc.Plan(ctx, m, opt)
+	plan := svc.Plan(ctx, dtm.PlanOptions(opt))
 	if plan.Err != nil {
 		t.Fatalf("plan: %v\n%s", plan.Err, strings.Join(summary(plan.Data), "\n"))
 	}
@@ -489,20 +489,20 @@ func TestPlanApplyIsIdempotent(t *testing.T) {
 
 	// Applying again changes nothing and writes nothing, despite the
 	// server reordering tags and filling in composition defaults.
-	again := svc.Apply(ctx, m, opt)
+	again := svc.Apply(ctx, opt)
 	if again.Err != nil || again.Data.Changes() != 0 {
 		t.Fatalf("second apply: err=%v\n%s", again.Err, strings.Join(summary(again.Data), "\n"))
 	}
 	if f.writeCount() != writes {
 		t.Errorf("second apply wrote %d times", f.writeCount()-writes)
 	}
-	if p := svc.Plan(ctx, m, opt); p.Err != nil || p.Data.Changes() != 0 {
+	if p := svc.Plan(ctx, dtm.PlanOptions(opt)); p.Err != nil || p.Data.Changes() != 0 {
 		t.Errorf("plan after apply: %s", strings.Join(summary(p.Data), "\n"))
 	}
 
 	// A changed field shows up as an update.
 	m.Assets[0].Asset["maxFlow"] = 150
-	p := svc.Plan(ctx, m, opt)
+	p := svc.Plan(ctx, dtm.PlanOptions(opt))
 	var updates []string
 	for _, it := range p.Data.Items {
 		if it.Action != dtm.ActionNone {
@@ -519,8 +519,8 @@ func TestPrune(t *testing.T) {
 	svc := f.client()
 	ctx := context.Background()
 	m, _ := dtm.LoadModel(writeModel(t))
-	opt := dtm.ApplyOptions{ManagedBy: "plant-model", Prune: true}
-	if res := svc.Apply(ctx, m, opt); res.Err != nil {
+	opt := dtm.ApplyOptions{Body: m, ManagedBy: "plant-model", Prune: true}
+	if res := svc.Apply(ctx, opt); res.Err != nil {
 		t.Fatal(res.Err)
 	}
 
@@ -532,7 +532,7 @@ func TestPrune(t *testing.T) {
 		m.AssetDefinitions[i].Composition.AllowedProperties = []dtm.AllowedItem{{Identifier: "maxFlow"}}
 	}
 
-	plan := svc.Plan(ctx, m, opt)
+	plan := svc.Plan(ctx, dtm.PlanOptions(opt))
 	var deletes []string
 	for _, it := range plan.Data.Items {
 		if it.Action == dtm.ActionDelete {
@@ -543,18 +543,18 @@ func TestPrune(t *testing.T) {
 		t.Fatalf("deletes = %v", deletes)
 	}
 
-	res := svc.Apply(ctx, m, opt)
+	res := svc.Apply(ctx, opt)
 	if res.Err != nil {
 		t.Fatalf("apply: %v\n%s", res.Err, strings.Join(summary(res.Data), "\n"))
 	}
 	if _, still := f.defs["properties"]["rpm|asset"]; still {
 		t.Error("rpm was not deleted")
 	}
-	if p := svc.Plan(ctx, m, opt); p.Data.Changes() != 0 {
+	if p := svc.Plan(ctx, dtm.PlanOptions(opt)); p.Data.Changes() != 0 {
 		t.Errorf("plan after prune: %s", strings.Join(summary(p.Data), "\n"))
 	}
 
-	if res := svc.Apply(ctx, m, dtm.ApplyOptions{Prune: true}); res.Err == nil {
+	if res := svc.Apply(ctx, dtm.ApplyOptions{Body: m, Prune: true}); res.Err == nil {
 		t.Error("Prune without ManagedBy must fail")
 	}
 }
@@ -573,7 +573,7 @@ func TestApplyStopsOnErrorUnlessContinue(t *testing.T) {
 		Assets:           []dtm.ModelAsset{{ExternalID: "a1", Asset: map[string]any{"name": "A1"}}},
 	}
 
-	res := svc.Apply(context.Background(), m, dtm.ApplyOptions{})
+	res := svc.Apply(context.Background(), dtm.ApplyOptions{Body: m})
 	if res.Err == nil || len(res.Data.Items) != 1 || !strings.Contains(res.Err.Error(), "read-only") {
 		t.Fatalf("err=%v items=%v", res.Err, summary(res.Data))
 	}
@@ -581,14 +581,14 @@ func TestApplyStopsOnErrorUnlessContinue(t *testing.T) {
 		t.Error("asset written after a failure")
 	}
 
-	res = svc.Apply(context.Background(), m, dtm.ApplyOptions{ContinueOnError: true})
+	res = svc.Apply(context.Background(), dtm.ApplyOptions{Body: m, ContinueOnError: true})
 	if res.Err == nil || len(res.Data.Items) != 2 || len(res.Data.Errors()) != 1 || len(f.assets) != 1 {
 		t.Fatalf("err=%v items=%v", res.Err, summary(res.Data))
 	}
 
 	// Plan predicts the same failure without writing.
 	before := f.writeCount()
-	plan := svc.Plan(context.Background(), m, dtm.ApplyOptions{})
+	plan := svc.Plan(context.Background(), dtm.PlanOptions{Body: m})
 	if len(plan.Data.Errors()) != 1 || f.writeCount() != before {
 		t.Errorf("plan = %v", summary(plan.Data))
 	}
@@ -600,14 +600,14 @@ func TestApplyRejectsCycles(t *testing.T) {
 		{Identifier: "A", Composition: &dtm.Composition{AllowedSubAssets: []dtm.AllowedItem{{Identifier: "B"}}}},
 		{Identifier: "B", Composition: &dtm.Composition{AllowedSubAssets: []dtm.AllowedItem{{Identifier: "A"}}}},
 	}}
-	if res := svc.Plan(context.Background(), defCycle, dtm.ApplyOptions{}); res.Err == nil || !strings.Contains(res.Err.Error(), "cycle") {
+	if res := svc.Plan(context.Background(), dtm.PlanOptions{Body: defCycle}); res.Err == nil || !strings.Contains(res.Err.Error(), "cycle") {
 		t.Errorf("definition cycle err = %v", res.Err)
 	}
 	assetCycle := &dtm.Model{Assets: []dtm.ModelAsset{
 		{ExternalID: "a", Parent: "ext:b"},
 		{ExternalID: "b", Parent: "ext:a"},
 	}}
-	if res := svc.Apply(context.Background(), assetCycle, dtm.ApplyOptions{}); res.Err == nil || !strings.Contains(res.Err.Error(), "cycle") {
+	if res := svc.Apply(context.Background(), dtm.ApplyOptions{Body: assetCycle}); res.Err == nil || !strings.Contains(res.Err.Error(), "cycle") {
 		t.Errorf("asset cycle err = %v", res.Err)
 	}
 }
@@ -616,7 +616,7 @@ func TestApplyDeferred(t *testing.T) {
 	f := newStatefulDTM(t)
 	m, _ := dtm.LoadModel(writeModel(t))
 	ctx := api.WithDeferredExecution(context.Background(), true)
-	prepared := f.client().Apply(ctx, m, dtm.ApplyOptions{})
+	prepared := f.client().Apply(ctx, dtm.ApplyOptions{Body: m})
 	if !prepared.IsDeferred() || f.writeCount() != 0 {
 		t.Fatalf("deferred=%v writes=%d", prepared.IsDeferred(), f.writeCount())
 	}

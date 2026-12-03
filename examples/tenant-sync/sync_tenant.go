@@ -231,7 +231,7 @@ func (s *Syncer) SyncApplications(ctx context.Context, specs []ApplicationSpec) 
 // tenant. A missing application or subscription both count as the desired
 // state being reached.
 func (s *Syncer) unsubscribeApplication(ctx context.Context, spec ApplicationSpec, tenantID string) {
-	result := s.Client.Applications.Unsubscribe(ctx, tenantID, s.Client.Applications.ByName(spec.Name, spec.Type))
+	result := s.Client.Applications.Unsubscribe(ctx, tenantID, s.Client.Applications.ByName(spec.Name, spec.Type), applications.UnsubscribeOptions{})
 	if result.Err != nil {
 		s.record(SectionApplications, spec.Name, ActionFailed, "unsubscribe", subscriptionErrorHint(result.Err, tenantID))
 		return
@@ -326,7 +326,7 @@ func (s *Syncer) ensureApplication(ctx context.Context, spec ApplicationSpec) (s
 		return "", false
 	}
 
-	upload := s.Client.Applications.Upload(ctx, app.Data.ID(), applications.UploadFileOptions{
+	upload := s.Client.Applications.Upload(ctx, app.Data.ID(), applications.UploadOptions{
 		FilePath:    files[0].Path,
 		Name:        files[0].Filename,
 		ContentType: "application/zip",

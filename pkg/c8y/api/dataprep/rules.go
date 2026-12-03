@@ -102,9 +102,13 @@ func (s *RuleService) Get(ctx context.Context, name string, opt GetOptions) op.R
 	return s.get(ctx, name, apiRuleDeployed)
 }
 
+// GetDraftOptions are the options to get the draft of a Data Preparation rule.
+// It has no fields yet.
+type GetDraftOptions struct{}
+
 // GetDraft returns the version of the rule being edited in the Data
 // Preparation application.
-func (s *RuleService) GetDraft(ctx context.Context, name string) op.Result[jsonmodels.DataPrepRule] {
+func (s *RuleService) GetDraft(ctx context.Context, name string, opt GetDraftOptions) op.Result[jsonmodels.DataPrepRule] {
 	return s.get(ctx, name, apiRuleDraft)
 }
 
@@ -159,8 +163,8 @@ func (s *RuleService) Delete(ctx context.Context, name string, opt DeleteOptions
 	return res
 }
 
-// WaitOptions controls waiting for a deployment to finish.
-type WaitOptions struct {
+// WaitDeployedOptions controls waiting for a deployment to finish.
+type WaitDeployedOptions struct {
 	// Timeout is how long to wait. 0 does not wait.
 	Timeout time.Duration
 	// PollInterval is the time between checks. Defaults to 1s.
@@ -178,7 +182,7 @@ type DeployOptions struct {
 	// Wait polls the rule after the upload until the deployment is no
 	// longer in progress, then fails with *DeploymentError if the engine
 	// reported an error. With Wait, result.Data is the deployed rule.
-	Wait WaitOptions
+	Wait WaitDeployedOptions
 
 	// SkipExistsCheck drops the GET before the upload. The status is then
 	// always StatusUpdated, because the SDK cannot tell a new rule from an
@@ -273,7 +277,7 @@ func composite[T any](ctx context.Context, meta map[string]any, fn func(context.
 
 // deploy sends the archive and optionally waits. previous is the rule
 // before the upload, used to tell the new deployment status from the old.
-func (s *RuleService) deploy(ctx context.Context, name string, body []byte, existed bool, previous *jsonmodels.DataPrepRule, wait WaitOptions) op.Result[jsonmodels.DataPrepRule] {
+func (s *RuleService) deploy(ctx context.Context, name string, body []byte, existed bool, previous *jsonmodels.DataPrepRule, wait WaitDeployedOptions) op.Result[jsonmodels.DataPrepRule] {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetPathParam(paramRuleName, name).
@@ -308,12 +312,12 @@ func (s *RuleService) deploy(ctx context.Context, name string, body []byte, exis
 // WaitDeployed polls the rule until its deployment is no longer in
 // progress, and fails with *DeploymentError if the deployment reported an
 // error.
-func (s *RuleService) WaitDeployed(ctx context.Context, name string, opt WaitOptions) op.Result[jsonmodels.DataPrepRule] {
+func (s *RuleService) WaitDeployed(ctx context.Context, name string, opt WaitDeployedOptions) op.Result[jsonmodels.DataPrepRule] {
 	return s.waitDeployed(ctx, name, time.Time{}, opt)
 }
 
 // waitDeployed waits for a deployment status newer than since (zero: any).
-func (s *RuleService) waitDeployed(ctx context.Context, name string, since time.Time, opt WaitOptions) op.Result[jsonmodels.DataPrepRule] {
+func (s *RuleService) waitDeployed(ctx context.Context, name string, since time.Time, opt WaitDeployedOptions) op.Result[jsonmodels.DataPrepRule] {
 	interval := opt.PollInterval
 	if interval <= 0 {
 		interval = time.Second
@@ -346,7 +350,7 @@ func (s *RuleService) waitDeployed(ctx context.Context, name string, since time.
 // ApplyOptions describes the desired rule.
 type ApplyOptions struct {
 	Package *RulePackage
-	Wait    WaitOptions
+	Wait    WaitDeployedOptions
 }
 
 // Apply deploys the package only when it differs from the deployed rule.
@@ -469,7 +473,7 @@ type ExportOptions struct {
 func (s *RuleService) Export(ctx context.Context, name string, opt ExportOptions) op.Result[*RulePackage] {
 	res := s.Get(ctx, name, GetOptions{})
 	if opt.Draft {
-		res = s.GetDraft(ctx, name)
+		res = s.GetDraft(ctx, name, GetDraftOptions{})
 	}
 	if res.Err != nil {
 		return op.WithHTTPStatus(op.Failed[*RulePackage](res.Err, false), res.HTTPStatus)

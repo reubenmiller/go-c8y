@@ -410,8 +410,14 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// UpdateOptions option when bulk updating alarms
-type BulkUpdateOptions struct {
+// UpdateListOptions are the options to update a collection of alarms. The
+// fields select the alarms; the update is the body of the request.
+type UpdateListOptions struct {
+	// Body is the update to apply to the alarms (currently only the status
+	// can be changed): a map, a json.RawMessage, a jsonmodels value or any
+	// value which marshals to a JSON object. It is sent as it is.
+	Body any `url:"-"`
+
 	// Start date or date and time of the alarm creation
 	CreatedFrom time.Time `url:"createdFrom,omitempty,omitzero"`
 
@@ -457,14 +463,14 @@ type BulkUpdateOptions struct {
 	WithSourceAdditions bool `url:"withSourceAdditions,omitempty"`
 }
 
-// BulkUpdateAlarms bulk update of alarm collection
+// UpdateList updates a collection of alarms.
 // The PUT method allows for updating alarms collections. Currently only the status of alarms can be changed.
 // Response status:
 // 200 - if the process has completed, all alarms have been updated
 // 202 - if process continues in background
 //
 // Since this operations can take a lot of time, request returns after maximum 0.5 sec of processing, and updating is continued as a background process in the platform.
-func (s *Service) UpdateList(ctx context.Context, opt BulkUpdateOptions, body any) op.Result[jsonmodels.Alarm] {
+func (s *Service) UpdateList(ctx context.Context, opt UpdateListOptions) op.Result[jsonmodels.Alarm] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -476,16 +482,16 @@ func (s *Service) UpdateList(ctx context.Context, opt BulkUpdateOptions, body an
 		opt.Source = resolvedID
 	}
 
-	return httpcore.Execute(ctx, s.updateListB(opt, body), jsonmodels.NewAlarm)
+	return httpcore.Execute(ctx, s.updateListB(opt), jsonmodels.NewAlarm)
 }
 
-func (s *Service) updateListB(opt BulkUpdateOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateListB(opt UpdateListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetBody(body).
+		SetBody(opt.Body).
 		SetURL(apiAlarms)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }

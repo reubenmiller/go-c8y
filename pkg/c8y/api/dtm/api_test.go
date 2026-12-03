@@ -446,11 +446,11 @@ func TestLinkedSeriesSourceAndAcrossAssets(t *testing.T) {
 	f.fixture(http.MethodGet, "/service/dtm/assets/linkedSeries", "linked_series_across_assets.json")
 	svc := f.client()
 
-	src := mustOK(t, svc.Assets.LinkedSeries.GetSource(context.Background(), "205477", "c8y_Flow", "F"))
+	src := mustOK(t, svc.Assets.LinkedSeries.GetSource(context.Background(), "205477", "c8y_Flow", "F", dtm.GetSourceOptions{}))
 	if src.ID() != "555476" || src.Type() != "c8y_FlowMeasurement" {
 		t.Errorf("source = %s", src.Bytes())
 	}
-	if res := svc.Assets.LinkedSeries.GetSource(context.Background(), "205477", "", "F"); res.Err == nil {
+	if res := svc.Assets.LinkedSeries.GetSource(context.Background(), "205477", "", "F", dtm.GetSourceOptions{}); res.Err == nil {
 		t.Error("expected an error for an empty fragment")
 	}
 

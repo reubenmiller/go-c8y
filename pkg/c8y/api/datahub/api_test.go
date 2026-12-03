@@ -29,7 +29,7 @@ func TestQuery(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Query(context.Background(), "v1", map[string]any{"sql": "SELECT 1", "limit": 10})
+	res := svc.Query(context.Background(), "v1", QueryOptions{Body: map[string]any{"sql": "SELECT 1", "limit": 10}})
 	if res.Err != nil {
 		t.Fatalf("Query: %v", res.Err)
 	}
@@ -77,13 +77,13 @@ func TestJobs(t *testing.T) {
 		t.Errorf("get path = %q", gotPath)
 	}
 
-	if res := svc.Jobs.Cancel(context.Background(), "job1"); res.Err != nil {
+	if res := svc.Jobs.Cancel(context.Background(), "job1", jobs.CancelOptions{}); res.Err != nil {
 		t.Fatalf("Cancel: %v", res.Err)
 	} else if method != http.MethodPost || gotPath != "/service/datahub/dremio/api/v3/job/job1/cancel" {
 		t.Errorf("cancel = %s %s", method, gotPath)
 	}
 
-	res := svc.Jobs.GetResults(context.Background(), "job1", jobs.ResultsOptions{})
+	res := svc.Jobs.GetResults(context.Background(), "job1", jobs.GetResultsOptions{})
 	if res.Err != nil {
 		t.Fatalf("GetResults: %v", res.Err)
 	}
@@ -169,7 +169,7 @@ func TestGetTenant(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.GetTenant(context.Background())
+	res := svc.GetTenant(context.Background(), GetTenantOptions{})
 	if res.Err != nil {
 		t.Fatalf("GetTenant: %v", res.Err)
 	}
@@ -191,7 +191,7 @@ func TestListUsers(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListUsers(context.Background())
+	res := svc.ListUsers(context.Background(), ListUsersOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListUsers: %v", res.Err)
 	}

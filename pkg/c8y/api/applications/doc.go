@@ -7,7 +7,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Applications.ListByName(ctx, applications.ListByNameOptions{Name: "cockpit"})
+//	result := client.Applications.ListByName(ctx, "cockpit", applications.ListByNameOptions{})
 //	for app, err := range result.Items() {
 //		if err != nil {
 //			break

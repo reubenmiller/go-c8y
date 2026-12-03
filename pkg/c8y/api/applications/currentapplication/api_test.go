@@ -85,7 +85,7 @@ func TestListSubscriptions(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListSubscriptions(context.Background())
+	res := svc.ListSubscriptions(context.Background(), ListSubscriptionsOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListSubscriptions: %v", res.Err)
 	}

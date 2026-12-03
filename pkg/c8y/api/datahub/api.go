@@ -39,10 +39,17 @@ func newService(s *httpcore.Service) *Service {
 	}
 }
 
+// QueryOptions are the options of [Service.Query].
+type QueryOptions struct {
+	// Body is the request body (sql, limit and format), sent as it is.
+	Body any `url:"-"`
+}
+
 // Query runs a SQL query against the high-performance API and returns the result
-// rows. version selects the API version (e.g. "v1"); body carries sql/limit/format.
-func (s *Service) Query(ctx context.Context, version string, body any) op.Result[jsonmodels.DataHubResult] {
-	return httpcore.ExecuteCollection(ctx, s.queryB(version, body), resultProperty, "", jsonmodels.NewDataHubResult)
+// rows. version selects the API version (e.g. "v1"); the body of the request
+// (sql, limit and format) is opt.Body.
+func (s *Service) Query(ctx context.Context, version string, opt QueryOptions) op.Result[jsonmodels.DataHubResult] {
+	return httpcore.ExecuteCollection(ctx, s.queryB(version, opt.Body), resultProperty, "", jsonmodels.NewDataHubResult)
 }
 
 func (s *Service) queryB(version string, body any) *httpcore.TryRequest {
@@ -109,11 +116,14 @@ func (s *Service) ListLatestJobs(ctx context.Context, opt ListLatestJobsOptions)
 	return httpcore.Execute(ctx, httpcore.NewTryRequest(s.svc.Client, req), jsonmodels.NewDataHubSchedulerJobs)
 }
 
+// GetTenantOptions are the options of [Service.GetTenant]. It has no fields yet.
+type GetTenantOptions struct{}
+
 // GetTenant returns the DataHub tenant configuration — the "data" object of
 // the management API response envelope ({status, data}), matching the v1 CLI's
 // collectionProperty unwrapping. The raw envelope stays available on
 // Result.Response.
-func (s *Service) GetTenant(ctx context.Context) op.Result[jsonmodels.DataHubTenant] {
+func (s *Service) GetTenant(ctx context.Context, opt GetTenantOptions) op.Result[jsonmodels.DataHubTenant] {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -126,9 +136,12 @@ func (s *Service) GetTenant(ctx context.Context) op.Result[jsonmodels.DataHubTen
 	})
 }
 
+// ListUsersOptions are the options of [Service.ListUsers]. It has no fields yet.
+type ListUsersOptions struct{}
+
 // ListUsers returns the DataHub (Dremio) users (the "data.users" array of the
 // management API response).
-func (s *Service) ListUsers(ctx context.Context) op.Result[jsonmodels.DataHubUser] {
+func (s *Service) ListUsers(ctx context.Context, opt ListUsersOptions) op.Result[jsonmodels.DataHubUser] {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
