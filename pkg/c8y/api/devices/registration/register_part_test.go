@@ -37,7 +37,7 @@ func TestRegisterSendsPlainFilePart(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Register(context.Background(), RegisterOptions{ExternalID: "tmp01", AuthType: AuthTypeCertificates, EnrollmentOTP: "abc"})
+	res := svc.Register(context.Background(), "", "tmp01", "", RegisterOptions{AuthType: AuthTypeCertificates, EnrollmentOTP: "abc"})
 	if res.Err != nil {
 		t.Fatalf("Register: %v", res.Err)
 	}

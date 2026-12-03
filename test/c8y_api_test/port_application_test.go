@@ -37,9 +37,7 @@ func Test_GetApplicationsByName(t *testing.T) {
 
 	exampleAppName := "cockpit"
 
-	result := client.Applications.ListByName(ctx, applications.ListByNameOptions{
-		Name: exampleAppName,
-	})
+	result := client.Applications.ListByName(ctx, exampleAppName, applications.ListByNameOptions{})
 
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
@@ -91,9 +89,7 @@ func Test_GetApplication(t *testing.T) {
 	applicationName := "cockpit"
 
 	// Find application by name
-	listResult := client.Applications.ListByName(ctx, applications.ListByNameOptions{
-		Name: applicationName,
-	})
+	listResult := client.Applications.ListByName(ctx, applicationName, applications.ListByNameOptions{})
 	require.NoError(t, listResult.Err)
 
 	apps, err := listResult.Collect()
@@ -123,8 +119,7 @@ func Test_CRUD_Application(t *testing.T) {
 	}
 
 	// Delete application if it already exists
-	existingApps := client.Applications.ListByName(ctx, applications.ListByNameOptions{
-		Name: appName,
+	existingApps := client.Applications.ListByName(ctx, appName, applications.ListByNameOptions{
 		PaginationOptions: pagination.PaginationOptions{
 			PageSize: 10,
 		},
@@ -138,8 +133,7 @@ func Test_CRUD_Application(t *testing.T) {
 	}
 
 	// Delete the cloned app if it exists
-	existingClonedApps := client.Applications.ListByName(ctx, applications.ListByNameOptions{
-		Name: "clone" + appName,
+	existingClonedApps := client.Applications.ListByName(ctx, "clone"+appName, applications.ListByNameOptions{
 		PaginationOptions: pagination.PaginationOptions{
 			PageSize: 10,
 		},

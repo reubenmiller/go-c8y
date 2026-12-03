@@ -91,8 +91,11 @@ func (s *Service) ListAll(ctx context.Context, applicationID string, opts ListOp
 // and returns the whole applicationVersions collection.
 const MimeTypeApplicationVersion = "application/vnd.com.nsn.cumulocity.applicationversion+json"
 
+// ListByVersionOptions are the options of [Service.ListByVersion]. It has no fields yet.
+type ListByVersionOptions struct{}
+
 // ListByVersion retrieves a specific version of an application by version string
-func (s *Service) ListByVersion(ctx context.Context, applicationID string, version string) op.Result[jsonmodels.ApplicationVersion] {
+func (s *Service) ListByVersion(ctx context.Context, applicationID string, version string, opt ListByVersionOptions) op.Result[jsonmodels.ApplicationVersion] {
 	return httpcore.Execute(ctx, s.listByVersionB(applicationID, version), jsonmodels.NewApplicationVersion)
 }
 
@@ -107,8 +110,11 @@ func (s *Service) listByVersionB(applicationID string, version string) *httpcore
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListByTagOptions are the options of [Service.ListByTag]. It has no fields yet.
+type ListByTagOptions struct{}
+
 // ListByTag retrieves a specific version of an application by tag
-func (s *Service) ListByTag(ctx context.Context, applicationID string, tag string) op.Result[jsonmodels.ApplicationVersion] {
+func (s *Service) ListByTag(ctx context.Context, applicationID string, tag string, opt ListByTagOptions) op.Result[jsonmodels.ApplicationVersion] {
 	return httpcore.Execute(ctx, s.listByTagB(applicationID, tag), jsonmodels.NewApplicationVersion)
 }
 
@@ -152,8 +158,14 @@ func (s *Service) createB(applicationID string, opts CreateOptions) *httpcore.Tr
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CreateFromFileOptions are the options of [Service.CreateFromFile].
+type CreateFromFileOptions struct {
+	// Tags are the tags of the new version.
+	Tags []string
+}
+
 // CreateFromFile creates a new version from a file path or URL
-func (s *Service) CreateFromFile(ctx context.Context, applicationID string, filenameOrURL string, version string, tags []string) op.Result[jsonmodels.ApplicationVersion] {
+func (s *Service) CreateFromFile(ctx context.Context, applicationID string, filenameOrURL string, version string, opt CreateFromFileOptions) op.Result[jsonmodels.ApplicationVersion] {
 	var file *os.File
 	var err error
 	var shouldCleanup bool
@@ -216,7 +228,7 @@ func (s *Service) CreateFromFile(ctx context.Context, applicationID string, file
 
 	opts := CreateOptions{
 		Version: version,
-		Tags:    tags,
+		Tags:    opt.Tags,
 		File: UploadFileOptions{
 			FilePath: filenameOrURL,
 			Reader:   file,
@@ -255,8 +267,11 @@ func (s *Service) updateB(applicationID string, version string, tags []string) *
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteByVersionOptions are the options of [Service.DeleteByVersion]. It has no fields yet.
+type DeleteByVersionOptions struct{}
+
 // DeleteByVersion removes a specific version of an application by version string
-func (s *Service) DeleteByVersion(ctx context.Context, applicationID string, version string) op.Result[core.NoContent] {
+func (s *Service) DeleteByVersion(ctx context.Context, applicationID string, version string, opt DeleteByVersionOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteByVersionB(applicationID, version)).IgnoreNotFound()
 }
 
@@ -270,8 +285,11 @@ func (s *Service) deleteByVersionB(applicationID string, version string) *httpco
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteByTagOptions are the options of [Service.DeleteByTag]. It has no fields yet.
+type DeleteByTagOptions struct{}
+
 // DeleteByTag removes a specific version of an application by tag
-func (s *Service) DeleteByTag(ctx context.Context, applicationID string, tag string) op.Result[core.NoContent] {
+func (s *Service) DeleteByTag(ctx context.Context, applicationID string, tag string, opt DeleteByTagOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteByTagB(applicationID, tag)).IgnoreNotFound()
 }
 

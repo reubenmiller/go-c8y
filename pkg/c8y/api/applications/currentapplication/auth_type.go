@@ -14,6 +14,9 @@ import (
 // authentication method.
 const apiApplicationAuthType = "/application/currentApplication/authType"
 
+// SetAuthTypeOptions are the options of [Service.SetAuthType]. It has no fields yet.
+type SetAuthTypeOptions struct{}
+
 // SetAuthType sets the authentication method required for the microservice's
 // own service user in the current tenant: "NONE" or "CERTIFICATES". It only
 // works with service user credentials (not the bootstrap user).
@@ -21,7 +24,7 @@ const apiApplicationAuthType = "/application/currentApplication/authType"
 // WARNING: "CERTIFICATES" takes effect immediately; the password stops working.
 // Obtain and verify a usable certificate for the tenant first. A tenant
 // administrator can reset it with applications.Service.ResetAuthType.
-func (s *Service) SetAuthType(ctx context.Context, authType string) op.Result[jsonmodels.Application] {
+func (s *Service) SetAuthType(ctx context.Context, authType string, opt SetAuthTypeOptions) op.Result[jsonmodels.Application] {
 	return httpcore.Execute(ctx, s.setAuthTypeB(authType), jsonmodels.NewApplication)
 }
 

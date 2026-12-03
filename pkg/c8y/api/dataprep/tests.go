@@ -19,10 +19,10 @@ type TestService struct {
 	svc httpcore.Service
 }
 
-// RunTestsOptions selects the code and the tests to run. With Package,
+// RunOptions selects the code and the tests to run. With Package,
 // the code and tests come from the package; JSCode and Tests override them
 // when set.
-type RunTestsOptions struct {
+type RunOptions struct {
 	Package *RulePackage
 
 	// JSCode is the bundled smart function. It must export
@@ -46,7 +46,7 @@ type testInputs struct {
 	Inputs []TestInput `json:"inputs"`
 }
 
-func (o RunTestsOptions) request() (runTestsRequest, error) {
+func (o RunOptions) request() (runTestsRequest, error) {
 	code, tests := o.JSCode, o.Tests
 	if o.Package != nil {
 		if code == "" {
@@ -81,7 +81,7 @@ func (o RunTestsOptions) request() (runTestsRequest, error) {
 // returns the outputs, logs and errors per input. A test whose code throws
 // still returns StatusOK: check result.Data.Passed(), or use
 // CompareResults to also check expected outputs.
-func (s *TestService) Run(ctx context.Context, opt RunTestsOptions) op.Result[jsonmodels.DataPrepTestResults] {
+func (s *TestService) Run(ctx context.Context, opt RunOptions) op.Result[jsonmodels.DataPrepTestResults] {
 	body, err := opt.request()
 	if err != nil {
 		return op.Failed[jsonmodels.DataPrepTestResults](err, false)
@@ -183,7 +183,7 @@ type TestAndDeployOptions struct {
 	CompareExpected bool
 	// Config is passed to the smart function during the tests.
 	Config map[string]any
-	Wait   WaitOptions
+	Wait   WaitDeployedOptions
 }
 
 // TestAndDeploy runs the package's tests and deploys it only if they pass.
@@ -200,7 +200,7 @@ func (s *RuleService) TestAndDeploy(ctx context.Context, name string, opt TestAn
 	meta := map[string]any{"operation": "testAndDeploy", "rule": name, "tests": len(opt.Package.Tests)}
 	return composite(ctx, meta, func(ctx context.Context) op.Result[jsonmodels.DataPrepRule] {
 		if len(opt.Package.Tests) > 0 {
-			run := s.tests.Run(ctx, RunTestsOptions{Package: opt.Package, Config: opt.Config})
+			run := s.tests.Run(ctx, RunOptions{Package: opt.Package, Config: opt.Config})
 			if run.Err != nil {
 				return op.Failed[jsonmodels.DataPrepRule](run.Err, false)
 			}

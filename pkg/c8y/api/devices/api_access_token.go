@@ -12,6 +12,10 @@ import (
 	"resty.dev/v3"
 )
 
+// CreateAccessTokenOptions are the options of [Service.CreateAccessToken]. It
+// has no fields yet.
+type CreateAccessTokenOptions struct{}
+
 // Obtain a device access token
 //
 // Only those devices which are registered to use cert auth can authenticate via mTLS protocol and retrieve JWT token.
@@ -23,7 +27,7 @@ import (
 //   - whole certificate chain (Optional - This API requires the client to send a custom header X-SSL-CERT-CHAIN only
 //     if the immediate issuer of the client's certificate is not uploaded as a trusted certificate on the platform.
 //     If the immediate issuer is already uploaded and trusted, the header can be omitted)
-func (s *Service) CreateAccessToken(ctx context.Context) op.Result[jsonmodels.DeviceAccessToken] {
+func (s *Service) CreateAccessToken(ctx context.Context, opt CreateAccessTokenOptions) op.Result[jsonmodels.DeviceAccessToken] {
 	return httpcore.Execute(ctx, s.createAccessTokenB(), jsonmodels.NewDeviceAccessToken)
 }
 

@@ -79,9 +79,7 @@ func Test_Devices_Registration_Lifecycle(t *testing.T) {
 	})
 	require.NoError(t, updRes.Err)
 
-	credRes := client.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{
-		ID: id,
-	})
+	credRes := client.Devices.Registration.CreateCredentials(ctx, id, registration.CreateCredentialsOptions{})
 	require.NoError(t, credRes.Err)
 
 	delRes := client.Devices.Registration.Delete(ctx, id, registration.DeleteOptions{})
@@ -110,9 +108,8 @@ func Test_Devices_Registration_Body(t *testing.T) {
 	})
 	require.NoError(t, updRes.Err)
 
-	credRes := client.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{
+	credRes := client.Devices.Registration.CreateCredentials(ctx, id, registration.CreateCredentialsOptions{
 		Body: map[string]any{"securityToken": "ignored"},
-		ID:   id,
 	})
 	require.NoError(t, credRes.Err)
 

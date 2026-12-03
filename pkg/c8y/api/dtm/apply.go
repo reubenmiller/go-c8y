@@ -86,8 +86,11 @@ func (r *ApplyReport) Errors() []ApplyItem {
 	return out
 }
 
-// ApplyOptions controls Apply and Plan.
+// ApplyOptions are the options of [Service.Apply].
 type ApplyOptions struct {
+	// Body is the model to apply. It is required.
+	Body *Model `url:"-"`
+
 	// ManagedBy is a tag added to every definition Apply writes. Prune uses
 	// it to find definitions this model owns.
 	ManagedBy string
@@ -102,8 +105,12 @@ type ApplyOptions struct {
 	WriteOptions
 }
 
+// PlanOptions are the options of [Service.Plan]. They are the fields of
+// [ApplyOptions], with the model in Body.
+type PlanOptions ApplyOptions
+
 // Plan reads the tenant and reports what Apply would change, without
-// writing anything. Every item has the action Apply would take, the fields
+// writing anything. The model is opt.Body. Every item has the action Apply would take, the fields
 // that differ, and the request it would send.
 //
 // result.Data is nil only when the model is rejected before any lookup
@@ -111,8 +118,9 @@ type ApplyOptions struct {
 // plan.Execute(ctx) runs Apply with
 // the same model and options (it reads the tenant again, so changes made
 // in between are taken into account).
-func (s *Service) Plan(ctx context.Context, m *Model, opt ApplyOptions) op.Result[*ApplyReport] {
-	steps, err := s.steps(m, opt)
+func (s *Service) Plan(ctx context.Context, opt PlanOptions) op.Result[*ApplyReport] {
+	m := opt.Body
+	steps, err := s.steps(m, ApplyOptions(opt))
 	if err != nil {
 		return op.Failed[*ApplyReport](err, false)
 	}
@@ -122,7 +130,7 @@ func (s *Service) Plan(ctx context.Context, m *Model, opt ApplyOptions) op.Resul
 		report.Items = append(report.Items, items...)
 	}
 	if opt.Prune {
-		report.Items = append(report.Items, s.prune(ctx, m, opt, false)...)
+		report.Items = append(report.Items, s.prune(ctx, m, ApplyOptions(opt), false)...)
 	}
 	res := op.WithMeta(op.OK(report), "changes", report.Changes())
 	if errs := report.Errors(); len(errs) > 0 {
@@ -130,11 +138,11 @@ func (s *Service) Plan(ctx context.Context, m *Model, opt ApplyOptions) op.Resul
 		res.Status = op.StatusFailed
 	}
 	return op.WithExecutor(res, func(ctx context.Context) op.Result[*ApplyReport] {
-		return s.Apply(ctx, m, opt)
+		return s.Apply(ctx, ApplyOptions(opt))
 	})
 }
 
-// Apply makes the tenant match the model, in dependency order: property,
+// Apply makes the tenant match the model (opt.Body), in dependency order: property,
 // measurement, event and alarm definitions; asset definitions (definitions
 // used in another's composition first); assets (parents first); sub-asset
 // assignments; device assignments; linked series; and, with Prune, deletes
@@ -148,7 +156,8 @@ func (s *Service) Plan(ctx context.Context, m *Model, opt ApplyOptions) op.Resul
 // the report of what was done. result.Data is nil only when the model is
 // rejected before any item runs (for example a cycle, or Prune without
 // ManagedBy).
-func (s *Service) Apply(ctx context.Context, m *Model, opt ApplyOptions) op.Result[*ApplyReport] {
+func (s *Service) Apply(ctx context.Context, opt ApplyOptions) op.Result[*ApplyReport] {
+	m := opt.Body
 	steps, err := s.steps(m, opt)
 	if err != nil {
 		return op.Failed[*ApplyReport](err, false)
@@ -331,7 +340,7 @@ func (s *Service) assetStep(a ModelAsset, opt ApplyOptions) step {
 				it.Err = err
 				return []ApplyItem{it}
 			}
-			existing := s.Assets.GetByExternalID(ctx, a.ExternalID, GetOptions{})
+			existing := s.Assets.GetByExternalID(ctx, a.ExternalID, GetByExternalIDOptions{})
 			switch {
 			case core.IsNotFound(existing.Err):
 				it.Action, it.Method, it.Path = ActionCreate, http.MethodPost, apiAssets
@@ -383,7 +392,7 @@ func (s *Service) assignment(ctx context.Context, a ModelAsset) (Action, string,
 	if err != nil && !parentMissing {
 		return "", "", "", err
 	}
-	child := s.Assets.GetByExternalID(ctx, a.ExternalID, GetOptions{WithParents: true})
+	child := s.Assets.GetByExternalID(ctx, a.ExternalID, GetByExternalIDOptions{WithParents: true})
 	if core.IsNotFound(child.Err) || parentMissing {
 		return ActionAssign, orDefault(parentID, a.Parent), orDefault(child.Data.ID(), "ext:"+a.ExternalID), nil
 	}
@@ -418,7 +427,7 @@ func (s *Service) assignmentStep(a ModelAsset) step {
 				it.Status = op.StatusSkipped
 				return it
 			}
-			res := s.Assets.SubAssets.Assign(ctx, ByID(parent), ByID(child))
+			res := s.Assets.SubAssets.Assign(ctx, ByID(parent), ByID(child), AssignOptions{})
 			it.Status, it.Err = res.Status, res.Err
 			return it
 		},
@@ -433,7 +442,7 @@ func (s *Service) deviceAssignment(ctx context.Context, a ModelAsset, device str
 	if err != nil {
 		return "", "", "", err
 	}
-	asset := s.Assets.GetByExternalID(ctx, a.ExternalID, GetOptions{})
+	asset := s.Assets.GetByExternalID(ctx, a.ExternalID, GetByExternalIDOptions{})
 	if core.IsNotFound(asset.Err) {
 		return ActionAssign, "ext:" + a.ExternalID, deviceID, nil
 	}
@@ -473,7 +482,7 @@ func (s *Service) deviceStep(a ModelAsset, device string) step {
 				it.Status = op.StatusSkipped
 				return it
 			}
-			res := s.Assets.Devices.Assign(ctx, ByID(assetID), deviceID)
+			res := s.Assets.Devices.Assign(ctx, ByID(assetID), deviceID, AssignOptions{})
 			it.Status, it.Err = res.Status, res.Err
 			return it
 		},
@@ -501,7 +510,7 @@ func (s *Service) linkStep(a ModelAsset, l ModelLink, opt ApplyOptions) step {
 				it.Err = err
 				return []ApplyItem{it}
 			}
-			existing := s.Assets.GetByExternalID(ctx, a.ExternalID, GetOptions{})
+			existing := s.Assets.GetByExternalID(ctx, a.ExternalID, GetByExternalIDOptions{})
 			if core.IsNotFound(existing.Err) {
 				it.Action, it.Method, it.Path = ActionCreate, http.MethodPost, path(asset)
 				return []ApplyItem{it}

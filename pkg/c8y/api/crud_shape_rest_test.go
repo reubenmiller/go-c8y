@@ -398,10 +398,10 @@ func restCases() []restCase {
 			return c.Devices.Registration.Update(ctx, "7", registration.UpdateOptions{Body: raw}).Err
 		}},
 		{"registration.CreateCredentials typed", func(c *Client) error {
-			return c.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{ID: "dev1", SecurityToken: "s"}).Err
+			return c.Devices.Registration.CreateCredentials(ctx, "dev1", registration.CreateCredentialsOptions{SecurityToken: "s"}).Err
 		}},
 		{"registration.CreateCredentialsRaw", func(c *Client) error {
-			return c.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{Body: raw}).Err
+			return c.Devices.Registration.CreateCredentials(ctx, "", registration.CreateCredentialsOptions{Body: raw}).Err
 		}},
 		// digital twin manager
 		{"dtm assets.Create", func(c *Client) error {
@@ -536,8 +536,8 @@ func TestRestBody_TypedFieldsOverBody(t *testing.T) {
 	})
 	t.Run("credentials", func(t *testing.T) {
 		lines := restRequests(t, func(c *Client) error {
-			return c.Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{
-				Body: map[string]any{"id": "a"}, ID: "dev1",
+			return c.Devices.Registration.CreateCredentials(ctx, "dev1", registration.CreateCredentialsOptions{
+				Body: map[string]any{"id": "a"},
 			}).Err
 		})
 		assert.Equal(t, map[string]any{"id": "dev1"}, body(lines))

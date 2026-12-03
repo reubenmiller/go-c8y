@@ -101,7 +101,7 @@ func Test_ApplicationDownloadBinaryAndListByOwner(t *testing.T) {
 	})
 	client := newScriptClient(ss)
 
-	bin := client.Applications.DownloadBinary(context.Background(), "7", "9")
+	bin := client.Applications.DownloadBinary(context.Background(), "7", "9", applications.DownloadBinaryOptions{})
 	require.NoError(t, bin.Err)
 	content, err := io.ReadAll(bin.Data.Reader())
 	require.NoError(t, err)

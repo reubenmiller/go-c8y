@@ -69,8 +69,11 @@ func (s *Service) getB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CancelOptions are the options to cancel a DataHub job. It has no fields yet.
+type CancelOptions struct{}
+
 // Cancel cancels a running job.
-func (s *Service) Cancel(ctx context.Context, id string) op.Result[jsonmodels.DataHubJob] {
+func (s *Service) Cancel(ctx context.Context, id string, opt CancelOptions) op.Result[jsonmodels.DataHubJob] {
 	return httpcore.Execute(ctx, s.cancelB(id), jsonmodels.NewDataHubJob)
 }
 
@@ -83,17 +86,17 @@ func (s *Service) cancelB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// ResultsOptions filters paginated job results.
-type ResultsOptions struct {
+// GetResultsOptions filters paginated job results.
+type GetResultsOptions struct {
 	Offset int `url:"offset,omitempty"`
 }
 
 // GetResults returns the result rows of a completed job.
-func (s *Service) GetResults(ctx context.Context, id string, opt ResultsOptions) op.Result[jsonmodels.DataHubResult] {
+func (s *Service) GetResults(ctx context.Context, id string, opt GetResultsOptions) op.Result[jsonmodels.DataHubResult] {
 	return httpcore.ExecuteCollection(ctx, s.getResultsB(id, opt), resultProperty, "", jsonmodels.NewDataHubResult)
 }
 
-func (s *Service) getResultsB(id string, opt ResultsOptions) *httpcore.TryRequest {
+func (s *Service) getResultsB(id string, opt GetResultsOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetPathParam(paramID, id).

@@ -204,7 +204,7 @@ func (s *AssetService) GetOrCreate(ctx context.Context, externalID string, opt C
 			return res
 		}
 		// The external id is taken: return the existing asset.
-		existing := s.GetByExternalID(ctx, externalID, GetOptions{})
+		existing := s.GetByExternalID(ctx, externalID, GetByExternalIDOptions{})
 		if existing.Err != nil {
 			return existing
 		}
@@ -238,7 +238,7 @@ func (s *AssetService) Upsert(ctx context.Context, externalID string, opt Create
 		}
 
 		if !opt.SkipCompare {
-			existing := s.GetByExternalID(ctx, externalID, GetOptions{})
+			existing := s.GetByExternalID(ctx, externalID, GetByExternalIDOptions{})
 			switch {
 			case existing.Err == nil:
 				if op.DesiredStateMatches(desired, existing.Data.Bytes()) {

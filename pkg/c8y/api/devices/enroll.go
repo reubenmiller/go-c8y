@@ -13,11 +13,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
-// EnrollOptions describes a device for Enroll.
+// EnrollOptions describes a device for Enroll. The external ID of the device
+// is a parameter of the method.
 type EnrollOptions struct {
-	// ExternalID of the device (required). It must be the common name of the CSR
-	ExternalID string
-
 	// Type of the device, used when Register registers it
 	Type string
 
@@ -67,7 +65,8 @@ type RegistrationRequired struct {
 }
 
 // Enroll gets a certificate for a device from the Cumulocity certificate
-// authority. It registers the device (see EnrollOptions.Register) or waits for
+// authority. The external ID of the device is required, and must be the common
+// name of the CSR. It registers the device (see EnrollOptions.Register) or waits for
 // a user to register it, then requests the certificate with the CSR until the
 // registration is done or the timeout passes.
 //
@@ -75,8 +74,8 @@ type RegistrationRequired struct {
 // one-time password), so it works with a client which only has a base URL.
 //
 // In a dry run the requests are shown and nothing is returned.
-func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[enrollment.X509Certificate] {
-	if opt.ExternalID == "" {
+func (s *Service) Enroll(ctx context.Context, externalID string, opt EnrollOptions) op.Result[enrollment.X509Certificate] {
+	if externalID == "" {
 		return op.Failed[enrollment.X509Certificate](fmt.Errorf("enroll: an external ID is required"), false)
 	}
 	if opt.CSR == nil {
@@ -98,16 +97,15 @@ func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[enrol
 	}
 
 	if opt.RemoveRequest {
-		if result := s.Registration.Delete(ctxhelpers.InternalStep(ctx), opt.ExternalID, registration.DeleteOptions{}); result.Err == nil {
-			s.svc.Log().Debug("Removed the device request", "externalID", opt.ExternalID)
+		if result := s.Registration.Delete(ctxhelpers.InternalStep(ctx), externalID, registration.DeleteOptions{}); result.Err == nil {
+			s.svc.Log().Debug("Removed the device request", "externalID", externalID)
 		}
 	}
 
 	registered := false
 	var registerErr error
 	if opt.Register {
-		result := s.Registration.Register(ctx, registration.RegisterOptions{
-			ExternalID:    opt.ExternalID,
+		result := s.Registration.Register(ctx, "", externalID, "", registration.RegisterOptions{
 			Type:          opt.Type,
 			AuthType:      registration.AuthTypeCertificates,
 			EnrollmentOTP: opt.OneTimePassword,
@@ -119,9 +117,9 @@ func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[enrol
 	dryRun := ctxhelpers.IsDryRun(ctx)
 	if !registered && opt.OnRegistrationRequired != nil {
 		opt.OnRegistrationRequired(RegistrationRequired{
-			ExternalID:      opt.ExternalID,
+			ExternalID:      externalID,
 			OneTimePassword: opt.OneTimePassword,
-			URL:             s.Enrollment.EnrollmentURL(opt.ExternalID, opt.OneTimePassword),
+			URL:             s.Enrollment.EnrollmentURL(externalID, opt.OneTimePassword),
 			Err:             registerErr,
 		})
 	}
@@ -131,8 +129,7 @@ func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[enrol
 
 	// Until the device is registered, an attempt is rejected
 	for {
-		result := s.Enrollment.Enroll(ctx, enrollment.EnrollOptions{
-			ExternalID:      opt.ExternalID,
+		result := s.Enrollment.Enroll(ctx, externalID, enrollment.EnrollOptions{
 			OneTimePassword: opt.OneTimePassword,
 			CSR:             opt.CSR,
 		})

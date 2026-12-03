@@ -34,22 +34,14 @@ type HostedManifest struct {
 	ContextPath string `json:"contextPath,omitempty"`
 }
 
-// DeployHostedOptions controls how DeployHosted creates or updates a hosted web
-// application.
+// DeployHostedOptions controls how [Service.DeployHosted] creates or updates a
+// hosted web application. The name and the key of the application are
+// parameters of the method.
 type DeployHostedOptions struct {
 	// Path to the web application: either a folder (its contents are zipped,
 	// so index.html must be in the folder's root) or an existing .zip file
 	// (uploaded as is). It may be empty only when SkipUpload is set.
 	Path string
-
-	// Name of the application. Defaults to the name in the manifest
-	// (cumulocity.json), then to the file or folder name without any version
-	// suffix (e.g. "myapp-1.0.0.zip" -> "myapp").
-	Name string
-
-	// Key of the application. Defaults to the key in the manifest, then to
-	// "<name>-application-key".
-	Key string
 
 	// ContextPath of the application. Defaults to the context path in the
 	// manifest, then to the name.
@@ -102,13 +94,19 @@ type DeployHostedOptions struct {
 //
 // In dry-run mode the lookup is still sent so the result shows whether the
 // application would be created, but the upload and activation are skipped.
-func (s *Service) DeployHosted(ctx context.Context, opt DeployHostedOptions) op.Result[jsonmodels.Application] {
+//
+// The name of the application defaults to the name in the manifest
+// (cumulocity.json), then to the file or folder name without any version
+// suffix (e.g. "myapp-1.0.0.zip" -> "myapp"). The key defaults to the key in
+// the manifest, then to "<name>-application-key". Pass an empty string to use
+// the default of either.
+func (s *Service) DeployHosted(ctx context.Context, key string, name string, opt DeployHostedOptions) op.Result[jsonmodels.Application] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Application]{}, func(execCtx context.Context) op.Result[jsonmodels.Application] {
-		return s.deployHosted(execCtx, opt)
+		return s.deployHosted(execCtx, key, name, opt)
 	}), "operation", "deployHosted"))
 }
 
-func (s *Service) deployHosted(ctx context.Context, opt DeployHostedOptions) op.Result[jsonmodels.Application] {
+func (s *Service) deployHosted(ctx context.Context, key string, name string, opt DeployHostedOptions) op.Result[jsonmodels.Application] {
 	skipUpload := opt.SkipUpload || opt.Path == ""
 	if !opt.SkipUpload && opt.Path == "" {
 		return op.Failed[jsonmodels.Application](errors.New("a path to a folder or zip file is required unless SkipUpload is set"), false)
@@ -119,7 +117,7 @@ func (s *Service) deployHosted(ctx context.Context, opt DeployHostedOptions) op.
 		}
 	}
 
-	details, err := hostedApplicationDetails(opt)
+	details, err := hostedApplicationDetails(name, key, opt)
 	if err != nil {
 		return op.Failed[jsonmodels.Application](err, false)
 	}
@@ -142,7 +140,7 @@ func (s *Service) deployHosted(ctx context.Context, opt DeployHostedOptions) op.
 	}
 	defer cleanup()
 
-	uploadResult := s.Upload(ctx, app.ID(), UploadFileOptions{
+	uploadResult := s.Upload(ctx, app.ID(), UploadOptions{
 		FilePath:    zipFile,
 		Name:        filepath.Base(zipFile),
 		ContentType: "application/zip",
@@ -244,7 +242,7 @@ func (s *Service) findOrCreateHosted(ctx context.Context, details *model.Applica
 
 // hostedApplicationDetails builds the application body from the options and
 // the manifest in the folder or zip file (if any).
-func hostedApplicationDetails(opt DeployHostedOptions) (*model.Application, error) {
+func hostedApplicationDetails(name string, key string, opt DeployHostedOptions) (*model.Application, error) {
 	manifest := HostedManifest{}
 	if opt.Path != "" {
 		// A missing or invalid manifest is not an error: it is optional
@@ -257,7 +255,7 @@ func hostedApplicationDetails(opt DeployHostedOptions) (*model.Application, erro
 		ResourcesURL: "/",
 	}
 
-	app.Name = firstNonEmpty(opt.Name, manifest.Name)
+	app.Name = firstNonEmpty(name, manifest.Name)
 	if app.Name == "" && opt.Path != "" {
 		app.Name = artifact.ParseName(filepath.Clean(opt.Path)) //nolint:misspell
 	}
@@ -265,7 +263,7 @@ func hostedApplicationDetails(opt DeployHostedOptions) (*model.Application, erro
 		return nil, errors.New("could not detect the application name. Set the name explicitly")
 	}
 
-	app.Key = firstNonEmpty(opt.Key, manifest.Key, app.Name+"-application-key")
+	app.Key = firstNonEmpty(key, manifest.Key, app.Name+"-application-key")
 	app.ContextPath = firstNonEmpty(opt.ContextPath, manifest.ContextPath, app.Name)
 	app.ResourcesURL = firstNonEmpty(opt.ResourcesURL, "/")
 	return app, nil

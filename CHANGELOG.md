@@ -257,6 +257,71 @@ Sixth step of the change `openspec/changes/one-crud-shape`, for users, user grou
 * The `Tenant` field is new in `users.CreateOptions` and `usergroups.CreateOptions` (as in the options of `Update` and `Delete`); it is empty by default, which sends the request as before. The new options of the requests with a body are `opt.Body`; the CHANGELOG entries of step 4a and 4b describe how the typed fields are applied over it.
 * The request of `Devices.Registration.CreateRaw` resolved a group reference in `groupId`; `Create` does the same when `opt.Body` is set, and sends the typed fields as before (no lookup) when it is not.
 
+### Service shape, round 3 part a: request methods of alarms, applications, DataHub, Data Preparation, devices and the digital twin manager
+
+First part of round 3 of the change `openspec/changes/one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)`. The identity (and the name and the key of a hosted application, the external ID of a device) is a positional `string`, the options type is named `<Method>Options` and is the last parameter, and the body and the extra parameters (tags, items, series, the model) are fields of the options. A method without options takes an empty struct (`It has no fields yet.`). The requests are the same as before (method, path, query, headers, body; checked by `TestRound3a_RequestsUnchanged`), with one fix: `Applications.ListByName` no longer adds the query parameter `Name`, the name is only in the path of the request. go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: methods without options take an empty `<Method>Options{}`:
+
+  | Before | After |
+  |---|---|
+  | `Applications.DeleteBinary(ctx, id, binaryID)` | `Applications.DeleteBinary(ctx, id, binaryID, applications.DeleteBinaryOptions{})` |
+  | `Applications.DownloadBinary(ctx, id, binaryID)` | `Applications.DownloadBinary(ctx, id, binaryID, applications.DownloadBinaryOptions{})` |
+  | `Applications.ListBinaries(ctx, id)` | `Applications.ListBinaries(ctx, id, applications.ListBinariesOptions{})` |
+  | `Applications.ResetAuthType(ctx, id)` | `Applications.ResetAuthType(ctx, id, applications.ResetAuthTypeOptions{})` |
+  | `Applications.Unsubscribe(ctx, tenantID, id)` | `Applications.Unsubscribe(ctx, tenantID, id, applications.UnsubscribeOptions{})` |
+  | `Applications.Current.ListSubscriptions(ctx)` | `Applications.Current.ListSubscriptions(ctx, currentapplication.ListSubscriptionsOptions{})` |
+  | `Applications.Current.SetAuthType(ctx, authType)` | `Applications.Current.SetAuthType(ctx, authType, currentapplication.SetAuthTypeOptions{})` |
+  | `Applications.Versions.DeleteByTag(ctx, id, tag)` | `Applications.Versions.DeleteByTag(ctx, id, tag, versions.DeleteByTagOptions{})` |
+  | `Applications.Versions.DeleteByVersion(ctx, id, version)` | `Applications.Versions.DeleteByVersion(ctx, id, version, versions.DeleteByVersionOptions{})` |
+  | `Applications.Versions.ListByTag(ctx, id, tag)` | `Applications.Versions.ListByTag(ctx, id, tag, versions.ListByTagOptions{})` |
+  | `Applications.Versions.ListByVersion(ctx, id, version)` | `Applications.Versions.ListByVersion(ctx, id, version, versions.ListByVersionOptions{})` |
+  | `DataHub.GetTenant(ctx)` | `DataHub.GetTenant(ctx, datahub.GetTenantOptions{})` |
+  | `DataHub.ListUsers(ctx)` | `DataHub.ListUsers(ctx, datahub.ListUsersOptions{})` |
+  | `DataHub.Jobs.Cancel(ctx, id)` | `DataHub.Jobs.Cancel(ctx, id, jobs.CancelOptions{})` |
+  | `DataPreparation.Rules.GetDraft(ctx, name)` | `DataPreparation.Rules.GetDraft(ctx, name, dataprep.GetDraftOptions{})` |
+  | `Devices.CreateAccessToken(ctx)` | `Devices.CreateAccessToken(ctx, devices.CreateAccessTokenOptions{})` |
+  | `Devices.ListSupportedMeasurements(ctx, id)` | `Devices.ListSupportedMeasurements(ctx, id, devices.ListSupportedMeasurementsOptions{})` |
+  | `Devices.ListSupportedSeries(ctx, id)` | `Devices.ListSupportedSeries(ctx, id, devices.ListSupportedSeriesOptions{})` |
+  | `DigitalTwin.Assets.Devices.Assign(ctx, asset, device)`, `Unassign` | `... Assign(ctx, asset, device, dtm.AssignOptions{})`, `Unassign(..., dtm.UnassignOptions{})` |
+  | `DigitalTwin.Assets.SubAssets.Assign(ctx, parent, child)`, `Unassign` | `... Assign(ctx, parent, child, dtm.AssignOptions{})`, `Unassign(..., dtm.UnassignOptions{})` |
+  | `DigitalTwin.Assets.LinkedSeries.GetSource(ctx, asset, fragment, series)` | `... GetSource(ctx, asset, fragment, series, dtm.GetSourceOptions{})` |
+  | `DigitalTwin.Assets.LinkedSeries.DeleteSource(ctx, asset, fragment, series)` | `... DeleteSource(ctx, asset, fragment, series, dtm.DeleteSourceOptions{})` |
+  | `DigitalTwin.Assets.LinkedSeries.SetLabel(ctx, asset, fragment, series, label)` | `... SetLabel(ctx, asset, fragment, series, label, dtm.SetLabelOptions{})` |
+* **Breaking**: options types are renamed to `<Method>Options` (the options of an upload are a type of their own with the fields of `core.UploadFileOptions`, as `binaries.CreateOptions`):
+
+  | Before | After |
+  |---|---|
+  | `Applications.Upload(ctx, id, applications.UploadFileOptions{...})` | `Applications.Upload(ctx, id, applications.UploadOptions{...})` (`applications.UploadFileOptions` is removed; `microservices.UploadFileOptions` is `core.UploadFileOptions`) |
+  | `Devices.Registration.CreateBulk(ctx, registration.UploadFileOptions{...})` | `Devices.Registration.CreateBulk(ctx, registration.CreateBulkOptions{...})` |
+  | `DataHub.Jobs.GetResults(ctx, id, jobs.ResultsOptions{...})` | `DataHub.Jobs.GetResults(ctx, id, jobs.GetResultsOptions{...})` |
+  | `DataPreparation.Rules.WaitDeployed(ctx, name, dataprep.WaitOptions{...})`, and the `Wait` field of `DeployOptions`, `ApplyOptions` and `TestAndDeployOptions` | `... dataprep.WaitDeployedOptions{...}` |
+  | `DataPreparation.Tests.Run(ctx, dataprep.RunTestsOptions{...})` | `DataPreparation.Tests.Run(ctx, dataprep.RunOptions{...})` |
+  | `DigitalTwin.Assets.GetByExternalID(ctx, externalID, dtm.GetOptions{...})` | `DigitalTwin.Assets.GetByExternalID(ctx, externalID, dtm.GetByExternalIDOptions{...})` (the same fields) |
+* **Breaking**: the identity moves out of the options into positional parameters:
+
+  | Before | After |
+  |---|---|
+  | `Applications.DeployHosted(ctx, applications.DeployHostedOptions{Name: n, Key: k, ...})` | `Applications.DeployHosted(ctx, k, n, applications.DeployHostedOptions{...})` (an empty key or name keeps the default from the manifest) |
+  | `Applications.ListByName(ctx, applications.ListByNameOptions{Name: n})` | `Applications.ListByName(ctx, n, applications.ListByNameOptions{})` |
+  | `Devices.Enroll(ctx, devices.EnrollOptions{ExternalID: id, ...})` | `Devices.Enroll(ctx, id, devices.EnrollOptions{...})` |
+  | `Devices.Enrollment.Enroll(ctx, enrollment.EnrollOptions{ExternalID: id, ...})` | `Devices.Enrollment.Enroll(ctx, id, enrollment.EnrollOptions{...})` |
+  | `Devices.Registration.CreateCredentials(ctx, registration.CreateCredentialsOptions{ID: id, ...})` | `Devices.Registration.CreateCredentials(ctx, id, registration.CreateCredentialsOptions{...})` |
+  | `Devices.Registration.Register(ctx, registration.RegisterOptions{ExternalIDType: t, ExternalID: id, Name: n, ...})` | `Devices.Registration.Register(ctx, t, id, n, registration.RegisterOptions{...})` (an empty type or name keeps the default) |
+* **Breaking**: the body and the extra parameters are fields of the options (the options parameter is last):
+
+  | Before | After |
+  |---|---|
+  | `Alarms.UpdateList(ctx, alarms.BulkUpdateOptions{...}, body)` | `Alarms.UpdateList(ctx, alarms.UpdateListOptions{Body: body, ...})` |
+  | `Applications.Versions.CreateFromFile(ctx, id, file, version, tags)` | `Applications.Versions.CreateFromFile(ctx, id, file, version, versions.CreateFromFileOptions{Tags: tags})` |
+  | `DataHub.Query(ctx, version, body)` | `DataHub.Query(ctx, version, datahub.QueryOptions{Body: body})` |
+  | `DigitalTwin.Definitions.Properties.Compose(ctx, items)` | `... Compose(ctx, dtm.ComposeOptions{Items: items})` |
+  | `DigitalTwin.Assets.LinkedSeries.Set(ctx, asset, series, dtm.WriteOptions{...})` | `... Set(ctx, asset, dtm.SetOptions{Series: series, WriteOptions: dtm.WriteOptions{...}})` |
+  | `DigitalTwin.Assets.LinkedSeries.SetSource(ctx, asset, fragment, series, source, dtm.WriteOptions{...})` | `... SetSource(ctx, asset, fragment, series, dtm.SetSourceOptions{Source: source, WriteOptions: dtm.WriteOptions{...}})` |
+  | `DigitalTwin.Apply(ctx, model, dtm.ApplyOptions{...})` | `DigitalTwin.Apply(ctx, dtm.ApplyOptions{Body: model, ...})` |
+  | `DigitalTwin.Plan(ctx, model, dtm.ApplyOptions{...})` | `DigitalTwin.Plan(ctx, dtm.PlanOptions{Body: model, ...})` (`PlanOptions` has the fields of `ApplyOptions`) |
+* The `round 3` entries of these services are removed from the exception table of `TestServiceShape`. The open decisions stay as they were: `Alarms.Upsert(ctx, opt)` has no reference, and the three options of `dtm.DefinitionService` keep their names.
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

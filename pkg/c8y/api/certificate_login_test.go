@@ -25,6 +25,8 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/jwe"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
@@ -361,8 +363,8 @@ func Test_CertOptIn_Helpers(t *testing.T) {
 	client := newScriptClient(ss)
 
 	require.NoError(t, client.Users.Current.SetRequiredAuthType(context.Background(), currentuser.AuthTypeCertificates).Err)
-	require.NoError(t, client.Applications.Current.SetAuthType(context.Background(), currentuser.AuthTypeCertificates).Err)
-	require.NoError(t, client.Applications.ResetAuthType(context.Background(), "42").Err)
+	require.NoError(t, client.Applications.Current.SetAuthType(context.Background(), currentuser.AuthTypeCertificates, currentapplication.SetAuthTypeOptions{}).Err)
+	require.NoError(t, client.Applications.ResetAuthType(context.Background(), "42", applications.ResetAuthTypeOptions{}).Err)
 
 	user := ss.matching(http.MethodPut, "/user/currentUser")
 	require.Len(t, user, 1)

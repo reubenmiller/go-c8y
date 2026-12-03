@@ -158,10 +158,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// ListByNameOptions are the options of [Service.ListByName].
 type ListByNameOptions struct {
-	// The name of the application
-	Name string
-
 	// Pagination options
 	pagination.PaginationOptions
 }
@@ -169,15 +167,15 @@ type ListByNameOptions struct {
 // ListByName lists the applications with the given name
 // (GET /application/applicationsByName/{name}). Use [Service.List] to combine
 // the name with other filters.
-func (s *Service) ListByName(ctx context.Context, opt ListByNameOptions) op.Result[jsonmodels.Application] {
-	return httpcore.ExecuteCollection(ctx, s.listByNameB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplication)
+func (s *Service) ListByName(ctx context.Context, name string, opt ListByNameOptions) op.Result[jsonmodels.Application] {
+	return httpcore.ExecuteCollection(ctx, s.listByNameB(name, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplication)
 }
 
-func (s *Service) listByNameB(opt ListByNameOptions) *httpcore.TryRequest {
+func (s *Service) listByNameB(name string, opt ListByNameOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramName, opt.Name).
+		SetPathParam(paramName, name).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiApplicationByName)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
@@ -424,11 +422,14 @@ func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryReque
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UnsubscribeOptions are the options of [Service.Unsubscribe]. It has no fields yet.
+type UnsubscribeOptions struct{}
+
 // Unsubscribe an application from a tenant by ID or resolver string
 // Examples:
-//   - Unsubscribe(ctx, "tenant01", "12345") - direct ID
-//   - Unsubscribe(ctx, "tenant01", "name:cockpit") - lookup by name
-func (s *Service) Unsubscribe(ctx context.Context, tenantID string, id string) op.Result[core.NoContent] {
+//   - Unsubscribe(ctx, "tenant01", "12345", applications.UnsubscribeOptions{}) - direct ID
+//   - Unsubscribe(ctx, "tenant01", "name:cockpit", applications.UnsubscribeOptions{}) - lookup by name
+func (s *Service) Unsubscribe(ctx context.Context, tenantID string, id string, opt UnsubscribeOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:appName", etc.)
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -453,13 +454,15 @@ func (s *Service) unsubscribeB(tenantID string, ID string) *httpcore.TryRequest 
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-type UploadFileOptions = core.UploadFileOptions
+// UploadOptions are the options to upload an application binary. The file is
+// read from FilePath or Reader (see core.UploadFileOptions for the fields).
+type UploadOptions core.UploadFileOptions
 
 // Upload an application binary by ID or resolver string
 // Examples:
 //   - Upload(ctx, "12345", opts) - direct ID
 //   - Upload(ctx, "name:myapp", opts) - lookup by name
-func (s *Service) Upload(ctx context.Context, id string, opt UploadFileOptions) op.Result[jsonmodels.Application] {
+func (s *Service) Upload(ctx context.Context, id string, opt UploadOptions) op.Result[jsonmodels.Application] {
 	// Resolve ID (supports "name:appName", etc.)
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -469,10 +472,10 @@ func (s *Service) Upload(ctx context.Context, id string, opt UploadFileOptions) 
 		return op.Failed[jsonmodels.Application](err, false)
 	}
 
-	return httpcore.Execute(ctx, s.uploadB(resolvedID, opt), jsonmodels.NewApplication, meta)
+	return httpcore.Execute(ctx, s.uploadB(resolvedID, core.UploadFileOptions(opt)), jsonmodels.NewApplication, meta)
 }
 
-func (s *Service) uploadB(ID string, opt UploadFileOptions) *httpcore.TryRequest {
+func (s *Service) uploadB(ID string, opt core.UploadFileOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetPathParam(paramID, ID).
@@ -482,10 +485,13 @@ func (s *Service) uploadB(ID string, opt UploadFileOptions) *httpcore.TryRequest
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListBinariesOptions are the options of [Service.ListBinaries]. It has no fields yet.
+type ListBinariesOptions struct{}
+
 // ListBinaries lists the binary attachments of an application. The id may be a
 // plain id or a resolver string ("name:appName"). The attachments are returned
 // as a flat (non-paginated) collection under the "attachments" property.
-func (s *Service) ListBinaries(ctx context.Context, id string) op.Result[jsonmodels.ApplicationBinary] {
+func (s *Service) ListBinaries(ctx context.Context, id string, opt ListBinariesOptions) op.Result[jsonmodels.ApplicationBinary] {
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, nil)
 	if err != nil {
 		return op.Failed[jsonmodels.ApplicationBinary](err, false)
@@ -502,9 +508,12 @@ func (s *Service) listBinariesB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "attachments")
 }
 
+// DeleteBinaryOptions are the options of [Service.DeleteBinary]. It has no fields yet.
+type DeleteBinaryOptions struct{}
+
 // DeleteBinary deletes a binary attachment of an application by binary id. The
 // application id may be a plain id or a resolver string ("name:appName").
-func (s *Service) DeleteBinary(ctx context.Context, id string, binaryID string) op.Result[core.NoContent] {
+func (s *Service) DeleteBinary(ctx context.Context, id string, binaryID string, opt DeleteBinaryOptions) op.Result[core.NoContent] {
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, nil)
 	if err != nil {
 		if core.IsNotFound(err) {

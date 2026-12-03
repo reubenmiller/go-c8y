@@ -458,10 +458,18 @@ type ComposeItem struct {
 	Context string `json:"context,omitempty"`
 }
 
-// Compose builds one JSON object schema whose properties are the given
-// property definitions (POST /definitions/properties/compose). Nothing is
+// ComposeOptions are the options of [DefinitionService.Compose].
+type ComposeOptions struct {
+	// Items select the property definitions to compose. At least one is
+	// required.
+	Items []ComposeItem `url:"-"`
+}
+
+// Compose builds one JSON object schema whose properties are the property
+// definitions of opt.Items (POST /definitions/properties/compose). Nothing is
 // stored. Property definitions only.
-func (s *DefinitionService) Compose(ctx context.Context, items []ComposeItem) op.Result[jsondoc.JSONDoc] {
+func (s *DefinitionService) Compose(ctx context.Context, opt ComposeOptions) op.Result[jsondoc.JSONDoc] {
+	items := opt.Items
 	if s.kind != KindProperties {
 		return op.Failed[jsondoc.JSONDoc](fmt.Errorf("compose is only available for property definitions"), false)
 	}

@@ -218,7 +218,7 @@ fmt.Println("deployed, all tests passed")
 No package is needed. The input helpers set `payloadFormat` and default `time` to now.
 
 ```go
-res := client.DataPreparation.Tests.Run(ctx, dataprep.RunTestsOptions{
+res := client.DataPreparation.Tests.Run(ctx, dataprep.RunOptions{
     JSCode: `export function onMessage(msg, ctx) { /* ... */ }`,
     Config: map[string]any{"unit": "°C"},
     Tests: map[string]dataprep.TestCase{
@@ -256,7 +256,7 @@ report.Failures()          // iter.Seq of failing (test, index, result)
 report.Compare(expected)   // client-side diff against expected outputs
 ```
 
-A package can be tested without deploying it: `Tests.Run(ctx, dataprep.RunTestsOptions{Package: pkg})` reads the code, config and tests from the package.
+A package can be tested without deploying it: `Tests.Run(ctx, dataprep.RunOptions{Package: pkg})` reads the code, config and tests from the package.
 
 ### 4.6 Scenario: remove a rule (idempotent, safe in `defer`)
 
@@ -354,7 +354,7 @@ for name, tc := range rule.Data.Tests() {
 exists, err := client.DataPreparation.Rules.Exists(ctx, "tiny-edge-events")
 
 // What is being edited in the UI but not yet deployed
-draft := client.DataPreparation.Rules.GetDraft(ctx, "tiny-edge-events")
+draft := client.DataPreparation.Rules.GetDraft(ctx, "tiny-edge-events", dataprep.GetDraftOptions{})
 ```
 
 ### 4.9 Scenario: export a deployed rule into a package
@@ -484,13 +484,13 @@ hall := client.DigitalTwin.Assets.SubAssets.GetOrCreate(ctx, "ext:site-berlin", 
 })
 
 // Assign an existing asset. Safe to repeat: the server ignores a repeat.
-client.DigitalTwin.Assets.SubAssets.Assign(ctx, "ext:hall-1", "ext:pump-07")
+client.DigitalTwin.Assets.SubAssets.Assign(ctx, "ext:hall-1", "ext:pump-07", dtm.AssignOptions{})
 
 // Assign a device by name. Safe to repeat.
-client.DigitalTwin.Assets.Devices.Assign(ctx, "ext:pump-07", "name:pump-07-controller")
+client.DigitalTwin.Assets.Devices.Assign(ctx, "ext:pump-07", "name:pump-07-controller", dtm.AssignOptions{})
 
 // Unassign. Not assigned (server 422 "is not a child of object") -> StatusSkipped.
-client.DigitalTwin.Assets.Devices.Unassign(ctx, "ext:pump-07", "name:pump-07-controller")
+client.DigitalTwin.Assets.Devices.Unassign(ctx, "ext:pump-07", "name:pump-07-controller", dtm.UnassignOptions{})
 
 // Read the tree back
 tree := client.DigitalTwin.Assets.Get(ctx, "ext:site-berlin", dtm.GetOptions{
@@ -523,10 +523,10 @@ res := client.DigitalTwin.Assets.LinkedSeries.Link(ctx, "ext:pump-07", dtm.LinkO
 Several at once (one `POST /linkedSeries` request, add or update by key):
 
 ```go
-client.DigitalTwin.Assets.LinkedSeries.Set(ctx, "ext:pump-07", []dtm.LinkedSeries{
+client.DigitalTwin.Assets.LinkedSeries.Set(ctx, "ext:pump-07", dtm.SetOptions{Series: []dtm.LinkedSeries{
     {Fragment: "c8y_Flow", Series: "F", Label: "Flow rate"},
     {Fragment: "c8y_Pressure", Series: "P", Label: "Outlet pressure"},
-}, dtm.SetLinkedSeriesOptions{})
+}})
 ```
 
 Find which assets a device feeds (for example before deleting the device):
@@ -598,7 +598,7 @@ n := props.Count(ctx, dtm.ListDefinitionsOptions{Tags: []string{"pump"}})
 tags := props.Tags(ctx, dtm.TagsOptions{Identifiers: []string{"maxFlow", "minFlow"}})
 
 // JSON schema built from several property definitions
-schema := props.Compose(ctx, []string{"maxFlow", "minFlow"})
+schema := props.Compose(ctx, dtm.ComposeOptions{Items: []dtm.ComposeItem{{Identifier: "maxFlow"}, {Identifier: "minFlow"}}})
 ```
 
 ### 5.6 Scenario: apply a whole model from files (declarative)
@@ -644,7 +644,8 @@ if err != nil {
     return err
 }
 
-report := client.DigitalTwin.Apply(ctx, twin, dtm.ApplyOptions{
+report := client.DigitalTwin.Apply(ctx, dtm.ApplyOptions{
+    Body:            twin,
     ManagedBy:       "plant-model", // tag added to every definition Apply writes
     Prune:           true,          // delete definitions tagged plant-model that are not in the model
     ContinueOnError: true,          // default: stop at the first failure
@@ -664,7 +665,7 @@ Every item is idempotent: objects that already match get `ActionNone` and are no
 `Plan` does all lookups and comparisons with the same helpers as `Apply`, sends no writes, and reports for each item the action `Apply` would take, the fields that differ, and the request it would send (`Method`, `Path`). Executing the plan runs `Apply` with the same model and options; it reads the tenant again, so changes made in between are taken into account:
 
 ```go
-plan := client.DigitalTwin.Plan(ctx, twin, opt)
+plan := client.DigitalTwin.Plan(ctx, dtm.PlanOptions(opt)) // opt is the ApplyOptions with Body: twin
 for _, it := range plan.Data.Items {
     if it.Action != dtm.ActionNone {
         fmt.Println(it.Action, it.Kind, it.Key, it.Method, it.Path)

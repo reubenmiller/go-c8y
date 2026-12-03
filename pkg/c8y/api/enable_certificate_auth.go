@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
@@ -96,7 +97,7 @@ func (c *Client) EnableCertificateAuth(ctx context.Context, opts EnableCertifica
 	switch opts.Target {
 	case CertificateAuthServiceUser:
 		recovery = "a tenant administrator can reset it with Applications.ResetAuthType"
-		if res := c.Applications.Current.SetAuthType(ctx, currentuser.AuthTypeCertificates); res.Err != nil {
+		if res := c.Applications.Current.SetAuthType(ctx, currentuser.AuthTypeCertificates, currentapplication.SetAuthTypeOptions{}); res.Err != nil {
 			return fmt.Errorf("enable certificate auth: %w", res.Err)
 		}
 	default:

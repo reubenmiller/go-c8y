@@ -23,7 +23,7 @@ func Example() {
 	}
 	fmt.Println("created:", created.Data.Name(), created.Data.Type())
 
-	byName := client.Applications.ListByName(ctx, applications.ListByNameOptions{Name: "example-app"})
+	byName := client.Applications.ListByName(ctx, "example-app", applications.ListByNameOptions{})
 	for app, err := range byName.Items() {
 		fmt.Println("found:", app.Name(), err)
 	}

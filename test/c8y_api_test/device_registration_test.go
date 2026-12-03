@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -44,7 +44,7 @@ func Test_BulkRegistration(t *testing.T) {
 	b := &bytes.Buffer{}
 	err := model.BulkRegistrationRecordWriter(b, registrations...)
 	assert.NoError(t, err)
-	result := client.Devices.Registration.CreateBulk(context.Background(), core.UploadFileOptions{
+	result := client.Devices.Registration.CreateBulk(context.Background(), registration.CreateBulkOptions{
 		Reader: b,
 	})
 	assert.NoError(t, result.Err)

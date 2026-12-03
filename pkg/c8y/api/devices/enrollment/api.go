@@ -37,15 +37,17 @@ func newService(s *httpcore.Service) *Service {
 	return &Service{svc: *s}
 }
 
-// EnrollOptions options for enrolling a device
+// EnrollOptions options for enrolling a device. The external ID of the device is
+// a parameter of [Service.Enroll].
 type EnrollOptions struct {
-	ExternalID      string
 	OneTimePassword string
 	CSR             *x509.CertificateRequest
 }
 
-// Enroll a new device and receive a device certificate
-func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[X509Certificate] {
+// Enroll a new device and receive a device certificate. The external ID is the
+// common name of the certificate signing request, and the user name of the
+// request.
+func (s *Service) Enroll(ctx context.Context, externalID string, opt EnrollOptions) op.Result[X509Certificate] {
 	if opt.CSR == nil {
 		return op.Failed[X509Certificate](fmt.Errorf("certificate signing request is required"), false)
 	}
@@ -58,7 +60,7 @@ func (s *Service) Enroll(ctx context.Context, opt EnrollOptions) op.Result[X509C
 		SetURL(apiEnroll)
 
 	b := httpcore.NewTryRequest(s.svc.Client, req).
-		SetBasicAuth(opt.ExternalID, opt.OneTimePassword)
+		SetBasicAuth(externalID, opt.OneTimePassword)
 	return executeWithCertParse(ctx, b)
 }
 
@@ -374,8 +376,7 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 				opts.OnProgressBefore()
 			}
 
-			result := s.Enroll(ctx, EnrollOptions{
-				ExternalID:      opts.ExternalID,
+			result := s.Enroll(ctx, opts.ExternalID, EnrollOptions{
 				OneTimePassword: opts.OneTimePassword,
 				CSR:             opts.CertificateSigningRequest,
 			})

@@ -60,10 +60,10 @@ func Test_ApplicationVersions_FullLifecycle(t *testing.T) {
 	itAll := client.Applications.Versions.ListAll(ctx, pluginID, appversions.ListOptions{})
 	require.NoError(t, itAll.Err())
 
-	byVersion := client.Applications.Versions.ListByVersion(ctx, pluginID, "1.0.0")
+	byVersion := client.Applications.Versions.ListByVersion(ctx, pluginID, "1.0.0", appversions.ListByVersionOptions{})
 	require.NoError(t, byVersion.Err)
 
-	byTag := client.Applications.Versions.ListByTag(ctx, pluginID, "latest")
+	byTag := client.Applications.Versions.ListByTag(ctx, pluginID, "latest", appversions.ListByTagOptions{})
 	require.NoError(t, byTag.Err)
 
 	upd := client.Applications.Versions.Update(ctx, pluginID, "1.0.0", appversions.UpdateOptions{Tags: []string{"latest"}})
@@ -81,10 +81,10 @@ func Test_ApplicationVersions_FullLifecycle(t *testing.T) {
 	})
 	require.NoError(t, createRes2.Err)
 
-	del := client.Applications.Versions.DeleteByVersion(ctx, pluginID, "1.0.0")
+	del := client.Applications.Versions.DeleteByVersion(ctx, pluginID, "1.0.0", appversions.DeleteByVersionOptions{})
 	require.NoError(t, del.Err)
 
-	delTag := client.Applications.Versions.DeleteByTag(ctx, pluginID, "beta")
+	delTag := client.Applications.Versions.DeleteByTag(ctx, pluginID, "beta", appversions.DeleteByTagOptions{})
 	require.NoError(t, delTag.Err)
 }
 
@@ -106,7 +106,7 @@ func Test_ApplicationVersions_CreateFromFile_LocalPath(t *testing.T) {
 	fpath := filepath.Join(dir, "plugin.zip")
 	require.NoError(t, os.WriteFile(fpath, []byte("PK\x03\x04dummy"), 0o600))
 
-	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, fpath, "1.2.3", []string{"latest"})
+	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, fpath, "1.2.3", appversions.CreateFromFileOptions{Tags: []string{"latest"}})
 	require.NoError(t, res.Err)
 }
 
@@ -131,7 +131,7 @@ func Test_ApplicationVersions_CreateFromFile_URL(t *testing.T) {
 		client.UIPlugins.Delete(ctx, pluginID, plugins.DeleteOptions{})
 	})
 
-	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, httpSrv.URL+"/plugin.zip", "2.0.0", []string{"latest"})
+	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, httpSrv.URL+"/plugin.zip", "2.0.0", appversions.CreateFromFileOptions{Tags: []string{"latest"}})
 	require.NoError(t, res.Err)
 }
 
@@ -148,7 +148,7 @@ func Test_ApplicationVersions_CreateFromFile_MissingFile(t *testing.T) {
 		client.UIPlugins.Delete(ctx, pluginID, plugins.DeleteOptions{})
 	})
 
-	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, "/nonexistent/file/path.zip", "0.0.0", nil)
+	res := client.Applications.Versions.CreateFromFile(ctx, pluginID, "/nonexistent/file/path.zip", "0.0.0", appversions.CreateFromFileOptions{})
 	assert.Error(t, res.Err)
 }
 
@@ -170,7 +170,7 @@ func Test_Applications_Upload(t *testing.T) {
 		client.Applications.Delete(ctx, id, applications.DeleteOptions{})
 	})
 
-	uploadRes := client.Applications.Upload(ctx, id, applications.UploadFileOptions{
+	uploadRes := client.Applications.Upload(ctx, id, applications.UploadOptions{
 		Name:   "binary.zip",
 		Reader: bytes.NewReader([]byte("PK\x03\x04dummy")),
 	})

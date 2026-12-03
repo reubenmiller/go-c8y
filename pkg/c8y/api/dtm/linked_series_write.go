@@ -34,11 +34,21 @@ type SeriesSource struct {
 	Type string `json:"type,omitempty"`
 }
 
+// SetOptions are the options of [LinkedSeriesService.Set].
+type SetOptions struct {
+	// Series are the linked series to add or update. At least one is
+	// required, and each needs a Fragment and a Series.
+	Series []LinkedSeries `url:"-"`
+
+	WriteOptions
+}
+
 // Set adds new linked series to asset and updates existing ones, matched by
 // fragment and series, in one request (POST /assets/{id}/linkedSeries). An
-// update keeps the existing source id unless the item sets one.
-// result.Data is the asset.
-func (s *LinkedSeriesService) Set(ctx context.Context, asset string, series []LinkedSeries, opt WriteOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+// update keeps the existing source id unless the item sets one. The linked
+// series are opt.Series. result.Data is the asset.
+func (s *LinkedSeriesService) Set(ctx context.Context, asset string, opt SetOptions) op.Result[jsonmodels.DigitalTwinAsset] {
+	series := opt.Series
 	if len(series) == 0 {
 		return op.Failed[jsonmodels.DigitalTwinAsset](fmt.Errorf("at least one linked series is required"), false)
 	}
@@ -52,7 +62,7 @@ func (s *LinkedSeriesService) Set(ctx context.Context, asset string, series []Li
 	if err != nil {
 		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 	}
-	return httpcore.Execute(ctx, s.setB(id, series, opt), jsonmodels.NewDigitalTwinAsset, meta)
+	return httpcore.Execute(ctx, s.setB(id, series, opt.WriteOptions), jsonmodels.NewDigitalTwinAsset, meta)
 }
 
 func (s *LinkedSeriesService) setB(assetID string, series []LinkedSeries, opt WriteOptions) *httpcore.TryRequest {
@@ -95,10 +105,21 @@ func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment
 	return skipIfNotFound(httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), meta))
 }
 
+// SetSourceOptions are the options of [LinkedSeriesService.SetSource].
+type SetSourceOptions struct {
+	// Source is the device series the linked series reads from. Source.ID
+	// accepts the device resolver formats (id, "name:", "ext:<type>:<id>",
+	// "query:").
+	Source SeriesSource `url:"-"`
+
+	WriteOptions
+}
+
 // SetSource points the linked series fragment.series of asset at a device
-// series (POST .../source). source.ID accepts the device resolver formats
-// (id, "name:", "ext:<type>:<id>", "query:").
-func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragment, series string, source SeriesSource, opt WriteOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
+// series (POST .../source). The device series is opt.Source; its ID accepts the
+// device resolver formats (id, "name:", "ext:<type>:<id>", "query:").
+func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragment, series string, opt SetSourceOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
+	source := opt.Source
 	if fragment == "" || series == "" {
 		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -113,7 +134,7 @@ func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragm
 		SetPathParam(paramAssetID, assetID).
 		SetPathParam(paramFragment, fragment).
 		SetPathParam(paramSeries, series).
-		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
+		SetQueryParamsFromValues(httpcore.QueryParameters(opt.WriteOptions)).
 		SetContentType(types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetBody(source).
@@ -121,9 +142,13 @@ func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragm
 	return httpcore.Execute(ctx, httpcore.NewTryRequest(s.svc.Client, req), jsonmodels.NewDigitalTwinSeriesSource, meta)
 }
 
+// DeleteSourceOptions are the options of [LinkedSeriesService.DeleteSource]. It
+// has no fields yet.
+type DeleteSourceOptions struct{}
+
 // DeleteSource removes the source of the linked series fragment.series,
 // keeping the linked series itself. A missing source returns StatusSkipped.
-func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fragment, series string) op.Result[core.NoContent] {
+func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fragment, series string, opt DeleteSourceOptions) op.Result[core.NoContent] {
 	if fragment == "" || series == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -144,8 +169,12 @@ func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fr
 	return skipIfNotFound(httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), meta))
 }
 
+// SetLabelOptions are the options of [LinkedSeriesService.SetLabel]. It has no
+// fields yet.
+type SetLabelOptions struct{}
+
 // SetLabel changes the label of the linked series fragment.series.
-func (s *LinkedSeriesService) SetLabel(ctx context.Context, asset string, fragment, series, label string) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
+func (s *LinkedSeriesService) SetLabel(ctx context.Context, asset string, fragment, series, label string, opt SetLabelOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
 	if fragment == "" || series == "" {
 		return op.Failed[jsonmodels.DigitalTwinLinkedSeries](fmt.Errorf("fragment and series are required"), false)
 	}
@@ -220,7 +249,7 @@ func (s *LinkedSeriesService) Link(ctx context.Context, asset string, opt LinkOp
 			return skippedFrom(op.OK(current, meta), "no changes detected")
 		}
 
-		set := s.Set(ctx, ByID(assetID), []LinkedSeries{desired}, opt.WriteOptions)
+		set := s.Set(ctx, ByID(assetID), SetOptions{Series: []LinkedSeries{desired}, WriteOptions: opt.WriteOptions})
 		if set.Err != nil {
 			return op.Failed[jsonmodels.DigitalTwinLinkedSeries](set.Err, false)
 		}

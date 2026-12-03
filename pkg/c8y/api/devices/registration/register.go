@@ -24,19 +24,10 @@ const (
 // none is given, as in the Cumulocity bulk registration.
 const DefaultExternalIDType = "c8y_Serial"
 
-// RegisterOptions describes one device for Register. Empty fields are left
-// out of the registration.
+// RegisterOptions describes one device for [Service.Register]. Empty fields
+// are left out of the registration. The external ID type, the external ID and
+// the name of the device are parameters of the method.
 type RegisterOptions struct {
-	// ExternalID of the device (required), e.g. its serial number
-	ExternalID string
-
-	// ExternalIDType is the type of the external ID. Defaults to
-	// DefaultExternalIDType
-	ExternalIDType string
-
-	// Name of the device. Defaults to the external ID
-	Name string
-
 	// Type of the device
 	Type string
 
@@ -67,21 +58,24 @@ type RegisterOptions struct {
 
 // Register registers a device with the bulk registration API, which creates
 // the device and its external ID right away (no device request is involved),
-// and returns the device's external ID. A registration the server rejects
+// and returns the device's external ID. The external ID (required, e.g. the
+// serial number of the device) is a parameter. The external ID type defaults to
+// DefaultExternalIDType and the name of the device to the external ID, when the
+// parameter is empty. A registration the server rejects
 // (a row in failedCreationList) is an error. Registering an external ID that
 // exists already with a new password is not: the platform updates the
 // device's credentials and the existing identity is returned. A password the
 // device used before is rejected ("Error during password validation.").
 //
 // In a dry run only the registration request is shown.
-func (s *Service) Register(ctx context.Context, opt RegisterOptions) op.Result[jsonmodels.Identity] {
-	if opt.ExternalID == "" {
+func (s *Service) Register(ctx context.Context, externalType string, externalID string, name string, opt RegisterOptions) op.Result[jsonmodels.Identity] {
+	if externalID == "" {
 		return op.Failed[jsonmodels.Identity](fmt.Errorf("registration: an external ID is required"), false)
 	}
-	if opt.ExternalIDType == "" {
-		opt.ExternalIDType = DefaultExternalIDType
+	if externalType == "" {
+		externalType = DefaultExternalIDType
 	}
-	file, err := opt.csv()
+	file, err := opt.csv(externalType, externalID, name)
 	if err != nil {
 		return op.Failed[jsonmodels.Identity](err, false)
 	}
@@ -97,17 +91,15 @@ func (s *Service) Register(ctx context.Context, opt RegisterOptions) op.Result[j
 		}
 		return op.Failed[jsonmodels.Identity](fmt.Errorf("registration failed: %s", strings.Join(reasons, "; ")), false)
 	}
-	return s.identity.Get(ctx, opt.ExternalIDType, opt.ExternalID, identity.GetOptions{})
+	return s.identity.Get(ctx, externalType, externalID, identity.GetOptions{})
 }
 
 // csv returns the bulk registration file for the device: a tab separated
 // header and row with the non-empty columns.
-func (o RegisterOptions) csv() ([]byte, error) {
-	name := o.Name
+func (o RegisterOptions) csv(idType string, externalID string, name string) ([]byte, error) {
 	if name == "" {
-		name = o.ExternalID
+		name = externalID
 	}
-	idType := o.ExternalIDType
 	if idType == "" {
 		idType = DefaultExternalIDType
 	}
@@ -116,7 +108,7 @@ func (o RegisterOptions) csv() ([]byte, error) {
 		agent = "true"
 	}
 	columns := [][2]string{
-		{"ID", o.ExternalID},
+		{"ID", externalID},
 		{"AUTH_TYPE", o.AuthType},
 		{"CREDENTIALS", o.Credentials},
 		{"ENROLLMENT_OTP", o.EnrollmentOTP},

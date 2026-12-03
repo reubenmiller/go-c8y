@@ -235,7 +235,7 @@ func TestCreateCredentials(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.CreateCredentials(context.Background(), CreateCredentialsOptions{ID: "dev-1"})
+	res := svc.CreateCredentials(context.Background(), "dev-1", CreateCredentialsOptions{})
 	if res.Err != nil {
 		t.Fatalf("CreateCredentials: %v", res.Err)
 	}
@@ -264,7 +264,7 @@ func TestCreateCredentialsRaw(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.CreateCredentials(context.Background(), CreateCredentialsOptions{Body: map[string]any{"id": "dev-1"}})
+	res := svc.CreateCredentials(context.Background(), "", CreateCredentialsOptions{Body: map[string]any{"id": "dev-1"}})
 	if res.Err != nil {
 		t.Fatalf("CreateCredentialsRaw: %v", res.Err)
 	}
@@ -302,7 +302,7 @@ func TestCreateBulk(t *testing.T) {
 	defer closeFn()
 
 	csv := "ID\tNAME\ndevice01\tdevice01\n"
-	res := svc.CreateBulk(context.Background(), UploadFileOptions{Reader: strings.NewReader(csv), Name: "devices.csv"})
+	res := svc.CreateBulk(context.Background(), CreateBulkOptions{Reader: strings.NewReader(csv), Name: "devices.csv"})
 	if res.Err != nil {
 		t.Fatalf("CreateBulk: %v", res.Err)
 	}
@@ -319,12 +319,11 @@ func TestCreateBulk(t *testing.T) {
 
 func TestRegisterOptionsCSV(t *testing.T) {
 	b, err := RegisterOptions{
-		ExternalID:    "tmp01",
 		AuthType:      AuthTypeCertificates,
 		EnrollmentOTP: "LookHowSecretThisIs1337",
 		Type:          "thin-edge.io",
 		IsAgent:       true,
-	}.csv()
+	}.csv("", "tmp01", "")
 	if err != nil {
 		t.Fatal(err)
 	}

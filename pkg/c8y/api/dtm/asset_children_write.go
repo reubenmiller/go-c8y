@@ -53,10 +53,10 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent, externalID st
 			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
 		}
 
-		existing := s.assets.GetByExternalID(ctx, externalID, GetOptions{})
+		existing := s.assets.GetByExternalID(ctx, externalID, GetByExternalIDOptions{})
 		switch {
 		case existing.Err == nil:
-			if res := s.Assign(ctx, ByID(parentID), ByID(existing.Data.ID())); res.Err != nil {
+			if res := s.Assign(ctx, ByID(parentID), ByID(existing.Data.ID()), AssignOptions{}); res.Err != nil {
 				return op.Failed[jsonmodels.DigitalTwinAsset](res.Err, false)
 			}
 			return op.WithMeta(op.WithMeta(existing, "existing", true), "parentId", parentID)
@@ -67,7 +67,7 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent, externalID st
 		if res := s.Create(ctx, ByID(parentID), CreateOptions{Body: body}); res.Err != nil {
 			return res
 		}
-		created := s.assets.GetByExternalID(ctx, externalID, GetOptions{})
+		created := s.assets.GetByExternalID(ctx, externalID, GetByExternalIDOptions{})
 		if created.Err != nil {
 			return created
 		}
@@ -76,10 +76,18 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent, externalID st
 	})
 }
 
+// AssignOptions are the options of the Assign of the sub-assets and of the
+// devices of an asset. It has no fields yet.
+type AssignOptions struct{}
+
+// UnassignOptions are the options of the Unassign of the sub-assets and of the
+// devices of an asset. It has no fields yet.
+type UnassignOptions struct{}
+
 // Assign makes child a sub-asset of parent. Both must exist. Assigning
 // again is safe: the server answers 201 again and adds no duplicate.
 // result.Data is the parent asset.
-func (s *SubAssetService) Assign(ctx context.Context, parent, child string) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *SubAssetService) Assign(ctx context.Context, parent, child string, opt AssignOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
@@ -91,7 +99,7 @@ func (s *SubAssetService) Assign(ctx context.Context, parent, child string) op.R
 // Unassign removes child from parent without deleting it. A child that is
 // not assigned, or a parent or child that does not exist, returns
 // StatusSkipped without an error.
-func (s *SubAssetService) Unassign(ctx context.Context, parent, child string) op.Result[core.NoContent] {
+func (s *SubAssetService) Unassign(ctx context.Context, parent, child string, opt UnassignOptions) op.Result[core.NoContent] {
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
@@ -106,7 +114,7 @@ func (s *SubAssetService) Unassign(ctx context.Context, parent, child string) op
 // Assign assigns device to asset. device accepts the device resolver
 // formats (id, "name:", "ext:<type>:<id>", "query:"). Assigning again is
 // safe. result.Data is the asset.
-func (s *AssetDeviceService) Assign(ctx context.Context, asset string, device string) op.Result[jsonmodels.DigitalTwinAsset] {
+func (s *AssetDeviceService) Assign(ctx context.Context, asset string, device string, opt AssignOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {
@@ -118,7 +126,7 @@ func (s *AssetDeviceService) Assign(ctx context.Context, asset string, device st
 // Unassign removes device from asset without deleting it. A device that is
 // not assigned, or an asset or device that does not exist, returns
 // StatusSkipped without an error.
-func (s *AssetDeviceService) Unassign(ctx context.Context, asset string, device string) op.Result[core.NoContent] {
+func (s *AssetDeviceService) Unassign(ctx context.Context, asset string, device string, opt UnassignOptions) op.Result[core.NoContent] {
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {

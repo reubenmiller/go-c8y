@@ -106,9 +106,13 @@ func (s *LinkedSeriesService) countB(assetID string, opt LinkedSeriesCountOption
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetSourceOptions are the options of [LinkedSeriesService.GetSource]. It has
+// no fields yet.
+type GetSourceOptions struct{}
+
 // GetSource returns the device series that the asset series
 // fragment.series reads from.
-func (s *LinkedSeriesService) GetSource(ctx context.Context, asset string, fragment, series string) op.Result[jsonmodels.DigitalTwinSeriesSource] {
+func (s *LinkedSeriesService) GetSource(ctx context.Context, asset string, fragment, series string, opt GetSourceOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
 	if fragment == "" || series == "" {
 		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("fragment and series are required"), false)
 	}

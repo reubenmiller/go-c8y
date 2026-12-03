@@ -37,7 +37,7 @@ func Test_Registration_CreateBulk(t *testing.T) {
 		fmt.Fprintf(&csv, "%s\t%s\t%s\tc8y_Test\tc8y_Serial\n", id, registrationPassword(), id)
 	}
 
-	result := client.Devices.Registration.CreateBulk(ctx, registration.UploadFileOptions{
+	result := client.Devices.Registration.CreateBulk(ctx, registration.CreateBulkOptions{
 		Reader: strings.NewReader(csv.String()),
 		Name:   "devices.csv",
 	})
@@ -60,7 +60,7 @@ func Test_Registration_CreateBulk(t *testing.T) {
 	// Registering the same devices again with the same passwords fails per
 	// row, not for the request: the platform rejects a password the device
 	// used before ("Error during password validation.").
-	again := client.Devices.Registration.CreateBulk(ctx, registration.UploadFileOptions{
+	again := client.Devices.Registration.CreateBulk(ctx, registration.CreateBulkOptions{
 		Reader: strings.NewReader(csv.String()),
 		Name:   "devices.csv",
 	})
@@ -77,12 +77,11 @@ func Test_Registration_Register(t *testing.T) {
 
 	id := "reg" + testingutils.RandomString(10)
 	opt := registration.RegisterOptions{
-		ExternalID:  id,
 		AuthType:    registration.AuthTypeBasic,
 		Credentials: registrationPassword(),
 		Type:        "c8y_Test",
 	}
-	result := client.Devices.Registration.Register(ctx, opt)
+	result := client.Devices.Registration.Register(ctx, "", id, "", opt)
 	require.NoError(t, result.Err)
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(ctx, result.Data.ManagedObjectID(), managedobjects.DeleteOptions{})
@@ -90,13 +89,13 @@ func Test_Registration_Register(t *testing.T) {
 	assert.Equal(t, id, result.Data.ExternalID())
 	assert.NotEmpty(t, result.Data.ManagedObjectID())
 
-	again := client.Devices.Registration.Register(ctx, opt)
+	again := client.Devices.Registration.Register(ctx, "", id, "", opt)
 	require.Error(t, again.Err, "a password the device used before is rejected")
 	assert.Contains(t, again.Err.Error(), id)
 
 	// With a new password the platform updates the device's credentials.
 	opt.Credentials = registrationPassword()
-	updated := client.Devices.Registration.Register(ctx, opt)
+	updated := client.Devices.Registration.Register(ctx, "", id, "", opt)
 	require.NoError(t, updated.Err, "an external ID that exists gets its credentials updated")
 	assert.Equal(t, result.Data.ManagedObjectID(), updated.Data.ManagedObjectID())
 }
@@ -111,7 +110,7 @@ func Test_Registration_Register_DryRun(t *testing.T) {
 	ctx = api.WithDryRunHandler(ctx, func(req *http.Request) {
 		requests = append(requests, req.Method+" "+req.URL.Path)
 	})
-	result := client.Devices.Registration.Register(ctx, registration.RegisterOptions{ExternalID: "dryrun01", AuthType: registration.AuthTypeBasic, Credentials: "x"})
+	result := client.Devices.Registration.Register(ctx, "", "dryrun01", "", registration.RegisterOptions{AuthType: registration.AuthTypeBasic, Credentials: "x"})
 	require.NoError(t, result.Err)
 	assert.Equal(t, []string{"POST /devicecontrol/bulkNewDeviceRequests"}, requests, "only the registration is shown")
 	assert.Equal(t, before, srv.ManagedObjects.Count(), "nothing is created")

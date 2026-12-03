@@ -14,11 +14,14 @@ import (
 // authentication method.
 const apiApplicationAuthType = "/application/applications/{id}/authType"
 
+// ResetAuthTypeOptions are the options of [Service.ResetAuthType]. It has no fields yet.
+type ResetAuthTypeOptions struct{}
+
 // ResetAuthType resets the authentication method of the service user of the
 // given application (in the current tenant) to "NONE". This is the recovery
 // path for a service user that switched to certificates and lost its
 // certificate. Setting "CERTIFICATES" here is not allowed by the platform.
-func (s *Service) ResetAuthType(ctx context.Context, id string) op.Result[jsonmodels.Application] {
+func (s *Service) ResetAuthType(ctx context.Context, id string, opt ResetAuthTypeOptions) op.Result[jsonmodels.Application] {
 	return httpcore.Execute(ctx, s.resetAuthTypeB(id), jsonmodels.NewApplication)
 }
 
