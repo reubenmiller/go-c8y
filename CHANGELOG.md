@@ -322,6 +322,58 @@ First part of round 3 of the change `openspec/changes/one-crud-shape`: the reque
   | `DigitalTwin.Plan(ctx, model, dtm.ApplyOptions{...})` | `DigitalTwin.Plan(ctx, dtm.PlanOptions{Body: model, ...})` (`PlanOptions` has the fields of `ApplyOptions`) |
 * The `round 3` entries of these services are removed from the exception table of `TestServiceShape`. The open decisions stay as they were: `Alarms.Upsert(ctx, opt)` has no reference, and the three options of `dtm.DefinitionService` keep their names.
 
+### Service shape, round 3 part b: request methods of features, inventory, login options, measurements, microservices, Notification 2.0 and the repository
+
+Second part of round 3 of the change `openspec/changes/one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)` (see part a). No request changes: every changed call sends the same method, path, query, headers and body as before (`pkg/c8y/api/crud_shape_round3b_test.go` compares them with the requests recorded before the step). go-c8y-cli v3 is updated in the same round.
+
+* **Breaking**: methods without options take an empty `<Method>Options{}`:
+
+  | Before | After |
+  |---|---|
+  | `Features.Enable(ctx, key)`, `Disable(ctx, key)` | `Features.Enable(ctx, key, features.EnableOptions{})`, `Disable(ctx, key, features.DisableOptions{})` |
+  | `Features.Tenants.Enable(ctx, key)`, `Disable(ctx, key)` | `Features.Tenants.Enable(ctx, key, tenantoverrides.EnableOptions{})`, `Disable(ctx, key, tenantoverrides.DisableOptions{})` |
+  | `Features.Tenants.EnableForTenant(ctx, key, tenantID)`, `DisableForTenant`, `DeleteForTenant` | `... EnableForTenant(ctx, key, tenantID, tenantoverrides.EnableForTenantOptions{})`, `DisableForTenant(..., tenantoverrides.DisableForTenantOptions{})`, `DeleteForTenant(..., tenantoverrides.DeleteForTenantOptions{})` |
+  | `ManagedObjects.GetAvailability(ctx, id)` | `ManagedObjects.GetAvailability(ctx, id, managedobjects.GetAvailabilityOptions{})` |
+  | `ManagedObjects.GetUser(ctx, id)` | `ManagedObjects.GetUser(ctx, id, managedobjects.GetUserOptions{})` |
+  | `ManagedObjects.ListSupportedMeasurements(ctx, id)` | `ManagedObjects.ListSupportedMeasurements(ctx, id, managedobjects.ListSupportedMeasurementsOptions{})` |
+  | `ManagedObjects.ListSupportedSeries(ctx, id)` | `ManagedObjects.ListSupportedSeries(ctx, id, managedobjects.ListSupportedSeriesOptions{})` |
+  | `ManagedObjects.ChildAdditions.Unassign(ctx, parentID, childID)`, `ChildAssets.Unassign`, `ChildDevices.Unassign` | `... Unassign(ctx, parentID, childID, childadditions.UnassignOptions{})` (`childassets.UnassignOptions`, `childdevices.UnassignOptions`; the three are `child.UnassignOptions`) |
+  | `Microservices.GetStatus(ctx, id)` | `Microservices.GetStatus(ctx, id, microservices.GetStatusOptions{})` |
+  | `Microservices.ListServiceUsers(ctx, id)` | `Microservices.ListServiceUsers(ctx, id, microservices.ListServiceUsersOptions{})` |
+  | `Microservices.Unsubscribe(ctx, tenantID, id)` | `Microservices.Unsubscribe(ctx, tenantID, id, microservices.UnsubscribeOptions{})` |
+  | `Microservices.Current.ListSettings(ctx)`, `ListUsers(ctx)` | `... ListSettings(ctx, currentmicroservice.ListSettingsOptions{})`, `ListUsers(ctx, currentmicroservice.ListUsersOptions{})` |
+  | `Notification2.UnsubscribeSubscriber(ctx, token)` | `Notification2.UnsubscribeSubscriber(ctx, token, notification2.UnsubscribeSubscriberOptions{})` |
+* **Breaking**: a parameter which is not an identity is a field of the options:
+
+  | Before | After |
+  |---|---|
+  | `Features.Tenants.Set(ctx, key, active)` | `Features.Tenants.Set(ctx, key, tenantoverrides.SetOptions{Active: active})` |
+  | `Features.Tenants.SetForTenant(ctx, key, tenantID, active)` | `Features.Tenants.SetForTenant(ctx, key, tenantID, tenantoverrides.SetForTenantOptions{Active: active})` |
+  | `ManagedObjects.CreateBulk(ctx, items)` | `ManagedObjects.CreateBulk(ctx, managedobjects.CreateBulkOptions{Items: items})` |
+  | `ManagedObjects.UpdateBulk(ctx, items)` | `ManagedObjects.UpdateBulk(ctx, managedobjects.UpdateBulkOptions{Items: items})` |
+  | `ManagedObjects.CreateBulkStream(ctx, items, managedobjects.BulkStreamOptions{BatchSize: n, RecoverPartial: true})` | `ManagedObjects.CreateBulkStream(ctx, managedobjects.CreateBulkStreamOptions{Items: items, BatchSize: n, RecoverPartial: true})` |
+  | `ManagedObjects.UpdateBulkStream(ctx, items, managedobjects.BulkStreamOptions{BatchSize: n})` | `ManagedObjects.UpdateBulkStream(ctx, managedobjects.UpdateBulkStreamOptions{Items: items, BatchSize: n})` (`RecoverPartial` was ignored by the update and is not a field of its options) |
+  | `ManagedObjects.UpdateUser(ctx, id, body)` | `ManagedObjects.UpdateUser(ctx, id, managedobjects.UpdateUserOptions{Body: body})` |
+  | `ManagedObjects.ChildAdditions.Assign(ctx, parentID, child)`, `ChildAssets.Assign`, `ChildDevices.Assign` | `... Assign(ctx, parentID, childadditions.AssignOptions{Body: child})` (the body is an ID, a list of IDs or a reference, as before; the three are `child.AssignOptions`) |
+  | `ManagedObjects.ChildAdditions.UnassignMany(ctx, parentID, ids...)`, `ChildAssets.UnassignMany`, `ChildDevices.UnassignMany` | `... UnassignMany(ctx, parentID, childadditions.UnassignManyOptions{ChildIDs: ids})` |
+  | `LoginOptions.UpdateAccess(ctx, loginoptions.UpdateAccessOptions{TypeOrId: id, TargetTenant: t}, loginoptions.LoginOptionTenantAccess{OnlyManagementTenantAccess: v})` | `LoginOptions.UpdateAccess(ctx, id, loginoptions.UpdateAccessOptions{TargetTenant: t, OnlyManagementTenantAccess: v})` (the type or ID of the login option is positional; `opt.Body` takes a body of your own, see the godoc) |
+  | `Measurements.CreateList(ctx, body)` | `Measurements.CreateList(ctx, measurements.CreateListOptions{Body: body})` |
+  | `Measurements.Export(ctx, measurements.ListOptions{...}, accept)` | `Measurements.Export(ctx, accept, measurements.ExportOptions{...})` (the same fields; `accept` stays a positional `string`, now before the options) |
+  | `Microservices.Deploy(ctx, microservices.DeployOptions{Key: key, Name: name, ...})` | `Microservices.Deploy(ctx, key, name, microservices.DeployOptions{...})` (an empty key or name is the default as before) |
+  | `Microservices.Enable(ctx, tenantID, body)` | `Microservices.Enable(ctx, tenantID, microservices.EnableOptions{Body: body})` |
+  | `Microservices.Loggers.Set(ctx, name, loggerName, body)` | `Microservices.Loggers.Set(ctx, name, loggerName, loggers.SetOptions{Body: body})` |
+* **Breaking**: options types are renamed to `<Method>Options`:
+
+  | Before | After |
+  |---|---|
+  | `LoginOptions.ListNoAuth(ctx, loginoptions.ListOptions{...})` | `LoginOptions.ListNoAuth(ctx, loginoptions.ListNoAuthOptions{...})` (a type with the fields of `ListOptions`) |
+  | `Microservices.Upload(ctx, id, microservices.UploadFileOptions{...})` | `Microservices.Upload(ctx, id, microservices.UploadOptions{...})` (a type with the fields of `core.UploadFileOptions`; `microservices.UploadFileOptions` is removed) |
+  | `Notification2.CreateToken(ctx, notification2.TokenOptions{...})` and the `Options` field of `notification2.ClientOptions` | `... notification2.CreateTokenOptions{...}` (the same fields) |
+  | `Repository.Firmware.Versions.DeleteAndCreate(ctx, versionID, firmwareversions.CreateVersionOptions{...})`, `Repository.Software.Versions.DeleteAndCreate(...)` | `... DeleteAndCreate(ctx, versionID, firmwareversions.DeleteAndCreateOptions{...})`, `softwareversions.DeleteAndCreateOptions{...}` (a type with the fields of `CreateVersionOptions`; convert with `softwareversions.CreateVersionOptions(opt)`) |
+  | `managedobjects.BulkStreamOptions` | `managedobjects.CreateBulkStreamOptions`, `managedobjects.UpdateBulkStreamOptions` (each has `EffectiveBatchSize()`) |
+* `CreateBulkStream` and `UpdateBulkStream` return an iterator without being a `ListAll` method; they are permanent entries of the shape test (the rule "only `ListAll` returns an iterator" has two exceptions).
+* `pkg/microservice` calls the changed `Microservices.Current` methods; its own API does not change.
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

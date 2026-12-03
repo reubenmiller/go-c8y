@@ -771,7 +771,7 @@ items := []any{
         managedobjects.ExternalID{Type: "c8y_Serial", ExternalID: "SN1"}),
     map[string]any{"name": "dev2"},
 }
-result := client.ManagedObjects.CreateBulk(ctx, items)
+result := client.ManagedObjects.CreateBulk(ctx, managedobjects.CreateBulkOptions{Items: items})
 
 var be *core.BatchError
 switch {
@@ -789,7 +789,7 @@ case errors.As(result.Err, &be):
 }
 ```
 
-`CreateBulkStream` with `BulkStreamOptions{RecoverPartial: true}` does the
+`CreateBulkStream` with `CreateBulkStreamOptions{Items: seq, RecoverPartial: true}` does the
 recovery automatically. Errors yielded by the streams carry `Offset`, so
 `be.Offset + be.Index` is the position of the failing item in the whole input.
 

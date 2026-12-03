@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/bootstrapuser"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/currentmicroservice"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"gopkg.in/yaml.v3"
@@ -143,7 +144,7 @@ func (s *Syncer) resolveServiceUserCredentials(ctx context.Context, targets []Ta
 			}
 		}
 
-		result := bootstrapClient.Microservices.Current.ListUsers(ctx)
+		result := bootstrapClient.Microservices.Current.ListUsers(ctx, currentmicroservice.ListUsersOptions{})
 		if result.Err != nil {
 			return fmt.Errorf("failed to list service users of credentials application %q: %w", name, result.Err)
 		}

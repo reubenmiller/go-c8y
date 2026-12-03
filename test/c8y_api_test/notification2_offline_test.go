@@ -19,7 +19,7 @@ func TestNotification2Offline_TokenCreate(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	result := client.Notification2.CreateToken(ctx, notif.TokenOptions{
+	result := client.Notification2.CreateToken(ctx, notif.CreateTokenOptions{
 		Subscription:     "myTestSub",
 		ExpiresInMinutes: 30,
 	})
@@ -121,7 +121,7 @@ func TestNotification2Offline_UnsubscribeSubscriber(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	res := client.Notification2.UnsubscribeSubscriber(ctx, "some-token")
+	res := client.Notification2.UnsubscribeSubscriber(ctx, "some-token", notif.UnsubscribeSubscriberOptions{})
 	require.NoError(t, res.Err)
 	assert.Equal(t, "DELETED", res.Data.Result)
 }
@@ -137,7 +137,7 @@ func TestNotification2Offline_ClientReceive(t *testing.T) {
 
 	nc, err := client.Notification2.CreateClient(ctx, notif.ClientOptions{
 		Consumer: "myConsumer",
-		Options: notif.TokenOptions{
+		Options: notif.CreateTokenOptions{
 			Subscription: "mySub",
 		},
 	})
@@ -208,7 +208,7 @@ func TestNotification2Offline_RenewToken_Empty(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 	token, err := client.Notification2.RenewToken(ctx, notif.ClientOptions{
-		Options: notif.TokenOptions{
+		Options: notif.CreateTokenOptions{
 			Subscription:     "subA",
 			ExpiresInMinutes: 5,
 		},

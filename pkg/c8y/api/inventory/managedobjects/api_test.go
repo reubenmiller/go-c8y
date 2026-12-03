@@ -29,7 +29,7 @@ func TestGetUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.GetUser(context.Background(), "100")
+	res := svc.GetUser(context.Background(), "100", GetUserOptions{})
 	if res.Err != nil {
 		t.Fatalf("GetUser: %v", res.Err)
 	}
@@ -54,7 +54,7 @@ func TestUpdateUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.UpdateUser(context.Background(), "100", map[string]any{"enabled": false})
+	res := svc.UpdateUser(context.Background(), "100", UpdateUserOptions{Body: map[string]any{"enabled": false}})
 	if res.Err != nil {
 		t.Fatalf("UpdateUser: %v", res.Err)
 	}
@@ -83,7 +83,7 @@ func TestListSupportedMeasurements(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListSupportedMeasurements(context.Background(), "100")
+	res := svc.ListSupportedMeasurements(context.Background(), "100", ListSupportedMeasurementsOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListSupportedMeasurements: %v", res.Err)
 	}
@@ -106,7 +106,7 @@ func TestListSupportedSeries(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListSupportedSeries(context.Background(), "100")
+	res := svc.ListSupportedSeries(context.Background(), "100", ListSupportedSeriesOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListSupportedSeries: %v", res.Err)
 	}
@@ -129,7 +129,7 @@ func TestGetAvailability(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.GetAvailability(context.Background(), "100")
+	res := svc.GetAvailability(context.Background(), "100", GetAvailabilityOptions{})
 	if res.Err != nil {
 		t.Fatalf("GetAvailability: %v", res.Err)
 	}

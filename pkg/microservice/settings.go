@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/currentmicroservice"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 )
 
@@ -40,7 +41,7 @@ func (m *Microservice) Settings(ctx context.Context) (jsonmodels.MicroserviceSet
 			reqCtx = m.WithServiceUser(ctx, tenant)
 		}
 	}
-	res := m.Client.Microservices.Current.ListSettings(reqCtx)
+	res := m.Client.Microservices.Current.ListSettings(reqCtx, currentmicroservice.ListSettingsOptions{})
 	if res.Err != nil {
 		return jsonmodels.MicroserviceSettings{}, res.Err
 	}

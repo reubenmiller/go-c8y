@@ -38,7 +38,7 @@ func TestNotification2Offline_SubscribeStreamDelivers(t *testing.T) {
 
 	res := client.Notification2.SubscribeStream(ctx, notif.ClientOptions{
 		Consumer: "streamConsumer",
-		Options:  notif.TokenOptions{Subscription: "streamSub"},
+		Options:  notif.CreateTokenOptions{Subscription: "streamSub"},
 	})
 	require.NoError(t, res.Err)
 	stream := res.Data
@@ -76,7 +76,7 @@ func TestNotification2Offline_SubscribeNotificationsPerTenant(t *testing.T) {
 	go func() {
 		done <- ms.SubscribeNotifications(ctx, "t12345", notif.ClientOptions{
 			Consumer: "tenantConsumer",
-			Options:  notif.TokenOptions{Subscription: "tenantSub"},
+			Options:  notif.CreateTokenOptions{Subscription: "tenantSub"},
 		}, func(ctx context.Context, msg microservice.NotificationMessage) error {
 			mu.Lock()
 			got = append(got, msg.Data.Get("id").String())

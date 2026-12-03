@@ -81,7 +81,7 @@ func Test_Features_Enable_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Enable(ctx, "my-feature")
+	prepared := client.Features.Enable(ctx, "my-feature", features.EnableOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -93,7 +93,7 @@ func Test_Features_Disable_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Disable(ctx, "my-feature")
+	prepared := client.Features.Disable(ctx, "my-feature", features.DisableOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -165,7 +165,7 @@ func Test_Features_Tenants_Enable_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.Enable(ctx, "my-feature")
+	prepared := client.Features.Tenants.Enable(ctx, "my-feature", tenantoverrides.EnableOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -177,7 +177,7 @@ func Test_Features_Tenants_Disable_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.Disable(ctx, "my-feature")
+	prepared := client.Features.Tenants.Disable(ctx, "my-feature", tenantoverrides.DisableOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -219,7 +219,7 @@ func Test_Features_Tenants_EnableForTenant_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.EnableForTenant(ctx, "my-feature", "t07007007")
+	prepared := client.Features.Tenants.EnableForTenant(ctx, "my-feature", "t07007007", tenantoverrides.EnableForTenantOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -231,7 +231,7 @@ func Test_Features_Tenants_DisableForTenant_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.DisableForTenant(ctx, "my-feature", "t07007007")
+	prepared := client.Features.Tenants.DisableForTenant(ctx, "my-feature", "t07007007", tenantoverrides.DisableForTenantOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -247,7 +247,7 @@ func Test_Features_Tenants_DeleteForTenant_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Features.Tenants.DeleteForTenant(ctx, "my-feature", "t07007007")
+	result := client.Features.Tenants.DeleteForTenant(ctx, "my-feature", "t07007007", tenantoverrides.DeleteForTenantOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusNoContent, result.HTTPStatus)
@@ -257,7 +257,7 @@ func Test_Features_Tenants_DeleteForTenant_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Features.Tenants.DeleteForTenant(ctx, "my-feature", "t07007007")
+	prepared := client.Features.Tenants.DeleteForTenant(ctx, "my-feature", "t07007007", tenantoverrides.DeleteForTenantOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)

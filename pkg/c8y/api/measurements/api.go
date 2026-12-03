@@ -112,12 +112,16 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 	)
 }
 
+// ExportOptions are the options of [Service.Export]: the filters of
+// [ListOptions].
+type ExportOptions ListOptions
+
 // Export retrieves the measurement collection in an alternative representation
-// (e.g. "text/csv" or "application/vnd.ms-excel") selected via the Accept
-// header. The server streams the whole matching collection as one document, so
+// (e.g. "text/csv" or "application/vnd.ms-excel") selected via the accept
+// parameter, which is sent as the Accept header. The server streams the whole matching collection as one document, so
 // there is no pagination; the response is returned as a binary payload for the
 // caller to stream. The Source resolver field is resolved like List.
-func (s *Service) Export(ctx context.Context, opt ListOptions, accept string) op.Result[core.BinaryResponse] {
+func (s *Service) Export(ctx context.Context, accept string, opt ExportOptions) op.Result[core.BinaryResponse] {
 	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
@@ -373,12 +377,20 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateList creates multiple measurements in one request. The body is a
-// measurement collection, {"measurements": [...]}. As in CreateRaw, a device
-// reference at "source.id" of a measurement that is not an id is resolved to
-// the device id first (each reference once).
-func (s *Service) CreateList(ctx context.Context, body any) op.Result[jsonmodels.Measurement] {
-	body, err := s.resolveListSources(ctx, body)
+// CreateListOptions are the options of [Service.CreateList].
+type CreateListOptions struct {
+	// Body is the request body, sent as it is: a measurement collection,
+	// {"measurements": [...]} (a map, a json.RawMessage or any value which
+	// marshals to it).
+	Body any `url:"-"`
+}
+
+// CreateList creates multiple measurements in one request. The body
+// (opt.Body) is a measurement collection, {"measurements": [...]}. As in
+// Create, a device reference at "source.id" of a measurement that is not an id
+// is resolved to the device id first (each reference once).
+func (s *Service) CreateList(ctx context.Context, opt CreateListOptions) op.Result[jsonmodels.Measurement] {
+	body, err := s.resolveListSources(ctx, opt.Body)
 	if err != nil {
 		return op.Failed[jsonmodels.Measurement](err, false)
 	}

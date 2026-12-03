@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.ManagedObjects.ChildAssets.Assign(ctx, "12345", map[string]any{"id": "67890"})
+//	result := client.ManagedObjects.ChildAssets.Assign(ctx, "12345", childassets.AssignOptions{Body: "67890"})
 //	fmt.Println(result.Err)
 package childassets

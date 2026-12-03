@@ -39,7 +39,7 @@ func main() {
 	}
 	options := api_notification2.ClientOptions{
 		Consumer: ms.Client.Notification2.NormalizedConsumer("c1"),
-		Options: api_notification2.TokenOptions{
+		Options: api_notification2.CreateTokenOptions{
 			ExpiresInMinutes:  1440,
 			Subscriber:        ms.Client.Notification2.NormalizedConsumer(subscriber),
 			DefaultSubscriber: subscriber,

@@ -136,9 +136,9 @@ func Test_Microservices_CurrentMicroservice(t *testing.T) {
 	getRes := client.Microservices.Current.Get(ctx, currentmicroservice.GetOptions{})
 	require.NoError(t, getRes.Err)
 
-	users := client.Microservices.Current.ListUsers(ctx)
+	users := client.Microservices.Current.ListUsers(ctx, currentmicroservice.ListUsersOptions{})
 	require.NoError(t, users.Err)
 
-	settings := client.Microservices.Current.ListSettings(ctx)
+	settings := client.Microservices.Current.ListSettings(ctx, currentmicroservice.ListSettingsOptions{})
 	require.NoError(t, settings.Err)
 }

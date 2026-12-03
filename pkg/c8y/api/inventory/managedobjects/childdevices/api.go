@@ -38,6 +38,17 @@ type GetOptions = child.GetOptions
 // The Body is the managed object.
 type CreateOptions = child.CreateOptions
 
+// AssignOptions are the options to assign an existing managed object as one of the child devices.
+// The Body is the reference to it.
+type AssignOptions = child.AssignOptions
+
+// UnassignOptions are the options to remove one of the child devices. There are none yet.
+type UnassignOptions = child.UnassignOptions
+
+// UnassignManyOptions are the options to remove several of the child devices in one
+// request. The ChildIDs are the IDs of the children.
+type UnassignManyOptions = child.UnassignManyOptions
+
 // List the child devices of a parent.
 func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.devices.List(ctx, parentID, child.ListOptions(opt))
@@ -62,21 +73,21 @@ func (s *Service) Create(ctx context.Context, parentID string, opt CreateOptions
 
 // Assign an existing managed object as a child device of the parent. A 409 response
 // (already assigned) is treated as a duplicate (StatusDuplicate, Idempotent: true).
-func (s *Service) Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent] {
-	return s.devices.Assign(ctx, parentID, childRef)
+func (s *Service) Assign(ctx context.Context, parentID string, opt AssignOptions) op.Result[core.NoContent] {
+	return s.devices.Assign(ctx, parentID, opt.Body)
 }
 
 // Unassign removes a single child device reference from the parent
 // (DELETE …/childDevices/{child}). A 404 response (already unassigned) is treated
 // as skipped (StatusSkipped, Idempotent: true).
-func (s *Service) Unassign(ctx context.Context, parentID, childID string) op.Result[core.NoContent] {
+func (s *Service) Unassign(ctx context.Context, parentID, childID string, opt UnassignOptions) op.Result[core.NoContent] {
 	return s.devices.Unassign(ctx, parentID, childID)
 }
 
 // UnassignMany removes several child devices from the parent in one request
 // (DELETE …/childDevices with a reference collection body).
-func (s *Service) UnassignMany(ctx context.Context, parentID string, childIDs ...string) op.Result[core.NoContent] {
-	return s.devices.UnassignMany(ctx, parentID, childIDs...)
+func (s *Service) UnassignMany(ctx context.Context, parentID string, opt UnassignManyOptions) op.Result[core.NoContent] {
+	return s.devices.UnassignMany(ctx, parentID, opt.ChildIDs...)
 }
 
 func init() { servicefactory.Register(newService) }

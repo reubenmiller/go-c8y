@@ -483,7 +483,13 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateVersion
 	})
 }
 
-func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
+// DeleteAndCreateOptions are the options of [Service.DeleteAndCreate]: the
+// version to create, the same as [CreateVersionOptions].
+type DeleteAndCreateOptions CreateVersionOptions
+
+// DeleteAndCreate deletes the version versionID (a missing version is not an
+// error) and creates a new version from opt, as [Service.CreateVersion] does.
+func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt DeleteAndCreateOptions) op.Result[jsonmodels.FirmwareVersion] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
 		// Step 1: Delete any existing version (if it exists)
 		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{})
@@ -495,7 +501,7 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Cre
 		}
 
 		// Step 2: Create new version
-		return s.CreateVersion(execCtx, opt)
+		return s.CreateVersion(execCtx, CreateVersionOptions(opt))
 	}), "operation", "deleteAndCreate"))
 }
 

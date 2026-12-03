@@ -82,7 +82,7 @@ func Test_MicroserviceUpload(t *testing.T) {
 	}
 	assert.NotEmpty(t, filename)
 
-	app := client.Microservices.Deploy(context.Background(), microservices.DeployOptions{
+	app := client.Microservices.Deploy(context.Background(), "", "", microservices.DeployOptions{
 		File:       filename,
 		Tenant:     client.Auth().Tenant,
 		SkipUpload: false,

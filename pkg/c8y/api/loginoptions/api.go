@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/loginoptions/inventoryaccessmappings"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -95,8 +96,12 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// ListNoAuthOptions are the options of [Service.ListNoAuth]: the filters and
+// the pagination of [ListOptions].
+type ListNoAuthOptions ListOptions
+
 // Retrieve all login options available in the tenant without using credentials
-func (s *Service) ListNoAuth(ctx context.Context, opt ListOptions) op.Result[jsonmodels.LoginOption] {
+func (s *Service) ListNoAuth(ctx context.Context, opt ListNoAuthOptions) op.Result[jsonmodels.LoginOption] {
 	return httpcore.ExecuteCollection(ctx, s.listNoAuthB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewLoginOption)
 }
 
@@ -185,32 +190,49 @@ func (s *Service) deleteB(typeOrID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateAccessOptions are the options of [Service.UpdateAccess].
 type UpdateAccessOptions struct {
-	// The type or ID of the login option. The type's value is case insensitive and can be OAUTH2, OAUTH2_INTERNAL or BASIC
-	TypeOrId string `url:"-"`
-
 	// Unique identifier of a Cumulocity tenant
 	TargetTenant string `url:"targetTenant,omitempty"`
+
+	// Body is the request body, sent as it is: a [LoginOptionTenantAccess], a
+	// map or a json.RawMessage. Without a Body the request body is
+	// {"onlyManagementTenantAccess": <OnlyManagementTenantAccess>}. A true
+	// OnlyManagementTenantAccess is written over the Body.
+	Body any `url:"-"`
+
+	// OnlyManagementTenantAccess indicates whether the configuration is only
+	// accessible to the management tenant.
+	OnlyManagementTenantAccess bool `url:"-"`
 }
 
+// LoginOptionTenantAccess is the request body of [Service.UpdateAccess].
 type LoginOptionTenantAccess struct {
 	// Indicates whether the configuration is only accessible to the management tenant
 	OnlyManagementTenantAccess bool `json:"onlyManagementTenantAccess"`
 }
 
-// Update the tenant's access to the authentication configuration.
-func (s *Service) UpdateAccess(ctx context.Context, opt UpdateAccessOptions, body LoginOptionTenantAccess) op.Result[jsonmodels.LoginOption] {
-	return httpcore.Execute(ctx, s.updateAccessB(opt, body), jsonmodels.NewLoginOption)
+// Update the tenant's access to the authentication configuration of the login
+// option with the given type (OAUTH2, OAUTH2_INTERNAL or BASIC, case
+// insensitive) or ID.
+func (s *Service) UpdateAccess(ctx context.Context, typeOrID string, opt UpdateAccessOptions) op.Result[jsonmodels.LoginOption] {
+	var body any = LoginOptionTenantAccess{OnlyManagementTenantAccess: opt.OnlyManagementTenantAccess}
+	if opt.Body != nil {
+		var err error
+		if body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{{Path: "onlyManagementTenantAccess", Value: opt.OnlyManagementTenantAccess}}, nil); err != nil {
+			return op.Failed[jsonmodels.LoginOption](err, false)
+		}
+	}
+	return httpcore.Execute(ctx, s.updateAccessB(typeOrID, opt, body), jsonmodels.NewLoginOption)
 }
 
-func (s *Service) updateAccessB(opt UpdateAccessOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateAccessB(typeOrID string, opt UpdateAccessOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, opt.TypeOrId).
+		SetPathParam(paramID, typeOrID).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, opt.TypeOrId).
 		SetBody(body).
 		SetURL(apiLoginOption)
 	return httpcore.NewTryRequest(s.svc.Client, req)

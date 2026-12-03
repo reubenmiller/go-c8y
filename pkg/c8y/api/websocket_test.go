@@ -629,7 +629,7 @@ func TestNotification2UsesClientSettings(t *testing.T) {
 			return next.RoundTrip(r)
 		})
 	})
-	opt := notification2.ClientOptions{Consumer: "my-consumer", Options: notification2.TokenOptions{Subscription: "sub"}}
+	opt := notification2.ClientOptions{Consumer: "my-consumer", Options: notification2.CreateTokenOptions{Subscription: "sub"}}
 
 	t.Run("connects with the TLS settings and middleware headers", func(t *testing.T) {
 		res := client.Notification2.SubscribeStream(context.Background(), opt)

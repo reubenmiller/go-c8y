@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/currentmicroservice"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 )
 
@@ -131,7 +132,7 @@ func (m *Microservice) fetchServiceUsers(ctx context.Context) ([]model.ServiceUs
 			Password: os.Getenv("C8Y_PASSWORD"),
 		}}, nil
 	}
-	result := m.Client.Microservices.Current.ListUsers(ctx)
+	result := m.Client.Microservices.Current.ListUsers(ctx, currentmicroservice.ListUsersOptions{})
 	if result.Err != nil {
 		return nil, result.Err
 	}

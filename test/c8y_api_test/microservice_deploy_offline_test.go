@@ -25,7 +25,7 @@ func Test_Microservices_Deploy_Offline(t *testing.T) {
 	require.NoError(t, os.WriteFile(manifest, []byte(`{"name":"`+name+`","requiredRoles":["ROLE_INVENTORY_READ"],"roles":[]}`), 0o600))
 
 	// A dry run looks the microservice up for real but sends nothing else
-	dry := client.Microservices.Deploy(c8yapi.WithDryRun(ctx, true), microservices.DeployOptions{File: manifest, Name: name})
+	dry := client.Microservices.Deploy(c8yapi.WithDryRun(ctx, true), "", name, microservices.DeployOptions{File: manifest})
 	require.NoError(t, dry.Err)
 	require.NotNil(t, dry.Request, "the dry run returns the prepared create request")
 	assert.Equal(t, "POST", dry.Request.Method)
@@ -33,7 +33,7 @@ func Test_Microservices_Deploy_Offline(t *testing.T) {
 	assert.ErrorIs(t, err, op.ErrNotFound, "a dry run must not create the microservice")
 
 	// A manifest (not a zip): the microservice is created and its roles set
-	res := client.Microservices.Deploy(ctx, microservices.DeployOptions{File: manifest, Name: name, SkipSubscription: true})
+	res := client.Microservices.Deploy(ctx, "", name, microservices.DeployOptions{File: manifest, SkipSubscription: true})
 	require.NoError(t, res.Err)
 	t.Cleanup(func() {
 		client.Microservices.Delete(ctx, res.Data.ID(), microservices.DeleteOptions{Force: true})
@@ -43,7 +43,7 @@ func Test_Microservices_Deploy_Offline(t *testing.T) {
 	assert.Equal(t, `["ROLE_INVENTORY_READ"]`, res.Data.Get("requiredRoles").Raw)
 
 	// Deploying again updates the existing microservice
-	again := client.Microservices.Deploy(ctx, microservices.DeployOptions{File: manifest, Name: name, SkipSubscription: true})
+	again := client.Microservices.Deploy(ctx, "", name, microservices.DeployOptions{File: manifest, SkipSubscription: true})
 	require.NoError(t, again.Err)
 	assert.Equal(t, op.StatusUpdated, again.Status)
 	assert.Equal(t, res.Data.ID(), again.Data.ID())

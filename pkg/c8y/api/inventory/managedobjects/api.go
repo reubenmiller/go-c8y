@@ -252,8 +252,11 @@ func (s *Service) updateBulkB(managedObjects []any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// ListSupportedMeasurementsOptions are the options of [Service.ListSupportedMeasurements]. It has no fields yet.
+type ListSupportedMeasurementsOptions struct{}
+
 // List of supported measurement types for a given managed object
-func (s *Service) ListSupportedMeasurements(ctx context.Context, ID string) op.Result[jsonmodels.SupportedMeasurements] {
+func (s *Service) ListSupportedMeasurements(ctx context.Context, ID string, opt ListSupportedMeasurementsOptions) op.Result[jsonmodels.SupportedMeasurements] {
 	return httpcore.Execute(ctx, s.listSupportedMeasurementsB(ID), jsonmodels.NewSupportedMeasurements)
 }
 
@@ -266,8 +269,11 @@ func (s *Service) listSupportedMeasurementsB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListSupportedSeriesOptions are the options of [Service.ListSupportedSeries]. It has no fields yet.
+type ListSupportedSeriesOptions struct{}
+
 // List of supported measurement series for a given managed object
-func (s *Service) ListSupportedSeries(ctx context.Context, ID string) op.Result[jsonmodels.SupportedSeries] {
+func (s *Service) ListSupportedSeries(ctx context.Context, ID string, opt ListSupportedSeriesOptions) op.Result[jsonmodels.SupportedSeries] {
 	return httpcore.Execute(ctx, s.listSupportedSeriesB(ID), jsonmodels.NewSupportedSeries)
 }
 func (s *Service) listSupportedSeriesB(ID string) *httpcore.TryRequest {
@@ -279,8 +285,11 @@ func (s *Service) listSupportedSeriesB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetAvailabilityOptions are the options of [Service.GetAvailability]. It has no fields yet.
+type GetAvailabilityOptions struct{}
+
 // GetAvailability retrieves the date when a managed object last sent a message to Cumulocity.
-func (s *Service) GetAvailability(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectAvailability] {
+func (s *Service) GetAvailability(ctx context.Context, ID string, opt GetAvailabilityOptions) op.Result[jsonmodels.ManagedObjectAvailability] {
 	return httpcore.Execute(ctx, s.getAvailabilityB(ID), jsonmodels.NewManagedObjectAvailability)
 }
 
@@ -293,8 +302,11 @@ func (s *Service) getAvailabilityB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetUserOptions are the options of [Service.GetUser]. It has no fields yet.
+type GetUserOptions struct{}
+
 // GetUser retrieves the device owner's username and enabled state for a managed object.
-func (s *Service) GetUser(ctx context.Context, ID string) op.Result[jsonmodels.ManagedObjectUser] {
+func (s *Service) GetUser(ctx context.Context, ID string, opt GetUserOptions) op.Result[jsonmodels.ManagedObjectUser] {
 	return httpcore.Execute(ctx, s.getUserB(ID), jsonmodels.NewManagedObjectUser)
 }
 
@@ -307,9 +319,17 @@ func (s *Service) getUserB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// UpdateUser updates the device owner's enabled state for a managed object.
-func (s *Service) UpdateUser(ctx context.Context, ID string, body any) op.Result[jsonmodels.ManagedObjectUser] {
-	return httpcore.Execute(ctx, s.updateUserB(ID, body), jsonmodels.NewManagedObjectUser)
+// UpdateUserOptions are the options of [Service.UpdateUser].
+type UpdateUserOptions struct {
+	// Body is the request body, sent as it is: a map, a json.RawMessage or any
+	// value which marshals to a JSON object (for example {"enabled": false}).
+	Body any `url:"-"`
+}
+
+// UpdateUser updates the device owner's enabled state for a managed object
+// with opt.Body.
+func (s *Service) UpdateUser(ctx context.Context, ID string, opt UpdateUserOptions) op.Result[jsonmodels.ManagedObjectUser] {
+	return httpcore.Execute(ctx, s.updateUserB(ID, opt.Body), jsonmodels.NewManagedObjectUser)
 }
 
 func (s *Service) updateUserB(ID string, body any) *httpcore.TryRequest {

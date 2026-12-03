@@ -45,7 +45,7 @@ func TestDeployAlreadySubscribedWithConflictAsError(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Deploy(strictCtx(), DeployOptions{File: file, Tenant: "t100"})
+	res := svc.Deploy(strictCtx(), "", "", DeployOptions{File: file, Tenant: "t100"})
 	if res.Err != nil {
 		t.Fatalf("Deploy: %v", res.Err)
 	}
@@ -75,7 +75,7 @@ func TestSubscribeAndDeleteKeepErrorsWithOptions(t *testing.T) {
 	if res := svc.Subscribe(context.Background(), "t100", "https://x/application/applications/5"); res.Err != nil || res.Status != op.StatusDuplicate {
 		t.Errorf("Subscribe without option: err=%v status=%s", res.Err, res.Status)
 	}
-	if res := svc.Unsubscribe(strictCtx(), "t100", "5"); res.Err == nil {
+	if res := svc.Unsubscribe(strictCtx(), "t100", "5", UnsubscribeOptions{}); res.Err == nil {
 		t.Error("Unsubscribe with WithNotFoundAsError returned no error for 404")
 	}
 }
