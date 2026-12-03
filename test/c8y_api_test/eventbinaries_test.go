@@ -119,6 +119,8 @@ func Test_UpsertEventBinaryReplacesWithReader(t *testing.T) {
 	for name, reader := range map[string]io.Reader{
 		"seekable":     strings.NewReader("two"),
 		"not seekable": plainReader{strings.NewReader("two")},
+		// A Seek which fails (a pipe such as os.Stdin) falls back to the buffer.
+		"seek fails": &seekFailsFrom{Reader: strings.NewReader("two"), failFrom: 1},
 	} {
 		replaced := client.Events.Binaries.Upsert(ctx, "1", eventbinaries.CreateOptions{Reader: reader})
 		assert.NoError(t, replaced.Err, name)
@@ -139,9 +141,8 @@ func Test_UpsertEventBinaryReaderErrors(t *testing.T) {
 	require.NoError(t, first.Err)
 
 	readers := map[string]io.Reader{
-		"read fails":     failingReader{},
-		"position fails": &seekFailsFrom{Reader: strings.NewReader("two"), failFrom: 1},
-		"rewind fails":   &seekFailsFrom{Reader: strings.NewReader("two"), failFrom: 2},
+		"read fails":   failingReader{},
+		"rewind fails": &seekFailsFrom{Reader: strings.NewReader("two"), failFrom: 2},
 	}
 	for name, reader := range readers {
 		res := client.Events.Binaries.Upsert(ctx, "1", eventbinaries.CreateOptions{Reader: reader})

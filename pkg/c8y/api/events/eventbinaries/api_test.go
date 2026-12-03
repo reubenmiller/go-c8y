@@ -198,6 +198,24 @@ func TestDelete(t *testing.T) {
 // onlyReader hides the io.Seeker of the reader which it wraps.
 type onlyReader struct{ io.Reader }
 
+// pipeWith returns the read end of a pipe which holds content, like os.Stdin
+// when it is piped: an *os.File whose Seek fails.
+func pipeWith(t *testing.T, content string) *os.File {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = r.Close() })
+	if _, err := w.WriteString(content); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
 // TestUpsertSendsTheContentAgainAfterConflict verifies that the PUT after the
 // 409 carries the same content as the first POST, for a seekable reader, a
 // reader which cannot seek (buffered) and a file path.
@@ -209,6 +227,7 @@ func TestUpsertSendsTheContentAgainAfterConflict(t *testing.T) {
 	cases := map[string]CreateOptions{
 		"seekable":     {Reader: strings.NewReader("data")},
 		"not seekable": {Reader: onlyReader{strings.NewReader("data")}},
+		"pipe":         {Reader: pipeWith(t, "data")},
 		"file path":    {FilePath: file},
 	}
 	for name, opt := range cases {

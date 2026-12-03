@@ -9,7 +9,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 Not breaking: these fix behavior which was wrong. No signature changes.
 
 * `configuration.Upsert` and `firmwareitems.Upsert` linked the binary which they upload for a `File` to the item with `ChildAdditions.Create`, which creates a new managed object from the JSON string of the binary id (so the link was never made, and the error was only noted in the `_childAdditionError` fragment). They now assign the binary as a child addition of the item with `ChildAdditions.Assign`, as `repoitem.LinkBinary` does for the create. The software and firmware version services were not affected.
-* `eventbinaries.Upsert` with a `Reader` sent an empty `PUT` after the `409` of the first `POST`, because the `POST` had consumed the reader. The reader is rewound when it is an `io.Seeker` and buffered in memory otherwise; a `FilePath` is opened again, as before.
+* `eventbinaries.Upsert` with a `Reader` sent an empty `PUT` after the `409` of the first `POST`, because the `POST` had consumed the reader. The reader is rewound when it is an `io.Seeker` which can seek and buffered in memory otherwise (a pipe such as `os.Stdin` cannot seek); a `FilePath` is opened again, as before.
 * The fake server coverage test (`TestFakeServerCoverage`) failed because the deployment manager endpoints were in neither the fake server nor the allowlist. They are in the allowlist now, and `docs/FAKESERVER_COVERAGE.md` is regenerated. `task test-ci` also runs `./internal/...` (about 5 seconds), so this test is part of the CI gate.
 
 ### Examples in CI and the last global slog calls
