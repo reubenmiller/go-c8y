@@ -10,8 +10,10 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childdevices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/smartresttemplates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/restrictedroles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -31,13 +33,13 @@ func Test_RestrictedRoles(t *testing.T) {
 	assert.Equal(t, []string{"ROLE_TENANT_ADMIN"}, list.Data)
 	require.Len(t, ss.matching(http.MethodGet, "/tenant/tenants/t100/applications/restricted-roles"), 1)
 
-	require.NoError(t, rr.Replace(context.Background(), restrictedroles.Options{}, []string{"ROLE_TENANT_ADMIN"}).Err)
+	require.NoError(t, rr.Replace(context.Background(), restrictedroles.ReplaceOptions{Roles: []string{"ROLE_TENANT_ADMIN"}}).Err)
 	put := ss.matching(http.MethodPut, "/tenant/tenants/t100/applications/restricted-roles")
 	require.Len(t, put, 1)
 	assert.JSONEq(t, `["ROLE_TENANT_ADMIN"]`, put[0].Body)
 
-	require.NoError(t, rr.Add(context.Background(), restrictedroles.Options{Tenant: "t200"}, "ROLE_TENANT_ADMIN").Err)
-	require.NoError(t, rr.Remove(context.Background(), restrictedroles.Options{Tenant: "t200"}, "ROLE_TENANT_ADMIN").Err)
+	require.NoError(t, rr.Add(context.Background(), "ROLE_TENANT_ADMIN", restrictedroles.AddOptions{Tenant: "t200"}).Err)
+	require.NoError(t, rr.Remove(context.Background(), "ROLE_TENANT_ADMIN", restrictedroles.RemoveOptions{Tenant: "t200"}).Err)
 	assert.Len(t, ss.matching(http.MethodPost, "/tenant/tenants/t200/applications/restricted-roles/ROLE_TENANT_ADMIN"), 1)
 	assert.Len(t, ss.matching(http.MethodDelete, "/tenant/tenants/t200/applications/restricted-roles/ROLE_TENANT_ADMIN"), 1)
 }
@@ -46,7 +48,7 @@ func Test_SmartRestBindExternalID(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 201, `{"externalId":"myTemplateXid","type":"c8y_SmartRestDeviceIdentifier"}`
 	})
-	res := newScriptClient(ss).SmartRestTemplates.BindExternalID(context.Background(), "123", "myTemplateXid")
+	res := newScriptClient(ss).SmartRestTemplates.BindExternalID(context.Background(), "123", "myTemplateXid", smartresttemplates.BindExternalIDOptions{})
 	require.NoError(t, res.Err)
 	posts := ss.matching(http.MethodPost, "/inventory/templates/globalId/123/externalId")
 	require.Len(t, posts, 1)
@@ -62,7 +64,7 @@ func Test_TrustedCertificatesBulkAndVerifyChain(t *testing.T) {
 	})
 	client := newScriptClient(ss)
 
-	bulk := client.TrustedCertificates.CreateBulk(context.Background(), trustedcertificates.CreateOptions{}, map[string]any{"certificates": []any{}})
+	bulk := client.TrustedCertificates.CreateBulk(context.Background(), trustedcertificates.CreateBulkOptions{Body: map[string]any{"certificates": []any{}}})
 	require.NoError(t, bulk.Err)
 	assert.Len(t, ss.matching(http.MethodPost, "/tenant/tenants/t100/trusted-certificates/bulk"), 1)
 
@@ -89,7 +91,7 @@ func Test_ChildUnassignMany(t *testing.T) {
 
 func Test_TOTPGetActivity(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) { return 200, `{"isActive":true}` })
-	res := newScriptClient(ss).Users.Current.TOTP.GetActivity(context.Background())
+	res := newScriptClient(ss).Users.Current.TOTP.GetActivity(context.Background(), totp.GetActivityOptions{})
 	require.NoError(t, res.Err)
 	assert.True(t, res.Data.IsActive())
 	assert.Len(t, ss.matching(http.MethodGet, "/user/currentUser/totpSecret/activity"), 1)

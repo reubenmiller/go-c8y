@@ -63,7 +63,7 @@ func Test_RawBody_Collections(t *testing.T) {
 	})
 
 	t.Run("top-level array", func(t *testing.T) {
-		res := client.Tenants.UsageStatistics.ListTenantSummaries(ctx, usagestatistics.ListSummaryAllTenantsOptions{
+		res := client.Tenants.UsageStatistics.ListTenantSummaries(ctx, usagestatistics.ListTenantSummariesOptions{
 			DateFrom: time.Now().AddDate(-1, 0, 0),
 		})
 		require.NoError(t, res.Err)

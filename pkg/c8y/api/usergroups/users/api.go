@@ -84,26 +84,32 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// AssignUserOptions are the options of [Service.AssignUser].
 type AssignUserOptions struct {
 	Tenant  string `url:"-"`
 	GroupID string `url:"-"`
+
+	// Body is the user reference document, sent as it is:
+	// { "user": { "self": "<user self link>" } }.
+	Body any `url:"-"`
 }
 
-// AssignUser adds a user to a user group. The body is the user reference document
-// ({ "user": { "self": "<user self link>" } }); the created reference is returned.
+// AssignUser adds a user to a user group. The body (opt.Body) is the user
+// reference document ({ "user": { "self": "<user self link>" } }); the created
+// reference is returned.
 // An already-assigned user (409 Conflict) is reported as a duplicate, not an error.
-func (s *Service) AssignUser(ctx context.Context, opt AssignUserOptions, body any) op.Result[jsonmodels.UserReference] {
-	return httpcore.Execute(ctx, s.assignUserB(opt, body), jsonmodels.NewUserReference).IgnoreConflict()
+func (s *Service) AssignUser(ctx context.Context, opt AssignUserOptions) op.Result[jsonmodels.UserReference] {
+	return httpcore.Execute(ctx, s.assignUserB(opt), jsonmodels.NewUserReference).IgnoreConflict()
 }
 
-func (s *Service) assignUserB(opt AssignUserOptions, body any) *httpcore.TryRequest {
+func (s *Service) assignUserB(opt AssignUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeUserReference).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
-		SetBody(body).
+		SetBody(opt.Body).
 		SetURL(apiGroupUsers)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

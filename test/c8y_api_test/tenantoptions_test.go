@@ -29,9 +29,7 @@ func Test_TenantOptions(t *testing.T) {
 	assert.Equal(t, option.Data.Key(), firstOption.Key())
 
 	// list by category
-	category := client.Tenants.Options.ListByCategory(context.Background(), tenantoptions.ListByCategoryOptions{
-		Category: firstOption.Category(),
-	})
+	category := client.Tenants.Options.ListByCategory(context.Background(), firstOption.Category(), tenantoptions.ListByCategoryOptions{})
 	assert.NoError(t, category.Err)
 	assert.GreaterOrEqual(t, len(category.Data), 1)
 }

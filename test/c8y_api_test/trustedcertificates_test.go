@@ -86,10 +86,9 @@ func Test_TrustedCertifcates(t *testing.T) {
 	// assert.False(t, confirmedCertificateFail.ProofOfPossessionValid)
 
 	// proof of possession
-	verifiedCertificate := client.TrustedCertificates.ProofEndToEnd(context.Background(), trustedcertificates.ProofOptions{
-		Fingerprint: cert.Data.Fingerprint(),
-		Tenant:      client.Auth().Tenant,
-		PrivateKey:  keyFile,
+	verifiedCertificate := client.TrustedCertificates.ProofEndToEnd(context.Background(), cert.Data.Fingerprint(), trustedcertificates.ProofEndToEndOptions{
+		Tenant:     client.Auth().Tenant,
+		PrivateKey: keyFile,
 	})
 	assert.NoError(t, verifiedCertificate.Err)
 	assert.True(t, verifiedCertificate.Data.ProofOfPossessionValid())
@@ -133,7 +132,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 			{SerialNumberInHex: fmt.Sprintf("%x", x509Cert.SerialNumber)},
 		},
 	}
-	result = client.TrustedCertificates.RevocationList.Add(context.Background(), toAddCRL)
+	result = client.TrustedCertificates.RevocationList.Add(context.Background(), certificaterevocationlist.AddOptions{Body: toAddCRL})
 	assert.NoError(t, result.Err)
 
 	// Revocation list
@@ -153,7 +152,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 	_ = toAddCRL.WriteCSV(buf)
 	assert.NotEmpty(t, buf.Bytes())
 
-	result = client.TrustedCertificates.RevocationList.AddFile(context.Background(), certificaterevocationlist.AddFileFileOptions{
+	result = client.TrustedCertificates.RevocationList.AddFile(context.Background(), certificaterevocationlist.AddFileOptions{
 		Reader: bytes.NewReader(buf.Bytes()),
 	})
 	assert.NoError(t, result.Err, "CRL file list should be able to be uploaded")

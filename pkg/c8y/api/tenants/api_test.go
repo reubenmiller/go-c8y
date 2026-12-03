@@ -152,7 +152,7 @@ func TestUnsubscribeApplication(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.UnsubscribeApplication(context.Background(), "t1", "a1")
+	res := svc.UnsubscribeApplication(context.Background(), "t1", "a1", UnsubscribeApplicationOptions{})
 	if res.Err != nil {
 		t.Fatalf("UnsubscribeApplication: %v", res.Err)
 	}
@@ -184,13 +184,13 @@ func TestTFA(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.GetTFA(context.Background(), "t1"); res.Err != nil {
+	if res := svc.GetTFA(context.Background(), "t1", GetTFAOptions{}); res.Err != nil {
 		t.Fatalf("GetTFA: %v", res.Err)
 	}
 	if getPath != "/tenant/tenants/t1/tfa" {
 		t.Errorf("get path = %q, want /tenant/tenants/t1/tfa", getPath)
 	}
-	if res := svc.UpdateTFA(context.Background(), "t1", map[string]any{"strategy": "SMS"}); res.Err != nil {
+	if res := svc.UpdateTFA(context.Background(), "t1", UpdateTFAOptions{Body: map[string]any{"strategy": "SMS"}}); res.Err != nil {
 		t.Fatalf("UpdateTFA: %v", res.Err)
 	}
 	if updateMethod != http.MethodPut {

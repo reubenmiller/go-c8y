@@ -381,9 +381,9 @@ func checkExceptions(table map[string]string, found map[string][]string) (unlist
 	return
 }
 
-// shapeReasonPattern is the reason of an exception: a PR of round 2, round 3
-// (both temporary) or a permanent reason.
-var shapeReasonPattern = regexp.MustCompile(`^(round 2: PR (1|2|3|4a|4b|4c)|round 3|permanent: .+)$`)
+// shapeReasonPattern is the reason of an exception: a PR of round 2
+// (temporary) or a permanent reason.
+var shapeReasonPattern = regexp.MustCompile(`^(round 2: PR (1|2|3|4a|4b|4c)|permanent: .+)$`)
 
 func TestServiceShape(t *testing.T) {
 	c := newShapeClient(t, func(http.ResponseWriter, *http.Request) {})
@@ -423,7 +423,7 @@ func TestServiceShape_Detects(t *testing.T) {
 	assert.Empty(t, stale)
 	assert.Empty(t, bad)
 
-	unlisted, stale, bad = checkExceptions(map[string]string{"x.Service.Get": "round 3", "x.Service.Gone": "round 3", "x.Service.Odd": "later"}, found)
+	unlisted, stale, bad = checkExceptions(map[string]string{"x.Service.Get": "permanent: x", "x.Service.Gone": "permanent: x", "x.Service.Odd": "later"}, found)
 	assert.Empty(t, unlisted)
 	assert.Equal(t, []string{"x.Service.Gone", "x.Service.Odd"}, stale)
 	assert.Equal(t, []string{"x.Service.Odd: later"}, bad)

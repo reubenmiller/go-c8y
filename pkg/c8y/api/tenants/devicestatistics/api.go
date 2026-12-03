@@ -61,9 +61,10 @@ type Service struct {
 // Types
 // ---------------------------------------------------------------------------
 
-// ListOptions carries the common query parameters for both monthly and daily
-// device-statistics endpoints.
-type ListOptions struct {
+// ListMonthlyOptions are the options of [Service.ListMonthly] and
+// [Service.ListAllMonthly]: the query parameters of the monthly device-statistics
+// endpoint.
+type ListMonthlyOptions struct {
 	// Tenant is the ID of the tenant to query. Leave empty to use the
 	// client default (the tenant from the configured credentials).
 	Tenant string `url:"-"`
@@ -79,6 +80,11 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
+// ListDailyOptions are the options of [Service.ListDaily] and
+// [Service.ListAllDaily]. It has the fields of [ListMonthlyOptions]; Date is the
+// day of the query in YYYY-MM-dd format.
+type ListDailyOptions ListMonthlyOptions
+
 // ---------------------------------------------------------------------------
 // Monthly
 // ---------------------------------------------------------------------------
@@ -86,13 +92,13 @@ type ListOptions struct {
 // ListMonthly retrieves a single page of device statistics for the given
 // month. The Date field of opt must be in YYYY-MM-dd format; the day
 // component is ignored by the platform.
-func (s *Service) ListMonthly(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics] {
-	return httpcore.ExecuteCollection(ctx, s.listMonthlyB(opt), resultProperty, "", jsonmodels.NewDeviceStatistics)
+func (s *Service) ListMonthly(ctx context.Context, opt ListMonthlyOptions) op.Result[jsonmodels.DeviceStatistics] {
+	return httpcore.ExecuteCollection(ctx, s.listB(apiDeviceStatisticsMonthly, opt), resultProperty, "", jsonmodels.NewDeviceStatistics)
 }
 
 // ListAllMonthly returns a lazy iterator that transparently pages through all
 // monthly device statistics for the given month.
-func (s *Service) ListAllMonthly(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceStatistics] {
+func (s *Service) ListAllMonthly(ctx context.Context, opts ListMonthlyOptions) *pagination.Iterator[jsonmodels.DeviceStatistics] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -105,14 +111,15 @@ func (s *Service) ListAllMonthly(ctx context.Context, opts ListOptions) *paginat
 	)
 }
 
-func (s *Service) listMonthlyB(opt ListOptions) *httpcore.TryRequest {
+// listB builds the request of a list of the statistics at the endpoint url.
+func (s *Service) listB(url string, opt ListMonthlyOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramDate, opt.Date).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
-		SetURL(apiDeviceStatisticsMonthly)
+		SetURL(url)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
@@ -122,13 +129,13 @@ func (s *Service) listMonthlyB(opt ListOptions) *httpcore.TryRequest {
 
 // ListDaily retrieves a single page of device statistics for the given day.
 // The Date field of opt must be in YYYY-MM-dd format.
-func (s *Service) ListDaily(ctx context.Context, opt ListOptions) op.Result[jsonmodels.DeviceStatistics] {
-	return httpcore.ExecuteCollection(ctx, s.listDailyB(opt), resultProperty, "", jsonmodels.NewDeviceStatistics)
+func (s *Service) ListDaily(ctx context.Context, opt ListDailyOptions) op.Result[jsonmodels.DeviceStatistics] {
+	return httpcore.ExecuteCollection(ctx, s.listB(apiDeviceStatisticsDaily, ListMonthlyOptions(opt)), resultProperty, "", jsonmodels.NewDeviceStatistics)
 }
 
 // ListAllDaily returns a lazy iterator that transparently pages through all
 // daily device statistics for the given day.
-func (s *Service) ListAllDaily(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceStatistics] {
+func (s *Service) ListAllDaily(ctx context.Context, opts ListDailyOptions) *pagination.Iterator[jsonmodels.DeviceStatistics] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -139,17 +146,6 @@ func (s *Service) ListAllDaily(ctx context.Context, opts ListOptions) *paginatio
 		},
 		jsonmodels.NewDeviceStatistics,
 	)
-}
-
-func (s *Service) listDailyB(opt ListOptions) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodGet).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramDate, opt.Date).
-		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
-		SetURL(apiDeviceStatisticsDaily)
-	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
 func init() { servicefactory.Register(newService) }

@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -128,7 +129,7 @@ func Test_TOTP_GenerateSecret(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	res := client.Users.Current.TOTP.GenerateSecret(ctx)
+	res := client.Users.Current.TOTP.GenerateSecret(ctx, totp.GenerateSecretOptions{})
 	require.NoError(t, res.Err)
 }
 
@@ -136,7 +137,7 @@ func Test_TOTP_VerifyCode(t *testing.T) {
 	testcore.SkipLive(t)
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
-	res := client.Users.Current.TOTP.VerifyCode(ctx, "123456")
+	res := client.Users.Current.TOTP.VerifyCode(ctx, "123456", totp.VerifyCodeOptions{})
 	require.NoError(t, res.Err)
 }
 
@@ -144,7 +145,7 @@ func Test_TOTP_SetActivity(t *testing.T) {
 	testcore.SkipLive(t)
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
-	res := client.Users.Current.TOTP.SetActivity(ctx, true)
+	res := client.Users.Current.TOTP.SetActivity(ctx, totp.SetActivityOptions{Active: true})
 	require.NoError(t, res.Err)
 }
 

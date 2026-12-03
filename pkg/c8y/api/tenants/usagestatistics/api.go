@@ -85,8 +85,8 @@ func (s *Service) listSummaryB(opt ListSummaryOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// ListSummaryAllTenantsOptions
-type ListSummaryAllTenantsOptions struct {
+// ListTenantSummariesOptions are the options of [Service.ListTenantSummaries].
+type ListTenantSummariesOptions struct {
 	DateFrom time.Time `url:"dateFrom,omitempty,omitzero"`
 
 	DateTo time.Time `url:"dateTo,omitempty,omitzero"`
@@ -94,11 +94,11 @@ type ListSummaryAllTenantsOptions struct {
 
 // ListTenantSummaries returns the usage statistics summary of every tenant in
 // one response. It is not an iterator, so it is not a ListAll method.
-func (s *Service) ListTenantSummaries(ctx context.Context, opt ListSummaryAllTenantsOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary] {
+func (s *Service) ListTenantSummaries(ctx context.Context, opt ListTenantSummariesOptions) op.Result[jsonmodels.TenantUsageStatisticsSummary] {
 	return httpcore.ExecuteCollection(ctx, s.listSummaryAllTenantsB(opt), "", "", jsonmodels.NewTenantUsageStatisticsSummary)
 }
 
-func (s *Service) listSummaryAllTenantsB(opt ListSummaryAllTenantsOptions) *httpcore.TryRequest {
+func (s *Service) listSummaryAllTenantsB(opt ListTenantSummariesOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

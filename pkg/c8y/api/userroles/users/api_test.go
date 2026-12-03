@@ -69,7 +69,7 @@ func TestAssignRole(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"role": map[string]any{"self": "http://x/user/roles/ROLE_A"}}
-	result := svc.AssignRole(context.Background(), AssignRoleOptions{Tenant: "t1", UserID: "u1"}, body)
+	result := svc.AssignRole(context.Background(), AssignRoleOptions{Tenant: "t1", UserID: "u1", Body: body})
 	if result.Err != nil {
 		t.Fatalf("AssignRole: %v", result.Err)
 	}

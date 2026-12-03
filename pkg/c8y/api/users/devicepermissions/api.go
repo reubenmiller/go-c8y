@@ -26,8 +26,10 @@ import (
 	"context"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -55,26 +57,53 @@ var (
 const resultProperty = "inventoryAssignments"
 
 // newService creates a new Service backed by the provided httpcore.Service.
-func newService(s *httpcore.Service) *Service {
-	return &Service{svc: *s}
+// moService resolves the device references of the managed-object-scoped
+// endpoints.
+func newService(s *httpcore.Service, moService *managedobjects.Service) *Service {
+	svc := &Service{svc: *s}
+	if moService != nil {
+		svc.deviceResolver = managedobjects.NewDeviceResolver(moService)
+	}
+	return svc
 }
 
 // Service provides access to the Cumulocity Device Permissions API.
+//
+// The managed object of GetDevicePermissions and UpdateDevicePermissions
+// accepts the resolver forms of the Source fields of the other services,
+// besides a plain id:
+//   - "12345" - direct ID
+//   - "name:deviceName" - lookup by device name
+//   - "ext:c8y_Serial:ABC123" - lookup by external ID
+//   - "query:type eq 'c8y_Device'" - lookup by inventory query
 type Service struct {
-	svc httpcore.Service
+	svc            httpcore.Service
+	deviceResolver *managedobjects.DeviceResolver
+}
+
+// resolveDevice resolves a managed object reference. An id and an empty value
+// pass through without a lookup.
+func (s *Service) resolveDevice(ctx context.Context, ref string) (string, error) {
+	if ref == "" || s.deviceResolver == nil {
+		return ref, nil
+	}
+	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
 }
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-// GetDevicePermissionsOptions carries the path parameter for the
-// managed-object-scoped device-permissions endpoints
-// (GET/PUT /user/devicePermissions/{id}).
-type GetDevicePermissionsOptions struct {
-	// ManagedObjectID is the ID of the managed object whose permission owners
-	// are retrieved or updated.
-	ManagedObjectID string `url:"-"`
+// GetDevicePermissionsOptions are the options of [Service.GetDevicePermissions].
+// It has no fields yet.
+type GetDevicePermissionsOptions struct{}
+
+// UpdateDevicePermissionsOptions are the options of
+// [Service.UpdateDevicePermissions].
+type UpdateDevicePermissionsOptions struct {
+	// Body is the request body, sent as it is: the users and groups with their
+	// device permissions (the OAS schema UpdatedDevicePermissions).
+	Body any `url:"-"`
 }
 
 // UserScopedOptions carries the tenant and user path parameters shared by
@@ -86,19 +115,45 @@ type UserScopedOptions struct {
 	UserID string `url:"-"`
 }
 
-// ListInventoryRoleAssignmentOptions carries path parameters and pagination for
-// listing a user's inventory-role assignments.
-type ListInventoryRoleAssignmentOptions struct {
+// ListInventoryRoleAssignmentsOptions carries path parameters and pagination
+// for listing a user's inventory-role assignments
+// ([Service.ListInventoryRoleAssignments] and
+// [Service.ListAllInventoryRoleAssignments]).
+type ListInventoryRoleAssignmentsOptions struct {
 	UserScopedOptions
 	pagination.PaginationOptions
 }
 
-// GetInventoryRoleAssignmentOptions carries path parameters for a single
-// inventory-role assignment.
+// GetInventoryRoleAssignmentOptions are the options of
+// [Service.GetInventoryRoleAssignment]: the tenant and the user of the
+// assignment.
 type GetInventoryRoleAssignmentOptions struct {
 	UserScopedOptions
-	// ID is the identifier of the assignment.
-	ID string `url:"-"`
+}
+
+// AssignInventoryRoleOptions are the options of [Service.AssignInventoryRole].
+type AssignInventoryRoleOptions struct {
+	UserScopedOptions
+
+	// Body is the request body, sent as it is (see [Service.AssignInventoryRole]).
+	Body any `url:"-"`
+}
+
+// UpdateInventoryRoleAssignmentOptions are the options of
+// [Service.UpdateInventoryRoleAssignment].
+type UpdateInventoryRoleAssignmentOptions struct {
+	UserScopedOptions
+
+	// Body is the request body, sent as it is: the same shape as the body of
+	// [Service.AssignInventoryRole].
+	Body any `url:"-"`
+}
+
+// DeleteInventoryRoleAssignmentOptions are the options of
+// [Service.DeleteInventoryRoleAssignment]: the tenant and the user of the
+// assignment.
+type DeleteInventoryRoleAssignmentOptions struct {
+	UserScopedOptions
 }
 
 // ---------------------------------------------------------------------------
@@ -110,15 +165,19 @@ type GetInventoryRoleAssignmentOptions struct {
 //
 // Endpoint: GET /user/devicePermissions/{id}
 // OAS response schema: DevicePermissionOwners
-func (s *Service) GetDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions) op.Result[jsonmodels.DevicePermissionOwners] {
-	return httpcore.Execute(ctx, s.getDevicePermissionsB(opt), jsonmodels.NewDevicePermissionOwners)
+func (s *Service) GetDevicePermissions(ctx context.Context, managedObjectID string, opt GetDevicePermissionsOptions) op.Result[jsonmodels.DevicePermissionOwners] {
+	id, err := s.resolveDevice(ctx, managedObjectID)
+	if err != nil {
+		return op.Failed[jsonmodels.DevicePermissionOwners](err, true)
+	}
+	return httpcore.Execute(ctx, s.getDevicePermissionsB(id), jsonmodels.NewDevicePermissionOwners)
 }
 
-func (s *Service) getDevicePermissionsB(opt GetDevicePermissionsOptions) *httpcore.TryRequest {
+func (s *Service) getDevicePermissionsB(managedObjectID string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, opt.ManagedObjectID).
+		SetPathParam(paramID, managedObjectID).
 		SetURL(apiDevicePermissions)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -129,7 +188,7 @@ func (s *Service) getDevicePermissionsB(opt GetDevicePermissionsOptions) *httpco
 // Endpoint: PUT /user/devicePermissions/{id}
 // OAS request schema: UpdatedDevicePermissions
 //
-// Example body:
+// Example body (opt.Body):
 //
 //	map[string]any{
 //	  "users": []map[string]any{{
@@ -147,15 +206,19 @@ func (s *Service) getDevicePermissionsB(opt GetDevicePermissionsOptions) *httpco
 //	}
 //
 // The PUT returns HTTP 200 with no response body.
-func (s *Service) UpdateDevicePermissions(ctx context.Context, opt GetDevicePermissionsOptions, body any) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.updateDevicePermissionsB(opt, body))
+func (s *Service) UpdateDevicePermissions(ctx context.Context, managedObjectID string, opt UpdateDevicePermissionsOptions) op.Result[core.NoContent] {
+	id, err := s.resolveDevice(ctx, managedObjectID)
+	if err != nil {
+		return op.Failed[core.NoContent](err, true)
+	}
+	return httpcore.ExecuteNoContent(ctx, s.updateDevicePermissionsB(id, opt.Body))
 }
 
-func (s *Service) updateDevicePermissionsB(opt GetDevicePermissionsOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateDevicePermissionsB(managedObjectID string, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetPathParam(paramID, opt.ManagedObjectID).
+		SetPathParam(paramID, managedObjectID).
 		SetBody(body).
 		SetURL(apiDevicePermissions)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -167,13 +230,13 @@ func (s *Service) updateDevicePermissionsB(opt GetDevicePermissionsOptions, body
 
 // ListInventoryRoleAssignments retrieves a single page of inventory-role
 // assignments for the specified user.
-func (s *Service) ListInventoryRoleAssignments(ctx context.Context, opt ListInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
+func (s *Service) ListInventoryRoleAssignments(ctx context.Context, opt ListInventoryRoleAssignmentsOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
 	return httpcore.ExecuteCollection(ctx, s.listInventoryRoleAssignmentsB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewInventoryRoleAssignment)
 }
 
 // ListAllInventoryRoleAssignments returns a lazy iterator that transparently
 // pages through all inventory-role assignments for the specified user.
-func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentOptions) *pagination.Iterator[jsonmodels.InventoryRoleAssignment] {
+func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, opts ListInventoryRoleAssignmentsOptions) *pagination.Iterator[jsonmodels.InventoryRoleAssignment] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -186,7 +249,7 @@ func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, opts List
 	)
 }
 
-func (s *Service) listInventoryRoleAssignmentsB(opt ListInventoryRoleAssignmentOptions) *httpcore.TryRequest {
+func (s *Service) listInventoryRoleAssignmentsB(opt ListInventoryRoleAssignmentsOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -200,15 +263,15 @@ func (s *Service) listInventoryRoleAssignmentsB(opt ListInventoryRoleAssignmentO
 // AssignInventoryRole assigns one or more inventory roles to a user for a
 // specific managed object.
 //
-// Per the OAS spec, "managedObject" in the request body is a plain string
-// (the managed-object ID), for example:
+// Per the OAS spec, "managedObject" in the request body (opt.Body) is a plain
+// string (the managed-object ID), for example:
 //
 //	map[string]any{
 //	  "managedObject": "12345",
 //	  "roles": []map[string]any{{"id": 1}},
 //	}
-func (s *Service) AssignInventoryRole(ctx context.Context, opt UserScopedOptions, body any) op.Result[jsonmodels.InventoryRoleAssignment] {
-	return httpcore.Execute(ctx, s.assignInventoryRoleB(opt, body), jsonmodels.NewInventoryRoleAssignment).IgnoreConflict()
+func (s *Service) AssignInventoryRole(ctx context.Context, opt AssignInventoryRoleOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
+	return httpcore.Execute(ctx, s.assignInventoryRoleB(opt.UserScopedOptions, opt.Body), jsonmodels.NewInventoryRoleAssignment).IgnoreConflict()
 }
 
 func (s *Service) assignInventoryRoleB(opt UserScopedOptions, body any) *httpcore.TryRequest {
@@ -228,53 +291,53 @@ func (s *Service) assignInventoryRoleB(opt UserScopedOptions, body any) *httpcor
 // ---------------------------------------------------------------------------
 
 // GetInventoryRoleAssignment retrieves a single inventory-role assignment.
-func (s *Service) GetInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
-	return httpcore.Execute(ctx, s.getInventoryRoleAssignmentB(opt), jsonmodels.NewInventoryRoleAssignment)
+func (s *Service) GetInventoryRoleAssignment(ctx context.Context, id string, opt GetInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
+	return httpcore.Execute(ctx, s.getInventoryRoleAssignmentB(id, opt.UserScopedOptions), jsonmodels.NewInventoryRoleAssignment)
 }
 
-func (s *Service) getInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentOptions) *httpcore.TryRequest {
+func (s *Service) getInventoryRoleAssignmentB(id string, opt UserScopedOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetURL(apiInventoryRoleAssignment)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
 // UpdateInventoryRoleAssignment modifies an existing inventory-role assignment.
-// The body has the same shape as AssignInventoryRole.
-func (s *Service) UpdateInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions, body any) op.Result[jsonmodels.InventoryRoleAssignment] {
-	return httpcore.Execute(ctx, s.updateInventoryRoleAssignmentB(opt, body), jsonmodels.NewInventoryRoleAssignment)
+// The body (opt.Body) has the same shape as the body of AssignInventoryRole.
+func (s *Service) UpdateInventoryRoleAssignment(ctx context.Context, id string, opt UpdateInventoryRoleAssignmentOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
+	return httpcore.Execute(ctx, s.updateInventoryRoleAssignmentB(id, opt.UserScopedOptions, opt.Body), jsonmodels.NewInventoryRoleAssignment)
 }
 
-func (s *Service) updateInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentOptions, body any) *httpcore.TryRequest {
+func (s *Service) updateInventoryRoleAssignmentB(id string, opt UserScopedOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetBody(body).
 		SetURL(apiInventoryRoleAssignment)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
 // DeleteInventoryRoleAssignment removes an inventory-role assignment.
-func (s *Service) DeleteInventoryRoleAssignment(ctx context.Context, opt GetInventoryRoleAssignmentOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteInventoryRoleAssignmentB(opt)).IgnoreNotFound()
+func (s *Service) DeleteInventoryRoleAssignment(ctx context.Context, id string, opt DeleteInventoryRoleAssignmentOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteInventoryRoleAssignmentB(id, opt.UserScopedOptions)).IgnoreNotFound()
 }
 
-func (s *Service) deleteInventoryRoleAssignmentB(opt GetInventoryRoleAssignmentOptions) *httpcore.TryRequest {
+func (s *Service) deleteInventoryRoleAssignmentB(id string, opt UserScopedOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramUserID, opt.UserID).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetURL(apiInventoryRoleAssignment)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func init() { servicefactory.Register(newService) }
+func init() { servicefactory.Register1(newService) }

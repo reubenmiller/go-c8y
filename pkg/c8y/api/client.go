@@ -638,7 +638,7 @@ func (c *Client) initServices() {
 	c.RetentionRules = servicefactory.New[*retentionrules.Service](&c.common)
 	c.SmartGroups = servicefactory.New[*smartgroups.Service](&c.common)
 	c.SmartRestTemplates = servicefactory.New[*smartresttemplates.Service](&c.common)
-	c.Users = servicefactory.New[*users.Service](&c.common)
+	c.Users = servicefactory.New1[*users.Service](&c.common, c.ManagedObjects)
 	c.UserGroups = servicefactory.New[*usergroups.Service](&c.common)
 	c.UserRoles = servicefactory.New[*userroles.Service](&c.common)
 	c.Tenants = servicefactory.New[*tenants.Service](&c.common)
@@ -1888,7 +1888,7 @@ func (c *Client) loginInternalSSOWithTFA(ctx context.Context, opts LoginOptions)
 	switch {
 	case apiErr.StatusCode() == 401 && strings.Contains(errorMessage, "totp setup required"):
 		// First-time enrollment: generate secret → show QR → verify → activate.
-		secretResult := c.Users.Current.TOTP.GenerateSecret(ctx)
+		secretResult := c.Users.Current.TOTP.GenerateSecret(ctx, totp.GenerateSecretOptions{})
 		if secretResult.Err != nil {
 			return "", fmt.Errorf("totp: generate secret: %w", secretResult.Err)
 		}
@@ -1912,10 +1912,10 @@ func (c *Client) loginInternalSSOWithTFA(ctx context.Context, opts LoginOptions)
 			return "", fmt.Errorf("totp: code input: %w", err)
 		}
 
-		if r := c.Users.Current.TOTP.VerifyCode(ctx, tfaCode); r.Err != nil {
+		if r := c.Users.Current.TOTP.VerifyCode(ctx, tfaCode, totp.VerifyCodeOptions{}); r.Err != nil {
 			return "", fmt.Errorf("totp: verify code: %w", r.Err)
 		}
-		if r := c.Users.Current.TOTP.SetActivity(ctx, true); r.Err != nil {
+		if r := c.Users.Current.TOTP.SetActivity(ctx, totp.SetActivityOptions{Active: true}); r.Err != nil {
 			return "", fmt.Errorf("totp: activate: %w", r.Err)
 		}
 

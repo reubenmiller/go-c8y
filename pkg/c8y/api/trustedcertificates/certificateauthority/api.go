@@ -226,14 +226,15 @@ func (s *Service) deleteB(opt DeleteOptions, fingerprint string) *httpcore.TryRe
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// RenewOptions are the options of [Service.Renew]. It has no fields yet.
 type RenewOptions struct{}
 
 // Renew certificate authority
-func (s *Service) Renew(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.renewB(opt), jsonmodels.NewTrustedCertificate)
+func (s *Service) Renew(ctx context.Context, opt RenewOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.Execute(ctx, s.renewB(), jsonmodels.NewTrustedCertificate)
 }
 
-func (s *Service) renewB(opt CreateOptions) *httpcore.TryRequest {
+func (s *Service) renewB() *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).

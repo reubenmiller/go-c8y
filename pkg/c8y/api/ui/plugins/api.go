@@ -343,8 +343,11 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ActivateOptions are the options of [Service.Activate]. It has no fields yet.
+type ActivateOptions struct{}
+
 // Activate sets a specific version as the active version for a plugin
-func (s *Service) Activate(ctx context.Context, appID string, binaryID string) op.Result[jsonmodels.UIPlugin] {
+func (s *Service) Activate(ctx context.Context, appID string, binaryID string, opt ActivateOptions) op.Result[jsonmodels.UIPlugin] {
 	return httpcore.Execute(ctx, s.updateB(appID, &Plugin{ActiveVersionID: binaryID}), jsonmodels.NewUIPlugin)
 }
 

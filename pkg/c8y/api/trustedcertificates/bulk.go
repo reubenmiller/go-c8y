@@ -14,18 +14,28 @@ import (
 // apiTrustedCertificatesBulk uploads several trusted certificates at once.
 var apiTrustedCertificatesBulk = "/tenant/tenants/{tenantId}/trusted-certificates/bulk"
 
-// CreateBulk uploads several trusted certificates in one request. body is
-// {"certificates": [...]}, each entry like the body of Create.
-func (s *Service) CreateBulk(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.ExecuteCollection(ctx, s.createBulkB(opt, body), "certificates", "", jsonmodels.NewTrustedCertificate)
+// CreateBulkOptions are the options of [Service.CreateBulk].
+type CreateBulkOptions struct {
+	// Tenant defaults to the client's tenant.
+	Tenant string `url:"-"`
+
+	// Body is the request body, sent as it is: {"certificates": [...]}, each
+	// entry like the body of Create.
+	Body any `url:"-"`
 }
 
-func (s *Service) createBulkB(opt CreateOptions, body any) *httpcore.TryRequest {
+// CreateBulk uploads several trusted certificates in one request. The body
+// (opt.Body) is {"certificates": [...]}, each entry like the body of Create.
+func (s *Service) CreateBulk(ctx context.Context, opt CreateBulkOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.ExecuteCollection(ctx, s.createBulkB(opt), "certificates", "", jsonmodels.NewTrustedCertificate)
+}
+
+func (s *Service) createBulkB(opt CreateBulkOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetBody(body).
+		SetBody(opt.Body).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetURL(apiTrustedCertificatesBulk)
 	return httpcore.NewTryRequest(s.svc.Client, req)

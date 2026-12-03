@@ -75,26 +75,32 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// AssignRoleOptions are the options of [Service.AssignRole].
 type AssignRoleOptions struct {
 	Tenant  string `url:"-"`
 	GroupID string `url:"-"`
+
+	// Body is the role reference document, sent as it is:
+	// { "role": { "self": "<role self link>" } }.
+	Body any `url:"-"`
 }
 
-// AssignRole assigns a role to a user group. The body is the role reference document
-// ({ "role": { "self": "<role self link>" } }); the created reference is returned.
+// AssignRole assigns a role to a user group. The body (opt.Body) is the role
+// reference document ({ "role": { "self": "<role self link>" } }); the created
+// reference is returned.
 // An already-assigned role (409 Conflict) is reported as a duplicate, not an error.
-func (s *Service) AssignRole(ctx context.Context, opt AssignRoleOptions, body any) op.Result[jsonmodels.RoleReference] {
-	return httpcore.Execute(ctx, s.assignRoleB(opt, body), jsonmodels.NewRoleReference).IgnoreConflict()
+func (s *Service) AssignRole(ctx context.Context, opt AssignRoleOptions) op.Result[jsonmodels.RoleReference] {
+	return httpcore.Execute(ctx, s.assignRoleB(opt), jsonmodels.NewRoleReference).IgnoreConflict()
 }
 
-func (s *Service) assignRoleB(opt AssignRoleOptions, body any) *httpcore.TryRequest {
+func (s *Service) assignRoleB(opt AssignRoleOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
 		SetPathParam(paramGroupId, opt.GroupID).
-		SetBody(body).
+		SetBody(opt.Body).
 		SetURL(apiGroupRoles)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

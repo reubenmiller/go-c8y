@@ -47,11 +47,15 @@ type Service struct {
 	svc httpcore.Service
 }
 
+// GenerateSecretOptions are the options of [Service.GenerateSecret]. It has no
+// fields yet.
+type GenerateSecretOptions struct{}
+
 // GenerateSecret requests a new TOTP secret for the current user.
 //
 // Cumulocity requires basic authentication for this endpoint; a bearer token
 // is not accepted. Pass the user's tenant, username and password in auth.
-func (s *Service) GenerateSecret(ctx context.Context) op.Result[jsonmodels.TOTPSecret] {
+func (s *Service) GenerateSecret(ctx context.Context, opt GenerateSecretOptions) op.Result[jsonmodels.TOTPSecret] {
 	return httpcore.Execute(ctx, s.generateSecretB(), jsonmodels.NewTOTPSecret)
 }
 
@@ -64,11 +68,15 @@ func (s *Service) generateSecretB() *httpcore.TryRequest {
 		WithAuthType(authentication.AuthTypeBasic)
 }
 
+// VerifyCodeOptions are the options of [Service.VerifyCode]. It has no fields
+// yet.
+type VerifyCodeOptions struct{}
+
 // VerifyCode checks that the given TOTP code is valid.
 //
 // This is called after GenerateSecret to confirm the user has successfully
 // enrolled their authenticator app before activating TOTP.
-func (s *Service) VerifyCode(ctx context.Context, code string) op.Result[jsonmodels.TOTPSecret] {
+func (s *Service) VerifyCode(ctx context.Context, code string, opt VerifyCodeOptions) op.Result[jsonmodels.TOTPSecret] {
 	return httpcore.Execute(ctx, s.verifyCodeB(code), jsonmodels.NewTOTPSecret)
 }
 
@@ -82,13 +90,19 @@ func (s *Service) verifyCodeB(code string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req).WithAuthType(authentication.AuthTypeBasic)
 }
 
+// SetActivityOptions are the options of [Service.SetActivity].
+type SetActivityOptions struct {
+	// Active enables TOTP when true and disables it when false.
+	Active bool
+}
+
 // SetActivity activates or deactivates TOTP for the current user.
 //
-// Pass isActive=true to enable TOTP (call after VerifyCode succeeds), or
-// isActive=false to disable it. Like GenerateSecret, this endpoint requires
-// basic authentication.
-func (s *Service) SetActivity(ctx context.Context, isActive bool) op.Result[jsonmodels.TOTPSecret] {
-	return httpcore.Execute(ctx, s.setActivityB(isActive), jsonmodels.NewTOTPSecret)
+// Set opt.Active to true to enable TOTP (call after VerifyCode succeeds), or
+// to false to disable it. Like GenerateSecret, this endpoint requires basic
+// authentication.
+func (s *Service) SetActivity(ctx context.Context, opt SetActivityOptions) op.Result[jsonmodels.TOTPSecret] {
+	return httpcore.Execute(ctx, s.setActivityB(opt.Active), jsonmodels.NewTOTPSecret)
 }
 
 func (s *Service) setActivityB(isActive bool) *httpcore.TryRequest {

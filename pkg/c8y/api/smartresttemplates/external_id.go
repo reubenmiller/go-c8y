@@ -15,9 +15,13 @@ var apiTemplateExternalID = "/inventory/templates/globalId/{globalId}/externalId
 // ExternalIDTypeSmartRest is the external ID type of SmartREST template X-Ids.
 const ExternalIDTypeSmartRest = "c8y_SmartRestDeviceIdentifier"
 
+// BindExternalIDOptions are the options of [Service.BindExternalID]. It has no
+// fields yet.
+type BindExternalIDOptions struct{}
+
 // BindExternalID binds a SmartREST 1.0 template identifier (X-Id) to the
 // existing managed object globalID.
-func (s *Service) BindExternalID(ctx context.Context, globalID, xID string) op.Result[jsonmodels.Identity] {
+func (s *Service) BindExternalID(ctx context.Context, globalID string, xID string, opt BindExternalIDOptions) op.Result[jsonmodels.Identity] {
 	return httpcore.Execute(ctx, s.bindExternalIDB(globalID, xID), jsonmodels.NewIdentity)
 }
 

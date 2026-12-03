@@ -29,7 +29,7 @@ func TestListDaily(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListDaily(context.Background(), ListOptions{Tenant: "t123", Date: "2024-01-15", DeviceID: "500"})
+	res := svc.ListDaily(context.Background(), ListDailyOptions{Tenant: "t123", Date: "2024-01-15", DeviceID: "500"})
 	if res.Err != nil {
 		t.Fatalf("ListDaily: %v", res.Err)
 	}
@@ -60,7 +60,7 @@ func TestListMonthly(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListMonthly(context.Background(), ListOptions{Tenant: "t123", Date: "2024-01-01"})
+	res := svc.ListMonthly(context.Background(), ListMonthlyOptions{Tenant: "t123", Date: "2024-01-01"})
 	if res.Err != nil {
 		t.Fatalf("ListMonthly: %v", res.Err)
 	}

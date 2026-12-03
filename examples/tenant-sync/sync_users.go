@@ -121,8 +121,11 @@ func (s *Syncer) ensureGroupRoles(ctx context.Context, groupID string, created b
 			selfLink = role.Data.Self()
 			roleSelfLinks[roleName] = selfLink
 		}
-		result := s.Client.UserRoles.Groups.AssignRole(ctx, rolegroups.AssignRoleOptions{GroupID: groupID}, map[string]any{
-			"role": map[string]any{"self": selfLink},
+		result := s.Client.UserRoles.Groups.AssignRole(ctx, rolegroups.AssignRoleOptions{
+			GroupID: groupID,
+			Body: map[string]any{
+				"role": map[string]any{"self": selfLink},
+			},
 		})
 		if result.Err != nil {
 			return nil, fmt.Errorf("role %q: %w", roleName, result.Err)
@@ -209,7 +212,7 @@ func (s *Syncer) ensureUserGroups(ctx context.Context, userID, userSelf string, 
 
 	member := map[string]bool{}
 	if !created {
-		result := s.Client.Users.ListGroupsWithUser(ctx, users.ListGroupsOptions{
+		result := s.Client.Users.ListGroupsWithUser(ctx, users.ListGroupsWithUserOptions{
 			UserID:            userID,
 			PaginationOptions: pagination.PaginationOptions{PageSize: 2000},
 		})
@@ -235,8 +238,11 @@ func (s *Syncer) ensureUserGroups(ctx context.Context, userID, userSelf string, 
 			groupID = group.Data.ID()
 			groupIDs[groupName] = groupID
 		}
-		result := s.Client.UserGroups.Users.AssignUser(ctx, groupusers.AssignUserOptions{GroupID: groupID}, map[string]any{
-			"user": map[string]any{"self": userSelf},
+		result := s.Client.UserGroups.Users.AssignUser(ctx, groupusers.AssignUserOptions{
+			GroupID: groupID,
+			Body: map[string]any{
+				"user": map[string]any{"self": userSelf},
+			},
 		})
 		if result.Err != nil {
 			return nil, fmt.Errorf("group %q: %w", groupName, result.Err)

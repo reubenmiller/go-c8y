@@ -158,11 +158,15 @@ type PluginDetails struct {
 	Plugin      map[string]any `json:"plugin,omitempty"`
 }
 
+// ListPluginsOptions are the options of [Service.ListPlugins]. It has no fields
+// yet.
+type ListPluginsOptions struct{}
+
 // ListPlugins lists the plugins installed in an application with the details
 // of each plugin (its id, name, description and the plugin application). The
 // result is a collection: one document per plugin. A plugin that no longer
 // exists is left out and logged at warn level.
-func (s *Service) ListPlugins(ctx context.Context, applicationID string) op.Result[jsondoc.JSONDoc] {
+func (s *Service) ListPlugins(ctx context.Context, applicationID string, opt ListPluginsOptions) op.Result[jsondoc.JSONDoc] {
 	app := s.get(ctx, applicationID)
 	if app.Err != nil {
 		return op.Result[jsondoc.JSONDoc]{Err: app.Err, Status: app.Status, HTTPStatus: app.HTTPStatus}
@@ -302,14 +306,30 @@ func (s *Service) Update(ctx context.Context, applicationID string, opt UpdateOp
 	return httpcore.Execute(ctx, s.updateB(app.Data.ID(), body), NewApplicationWithPlugins)
 }
 
-// Install adds plugins to an application (see UpdateOptions.Install).
-func (s *Service) Install(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins] {
-	return s.Update(ctx, applicationID, UpdateOptions{Install: plugins})
+// InstallOptions are the options of [Service.Install].
+type InstallOptions struct {
+	// Plugins are the plugins to add, as "<name or contextPath>[@<version or
+	// tag>]" (see [UpdateOptions.Install]).
+	Plugins []string
 }
 
-// Replace replaces all plugins of an application with the given ones.
-func (s *Service) Replace(ctx context.Context, applicationID string, plugins ...string) op.Result[ApplicationWithPlugins] {
-	return s.Update(ctx, applicationID, UpdateOptions{RemoveAll: true, Install: plugins})
+// Install adds the plugins of opt.Plugins to an application (see
+// UpdateOptions.Install).
+func (s *Service) Install(ctx context.Context, applicationID string, opt InstallOptions) op.Result[ApplicationWithPlugins] {
+	return s.Update(ctx, applicationID, UpdateOptions{Install: opt.Plugins})
+}
+
+// ReplaceOptions are the options of [Service.Replace].
+type ReplaceOptions struct {
+	// Plugins are the plugins which replace the installed ones, as "<name or
+	// contextPath>[@<version or tag>]" (see [UpdateOptions.Install]).
+	Plugins []string
+}
+
+// Replace replaces all plugins of an application with the plugins of
+// opt.Plugins.
+func (s *Service) Replace(ctx context.Context, applicationID string, opt ReplaceOptions) op.Result[ApplicationWithPlugins] {
+	return s.Update(ctx, applicationID, UpdateOptions{RemoveAll: true, Install: opt.Plugins})
 }
 
 // DeleteOptions are the options to remove plugins from an application.
