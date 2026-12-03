@@ -57,7 +57,7 @@ func (c *Client) exchangeCertificate(ctx context.Context, tenant string, cert tl
 	if tenant == "" {
 		return "", time.Time{}, errors.New("certificate login over HTTPS needs the tenant ID (AuthOptions.Tenant)")
 	}
-	req := logintokens.CertificateTokenOptions{Tenant: tenant, Chain: certificateChainPEM(cert)}
+	req := logintokens.CreateWithCertificateOptions{Tenant: tenant, Chain: certificateChainPEM(cert)}
 
 	res := c.Tenants.LoginTokens.CreateWithCertificate(ctx, req)
 	if res.Err != nil && opts != nil {

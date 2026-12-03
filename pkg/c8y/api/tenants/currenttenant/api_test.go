@@ -33,7 +33,7 @@ func TestListApplications(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListApplications(context.Background())
+	res := svc.ListApplications(context.Background(), ListApplicationsOptions{})
 	if res.Err != nil {
 		t.Fatalf("ListApplications: %v", res.Err)
 	}
@@ -61,7 +61,7 @@ func TestGetVersion(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.GetVersion(context.Background())
+	res := svc.GetVersion(context.Background(), GetVersionOptions{})
 	if res.Err != nil {
 		t.Fatalf("GetVersion: %v", res.Err)
 	}

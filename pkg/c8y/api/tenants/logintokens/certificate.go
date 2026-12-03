@@ -16,8 +16,9 @@ var apiOAuthCertificate = "/tenant/oauth/certificate"
 // HeaderTFACode carries the second factor for the certificate exchange.
 const HeaderTFACode = "X-Cumulocity-TFA-Code"
 
-// CertificateTokenOptions are the inputs of the certificate token exchange.
-type CertificateTokenOptions struct {
+// CreateWithCertificateOptions are the options of [Service.CreateWithCertificate]:
+// the inputs of the certificate token exchange.
+type CreateWithCertificateOptions struct {
 	// Tenant is the tenant ID the account belongs to (required).
 	Tenant string
 
@@ -35,11 +36,11 @@ type CertificateTokenOptions struct {
 // The returned token is a JWE encrypted to the certificate's RSA public key;
 // decrypt it with the private key. api.Client does this when logging in with
 // authentication.LoginMethodCertificate.
-func (s *Service) CreateWithCertificate(ctx context.Context, opt CertificateTokenOptions) op.Result[jsonmodels.CertificateAccessToken] {
+func (s *Service) CreateWithCertificate(ctx context.Context, opt CreateWithCertificateOptions) op.Result[jsonmodels.CertificateAccessToken] {
 	return httpcore.Execute(ctx, s.createWithCertificateB(opt), jsonmodels.NewCertificateAccessToken)
 }
 
-func (s *Service) createWithCertificateB(opt CertificateTokenOptions) *httpcore.TryRequest {
+func (s *Service) createWithCertificateB(opt CreateWithCertificateOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetQueryParam("tenant_id", opt.Tenant).

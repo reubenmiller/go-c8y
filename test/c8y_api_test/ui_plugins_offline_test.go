@@ -66,7 +66,7 @@ func Test_UIPlugins_CRUD(t *testing.T) {
 	updRes := client.UIPlugins.Update(ctx, id, plugins.UpdateOptions{Body: &plugins.Plugin{ContextPath: name + "-v2"}})
 	require.NoError(t, updRes.Err)
 
-	actRes := client.UIPlugins.Activate(ctx, id, "binary-1")
+	actRes := client.UIPlugins.Activate(ctx, id, "binary-1", plugins.ActivateOptions{})
 	require.NoError(t, actRes.Err)
 
 	delRes := client.UIPlugins.Delete(ctx, id, plugins.DeleteOptions{})
@@ -116,7 +116,7 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 	key := plugin + "-ctx@"
 
 	// install a version (by name)
-	r := remotes(client.UIApplicationPlugins.Install(ctx, appID, plugin+"@1.0.0"))
+	r := remotes(client.UIApplicationPlugins.Install(ctx, appID, applicationplugins.InstallOptions{Plugins: []string{plugin + "@1.0.0"}}))
 	assert.Equal(t, []any{"PlugModule"}, r[key+"1.0.0"])
 	assert.Equal(t, []any{"LegacyModule"}, r["legacy"], "remotes that are not plugins are kept")
 
@@ -127,7 +127,7 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 
 	// list with the plugin details
 	docs := 0
-	for doc, err := range client.UIApplicationPlugins.ListPlugins(ctx, appID).Documents() {
+	for doc, err := range client.UIApplicationPlugins.ListPlugins(ctx, appID, applicationplugins.ListPluginsOptions{}).Documents() {
 		require.NoError(t, err)
 		assert.Equal(t, plugin, doc.Get("name").String())
 		assert.Equal(t, "2.0.0", doc.Get("version").String())
@@ -136,15 +136,15 @@ func Test_UIApplicationPlugins_Lifecycle(t *testing.T) {
 	assert.Equal(t, 1, docs)
 
 	// an unknown plugin or version is an error and changes nothing
-	assert.Error(t, client.UIApplicationPlugins.Install(ctx, appID, "missing"+suffix).Err)
-	assert.Error(t, client.UIApplicationPlugins.Install(ctx, appID, plugin+"@9.9.9").Err)
+	assert.Error(t, client.UIApplicationPlugins.Install(ctx, appID, applicationplugins.InstallOptions{Plugins: []string{"missing" + suffix}}).Err)
+	assert.Error(t, client.UIApplicationPlugins.Install(ctx, appID, applicationplugins.InstallOptions{Plugins: []string{plugin + "@9.9.9"}}).Err)
 
 	// delete (by contextPath) keeps the other remotes
 	r = remotes(client.UIApplicationPlugins.Delete(ctx, appID, applicationplugins.DeleteOptions{Plugins: []string{plugin + "-ctx"}}))
 	assert.Equal(t, map[string]any{"legacy": []any{"LegacyModule"}}, r)
 
 	// replace
-	r = remotes(client.UIApplicationPlugins.Replace(ctx, appID, plugin+"@latest"))
+	r = remotes(client.UIApplicationPlugins.Replace(ctx, appID, applicationplugins.ReplaceOptions{Plugins: []string{plugin + "@latest"}}))
 	assert.Contains(t, r, key+"2.0.0")
 
 	// invalid plugins are removed, more application fields are merged

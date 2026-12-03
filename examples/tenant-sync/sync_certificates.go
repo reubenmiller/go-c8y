@@ -14,9 +14,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificaterevocationlist"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -320,7 +320,7 @@ func (s *Syncer) SyncCertificateRevocationLists(ctx context.Context, specs []Cer
 				continue
 			}
 
-			result := s.Client.TrustedCertificates.RevocationList.AddFile(ctx, core.UploadFileOptions{
+			result := s.Client.TrustedCertificates.RevocationList.AddFile(ctx, certificaterevocationlist.AddFileOptions{
 				FilePath:    file.Path,
 				Name:        file.Filename,
 				ContentType: "text/csv",

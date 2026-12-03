@@ -94,7 +94,6 @@ type CreateOptions struct {
 	Tenant string `url:"-"`
 
 	// Body is the request body of Create, sent as it is (the certificate).
-	// CreateMultiple and CreateBulk take their body as a parameter and ignore it.
 	Body any `url:"-"`
 
 	// If set to true the certificate is added to the truststore
@@ -121,21 +120,14 @@ func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create multiple trusted certificate
-func (s *Service) CreateMultiple(ctx context.Context, opt CreateOptions, body any) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.ExecuteCollection(ctx, s.createMultipleB(opt, body), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTrustedCertificate)
-}
+// CreateMultipleOptions are the options of [Service.CreateMultiple]. It has the
+// fields of [CreateOptions]; Body is the list of certificates, sent as it is.
+type CreateMultipleOptions CreateOptions
 
-func (s *Service) createMultipleB(opt CreateOptions, body any) *httpcore.TryRequest {
-	req := s.svc.Client.R().
-		SetMethod(resty.MethodPost).
-		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
-		SetBody(body).
-		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetURL(apiTrustedCertificates)
-	return httpcore.NewTryRequest(s.svc.Client, req)
+// CreateMultiple creates several trusted certificates with one request: the
+// body (opt.Body) is the list of certificates.
+func (s *Service) CreateMultiple(ctx context.Context, opt CreateMultipleOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.ExecuteCollection(ctx, s.createB(CreateOptions(opt), opt.Body), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTrustedCertificate)
 }
 
 // IsFingerprint reports whether ref looks like a certificate fingerprint: a
@@ -276,10 +268,9 @@ func (s *Service) deleteB(fingerprint string, opt DeleteOptions) *httpcore.TryRe
 /*
   Proof of Possession
 */
-// ProofOptions proof of possession verification options
+// ProofOptions are the options of [Service.Proof]: the proof of possession
+// verification options.
 type ProofOptions struct {
-	Fingerprint string `url:"-"`
-
 	Tenant string `url:"-"`
 
 	// Verification code. If left blank then it will be fetched
@@ -289,7 +280,15 @@ type ProofOptions struct {
 	PrivateKey string `url:"-"`
 }
 
-func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result[jsonmodels.TrustedCertificate] {
+// ProofEndToEndOptions are the options of [Service.ProofEndToEnd]. It has the
+// fields of [ProofOptions]; PrivateKey is used to sign the verification code.
+type ProofEndToEndOptions ProofOptions
+
+// ProofEndToEnd submits the proof of possession of the certificate with the
+// fingerprint. When opt.PrivateKey is set the verification code of the
+// certificate is signed with the key (a new code is requested when the current
+// one has expired); otherwise opt.Code is sent as it is.
+func (s *Service) ProofEndToEnd(ctx context.Context, fingerprint string, opt ProofEndToEndOptions) op.Result[jsonmodels.TrustedCertificate] {
 	if opt.PrivateKey != "" {
 		key, err := certutil.PrivateKeyFromFile(opt.PrivateKey)
 		if err != nil {
@@ -300,7 +299,7 @@ func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result
 			return op.Failed[jsonmodels.TrustedCertificate](fmt.Errorf("failed to create signer for private key. %w", err), false)
 		}
 
-		certResult := s.Get(ctx, opt.Fingerprint, GetOptions{Tenant: opt.Tenant})
+		certResult := s.Get(ctx, fingerprint, GetOptions{Tenant: opt.Tenant})
 		if certResult.IsError() {
 			return certResult
 		}
@@ -310,9 +309,8 @@ func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result
 		// Request a proof of possession code if the current one has expired
 		if time.Now().After(certResult.Data.ProofOfPossessionVerificationCodeUsableUntil()) {
 			// regeneration code
-			certResult := s.CreateVerificationCode(ctx, CreateVerificationCodeOptions{
-				Tenant:      opt.Tenant,
-				Fingerprint: opt.Fingerprint,
+			certResult := s.CreateVerificationCode(ctx, fingerprint, CreateVerificationCodeOptions{
+				Tenant: opt.Tenant,
 			})
 			if certResult.IsError() {
 				return certResult
@@ -327,22 +325,23 @@ func (s *Service) ProofEndToEnd(ctx context.Context, opt ProofOptions) op.Result
 
 		opt.Code = base64.StdEncoding.EncodeToString(code)
 	}
-	return s.Proof(ctx, opt)
+	return s.Proof(ctx, fingerprint, ProofOptions(opt))
 }
 
-// Submit proof of possession
-func (s *Service) Proof(ctx context.Context, opt ProofOptions) op.Result[jsonmodels.TrustedCertificate] {
+// Proof submits the proof of possession (opt.Code, the signed verification
+// code) of the certificate with the fingerprint.
+func (s *Service) Proof(ctx context.Context, fingerprint string, opt ProofOptions) op.Result[jsonmodels.TrustedCertificate] {
 	body := &model.ProofOfPossession{
 		ProofOfPossessionSignedVerificationCode: opt.Code,
 	}
-	return httpcore.Execute(ctx, s.proofB(opt, body), jsonmodels.NewTrustedCertificate)
+	return httpcore.Execute(ctx, s.proofB(fingerprint, opt, body), jsonmodels.NewTrustedCertificate)
 }
 
-func (s *Service) proofB(opt ProofOptions, body any) *httpcore.TryRequest {
+func (s *Service) proofB(fingerprint string, opt ProofOptions, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramFingerprint, opt.Fingerprint).
+		SetPathParam(paramFingerprint, fingerprint).
 		SetBody(body).
 		SetContentType(types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -350,30 +349,29 @@ func (s *Service) proofB(opt ProofOptions, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// CreateVerificationCodeOptions are the options of [Service.CreateVerificationCode].
 type CreateVerificationCodeOptions struct {
-	Fingerprint string `url:"-"`
-
 	Tenant string `url:"-"`
 }
 
-// Generate a verification code for the proof of possession operation for the certificate (by a given fingerprint)
-func (s *Service) CreateVerificationCode(ctx context.Context, opt CreateVerificationCodeOptions) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.createVerificationCodeB(opt), jsonmodels.NewTrustedCertificate)
+// CreateVerificationCode generates a verification code for the proof of
+// possession operation for the certificate (by a given fingerprint)
+func (s *Service) CreateVerificationCode(ctx context.Context, fingerprint string, opt CreateVerificationCodeOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.Execute(ctx, s.createVerificationCodeB(fingerprint, opt), jsonmodels.NewTrustedCertificate)
 }
 
-func (s *Service) createVerificationCodeB(opt CreateVerificationCodeOptions) *httpcore.TryRequest {
+func (s *Service) createVerificationCodeB(fingerprint string, opt CreateVerificationCodeOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramFingerprint, opt.Fingerprint).
+		SetPathParam(paramFingerprint, fingerprint).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiGenerateVerificationCode)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ConfirmOptions are the options of [Service.Confirm].
 type ConfirmOptions struct {
-	Fingerprint string `url:"-"`
-
 	Tenant string `url:"-"`
 }
 
@@ -383,15 +381,15 @@ type ConfirmOptions struct {
 // ROLE_TENANT_MANAGEMENT_ADMIN or ROLE_TENANT_ADMIN of the management tenant, so
 // it fails with 403 Forbidden for any other tenant or user. A tenant provides
 // the proof of possession of its own certificates with ProofEndToEnd instead.
-func (s *Service) Confirm(ctx context.Context, opt ConfirmOptions) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.confirmB(opt), jsonmodels.NewTrustedCertificate)
+func (s *Service) Confirm(ctx context.Context, fingerprint string, opt ConfirmOptions) op.Result[jsonmodels.TrustedCertificate] {
+	return httpcore.Execute(ctx, s.confirmB(fingerprint, opt), jsonmodels.NewTrustedCertificate)
 }
 
-func (s *Service) confirmB(opt ConfirmOptions) *httpcore.TryRequest {
+func (s *Service) confirmB(fingerprint string, opt ConfirmOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramFingerprint, opt.Fingerprint).
+		SetPathParam(paramFingerprint, fingerprint).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiProofOfPossessionConfirm)
 	return httpcore.NewTryRequest(s.svc.Client, req)

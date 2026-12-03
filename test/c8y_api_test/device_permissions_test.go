@@ -20,9 +20,7 @@ func Test_DevicePermissions_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Users.DevicePermissions.GetDevicePermissions(ctx, devicepermissions.GetDevicePermissionsOptions{
-		ManagedObjectID: "12345",
-	})
+	result := client.Users.DevicePermissions.GetDevicePermissions(ctx, "12345", devicepermissions.GetDevicePermissionsOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, http.StatusOK, result.HTTPStatus)
@@ -32,9 +30,7 @@ func Test_DevicePermissions_Get_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Users.DevicePermissions.GetDevicePermissions(ctx, devicepermissions.GetDevicePermissionsOptions{
-		ManagedObjectID: "12345",
-	})
+	prepared := client.Users.DevicePermissions.GetDevicePermissions(ctx, "12345", devicepermissions.GetDevicePermissionsOptions{})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -61,9 +57,7 @@ func Test_DevicePermissions_Update_DryRun(t *testing.T) {
 		"groups": []map[string]any{},
 	}
 
-	result := client.Users.DevicePermissions.UpdateDevicePermissions(ctx, devicepermissions.GetDevicePermissionsOptions{
-		ManagedObjectID: "12345",
-	}, body)
+	result := client.Users.DevicePermissions.UpdateDevicePermissions(ctx, "12345", devicepermissions.UpdateDevicePermissionsOptions{Body: body})
 
 	assert.NoError(t, result.Err)
 }
@@ -82,9 +76,7 @@ func Test_DevicePermissions_Update_RequestInspection(t *testing.T) {
 		"groups": []map[string]any{},
 	}
 
-	prepared := client.Users.DevicePermissions.UpdateDevicePermissions(ctx, devicepermissions.GetDevicePermissionsOptions{
-		ManagedObjectID: "12345",
-	}, body)
+	prepared := client.Users.DevicePermissions.UpdateDevicePermissions(ctx, "12345", devicepermissions.UpdateDevicePermissionsOptions{Body: body})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -100,7 +92,7 @@ func Test_DevicePermissions_ListAssignments_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentOptions{
+	result := client.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentsOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
 	})
 
@@ -112,7 +104,7 @@ func Test_DevicePermissions_ListAssignments_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentOptions{
+	prepared := client.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentsOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
 	})
 
@@ -131,7 +123,7 @@ func Test_DevicePermissions_ListAssignments_Pagination(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	opts := devicepermissions.ListInventoryRoleAssignmentOptions{
+	opts := devicepermissions.ListInventoryRoleAssignmentsOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
 	}
 	opts.PageSize = 5
@@ -159,9 +151,11 @@ func Test_DevicePermissions_AssignRole_DryRun(t *testing.T) {
 		"roles":         []map[string]any{{"id": 1}},
 	}
 
-	result := client.Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.UserScopedOptions{
+	result := client.Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.AssignInventoryRoleOptions{UserScopedOptions: devicepermissions.UserScopedOptions{
 		UserID: "testuser",
-	}, body)
+	},
+		Body: body,
+	})
 
 	assert.NoError(t, result.Err)
 }
@@ -175,9 +169,11 @@ func Test_DevicePermissions_AssignRole_RequestInspection(t *testing.T) {
 		"roles":         []map[string]any{{"id": 1}},
 	}
 
-	prepared := client.Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.UserScopedOptions{
+	prepared := client.Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.AssignInventoryRoleOptions{UserScopedOptions: devicepermissions.UserScopedOptions{
 		UserID: "testuser",
-	}, body)
+	},
+		Body: body,
+	})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -194,9 +190,8 @@ func Test_DevicePermissions_GetAssignment_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{
+	result := client.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, "1", devicepermissions.GetInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
-		ID:                "1",
 	})
 
 	assert.NoError(t, result.Err)
@@ -207,9 +202,8 @@ func Test_DevicePermissions_GetAssignment_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{
+	prepared := client.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, "42", devicepermissions.GetInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
-		ID:                "42",
 	})
 
 	require.True(t, prepared.IsDeferred())
@@ -230,10 +224,10 @@ func Test_DevicePermissions_UpdateAssignment_DryRun(t *testing.T) {
 		"roles": []map[string]any{{"id": 2}},
 	}
 
-	result := client.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{
+	result := client.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, "42", devicepermissions.UpdateInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
-		ID:                "42",
-	}, body)
+		Body:              body,
+	})
 
 	assert.NoError(t, result.Err)
 }
@@ -246,10 +240,10 @@ func Test_DevicePermissions_UpdateAssignment_RequestInspection(t *testing.T) {
 		"roles": []map[string]any{{"id": 2}},
 	}
 
-	prepared := client.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{
+	prepared := client.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, "42", devicepermissions.UpdateInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
-		ID:                "42",
-	}, body)
+		Body:              body,
+	})
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
@@ -265,9 +259,8 @@ func Test_DevicePermissions_DeleteAssignment_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{
+	result := client.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, "42", devicepermissions.DeleteInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
-		ID:                "42",
 	})
 
 	assert.NoError(t, result.Err)
@@ -278,9 +271,8 @@ func Test_DevicePermissions_DeleteAssignment_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{
+	prepared := client.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, "42", devicepermissions.DeleteInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
-		ID:                "42",
 	})
 
 	require.True(t, prepared.IsDeferred())

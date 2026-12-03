@@ -11,15 +11,6 @@ agents.Service.Get	1	pkg/cmd/agents/get_get.go:102
 agents.Service.ListAll	1	pkg/cmd/agents/list_list.go:194
 agents.Service.ResolveID	1	pkg/cmdparser/reference.go:206
 agents.Service.Update	1	pkg/cmd/agents/update_update.go:107
-alarms.BulkUpdateOptions	1	pkg/cmd/alarms/updatecollection_updateCollection.go:110
-alarms.BulkUpdateOptions.CreatedFrom	1	pkg/cmd/alarms/updatecollection_updateCollection.go:113
-alarms.BulkUpdateOptions.CreatedTo	1	pkg/cmd/alarms/updatecollection_updateCollection.go:114
-alarms.BulkUpdateOptions.DateFrom	1	pkg/cmd/alarms/updatecollection_updateCollection.go:111
-alarms.BulkUpdateOptions.DateTo	1	pkg/cmd/alarms/updatecollection_updateCollection.go:112
-alarms.BulkUpdateOptions.Resolved	1	pkg/cmd/alarms/updatecollection_updateCollection.go:115
-alarms.BulkUpdateOptions.Severity	1	pkg/cmd/alarms/updatecollection_updateCollection.go:118
-alarms.BulkUpdateOptions.Source	1	pkg/cmd/alarms/updatecollection_updateCollection.go:124
-alarms.BulkUpdateOptions.Status	1	pkg/cmd/alarms/updatecollection_updateCollection.go:121
 alarms.CountOptions	1	pkg/cmd/alarms/count_count.go:98
 alarms.CountOptions.DateFrom	1	pkg/cmd/alarms/count_count.go:99
 alarms.CountOptions.DateTo	1	pkg/cmd/alarms/count_count.go:100
@@ -68,7 +59,17 @@ alarms.Service.List	1	pkg/cmd/alarms/assert/count_count.manual.go:106
 alarms.Service.ListAll	1	pkg/cmd/alarms/list_list.go:136
 alarms.Service.SubscribeStream	1	pkg/cmd/alarms/subscribe/subscribe.manual.go:91
 alarms.Service.Update	1	pkg/cmd/alarms/update_update.go:112
-alarms.Service.UpdateList	1	pkg/cmd/alarms/updatecollection_updateCollection.go:131
+alarms.Service.UpdateList	1	pkg/cmd/alarms/updatecollection_updateCollection.go:132
+alarms.UpdateListOptions	1	pkg/cmd/alarms/updatecollection_updateCollection.go:110
+alarms.UpdateListOptions.Body	1	pkg/cmd/alarms/updatecollection_updateCollection.go:130
+alarms.UpdateListOptions.CreatedFrom	1	pkg/cmd/alarms/updatecollection_updateCollection.go:113
+alarms.UpdateListOptions.CreatedTo	1	pkg/cmd/alarms/updatecollection_updateCollection.go:114
+alarms.UpdateListOptions.DateFrom	1	pkg/cmd/alarms/updatecollection_updateCollection.go:111
+alarms.UpdateListOptions.DateTo	1	pkg/cmd/alarms/updatecollection_updateCollection.go:112
+alarms.UpdateListOptions.Resolved	1	pkg/cmd/alarms/updatecollection_updateCollection.go:115
+alarms.UpdateListOptions.Severity	1	pkg/cmd/alarms/updatecollection_updateCollection.go:118
+alarms.UpdateListOptions.Source	1	pkg/cmd/alarms/updatecollection_updateCollection.go:124
+alarms.UpdateListOptions.Status	1	pkg/cmd/alarms/updatecollection_updateCollection.go:121
 alarms.UpdateOptions	1	pkg/cmd/alarms/update_update.go:112
 alarms.UpdateOptions.Body	1	pkg/cmd/alarms/update_update.go:112
 api.BrowserFlowOptions	3	pkg/c8ylogin/loginv2.go:134 pkg/c8ylogin/loginv2.go:437 pkg/c8ylogin/loginv2.go:461
@@ -81,12 +82,12 @@ api.Client.Applications	44	pkg/completion/application.go:28 pkg/completion/appli
 api.Client.AuditRecords	3	pkg/cmd/auditrecords/create_create.go:114 pkg/cmd/auditrecords/get_get.go:82 pkg/cmd/auditrecords/list_list.go:103
 api.Client.Auth	13	pkg/completion/application.go:33 pkg/completion/application.go:37 pkg/completion/certificate.go:22
 api.Client.AuthorizeWithDeviceFlow	1	pkg/c8ylogin/legacyflow.go:428
-api.Client.BaseURL	5	pkg/cmd/applications/open/open.manual.go:129 pkg/cmd/devices/enroll/enroll.manual.go:297 pkg/c8ylogin/loginv2.go:245
+api.Client.BaseURL	5	pkg/cmd/applications/open/open.manual.go:129 pkg/cmd/devices/enroll/enroll.manual.go:296 pkg/c8ylogin/loginv2.go:245
 api.Client.Binaries	6	pkg/c8ybinary/c8ybinary.go:50 pkg/cmd/binaries/create_create.go:126 pkg/cmd/binaries/delete_delete.go:79
 api.Client.BulkOperations	6	pkg/cmd/bulkoperations/create_create.go:123 pkg/cmd/bulkoperations/delete_delete.go:81 pkg/cmd/bulkoperations/get_get.go:79
 api.Client.DataBroker	3	pkg/cmd/databroker/get_get.go:79 pkg/cmd/databroker/list_list.go:79 pkg/cmd/databroker/update_update.go:99
-api.Client.DataHub	9	pkg/cmd/datahub/configuration/list_list.go:90 pkg/cmd/datahub/jobs/cancel_cancel.go:82 pkg/cmd/datahub/jobs/create_create.go:102
-api.Client.DeviceGroups	22	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:94 pkg/cmd/devicegroups/assigngroup_assignGroup.go:94
+api.Client.DataHub	9	pkg/cmd/datahub/configuration/list_list.go:90 pkg/cmd/datahub/jobs/cancel_cancel.go:83 pkg/cmd/datahub/jobs/create_create.go:102
+api.Client.DeviceGroups	22	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:95 pkg/cmd/devicegroups/assigngroup_assignGroup.go:95
 api.Client.DeviceProfiles	6	pkg/cmd/deviceprofiles/create_create.go:103 pkg/cmd/deviceprofiles/delete_delete.go:86 pkg/cmd/deviceprofiles/get_get.go:98
 api.Client.Devices	19	pkg/completion/deviceregistration.go:21 pkg/cmd/deviceregistration/approve_approve.go:113 pkg/cmd/deviceregistration/delete_delete.go:87
 api.Client.Events	12	pkg/cmd/events/create_create.go:125 pkg/cmd/events/createbinary_createBinary.go:107 pkg/cmd/events/delete_delete.go:83
@@ -95,7 +96,7 @@ api.Client.Identity	5	pkg/cmd/identity/create_create.go:122 pkg/cmd/identity/del
 api.Client.Logger	1	pkg/cmd/remoteaccess/rasession/rasession.go:77
 api.Client.LoginOptions	3	pkg/c8ylogin/legacyflow.go:229 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
 api.Client.LoginWithOptions	3	pkg/c8ylogin/legacyflow.go:522 pkg/c8ylogin/loginv2.go:359 pkg/testing/mocksession/mocksession.go:116
-api.Client.ManagedObjects	110	pkg/completion/completion.go:46 pkg/completion/measurements.go:40 pkg/c8ywait/checks.go:76
+api.Client.ManagedObjects	110	pkg/completion/completion.go:46 pkg/completion/measurements.go:41 pkg/c8ywait/checks.go:76
 api.Client.Measurements	10	pkg/cmd/measurements/create_create.go:121 pkg/cmd/measurements/delete_delete.go:83 pkg/cmd/measurements/deletecollection_deleteCollection.go:109
 api.Client.Microservices	21	pkg/completion/application.go:239 pkg/cmdparser/reference.go:226 pkg/cmd/microservices/createbinary_createBinary.go:125
 api.Client.Notification2	9	pkg/completion/notification2.go:21 pkg/cmd/notification2/subscriptions/create_create.go:148 pkg/cmd/notification2/subscriptions/delete_delete.go:91
@@ -109,7 +110,7 @@ api.Client.SetAuth	4	pkg/c8ylogin/legacyflow.go:507 pkg/c8ylogin/loginv2.go:280 
 api.Client.SmartGroups	6	pkg/cmdparser/reference.go:214 pkg/cmd/smartgroups/create_create.go:105 pkg/cmd/smartgroups/delete_delete.go:87
 api.Client.Tenants	47	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62 pkg/completion/tenant.go:21
 api.Client.TrustedCertificates	14	pkg/completion/certificate.go:19 pkg/cmd/devicemanagement/certificates/create_create.go:123 pkg/cmd/devicemanagement/certificates/delete_delete.go:96
-api.Client.UIApplicationPlugins	2	pkg/c8yextensions/plugins/plugins.go:78 pkg/cmd/ui/applications/plugins/list_list.manual.go:102
+api.Client.UIApplicationPlugins	2	pkg/c8yextensions/plugins/plugins.go:78 pkg/cmd/ui/applications/plugins/list_list.manual.go:103
 api.Client.UIPlugins	14	pkg/cmdparser/reference.go:230 pkg/cmd/ui/plugins/delete_delete.go:87 pkg/cmd/ui/plugins/get_get.go:90
 api.Client.Use	5	pkg/c8ystream/activitylog.go:26 pkg/c8ystream/outputfileraw.go:108 pkg/c8ystream/outputtemplate_capture.go:32
 api.Client.UserGroups	17	pkg/completion/usergroup.go:20 pkg/cmdparser/reference.go:299 pkg/cmd/usergroups/create_create.go:116
@@ -117,14 +118,14 @@ api.Client.UserRoles	17	pkg/completion/role.go:19 pkg/cmdparser/reference.go:345
 api.Client.Users	21	pkg/completion/user.go:21 pkg/c8ystream/users.go:19 pkg/cmd/currentuser/get_get.go:71
 api.Client.WebsocketConnector	2	pkg/cmdutil/wsconnector.go:57 pkg/cmdutil/wsconnector.go:62
 api.ClientOptions	12	pkg/cmdutil/clientv2.go:91 pkg/cmdutil/clientv2.go:96 pkg/cmdutil/clientv2.go:99
-api.ClientOptions.Agent	5	pkg/cmdutil/clientv2.go:129 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:216
+api.ClientOptions.Agent	5	pkg/cmdutil/clientv2.go:129 pkg/cmd/devices/enroll/enroll.manual.go:299 pkg/c8ylogin/loginv2.go:216
 api.ClientOptions.Auth	11	pkg/cmdutil/clientv2.go:124 pkg/cmdutil/clientv2.go:174 pkg/cmdutil/clientv2.go:176
-api.ClientOptions.BaseURL	8	pkg/cmdutil/clientv2.go:123 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/cmd/sessions/login/login.manual.go:873
+api.ClientOptions.BaseURL	8	pkg/cmdutil/clientv2.go:123 pkg/cmd/devices/enroll/enroll.manual.go:299 pkg/cmd/sessions/login/login.manual.go:873
 api.ClientOptions.InsecureSkipVerify	6	pkg/cmdutil/clientv2.go:125 pkg/cmd/sessions/login/login.manual.go:875 pkg/cmd/sessions/create/create.manual.go:217
 api.ClientOptions.Logger	3	pkg/cmdutil/clientv2.go:259 pkg/c8ylogin/loginv2.go:223 pkg/c8ylogin/loginv2.go:228
 api.ClientOptions.Retry	1	pkg/cmdutil/clientv2.go:132
 api.ClientOptions.SkipTenantLookup	3	pkg/c8ylogin/loginv2.go:215 pkg/cmd/sessions/create/create.manual.go:218 pkg/testing/mocksession/mocksession.go:90
-api.ClientOptions.Timeout	4	pkg/cmdutil/clientv2.go:127 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:220
+api.ClientOptions.Timeout	4	pkg/cmdutil/clientv2.go:127 pkg/cmd/devices/enroll/enroll.manual.go:299 pkg/c8ylogin/loginv2.go:220
 api.ClientOptions.Transport	7	pkg/cmdutil/clientv2.go:126 pkg/cmdutil/clientv2.go:211 pkg/cmdutil/clientv2.go:212
 api.DeviceFlowOptions	2	pkg/c8ylogin/loginv2.go:467 pkg/c8ylogin/loginv2.go:468
 api.DeviceFlowOptions.AuthEndpoints	2	pkg/c8ylogin/legacyflow.go:428 pkg/c8ylogin/loginv2.go:469
@@ -133,7 +134,7 @@ api.EnvVarLoggerHideSensitive	1	pkg/cmdutil/clientv2.go:107
 api.ErrHasStatus	1	pkg/c8ylogin/legacyflow.go:565
 api.ErrRequestNotApproved	1	pkg/c8ystream/adapt.go:225
 api.ErrSSOInvalidConfiguration	1	pkg/c8ylogin/legacyflow.go:431
-api.Error.Code	3	pkg/cmd/devices/enroll/enroll.manual.go:325 pkg/cmd/devices/enroll/enroll.manual.go:325 pkg/cmd/devices/enroll/enroll.manual.go:325
+api.Error.Code	3	pkg/cmd/devices/enroll/enroll.manual.go:324 pkg/cmd/devices/enroll/enroll.manual.go:324 pkg/cmd/devices/enroll/enroll.manual.go:324
 api.Error.Duration	1	pkg/c8ystream/errors.go:584
 api.Error.Err	1	pkg/c8ystream/errors.go:571
 api.Error.Info	3	pkg/c8ystream/errors.go:629 pkg/c8ystream/errors.go:633 pkg/c8ystream/errors.go:635
@@ -150,7 +151,7 @@ api.FormFile	1	pkg/c8ystream/formdata.go:32
 api.FormFile.ContentType	3	pkg/c8ystream/formdata.go:32 pkg/c8ystream/formdata.go:36 pkg/c8ystream/formdata.go:37
 api.FormFile.FileName	3	pkg/c8ystream/formdata.go:32 pkg/c8ystream/formdata.go:34 pkg/c8ystream/formdata.go:37
 api.FormFile.Reader	1	pkg/c8ystream/formdata.go:32
-api.FormatBaseURL	5	pkg/cmdutil/clientv2.go:54 pkg/cmd/devices/enroll/enroll.manual.go:293 pkg/cmd/sessions/login/login.manual.go:829
+api.FormatBaseURL	5	pkg/cmdutil/clientv2.go:54 pkg/cmd/devices/enroll/enroll.manual.go:292 pkg/cmd/sessions/login/login.manual.go:829
 api.IsDryRun	4	pkg/c8ywait/checks.go:84 pkg/c8ywait/checks.go:158 pkg/c8ywait/checks.go:197
 api.IsNotFound	3	pkg/repodetails/repodetails.go:50 pkg/cmdparser/details.go:122 pkg/cmdparser/details.go:143
 api.IsUnauthorized	1	pkg/c8ylogin/legacyflow.go:231
@@ -170,7 +171,7 @@ api.LookupError.Err	1	pkg/c8ystream/errors.go:244
 api.LookupError.Reference	2	pkg/c8ystream/errors.go:281 pkg/c8ystream/resolver.go:70
 api.LookupError.Resource	2	pkg/c8ystream/errors.go:248 pkg/c8ystream/errors.go:284
 api.Middleware	1	pkg/c8ystream/observe.go:31
-api.NewClient	6	pkg/cmdutil/clientv2.go:261 pkg/cmd/devices/enroll/enroll.manual.go:300 pkg/c8ylogin/loginv2.go:231
+api.NewClient	6	pkg/cmdutil/clientv2.go:261 pkg/cmd/devices/enroll/enroll.manual.go:299 pkg/c8ylogin/loginv2.go:231
 api.NoProxy	1	pkg/cmdutil/wsconnector.go:39
 api.PasswordChangeChallenge	1	pkg/c8ylogin/loginv2.go:591
 api.PasswordChangeChallenge.Email	1	pkg/c8ylogin/loginv2.go:595
@@ -217,18 +218,18 @@ api.WithTenant	14	pkg/cmd/devicemanagement/certificates/delete_delete.go:96 pkg/
 applications.CopyOptions	1	pkg/cmd/applications/copy_copy.go:88
 applications.CreateOptions	2	pkg/cmd/applications/create_create.go:120 pkg/cmd/microservices/serviceuser/create_create.manual.go:118
 applications.CreateOptions.Body	2	pkg/cmd/applications/create_create.go:120 pkg/cmd/microservices/serviceuser/create_create.manual.go:118
+applications.DeleteBinaryOptions	1	pkg/cmd/applications/deleteapplicationbinary_deleteApplicationBinary.go:91
 applications.DeleteOptions	1	pkg/cmd/applications/delete_delete.go:87
 applications.DeployHostedOptions	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:112
-applications.DeployHostedOptions.Availability	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:120
-applications.DeployHostedOptions.ContextPath	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:119
-applications.DeployHostedOptions.Key	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:118
-applications.DeployHostedOptions.Name	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:117
+applications.DeployHostedOptions.Availability	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:118
+applications.DeployHostedOptions.ContextPath	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:117
 applications.DeployHostedOptions.Owner	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:115
 applications.DeployHostedOptions.Path	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:116
-applications.DeployHostedOptions.ResourcesURL	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:121
-applications.DeployHostedOptions.SkipActivation	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:123
-applications.DeployHostedOptions.SkipUpload	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:122
+applications.DeployHostedOptions.ResourcesURL	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:119
+applications.DeployHostedOptions.SkipActivation	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:121
+applications.DeployHostedOptions.SkipUpload	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:120
 applications.GetOptions	1	pkg/cmd/applications/get_get.go:90
+applications.ListBinariesOptions	1	pkg/cmd/applications/listapplicationbinaries_listApplicationBinaries.go:89
 applications.ListOptions	11	pkg/completion/application.go:24 pkg/completion/application.go:53 pkg/completion/application.go:80
 applications.ListOptions.Availability	2	pkg/completion/uiPlugin.go:30 pkg/cmd/applications/list_list.go:121
 applications.ListOptions.HasVersions	4	pkg/completion/application.go:159 pkg/completion/uiPlugin.go:23 pkg/completion/uiPlugin.go:154
@@ -242,43 +243,50 @@ applications.ListOptions.Type	4	pkg/completion/application.go:264 pkg/completion
 applications.ListOptions.User	1	pkg/cmd/applications/list_list.go:119
 applications.Service.Copy	1	pkg/cmd/applications/copy_copy.go:88
 applications.Service.Create	2	pkg/cmd/applications/create_create.go:120 pkg/cmd/microservices/serviceuser/create_create.manual.go:118
-applications.Service.Current	3	pkg/cmd/currentapplication/get_get.go:74 pkg/cmd/currentapplication/listsubscriptions_listSubscriptions.go:74 pkg/cmd/currentapplication/update_update.go:112
+applications.Service.Current	3	pkg/cmd/currentapplication/get_get.go:74 pkg/cmd/currentapplication/listsubscriptions_listSubscriptions.go:75 pkg/cmd/currentapplication/update_update.go:112
 applications.Service.Delete	1	pkg/cmd/applications/delete_delete.go:89
-applications.Service.DeleteBinary	1	pkg/cmd/applications/deleteapplicationbinary_deleteApplicationBinary.go:90
-applications.Service.DeployHosted	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:126
+applications.Service.DeleteBinary	1	pkg/cmd/applications/deleteapplicationbinary_deleteApplicationBinary.go:91
+applications.Service.DeployHosted	1	pkg/cmd/applications/createhostedapplication/createHostedApplication.manual.go:124
 applications.Service.Get	1	pkg/cmd/applications/get_get.go:90
 applications.Service.List	3	pkg/completion/application.go:28 pkg/completion/application.go:262 pkg/c8ystream/hostedapp.go:23
 applications.Service.ListAll	1	pkg/cmd/applications/list_list.go:128
-applications.Service.ListBinaries	1	pkg/cmd/applications/listapplicationbinaries_listApplicationBinaries.go:88
-applications.Service.ResolveID	10	pkg/cmd/applications/versions/create_create.go:95 pkg/cmd/applications/versions/delete_delete.go:89 pkg/cmd/applications/versions/get_get.go:92
+applications.Service.ListBinaries	1	pkg/cmd/applications/listapplicationbinaries_listApplicationBinaries.go:89
+applications.Service.ResolveID	10	pkg/cmd/applications/versions/create_create.go:96 pkg/cmd/applications/versions/delete_delete.go:90 pkg/cmd/applications/versions/get_get.go:93
 applications.Service.Subscribe	1	pkg/cmd/microservices/serviceuser/create_create.manual.go:128
 applications.Service.Update	1	pkg/cmd/applications/update_update.go:121
 applications.Service.Upload	1	pkg/cmd/applications/createbinary_createBinary.go:117
-applications.Service.Versions	16	pkg/completion/uiPlugin.go:171 pkg/cmd/applications/versions/create_create.go:112 pkg/cmd/applications/versions/delete_delete.go:97
+applications.Service.Versions	16	pkg/completion/uiPlugin.go:171 pkg/cmd/applications/versions/create_create.go:113 pkg/cmd/applications/versions/delete_delete.go:98
 applications.TypeHosted	1	pkg/c8ystream/hostedapp.go:24
 applications.UpdateOptions	1	pkg/cmd/applications/update_update.go:121
 applications.UpdateOptions.Body	1	pkg/cmd/applications/update_update.go:121
-applications.UploadFileOptions	1	pkg/cmd/applications/createbinary_createBinary.go:115
+applications.UploadOptions	1	pkg/cmd/applications/createbinary_createBinary.go:115
 applications/currentapplication.GetOptions	1	pkg/cmd/currentapplication/get_get.go:74
+applications/currentapplication.ListSubscriptionsOptions	1	pkg/cmd/currentapplication/listsubscriptions_listSubscriptions.go:75
 applications/currentapplication.Service.Get	1	pkg/cmd/currentapplication/get_get.go:74
-applications/currentapplication.Service.ListSubscriptions	1	pkg/cmd/currentapplication/listsubscriptions_listSubscriptions.go:74
+applications/currentapplication.Service.ListSubscriptions	1	pkg/cmd/currentapplication/listsubscriptions_listSubscriptions.go:75
 applications/currentapplication.Service.Update	1	pkg/cmd/currentapplication/update_update.go:112
 applications/currentapplication.UpdateOptions	1	pkg/cmd/currentapplication/update_update.go:112
 applications/currentapplication.UpdateOptions.Body	1	pkg/cmd/currentapplication/update_update.go:112
+applications/versions.CreateFromFileOptions	2	pkg/cmd/applications/versions/create_create.go:113 pkg/cmd/ui/plugins/versions/create_create.go:117
+applications/versions.CreateFromFileOptions.Tags	2	pkg/cmd/applications/versions/create_create.go:113 pkg/cmd/ui/plugins/versions/create_create.go:117
 applications/versions.CreateOptions	1	pkg/cmd/ui/plugins/create/create.manual.go:383
 applications/versions.CreateOptions.File	2	pkg/cmd/ui/plugins/create/create.manual.go:386 pkg/cmd/ui/plugins/create/create.manual.go:395
 applications/versions.CreateOptions.Tags	1	pkg/cmd/ui/plugins/create/create.manual.go:385
 applications/versions.CreateOptions.Version	1	pkg/cmd/ui/plugins/create/create.manual.go:384
+applications/versions.DeleteByTagOptions	2	pkg/cmd/applications/versions/delete_delete.go:98 pkg/cmd/ui/plugins/versions/delete_delete.go:101
+applications/versions.DeleteByVersionOptions	2	pkg/cmd/applications/versions/delete_delete.go:100 pkg/cmd/ui/plugins/versions/delete_delete.go:103
+applications/versions.ListByTagOptions	2	pkg/cmd/applications/versions/get_get.go:102 pkg/cmd/ui/plugins/versions/get_get.go:104
+applications/versions.ListByVersionOptions	2	pkg/cmd/applications/versions/get_get.go:104 pkg/cmd/ui/plugins/versions/get_get.go:106
 applications/versions.ListOptions	5	pkg/completion/uiPlugin.go:171 pkg/cmd/applications/versions/list_list.go:100 pkg/cmd/applications/versions/list_list.go:102
 applications/versions.ListOptions.PaginationOptions	3	pkg/completion/uiPlugin.go:172 pkg/cmd/applications/versions/list_list.go:101 pkg/cmd/ui/plugins/versions/list_list.go:103
 applications/versions.Service.Create	1	pkg/cmd/ui/plugins/create/create.manual.go:398
-applications/versions.Service.CreateFromFile	2	pkg/cmd/applications/versions/create_create.go:112 pkg/cmd/ui/plugins/versions/create_create.go:116
-applications/versions.Service.DeleteByTag	2	pkg/cmd/applications/versions/delete_delete.go:97 pkg/cmd/ui/plugins/versions/delete_delete.go:100
-applications/versions.Service.DeleteByVersion	2	pkg/cmd/applications/versions/delete_delete.go:99 pkg/cmd/ui/plugins/versions/delete_delete.go:102
+applications/versions.Service.CreateFromFile	2	pkg/cmd/applications/versions/create_create.go:113 pkg/cmd/ui/plugins/versions/create_create.go:117
+applications/versions.Service.DeleteByTag	2	pkg/cmd/applications/versions/delete_delete.go:98 pkg/cmd/ui/plugins/versions/delete_delete.go:101
+applications/versions.Service.DeleteByVersion	2	pkg/cmd/applications/versions/delete_delete.go:100 pkg/cmd/ui/plugins/versions/delete_delete.go:103
 applications/versions.Service.List	1	pkg/completion/uiPlugin.go:171
 applications/versions.Service.ListAll	2	pkg/cmd/applications/versions/list_list.go:103 pkg/cmd/ui/plugins/versions/list_list.go:105
-applications/versions.Service.ListByTag	2	pkg/cmd/applications/versions/get_get.go:101 pkg/cmd/ui/plugins/versions/get_get.go:103
-applications/versions.Service.ListByVersion	2	pkg/cmd/applications/versions/get_get.go:103 pkg/cmd/ui/plugins/versions/get_get.go:105
+applications/versions.Service.ListByTag	2	pkg/cmd/applications/versions/get_get.go:102 pkg/cmd/ui/plugins/versions/get_get.go:104
+applications/versions.Service.ListByVersion	2	pkg/cmd/applications/versions/get_get.go:104 pkg/cmd/ui/plugins/versions/get_get.go:106
 applications/versions.Service.Update	2	pkg/cmd/applications/versions/update_update.go:96 pkg/cmd/ui/plugins/versions/update_update.go:109
 applications/versions.UpdateOptions	2	pkg/cmd/applications/versions/update_update.go:96 pkg/cmd/ui/plugins/versions/update_update.go:109
 applications/versions.UpdateOptions.Tags	2	pkg/cmd/applications/versions/update_update.go:96 pkg/cmd/ui/plugins/versions/update_update.go:109
@@ -303,10 +311,10 @@ authentication.AuthOptions.AuthType	6	pkg/config/clientauth.go:66 pkg/cmdutil/cl
 authentication.AuthOptions.Certificate	3	pkg/c8ylogin/loginv2.go:658 pkg/c8ylogin/loginv2.go:663 pkg/c8ylogin/loginv2.go:668
 authentication.AuthOptions.CertificateKey	3	pkg/c8ylogin/loginv2.go:661 pkg/c8ylogin/loginv2.go:670 pkg/c8ylogin/loginv2.go:675
 authentication.AuthOptions.GetAuthTypes	4	pkg/config/clientsession.go:39 pkg/cmdutil/clientv2.go:56 pkg/cmdutil/clientv2.go:174
-authentication.AuthOptions.Password	21	pkg/config/clientauth.go:62 pkg/config/clientsession.go:36 pkg/cmd/devices/enroll/enroll.manual.go:312
+authentication.AuthOptions.Password	21	pkg/config/clientauth.go:62 pkg/config/clientsession.go:36 pkg/cmd/devices/enroll/enroll.manual.go:311
 authentication.AuthOptions.Tenant	25	pkg/completion/application.go:33 pkg/completion/application.go:37 pkg/completion/certificate.go:22
-authentication.AuthOptions.Token	19	pkg/config/clientauth.go:63 pkg/config/clientsession.go:37 pkg/cmd/devices/enroll/enroll.manual.go:312
-authentication.AuthOptions.Username	27	pkg/config/clientauth.go:61 pkg/config/clientsession.go:35 pkg/cmd/devices/enroll/enroll.manual.go:312
+authentication.AuthOptions.Token	19	pkg/config/clientauth.go:63 pkg/config/clientsession.go:37 pkg/cmd/devices/enroll/enroll.manual.go:311
+authentication.AuthOptions.Username	27	pkg/config/clientauth.go:61 pkg/config/clientsession.go:35 pkg/cmd/devices/enroll/enroll.manual.go:311
 authentication.AuthType	7	pkg/config/clientauth.go:54 pkg/config/clientauth.go:66 pkg/config/clientsession.go:25
 authentication.AuthType.String	3	pkg/c8ysession/c8ysession.go:185 pkg/c8ysession/c8ysession.go:187 pkg/cmdutil/clientv2.go:56
 authentication.AuthTypeBasic	9	pkg/config/clientauth.go:112 pkg/config/clientauth.go:132 pkg/config/clientsession.go:56
@@ -322,10 +330,10 @@ authentication.LoginMethodOAuth2DeviceFlow	2	pkg/c8ylogin/loginv2.go:390 pkg/c8y
 authentication.LoginMethodOAuth2Internal	5	pkg/c8ylogin/legacyflow.go:514 pkg/c8ylogin/loginv2.go:388 pkg/c8ylogin/loginv2.go:418
 authentication.LoginTypeOAuth2Internal	1	pkg/testing/mocksession/mocksession.go:107
 authentication.ParseLoginType	3	pkg/config/cliConfiguration.go:1877 pkg/config/cliConfiguration.go:1920 pkg/cmd/sessions/set_set.manual.go:217
-authentication.ParseToken	2	pkg/cmdutil/clientv2.go:50 pkg/cmd/sessions/get_get.manual.go:74
-authentication.TokenClaim.RegisteredClaims	2	pkg/cmd/sessions/get_get.manual.go:76 pkg/cmd/sessions/get_get.manual.go:77
+authentication.ParseToken	2	pkg/cmdutil/clientv2.go:50 pkg/cmd/sessions/get_get.manual.go:75
+authentication.TokenClaim.RegisteredClaims	2	pkg/cmd/sessions/get_get.manual.go:77 pkg/cmd/sessions/get_get.manual.go:78
 authentication.TokenClaim.Tenant	1	pkg/cmdutil/clientv2.go:51
-authentication.TokenClaim.User	1	pkg/cmd/sessions/get_get.manual.go:75
+authentication.TokenClaim.User	1	pkg/cmd/sessions/get_get.manual.go:76
 binaries.CreateOptions	2	pkg/c8ybinary/c8ybinary.go:50 pkg/cmd/binaries/create_create.go:111
 binaries.DeleteOptions	1	pkg/cmd/binaries/delete_delete.go:79
 binaries.DownloadOptions	1	pkg/cmd/binaries/get_get.go:94
@@ -391,6 +399,7 @@ databroker.Service.ListAll	1	pkg/cmd/databroker/list_list.go:79
 databroker.Service.Update	1	pkg/cmd/databroker/update_update.go:99
 databroker.UpdateOptions	1	pkg/cmd/databroker/update_update.go:99
 databroker.UpdateOptions.Body	1	pkg/cmd/databroker/update_update.go:99
+datahub.GetTenantOptions	1	pkg/cmd/datahub/tenant/get_get.go:76
 datahub.ListLatestJobsOptions	1	pkg/cmd/datahub/scheduler/list_list.go:96
 datahub.ListLatestJobsOptions.JobType	1	pkg/cmd/datahub/scheduler/list_list.go:97
 datahub.ListLatestJobsOptions.Limit	1	pkg/cmd/datahub/scheduler/list_list.go:100
@@ -400,18 +409,22 @@ datahub.ListOffloadingConfigurationsOptions	1	pkg/cmd/datahub/configuration/list
 datahub.ListOffloadingConfigurationsOptions.LastMaxReportedUUID	1	pkg/cmd/datahub/configuration/list_list.go:85
 datahub.ListOffloadingConfigurationsOptions.Limit	1	pkg/cmd/datahub/configuration/list_list.go:87
 datahub.ListOffloadingConfigurationsOptions.Locale	1	pkg/cmd/datahub/configuration/list_list.go:86
-datahub.Service.GetTenant	1	pkg/cmd/datahub/tenant/get_get.go:75
-datahub.Service.Jobs	4	pkg/cmd/datahub/jobs/cancel_cancel.go:82 pkg/cmd/datahub/jobs/create_create.go:102 pkg/cmd/datahub/jobs/get_get.go:79
+datahub.ListUsersOptions	1	pkg/cmd/datahub/users/list_list.go:75
+datahub.QueryOptions	1	pkg/cmd/datahub/query_query.go:106
+datahub.QueryOptions.Body	1	pkg/cmd/datahub/query_query.go:106
+datahub.Service.GetTenant	1	pkg/cmd/datahub/tenant/get_get.go:76
+datahub.Service.Jobs	4	pkg/cmd/datahub/jobs/cancel_cancel.go:83 pkg/cmd/datahub/jobs/create_create.go:102 pkg/cmd/datahub/jobs/get_get.go:79
 datahub.Service.ListLatestJobs	1	pkg/cmd/datahub/scheduler/list_list.go:103
 datahub.Service.ListOffloadingConfigurations	1	pkg/cmd/datahub/configuration/list_list.go:90
-datahub.Service.ListUsers	1	pkg/cmd/datahub/users/list_list.go:74
-datahub.Service.Query	1	pkg/cmd/datahub/query_query.go:105
+datahub.Service.ListUsers	1	pkg/cmd/datahub/users/list_list.go:75
+datahub.Service.Query	1	pkg/cmd/datahub/query_query.go:106
+datahub/jobs.CancelOptions	1	pkg/cmd/datahub/jobs/cancel_cancel.go:83
 datahub/jobs.CreateOptions	1	pkg/cmd/datahub/jobs/create_create.go:102
 datahub/jobs.CreateOptions.Body	1	pkg/cmd/datahub/jobs/create_create.go:102
 datahub/jobs.GetOptions	1	pkg/cmd/datahub/jobs/get_get.go:79
-datahub/jobs.ResultsOptions	1	pkg/cmd/datahub/jobs/listresults_listResults.go:91
-datahub/jobs.ResultsOptions.Offset	1	pkg/cmd/datahub/jobs/listresults_listResults.go:91
-datahub/jobs.Service.Cancel	1	pkg/cmd/datahub/jobs/cancel_cancel.go:82
+datahub/jobs.GetResultsOptions	1	pkg/cmd/datahub/jobs/listresults_listResults.go:91
+datahub/jobs.GetResultsOptions.Offset	1	pkg/cmd/datahub/jobs/listresults_listResults.go:91
+datahub/jobs.Service.Cancel	1	pkg/cmd/datahub/jobs/cancel_cancel.go:83
 datahub/jobs.Service.Create	1	pkg/cmd/datahub/jobs/create_create.go:102
 datahub/jobs.Service.Get	1	pkg/cmd/datahub/jobs/get_get.go:79
 datahub/jobs.Service.GetResults	1	pkg/cmd/datahub/jobs/listresults_listResults.go:96
@@ -427,7 +440,7 @@ devicegroups.Service.Create	1	pkg/cmd/devicegroups/create_create.go:112
 devicegroups.Service.Delete	1	pkg/cmd/devicegroups/delete_delete.go:89
 devicegroups.Service.Get	1	pkg/cmd/devicegroups/get_get.go:98
 devicegroups.Service.ListAll	1	pkg/cmd/devicegroups/list_list.go:173
-devicegroups.Service.ResolveID	17	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:94 pkg/cmd/devicegroups/assigngroup_assignGroup.go:94
+devicegroups.Service.ResolveID	17	pkg/cmd/agents/list_list.go:176 pkg/cmd/devicegroups/assigndevice_assignDevice.go:95 pkg/cmd/devicegroups/assigngroup_assignGroup.go:95
 devicegroups.Service.Update	1	pkg/cmd/devicegroups/update_update.go:105
 deviceprofiles.DeleteOptions	1	pkg/cmd/deviceprofiles/delete_delete.go:86
 deviceprofiles.GetOptions	1	pkg/cmd/deviceprofiles/get_get.go:90
@@ -445,19 +458,20 @@ deviceprofiles.TypeProfile	1	pkg/cmd/deviceprofiles/list_list.go:126
 devices.DeleteOptions	1	pkg/cmd/devices/delete_delete.go:90
 devices.EnrollOptions	2	pkg/cmd/devices/enroll/enroll.manual.go:282 pkg/cmd/devices/enroll/enroll.manual.go:283
 devices.EnrollOptions.CSR	2	pkg/cmd/devices/enroll/enroll.manual.go:216 pkg/cmd/devices/enroll/enroll.manual.go:233
-devices.EnrollOptions.ExternalID	1	pkg/cmd/devices/enroll/enroll.manual.go:284
-devices.EnrollOptions.Interval	1	pkg/cmd/devices/enroll/enroll.manual.go:287
+devices.EnrollOptions.Interval	1	pkg/cmd/devices/enroll/enroll.manual.go:286
 devices.EnrollOptions.OnAttemptError	1	pkg/cmd/devices/enroll/enroll.manual.go:248
 devices.EnrollOptions.OnRegistrationRequired	1	pkg/cmd/devices/enroll/enroll.manual.go:239
-devices.EnrollOptions.OneTimePassword	1	pkg/cmd/devices/enroll/enroll.manual.go:286
-devices.EnrollOptions.Register	1	pkg/cmd/devices/enroll/enroll.manual.go:314
-devices.EnrollOptions.RemoveRequest	1	pkg/cmd/devices/enroll/enroll.manual.go:313
-devices.EnrollOptions.Timeout	2	pkg/cmd/devices/enroll/enroll.manual.go:288 pkg/cmd/devices/enroll/enroll.manual.go:300
-devices.EnrollOptions.Type	2	pkg/cmd/devices/enroll/enroll.manual.go:273 pkg/cmd/devices/enroll/enroll.manual.go:285
+devices.EnrollOptions.OneTimePassword	1	pkg/cmd/devices/enroll/enroll.manual.go:285
+devices.EnrollOptions.Register	1	pkg/cmd/devices/enroll/enroll.manual.go:313
+devices.EnrollOptions.RemoveRequest	1	pkg/cmd/devices/enroll/enroll.manual.go:312
+devices.EnrollOptions.Timeout	2	pkg/cmd/devices/enroll/enroll.manual.go:287 pkg/cmd/devices/enroll/enroll.manual.go:299
+devices.EnrollOptions.Type	2	pkg/cmd/devices/enroll/enroll.manual.go:273 pkg/cmd/devices/enroll/enroll.manual.go:284
 devices.ListOptions	1	pkg/cmd/devices/list_list.go:198
 devices.ListOptions.GetOptions	6	pkg/cmd/devices/list_list.go:199 pkg/cmd/devices/list_list.go:200 pkg/cmd/devices/list_list.go:201
 devices.ListOptions.PaginationOptions	1	pkg/cmd/devices/list_list.go:205
 devices.ListOptions.Query	1	pkg/cmd/devices/list_list.go:198
+devices.ListSupportedMeasurementsOptions	1	pkg/cmd/devices/getsupportedmeasurements_getSupportedMeasurements.go:92
+devices.ListSupportedSeriesOptions	1	pkg/cmd/devices/getsupportedseries_getSupportedSeries.go:92
 devices.RegistrationRequired	1	pkg/cmd/devices/enroll/enroll.manual.go:239
 devices.RegistrationRequired.Err	2	pkg/cmd/devices/enroll/enroll.manual.go:240 pkg/cmd/devices/enroll/enroll.manual.go:241
 devices.RegistrationRequired.ExternalID	1	pkg/cmd/devices/enroll/enroll.manual.go:243
@@ -468,8 +482,8 @@ devices.Service.Enroll	1	pkg/cmd/devices/enroll/enroll.manual.go:254
 devices.Service.Enrollment	2	pkg/cmd/devices/enroll/enroll.manual.go:233 pkg/cmd/devices/enroll/enroll.manual.go:243
 devices.Service.Get	1	pkg/cmd/devices/get_get.go:106
 devices.Service.ListAll	1	pkg/cmd/devices/list_list.go:209
-devices.Service.ListSupportedMeasurements	1	pkg/cmd/devices/getsupportedmeasurements_getSupportedMeasurements.go:91
-devices.Service.ListSupportedSeries	1	pkg/cmd/devices/getsupportedseries_getSupportedSeries.go:91
+devices.Service.ListSupportedMeasurements	1	pkg/cmd/devices/getsupportedmeasurements_getSupportedMeasurements.go:92
+devices.Service.ListSupportedSeries	1	pkg/cmd/devices/getsupportedseries_getSupportedSeries.go:92
 devices.Service.Registration	8	pkg/completion/deviceregistration.go:21 pkg/cmd/deviceregistration/approve_approve.go:113 pkg/cmd/deviceregistration/delete_delete.go:87
 devices.Service.Update	2	pkg/cmd/devices/update_update.go:118 pkg/cmd/devices/availability/set_set.go:115
 devices/enrollment.NewDeviceEnrollmentBannerOptions	1	pkg/cmd/devices/enroll/enroll.manual.go:238
@@ -478,35 +492,32 @@ devices/enrollment.Service.WriteBanner	1	pkg/cmd/devices/enroll/enroll.manual.go
 devices/enrollment.X509Certificate.Certificate	2	pkg/cmd/devices/enroll/enroll.manual.go:255 pkg/cmd/devices/enroll/enroll.manual.go:265
 devices/registration.AuthTypeBasic	1	pkg/cmd/deviceregistration/registerBulk/register-basic.manual.go:81
 devices/registration.AuthTypeCertificates	2	pkg/cmd/deviceregistration/registerBulk/register-ca.manual.go:86 pkg/cmd/deviceregistration/registerBulk/register-external-ca.go:83
-devices/registration.CreateCredentialsOptions	1	pkg/cmd/deviceregistration/getcredentials_getCredentials.go:110
-devices/registration.CreateCredentialsOptions.Body	1	pkg/cmd/deviceregistration/getcredentials_getCredentials.go:110
+devices/registration.CreateCredentialsOptions	1	pkg/cmd/deviceregistration/getcredentials_getCredentials.go:111
+devices/registration.CreateCredentialsOptions.Body	1	pkg/cmd/deviceregistration/getcredentials_getCredentials.go:111
 devices/registration.CreateOptions	1	pkg/cmd/deviceregistration/register_register.go:123
 devices/registration.CreateOptions.Body	1	pkg/cmd/deviceregistration/register_register.go:123
-devices/registration.DefaultExternalIDType	1	pkg/cmd/deviceregistration/registerBulk/utils.go:74
+devices/registration.DefaultExternalIDType	1	pkg/cmd/deviceregistration/registerBulk/utils.go:73
 devices/registration.DeleteOptions	1	pkg/cmd/deviceregistration/delete_delete.go:87
 devices/registration.GetOptions	1	pkg/cmd/deviceregistration/get_get.go:86
 devices/registration.ListOptions	2	pkg/completion/deviceregistration.go:23 pkg/cmd/deviceregistration/list_list.go:83
 devices/registration.ListOptions.PaginationOptions	2	pkg/completion/deviceregistration.go:24 pkg/cmd/deviceregistration/list_list.go:84
-devices/registration.RegisterOptions	1	pkg/cmd/deviceregistration/registerBulk/utils.go:59
-devices/registration.RegisterOptions.AuthType	2	pkg/cmd/deviceregistration/registerBulk/utils.go:64 pkg/cmd/deviceregistration/registerBulk/utils.go:80
-devices/registration.RegisterOptions.Credentials	1	pkg/cmd/deviceregistration/registerBulk/utils.go:94
-devices/registration.RegisterOptions.EnrollmentOTP	1	pkg/cmd/deviceregistration/registerBulk/utils.go:96
-devices/registration.RegisterOptions.ExternalID	4	pkg/cmd/deviceregistration/registerBulk/utils.go:60 pkg/cmd/deviceregistration/registerBulk/utils.go:71 pkg/cmd/deviceregistration/registerBulk/utils.go:79
-devices/registration.RegisterOptions.ExternalIDType	4	pkg/cmd/deviceregistration/registerBulk/utils.go:61 pkg/cmd/deviceregistration/registerBulk/utils.go:73 pkg/cmd/deviceregistration/registerBulk/utils.go:74
-devices/registration.RegisterOptions.GroupPath	1	pkg/cmd/deviceregistration/registerBulk/utils.go:67
-devices/registration.RegisterOptions.ICCID	1	pkg/cmd/deviceregistration/registerBulk/utils.go:65
-devices/registration.RegisterOptions.IsAgent	1	pkg/cmd/deviceregistration/registerBulk/utils.go:68
-devices/registration.RegisterOptions.Name	4	pkg/cmd/deviceregistration/registerBulk/utils.go:62 pkg/cmd/deviceregistration/registerBulk/utils.go:70 pkg/cmd/deviceregistration/registerBulk/utils.go:71
-devices/registration.RegisterOptions.Tenant	3	pkg/cmd/deviceregistration/registerBulk/utils.go:66 pkg/cmd/deviceregistration/registerBulk/utils.go:84 pkg/cmd/deviceregistration/registerBulk/utils.go:100
-devices/registration.RegisterOptions.Type	2	pkg/cmd/deviceregistration/registerBulk/utils.go:63 pkg/cmd/deviceregistration/registerBulk/utils.go:82
+devices/registration.RegisterOptions	1	pkg/cmd/deviceregistration/registerBulk/utils.go:61
+devices/registration.RegisterOptions.AuthType	2	pkg/cmd/deviceregistration/registerBulk/utils.go:63 pkg/cmd/deviceregistration/registerBulk/utils.go:79
+devices/registration.RegisterOptions.Credentials	1	pkg/cmd/deviceregistration/registerBulk/utils.go:93
+devices/registration.RegisterOptions.EnrollmentOTP	1	pkg/cmd/deviceregistration/registerBulk/utils.go:95
+devices/registration.RegisterOptions.GroupPath	1	pkg/cmd/deviceregistration/registerBulk/utils.go:66
+devices/registration.RegisterOptions.ICCID	1	pkg/cmd/deviceregistration/registerBulk/utils.go:64
+devices/registration.RegisterOptions.IsAgent	1	pkg/cmd/deviceregistration/registerBulk/utils.go:67
+devices/registration.RegisterOptions.Tenant	3	pkg/cmd/deviceregistration/registerBulk/utils.go:65 pkg/cmd/deviceregistration/registerBulk/utils.go:83 pkg/cmd/deviceregistration/registerBulk/utils.go:99
+devices/registration.RegisterOptions.Type	2	pkg/cmd/deviceregistration/registerBulk/utils.go:62 pkg/cmd/deviceregistration/registerBulk/utils.go:81
 devices/registration.Service.Create	1	pkg/cmd/deviceregistration/register_register.go:123
-devices/registration.Service.CreateCredentials	1	pkg/cmd/deviceregistration/getcredentials_getCredentials.go:110
+devices/registration.Service.CreateCredentials	1	pkg/cmd/deviceregistration/getcredentials_getCredentials.go:111
 devices/registration.Service.Delete	1	pkg/cmd/deviceregistration/delete_delete.go:87
-devices/registration.Service.GeneratePassword	1	pkg/cmd/deviceregistration/registerBulk/utils.go:89
+devices/registration.Service.GeneratePassword	1	pkg/cmd/deviceregistration/registerBulk/utils.go:88
 devices/registration.Service.Get	1	pkg/cmd/deviceregistration/get_get.go:86
 devices/registration.Service.List	1	pkg/completion/deviceregistration.go:21
 devices/registration.Service.ListAll	1	pkg/cmd/deviceregistration/list_list.go:86
-devices/registration.Service.Register	1	pkg/cmd/deviceregistration/registerBulk/utils.go:107
+devices/registration.Service.Register	1	pkg/cmd/deviceregistration/registerBulk/utils.go:106
 devices/registration.Service.Update	1	pkg/cmd/deviceregistration/approve_approve.go:113
 devices/registration.UpdateOptions	1	pkg/cmd/deviceregistration/approve_approve.go:113
 devices/registration.UpdateOptions.Body	1	pkg/cmd/deviceregistration/approve_approve.go:113
@@ -562,16 +573,21 @@ features.ListOptions	2	pkg/completion/feature.go:20 pkg/cmd/features/list_list.g
 features.Service.Delete	1	pkg/cmd/features/delete_delete.go:86
 features.Service.Get	1	pkg/cmd/features/get_get.go:85
 features.Service.List	2	pkg/completion/feature.go:20 pkg/cmd/features/list_list.go:72
-features.Service.Tenants	5	pkg/cmd/features/tenants/delete_delete.go:88 pkg/cmd/features/tenants/disable_disable.go:88 pkg/cmd/features/tenants/enable_enable.go:88
+features.Service.Tenants	5	pkg/cmd/features/tenants/delete_delete.go:89 pkg/cmd/features/tenants/disable_disable.go:89 pkg/cmd/features/tenants/enable_enable.go:89
 features.Service.Update	3	pkg/cmd/features/disable_disable.go:105 pkg/cmd/features/enable_enable.go:105 pkg/cmd/features/update_update.go:105
 features.UpdateOptions	3	pkg/cmd/features/disable_disable.go:105 pkg/cmd/features/enable_enable.go:105 pkg/cmd/features/update_update.go:105
 features.UpdateOptions.Body	3	pkg/cmd/features/disable_disable.go:105 pkg/cmd/features/enable_enable.go:105 pkg/cmd/features/update_update.go:105
+features/tenantoverrides.DeleteForTenantOptions	1	pkg/cmd/features/tenants/delete_delete.go:89
+features/tenantoverrides.DisableForTenantOptions	1	pkg/cmd/features/tenants/disable_disable.go:89
+features/tenantoverrides.EnableForTenantOptions	1	pkg/cmd/features/tenants/enable_enable.go:89
 features/tenantoverrides.ListOptions	1	pkg/cmd/features/tenants/list_list.go:87
-features/tenantoverrides.Service.DeleteForTenant	1	pkg/cmd/features/tenants/delete_delete.go:88
-features/tenantoverrides.Service.DisableForTenant	1	pkg/cmd/features/tenants/disable_disable.go:88
-features/tenantoverrides.Service.EnableForTenant	1	pkg/cmd/features/tenants/enable_enable.go:88
+features/tenantoverrides.Service.DeleteForTenant	1	pkg/cmd/features/tenants/delete_delete.go:89
+features/tenantoverrides.Service.DisableForTenant	1	pkg/cmd/features/tenants/disable_disable.go:89
+features/tenantoverrides.Service.EnableForTenant	1	pkg/cmd/features/tenants/enable_enable.go:89
 features/tenantoverrides.Service.List	1	pkg/cmd/features/tenants/list_list.go:87
-features/tenantoverrides.Service.SetForTenant	1	pkg/cmd/features/tenants/update_update.go:90
+features/tenantoverrides.Service.SetForTenant	1	pkg/cmd/features/tenants/update_update.go:91
+features/tenantoverrides.SetForTenantOptions	1	pkg/cmd/features/tenants/update_update.go:91
+features/tenantoverrides.SetForTenantOptions.Active	1	pkg/cmd/features/tenants/update_update.go:91
 identity.CreateOptions	1	pkg/cmd/identity/create_create.go:122
 identity.CreateOptions.ExternalID	1	pkg/cmd/identity/create_create.go:122
 identity.CreateOptions.Type	1	pkg/cmd/identity/create_create.go:122
@@ -590,7 +606,9 @@ identity.Service.List	1	pkg/cmd/identity/list_list.go:94
 identity.Service.Search	1	pkg/cmd/identity/find_find.go:94
 inventory/managedobjects.CreateOptions	6	pkg/cmd/agents/create_create.go:108 pkg/cmd/devicegroups/create_create.go:112 pkg/cmd/deviceprofiles/create_create.go:103
 inventory/managedobjects.DeleteOptions	2	pkg/cmd/devices/services/delete_delete.go:100 pkg/cmd/inventory/delete_delete.go:90
+inventory/managedobjects.GetAvailabilityOptions	1	pkg/cmd/devices/availability/get_get.go:94
 inventory/managedobjects.GetOptions	11	pkg/completion/deviceService.go:62 pkg/completion/firmwareVersion.go:28 pkg/completion/firmwareVersionPatch.go:28
+inventory/managedobjects.GetUserOptions	1	pkg/cmd/devices/user/get_get.go:92
 inventory/managedobjects.ListOptions	16	pkg/completion/application.go:303 pkg/completion/completion.go:45 pkg/completion/completion.go:51
 inventory/managedobjects.ListOptions.ChildAdditionID	2	pkg/cmd/inventory/count_count.go:118 pkg/cmd/inventory/list_list.go:130
 inventory/managedobjects.ListOptions.ChildAssetID	2	pkg/cmd/inventory/count_count.go:119 pkg/cmd/inventory/list_list.go:131
@@ -604,40 +622,51 @@ inventory/managedobjects.ListOptions.PaginationOptions	12	pkg/completion/applica
 inventory/managedobjects.ListOptions.Query	15	pkg/completion/completion.go:52 pkg/completion/deviceService.go:61 pkg/completion/firmwareVersion.go:27
 inventory/managedobjects.ListOptions.Text	3	pkg/cmd/inventory/count_count.go:117 pkg/cmd/inventory/findbytext_findByText.go:99 pkg/cmd/inventory/list_list.go:128
 inventory/managedobjects.ListOptions.Type	4	pkg/completion/application.go:304 pkg/cmd/inventory/count_count.go:114 pkg/cmd/inventory/findbytext_findByText.go:100
+inventory/managedobjects.ListSupportedSeriesOptions	1	pkg/completion/measurements.go:41
 inventory/managedobjects.Service.ChildAdditions	9	pkg/cmd/devicegroups/children/childref/childref.go:57 pkg/cmd/devicegroups/children/childref/childref.go:73 pkg/cmd/devices/services/serviceref/serviceref.go:54
-inventory/managedobjects.Service.ChildAssets	11	pkg/cmd/devicegroups/assigndevice_assignDevice.go:103 pkg/cmd/devicegroups/assigngroup_assignGroup.go:103 pkg/cmd/devicegroups/listassets_listAssets.go:108
-inventory/managedobjects.Service.ChildDevices	6	pkg/cmd/devicegroups/children/childref/childref.go:61 pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/assignchild_assignChild.go:103
+inventory/managedobjects.Service.ChildAssets	11	pkg/cmd/devicegroups/assigndevice_assignDevice.go:104 pkg/cmd/devicegroups/assigngroup_assignGroup.go:104 pkg/cmd/devicegroups/listassets_listAssets.go:108
+inventory/managedobjects.Service.ChildDevices	6	pkg/cmd/devicegroups/children/childref/childref.go:61 pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/assignchild_assignChild.go:104
 inventory/managedobjects.Service.Count	1	pkg/cmd/inventory/count_count.go:123
 inventory/managedobjects.Service.Create	1	pkg/cmd/inventory/create_create.go:98
 inventory/managedobjects.Service.Delete	2	pkg/cmd/devices/services/delete_delete.go:100 pkg/cmd/inventory/delete_delete.go:97
 inventory/managedobjects.Service.Get	6	pkg/c8ywait/checks.go:76 pkg/c8ywait/checks.go:184 pkg/c8ywait/checks.go:219
-inventory/managedobjects.Service.GetAvailability	1	pkg/cmd/devices/availability/get_get.go:93
-inventory/managedobjects.Service.GetUser	1	pkg/cmd/devices/user/get_get.go:91
+inventory/managedobjects.Service.GetAvailability	1	pkg/cmd/devices/availability/get_get.go:94
+inventory/managedobjects.Service.GetUser	1	pkg/cmd/devices/user/get_get.go:92
 inventory/managedobjects.Service.List	3	pkg/completion/completion.go:46 pkg/repodetails/versionlookup.go:49 pkg/cmdparser/details.go:155
 inventory/managedobjects.Service.ListAll	4	pkg/cmd/devices/services/find_find.go:141 pkg/cmd/inventory/find_find.go:187 pkg/cmd/inventory/findbytext_findByText.go:111
-inventory/managedobjects.Service.ListSupportedSeries	1	pkg/completion/measurements.go:40
-inventory/managedobjects.Service.ResolveID	60	pkg/cmd/applications/open/open.manual.go:135 pkg/cmd/binaries/list_list.go:114 pkg/cmd/devicegroups/assigndevice_assignDevice.go:98
+inventory/managedobjects.Service.ListSupportedSeries	1	pkg/completion/measurements.go:41
+inventory/managedobjects.Service.ResolveID	60	pkg/cmd/applications/open/open.manual.go:135 pkg/cmd/binaries/list_list.go:114 pkg/cmd/devicegroups/assigndevice_assignDevice.go:99
 inventory/managedobjects.Service.SubscribeStream	1	pkg/cmd/inventory/subscribe/subscribe.manual.go:91
 inventory/managedobjects.Service.Update	2	pkg/cmd/devices/services/update_update.go:121 pkg/cmd/inventory/update_update.go:101
-inventory/managedobjects.Service.UpdateUser	1	pkg/cmd/devices/user/update_update.go:111
+inventory/managedobjects.Service.UpdateUser	1	pkg/cmd/devices/user/update_update.go:112
 inventory/managedobjects.UpdateOptions	10	pkg/cmd/agents/update_update.go:107 pkg/cmd/devicegroups/update_update.go:105 pkg/cmd/deviceprofiles/update_update.go:107
+inventory/managedobjects.UpdateUserOptions	1	pkg/cmd/devices/user/update_update.go:112
+inventory/managedobjects.UpdateUserOptions.Body	1	pkg/cmd/devices/user/update_update.go:112
+inventory/managedobjects/child.AssignOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:37 pkg/cmd/devicegroups/children/assign_assign.go:103 pkg/cmd/devices/children/assign_assign.go:103
 inventory/managedobjects/child.CreateOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:36 pkg/cmd/devicegroups/children/create_create.go:117 pkg/cmd/devices/children/create_create.go:117
 inventory/managedobjects/child.GetOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:35 pkg/cmd/devicegroups/children/get_get.go:104 pkg/cmd/devices/children/get_get.go:106
 inventory/managedobjects/child.ListOptions	7	pkg/cmd/devicegroups/children/childref/childref.go:69 pkg/cmd/devicegroups/children/childref/childref.go:70 pkg/cmd/devicegroups/children/list_list.go:123
+inventory/managedobjects/child.UnassignOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:38 pkg/cmd/devicegroups/children/unassign_unassign.go:105 pkg/cmd/devices/children/unassign_unassign.go:106
+inventory/managedobjects/childadditions.AssignOptions	1	pkg/cmd/inventory/additions/assign_assign.go:91
 inventory/managedobjects/childadditions.CreateOptions	2	pkg/cmd/devices/services/create_create.go:118 pkg/cmd/inventory/additions/create_create.go:102
 inventory/managedobjects/childadditions.GetOptions	1	pkg/cmd/inventory/additions/get_get.go:89
 inventory/managedobjects/childadditions.ListOptions	4	pkg/cmd/devicegroups/children/childref/childref.go:73 pkg/cmd/devices/services/serviceref/serviceref.go:50 pkg/cmd/devices/services/list_list.go:125
-inventory/managedobjects/childadditions.Service.Assign	1	pkg/cmd/inventory/additions/assign_assign.go:90
+inventory/managedobjects/childadditions.Service.Assign	1	pkg/cmd/inventory/additions/assign_assign.go:91
 inventory/managedobjects/childadditions.Service.Create	2	pkg/cmd/devices/services/create_create.go:118 pkg/cmd/inventory/additions/create_create.go:102
 inventory/managedobjects/childadditions.Service.Get	1	pkg/cmd/inventory/additions/get_get.go:89
 inventory/managedobjects/childadditions.Service.ListAll	3	pkg/cmd/devicegroups/children/childref/childref.go:73 pkg/cmd/devices/services/serviceref/serviceref.go:54 pkg/cmd/devices/services/list_list.go:129
-inventory/managedobjects/childadditions.Service.Unassign	1	pkg/cmd/inventory/additions/unassign_unassign.go:88
+inventory/managedobjects/childadditions.Service.Unassign	1	pkg/cmd/inventory/additions/unassign_unassign.go:89
+inventory/managedobjects/childadditions.UnassignOptions	1	pkg/cmd/inventory/additions/unassign_unassign.go:89
+inventory/managedobjects/childassets.AssignOptions	3	pkg/cmd/devicegroups/assigndevice_assignDevice.go:104 pkg/cmd/devicegroups/assigngroup_assignGroup.go:104 pkg/cmd/inventory/assets/assign_assign.go:113
 inventory/managedobjects/childassets.GetOptions	1	pkg/cmd/inventory/assets/get_get.go:89
 inventory/managedobjects/childassets.ListOptions	5	pkg/cmd/devicegroups/listassets_listAssets.go:102 pkg/cmd/devicegroups/listassets_listAssets.go:107 pkg/cmd/devicegroups/children/childref/childref.go:75
-inventory/managedobjects/childassets.Service.Assign	3	pkg/cmd/devicegroups/assigndevice_assignDevice.go:103 pkg/cmd/devicegroups/assigngroup_assignGroup.go:103 pkg/cmd/inventory/assets/assign_assign.go:112
+inventory/managedobjects/childassets.Service.Assign	3	pkg/cmd/devicegroups/assigndevice_assignDevice.go:104 pkg/cmd/devicegroups/assigngroup_assignGroup.go:104 pkg/cmd/inventory/assets/assign_assign.go:113
 inventory/managedobjects/childassets.Service.Get	1	pkg/cmd/inventory/assets/get_get.go:89
 inventory/managedobjects/childassets.Service.ListAll	3	pkg/cmd/devicegroups/listassets_listAssets.go:108 pkg/cmd/devicegroups/children/childref/childref.go:75 pkg/cmd/devices/listassets_listAssets.go:105
-inventory/managedobjects/childassets.Service.Unassign	3	pkg/cmd/devicegroups/unassigndevice_unassignDevice.go:99 pkg/cmd/devicegroups/unassigngroup_unassignGroup.go:99 pkg/cmd/inventory/assets/unassign_unassign.go:88
+inventory/managedobjects/childassets.Service.Unassign	3	pkg/cmd/devicegroups/unassigndevice_unassignDevice.go:100 pkg/cmd/devicegroups/unassigngroup_unassignGroup.go:100 pkg/cmd/inventory/assets/unassign_unassign.go:89
+inventory/managedobjects/childassets.UnassignOptions	3	pkg/cmd/devicegroups/unassigndevice_unassignDevice.go:100 pkg/cmd/devicegroups/unassigngroup_unassignGroup.go:100 pkg/cmd/inventory/assets/unassign_unassign.go:89
+inventory/managedobjects/childdevices.AssignOptions	1	pkg/cmd/devices/assignchild_assignChild.go:104
+inventory/managedobjects/childdevices.AssignOptions.Body	8	pkg/cmd/devicegroups/assigndevice_assignDevice.go:104 pkg/cmd/devicegroups/assigngroup_assignGroup.go:104 pkg/cmd/devicegroups/children/assign_assign.go:103
 inventory/managedobjects/childdevices.CreateOptions.Body	5	pkg/cmd/devicegroups/children/create_create.go:117 pkg/cmd/devices/children/create_create.go:117 pkg/cmd/devices/services/create_create.go:118
 inventory/managedobjects/childdevices.GetOptions	1	pkg/cmd/devices/getchild_getChild.go:104
 inventory/managedobjects/childdevices.ListOptions	3	pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/listchildren_listChildren.go:102 pkg/cmd/devices/listchildren_listChildren.go:106
@@ -645,12 +674,15 @@ inventory/managedobjects/childdevices.ListOptions.PaginationOptions	10	pkg/cmd/d
 inventory/managedobjects/childdevices.ListOptions.Query	7	pkg/cmd/devicegroups/children/list_list.go:123 pkg/cmd/devices/children/list_list.go:124 pkg/cmd/devices/services/serviceref/serviceref.go:51
 inventory/managedobjects/childdevices.ListOptions.WithChildren	7	pkg/cmd/devicegroups/listassets_listAssets.go:103 pkg/cmd/devicegroups/children/list_list.go:124 pkg/cmd/devices/listchildren_listChildren.go:103
 inventory/managedobjects/childdevices.ListOptions.WithChildrenCount	6	pkg/cmd/devicegroups/listassets_listAssets.go:104 pkg/cmd/devicegroups/children/list_list.go:125 pkg/cmd/devices/children/list_list.go:126
-inventory/managedobjects/childdevices.Service.Assign	1	pkg/cmd/devices/assignchild_assignChild.go:103
+inventory/managedobjects/childdevices.Service.Assign	1	pkg/cmd/devices/assignchild_assignChild.go:104
 inventory/managedobjects/childdevices.Service.Get	1	pkg/cmd/devices/getchild_getChild.go:104
 inventory/managedobjects/childdevices.Service.ListAll	2	pkg/cmd/devicegroups/children/childref/childref.go:77 pkg/cmd/devices/listchildren_listChildren.go:107
-inventory/managedobjects/childdevices.Service.Unassign	1	pkg/cmd/devices/unassignchild_unassignChild.go:102
-loginoptions.ListOptions	3	pkg/c8ylogin/legacyflow.go:229 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
+inventory/managedobjects/childdevices.Service.Unassign	1	pkg/cmd/devices/unassignchild_unassignChild.go:103
+inventory/managedobjects/childdevices.UnassignOptions	1	pkg/cmd/devices/unassignchild_unassignChild.go:103
+loginoptions.ListNoAuthOptions	3	pkg/c8ylogin/legacyflow.go:229 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
 loginoptions.Service.ListNoAuth	3	pkg/c8ylogin/legacyflow.go:229 pkg/cmd/sessions/create/create.manual.go:224 pkg/testing/mocksession/mocksession.go:100
+measurements.CreateListOptions	1	pkg/cmd/measurements/createBulk/createBulk.manual.go:123
+measurements.CreateListOptions.Body	1	pkg/cmd/measurements/createBulk/createBulk.manual.go:123
 measurements.CreateOptions	1	pkg/cmd/measurements/create_create.go:121
 measurements.CreateOptions.Body	1	pkg/cmd/measurements/create_create.go:121
 measurements.DeleteListOptions	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:97
@@ -662,6 +694,7 @@ measurements.DeleteListOptions.Type	1	pkg/cmd/measurements/deletecollection_dele
 measurements.DeleteListOptions.ValueFragmentSeries	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:103
 measurements.DeleteListOptions.ValueFragmentType	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:102
 measurements.DeleteOptions	1	pkg/cmd/measurements/delete_delete.go:83
+measurements.ExportOptions	1	pkg/cmd/measurements/list_list.go:150
 measurements.GetOptions	1	pkg/cmd/measurements/get_get.go:82
 measurements.ListOptions	2	pkg/cmd/measurements/list_list.go:120 pkg/cmd/measurements/assert/count_count.manual.go:79
 measurements.ListOptions.DateFrom	2	pkg/cmd/measurements/list_list.go:124 pkg/cmd/measurements/assert/count_count.manual.go:80
@@ -679,7 +712,7 @@ measurements.ListSeriesOptions.DateTo	1	pkg/cmd/measurements/getseries_getSeries
 measurements.ListSeriesOptions.Series	2	pkg/cmd/measurements/getseries_getSeries.go:98 pkg/cmd/measurements/getseries_getSeries.go:98
 measurements.ListSeriesOptions.Source	1	pkg/cmd/measurements/getseries_getSeries.go:102
 measurements.Service.Create	1	pkg/cmd/measurements/create_create.go:121
-measurements.Service.CreateList	1	pkg/cmd/measurements/createBulk/createBulk.manual.go:122
+measurements.Service.CreateList	1	pkg/cmd/measurements/createBulk/createBulk.manual.go:123
 measurements.Service.Delete	1	pkg/cmd/measurements/delete_delete.go:83
 measurements.Service.DeleteList	1	pkg/cmd/measurements/deletecollection_deleteCollection.go:109
 measurements.Service.Export	1	pkg/cmd/measurements/list_list.go:150
@@ -691,15 +724,16 @@ measurements.Service.SubscribeStream	1	pkg/cmd/measurements/subscribe/subscribe.
 microservices.DeleteOptions	1	pkg/cmd/microservices/delete_delete.go:96
 microservices.DeleteOptions.Force	2	pkg/cmd/applications/delete_delete.go:87 pkg/cmd/microservices/delete_delete.go:96
 microservices.DeployOptions	1	pkg/cmd/microservices/create/create.manual.go:99
-microservices.DeployOptions.Availability	1	pkg/cmd/microservices/create/create.manual.go:103
-microservices.DeployOptions.ContextPath	1	pkg/cmd/microservices/create/create.manual.go:104
+microservices.DeployOptions.Availability	1	pkg/cmd/microservices/create/create.manual.go:101
+microservices.DeployOptions.ContextPath	1	pkg/cmd/microservices/create/create.manual.go:102
 microservices.DeployOptions.File	1	pkg/cmd/microservices/create/create.manual.go:100
-microservices.DeployOptions.Key	1	pkg/cmd/microservices/create/create.manual.go:102
-microservices.DeployOptions.Name	1	pkg/cmd/microservices/create/create.manual.go:101
-microservices.DeployOptions.ResourceURL	1	pkg/cmd/microservices/create/create.manual.go:105
-microservices.DeployOptions.SkipSubscription	1	pkg/cmd/microservices/create/create.manual.go:106
-microservices.DeployOptions.SkipUpload	1	pkg/cmd/microservices/create/create.manual.go:107
+microservices.DeployOptions.ResourceURL	1	pkg/cmd/microservices/create/create.manual.go:103
+microservices.DeployOptions.SkipSubscription	1	pkg/cmd/microservices/create/create.manual.go:104
+microservices.DeployOptions.SkipUpload	1	pkg/cmd/microservices/create/create.manual.go:105
+microservices.EnableOptions	1	pkg/cmd/microservices/enable_enable.go:142
+microservices.EnableOptions.Body	1	pkg/cmd/microservices/enable_enable.go:142
 microservices.GetOptions	1	pkg/cmd/microservices/get_get.go:90
+microservices.GetStatusOptions	1	pkg/cmd/microservices/getstatus_getStatus.go:98
 microservices.ListOptions	1	pkg/cmd/microservices/list_list.go:117
 microservices.ListOptions.Name	1	pkg/cmd/microservices/list_list.go:118
 microservices.ListOptions.Owner	1	pkg/cmd/microservices/list_list.go:119
@@ -707,29 +741,33 @@ microservices.ListOptions.PaginationOptions	1	pkg/cmd/microservices/list_list.go
 microservices.ListOptions.ProvidedFor	1	pkg/cmd/microservices/list_list.go:120
 microservices.ListOptions.Subscriber	1	pkg/cmd/microservices/list_list.go:121
 microservices.ListOptions.User	1	pkg/cmd/microservices/list_list.go:122
+microservices.ListServiceUsersOptions	1	pkg/cmd/microservices/serviceuser/get_get.manual.go:81
 microservices.Service.BootstrapUser	1	pkg/cmd/microservices/getbootstrapuser_getBootstrapUser.go:97
 microservices.Service.Delete	1	pkg/cmd/microservices/delete_delete.go:98
-microservices.Service.Deploy	1	pkg/cmd/microservices/create/create.manual.go:110
-microservices.Service.Enable	1	pkg/cmd/microservices/enable_enable.go:141
+microservices.Service.Deploy	1	pkg/cmd/microservices/create/create.manual.go:108
+microservices.Service.Enable	1	pkg/cmd/microservices/enable_enable.go:142
 microservices.Service.Get	1	pkg/cmd/microservices/get_get.go:90
-microservices.Service.GetStatus	1	pkg/cmd/microservices/getstatus_getStatus.go:97
+microservices.Service.GetStatus	1	pkg/cmd/microservices/getstatus_getStatus.go:98
 microservices.Service.ListAll	1	pkg/cmd/microservices/list_list.go:126
-microservices.Service.ListServiceUsers	1	pkg/cmd/microservices/serviceuser/get_get.manual.go:80
-microservices.Service.Loggers	5	pkg/completion/application.go:239 pkg/cmd/microservices/loglevels/delete_delete.go:113 pkg/cmd/microservices/loglevels/get_get.go:91
-microservices.Service.ResolveID	5	pkg/cmdparser/reference.go:226 pkg/cmd/microservices/delete_delete.go:92 pkg/cmd/microservices/enable_enable.go:128
-microservices.Service.Unsubscribe	1	pkg/cmd/microservices/disable_disable.go:98
+microservices.Service.ListServiceUsers	1	pkg/cmd/microservices/serviceuser/get_get.manual.go:81
+microservices.Service.Loggers	5	pkg/completion/application.go:239 pkg/cmd/microservices/loglevels/delete_delete.go:114 pkg/cmd/microservices/loglevels/get_get.go:91
+microservices.Service.ResolveID	5	pkg/cmdparser/reference.go:226 pkg/cmd/microservices/delete_delete.go:92 pkg/cmd/microservices/enable_enable.go:129
+microservices.Service.Unsubscribe	1	pkg/cmd/microservices/disable_disable.go:99
 microservices.Service.Update	1	pkg/cmd/microservices/update_update.go:114
 microservices.Service.Upload	1	pkg/cmd/microservices/createbinary_createBinary.go:125
+microservices.UnsubscribeOptions	1	pkg/cmd/microservices/disable_disable.go:99
 microservices.UpdateOptions	1	pkg/cmd/microservices/update_update.go:114
 microservices.UpdateOptions.Body	1	pkg/cmd/microservices/update_update.go:114
-microservices.UploadFileOptions	1	pkg/cmd/microservices/createbinary_createBinary.go:123
+microservices.UploadOptions	1	pkg/cmd/microservices/createbinary_createBinary.go:123
 microservices/bootstrapuser.GetOptions	1	pkg/cmd/microservices/getbootstrapuser_getBootstrapUser.go:97
 microservices/bootstrapuser.Service.Get	1	pkg/cmd/microservices/getbootstrapuser_getBootstrapUser.go:97
 microservices/loggers.GetOptions	1	pkg/cmd/microservices/loglevels/get_get.go:91
 microservices/loggers.ListOptions	2	pkg/completion/application.go:239 pkg/cmd/microservices/loglevels/list_list.go:85
 microservices/loggers.Service.Get	1	pkg/cmd/microservices/loglevels/get_get.go:91
 microservices/loggers.Service.List	2	pkg/completion/application.go:239 pkg/cmd/microservices/loglevels/list_list.go:85
-microservices/loggers.Service.Set	2	pkg/cmd/microservices/loglevels/delete_delete.go:113 pkg/cmd/microservices/loglevels/set_set.go:111
+microservices/loggers.Service.Set	2	pkg/cmd/microservices/loglevels/delete_delete.go:114 pkg/cmd/microservices/loglevels/set_set.go:112
+microservices/loggers.SetOptions	2	pkg/cmd/microservices/loglevels/delete_delete.go:114 pkg/cmd/microservices/loglevels/set_set.go:112
+microservices/loggers.SetOptions.Body	2	pkg/cmd/microservices/loglevels/delete_delete.go:114 pkg/cmd/microservices/loglevels/set_set.go:112
 model.FilterHasFragment	1	pkg/cmd/devices/list_list.go:176
 model.Frag	1	pkg/cmdutil/versionbody.go:45
 model.Fragment	1	pkg/cmdutil/versionbody.go:22
@@ -751,6 +789,12 @@ notification2.ClientOptions.Options	1	pkg/cmd/notification2/subscriptions/subscr
 notification2.ClientOptions.Token	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:143
 notification2.CreateOptions	1	pkg/cmd/notification2/subscriptions/create_create.go:148
 notification2.CreateOptions.Body	1	pkg/cmd/notification2/subscriptions/create_create.go:148
+notification2.CreateTokenOptions	2	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:144 pkg/cmd/notification2/tokens/create_create.go:132
+notification2.CreateTokenOptions.Body	1	pkg/cmd/notification2/tokens/create_create.go:132
+notification2.CreateTokenOptions.DefaultSubscriber	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:148
+notification2.CreateTokenOptions.ExpiresInMinutes	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:147
+notification2.CreateTokenOptions.Subscriber	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:145
+notification2.CreateTokenOptions.Subscription	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:146
 notification2.DeleteBySourceOptions	1	pkg/cmd/notification2/subscriptions/deletebysource_deleteBySource.go:87
 notification2.DeleteBySourceOptions.Context	1	pkg/cmd/notification2/subscriptions/deletebysource_deleteBySource.go:88
 notification2.DeleteBySourceOptions.Source	1	pkg/cmd/notification2/subscriptions/deletebysource_deleteBySource.go:91
@@ -771,13 +815,8 @@ notification2.Service.DeleteBySource	1	pkg/cmd/notification2/subscriptions/delet
 notification2.Service.Get	1	pkg/cmd/notification2/subscriptions/get_get.go:88
 notification2.Service.List	1	pkg/completion/notification2.go:21
 notification2.Service.ListAll	1	pkg/cmd/notification2/subscriptions/list_list.go:111
-notification2.Service.UnsubscribeSubscriber	1	pkg/cmd/notification2/tokens/unsubscribe_unsubscribe.go:84
-notification2.TokenOptions	2	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:144 pkg/cmd/notification2/tokens/create_create.go:132
-notification2.TokenOptions.Body	1	pkg/cmd/notification2/tokens/create_create.go:132
-notification2.TokenOptions.DefaultSubscriber	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:148
-notification2.TokenOptions.ExpiresInMinutes	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:147
-notification2.TokenOptions.Subscriber	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:145
-notification2.TokenOptions.Subscription	1	pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go:146
+notification2.Service.UnsubscribeSubscriber	1	pkg/cmd/notification2/tokens/unsubscribe_unsubscribe.go:85
+notification2.UnsubscribeSubscriberOptions	1	pkg/cmd/notification2/tokens/unsubscribe_unsubscribe.go:85
 operations.CreateOptions	5	pkg/cmd/configuration/send_send.go:181 pkg/cmd/firmware/versions/install_install.go:184 pkg/cmd/operations/create_create.go:124
 operations.CreateOptions.Body	5	pkg/cmd/configuration/send_send.go:181 pkg/cmd/firmware/versions/install_install.go:184 pkg/cmd/operations/create_create.go:124
 operations.DeleteListOptions	1	pkg/cmd/operations/deletecollection_deleteCollection.go:92
@@ -1045,6 +1084,7 @@ tenants.CreateOptions	1	pkg/cmd/tenants/create_create.go:128
 tenants.CreateOptions.Body	1	pkg/cmd/tenants/create_create.go:128
 tenants.DeleteOptions	1	pkg/cmd/tenants/delete_delete.go:83
 tenants.GetOptions	2	pkg/c8ywait/checks.go:207 pkg/cmd/tenants/get_get.go:83
+tenants.GetTFAOptions	1	pkg/cmd/tenants/tfa/get_get.go:86
 tenants.ListApplicationReferencesOptions	4	pkg/cmd/tenants/listreferences_listreferences.go:101 pkg/cmd/tenants/listreferences_listreferences.go:103 pkg/cmd/tenants/applications/list_list.go:98
 tenants.ListApplicationReferencesOptions.PaginationOptions	2	pkg/cmd/tenants/listreferences_listreferences.go:102 pkg/cmd/tenants/applications/list_list.go:99
 tenants.ListOptions	2	pkg/completion/tenant.go:23 pkg/cmd/tenants/list_list.go:86
@@ -1055,33 +1095,39 @@ tenants.ListOptions.Parent	1	pkg/cmd/tenants/list_list.go:89
 tenants.Service.Create	1	pkg/cmd/tenants/create_create.go:128
 tenants.Service.Current	10	pkg/cmdutil/factory.go:509 pkg/c8ywait/checks.go:193 pkg/c8ywait/checks.go:198
 tenants.Service.Delete	1	pkg/cmd/tenants/delete_delete.go:83
-tenants.Service.DeviceStatistics	2	pkg/cmd/devices/statistics/list_list.go:129 pkg/cmd/devices/statistics/list_list.go:131
+tenants.Service.DeviceStatistics	2	pkg/cmd/devices/statistics/list_list.go:132 pkg/cmd/devices/statistics/list_list.go:134
 tenants.Service.Get	2	pkg/c8ywait/checks.go:207 pkg/cmd/tenants/get_get.go:83
-tenants.Service.GetTFA	1	pkg/cmd/tenants/tfa/get_get.go:85
+tenants.Service.GetTFA	1	pkg/cmd/tenants/tfa/get_get.go:86
 tenants.Service.List	1	pkg/completion/tenant.go:21
 tenants.Service.ListAll	1	pkg/cmd/tenants/list_list.go:93
 tenants.Service.ListAllApplicationReferences	2	pkg/cmd/tenants/listreferences_listreferences.go:104 pkg/cmd/tenants/applications/list_list.go:101
 tenants.Service.Options	10	pkg/completion/tenantoption.go:21 pkg/completion/tenantoption.go:62 pkg/cmd/tenantoptions/create_create.go:102
 tenants.Service.SubscribeApplication	2	pkg/cmd/tenants/enableapplication_enableApplication.go:130 pkg/cmd/tenants/applications/enable_enable.go:127
 tenants.Service.SystemOptions	5	pkg/completion/systemoption.go:21 pkg/completion/systemoption.go:62 pkg/c8ylogin/legacyflow.go:548
-tenants.Service.UnsubscribeApplication	2	pkg/cmd/tenants/disableapplication_disableApplication.go:106 pkg/cmd/tenants/applications/disable_disable.go:102
+tenants.Service.UnsubscribeApplication	2	pkg/cmd/tenants/disableapplication_disableApplication.go:107 pkg/cmd/tenants/applications/disable_disable.go:103
 tenants.Service.Update	3	pkg/cmd/tenants/disable_disable.go:110 pkg/cmd/tenants/enable_enable.go:110 pkg/cmd/tenants/update_update.go:117
-tenants.Service.UpdateTFA	1	pkg/cmd/tenants/tfa/update_update.go:108
+tenants.Service.UpdateTFA	1	pkg/cmd/tenants/tfa/update_update.go:109
 tenants.Service.UsageStatistics	3	pkg/cmd/tenantstatistics/list_list.go:92 pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:83 pkg/cmd/tenantstatistics/listsummaryfortenant_listSummaryForTenant.go:81
+tenants.UnsubscribeApplicationOptions	2	pkg/cmd/tenants/disableapplication_disableApplication.go:107 pkg/cmd/tenants/applications/disable_disable.go:103
 tenants.UpdateOptions	3	pkg/cmd/tenants/disable_disable.go:110 pkg/cmd/tenants/enable_enable.go:110 pkg/cmd/tenants/update_update.go:117
 tenants.UpdateOptions.Body	3	pkg/cmd/tenants/disable_disable.go:110 pkg/cmd/tenants/enable_enable.go:110 pkg/cmd/tenants/update_update.go:117
+tenants.UpdateTFAOptions	1	pkg/cmd/tenants/tfa/update_update.go:109
+tenants.UpdateTFAOptions.Body	1	pkg/cmd/tenants/tfa/update_update.go:109
 tenants/currenttenant.GetOptions	7	pkg/cmdutil/factory.go:509 pkg/c8ywait/checks.go:193 pkg/c8ywait/checks.go:198
 tenants/currenttenant.GetOptions.WithParent	1	pkg/cmd/currenttenant/get_get.go:78
+tenants/currenttenant.GetVersionOptions	2	pkg/cmd/currenttenant/version_version.go:72 pkg/cmd/sessions/get_get.manual.go:97
+tenants/currenttenant.ListApplicationsOptions	1	pkg/cmd/currenttenant/listapplications_listApplications.go:74
 tenants/currenttenant.Service.Get	7	pkg/cmdutil/factory.go:509 pkg/c8ywait/checks.go:193 pkg/c8ywait/checks.go:198
-tenants/currenttenant.Service.GetVersion	2	pkg/cmd/currenttenant/version_version.go:71 pkg/cmd/sessions/get_get.manual.go:96
-tenants/currenttenant.Service.ListApplications	1	pkg/cmd/currenttenant/listapplications_listApplications.go:73
-tenants/devicestatistics.ListOptions	1	pkg/cmd/devices/statistics/list_list.go:122
-tenants/devicestatistics.ListOptions.Date	1	pkg/cmd/devices/statistics/list_list.go:124
-tenants/devicestatistics.ListOptions.DeviceID	1	pkg/cmd/devices/statistics/list_list.go:125
-tenants/devicestatistics.ListOptions.PaginationOptions	1	pkg/cmd/devices/statistics/list_list.go:126
-tenants/devicestatistics.ListOptions.Tenant	1	pkg/cmd/devices/statistics/list_list.go:123
-tenants/devicestatistics.Service.ListAllDaily	1	pkg/cmd/devices/statistics/list_list.go:129
-tenants/devicestatistics.Service.ListAllMonthly	1	pkg/cmd/devices/statistics/list_list.go:131
+tenants/currenttenant.Service.GetVersion	2	pkg/cmd/currenttenant/version_version.go:72 pkg/cmd/sessions/get_get.manual.go:97
+tenants/currenttenant.Service.ListApplications	1	pkg/cmd/currenttenant/listapplications_listApplications.go:74
+tenants/devicestatistics.ListDailyOptions	1	pkg/cmd/devices/statistics/list_list.go:134
+tenants/devicestatistics.ListMonthlyOptions	1	pkg/cmd/devices/statistics/list_list.go:122
+tenants/devicestatistics.ListMonthlyOptions.Date	1	pkg/cmd/devices/statistics/list_list.go:124
+tenants/devicestatistics.ListMonthlyOptions.DeviceID	1	pkg/cmd/devices/statistics/list_list.go:125
+tenants/devicestatistics.ListMonthlyOptions.PaginationOptions	1	pkg/cmd/devices/statistics/list_list.go:126
+tenants/devicestatistics.ListMonthlyOptions.Tenant	1	pkg/cmd/devices/statistics/list_list.go:123
+tenants/devicestatistics.Service.ListAllDaily	1	pkg/cmd/devices/statistics/list_list.go:134
+tenants/devicestatistics.Service.ListAllMonthly	1	pkg/cmd/devices/statistics/list_list.go:132
 tenants/systemoptions.GetOptions	2	pkg/c8ylogin/legacyflow.go:548 pkg/cmd/systemoptions/get_get.go:82
 tenants/systemoptions.ListOptions	3	pkg/completion/systemoption.go:23 pkg/completion/systemoption.go:64 pkg/cmd/systemoptions/list_list.go:77
 tenants/systemoptions.ListOptions.PaginationOptions	3	pkg/completion/systemoption.go:23 pkg/completion/systemoption.go:64 pkg/cmd/systemoptions/list_list.go:78
@@ -1092,8 +1138,7 @@ tenants/tenantoptions.CreateOptions	1	pkg/cmd/tenantoptions/create_create.go:102
 tenants/tenantoptions.CreateOptions.Body	1	pkg/cmd/tenantoptions/create_create.go:102
 tenants/tenantoptions.DeleteOptions	1	pkg/cmd/tenantoptions/delete_delete.go:82
 tenants/tenantoptions.GetOptions	1	pkg/cmd/tenantoptions/get_get.go:81
-tenants/tenantoptions.ListByCategoryOptions	1	pkg/cmd/tenantoptions/getforcategory_getForCategory.go:81
-tenants/tenantoptions.ListByCategoryOptions.Category	1	pkg/cmd/tenantoptions/getforcategory_getForCategory.go:82
+tenants/tenantoptions.ListByCategoryOptions	1	pkg/cmd/tenantoptions/getforcategory_getForCategory.go:82
 tenants/tenantoptions.ListOptions	3	pkg/completion/tenantoption.go:23 pkg/completion/tenantoption.go:64 pkg/cmd/tenantoptions/list_list.go:77
 tenants/tenantoptions.ListOptions.PaginationOptions	3	pkg/completion/tenantoption.go:23 pkg/completion/tenantoption.go:64 pkg/cmd/tenantoptions/list_list.go:78
 tenants/tenantoptions.Service.Create	1	pkg/cmd/tenantoptions/create_create.go:102
@@ -1101,29 +1146,26 @@ tenants/tenantoptions.Service.Delete	1	pkg/cmd/tenantoptions/delete_delete.go:82
 tenants/tenantoptions.Service.Get	1	pkg/cmd/tenantoptions/get_get.go:81
 tenants/tenantoptions.Service.List	2	pkg/completion/tenantoption.go:21 pkg/completion/tenantoption.go:62
 tenants/tenantoptions.Service.ListAll	1	pkg/cmd/tenantoptions/list_list.go:80
-tenants/tenantoptions.Service.ListByCategory	1	pkg/cmd/tenantoptions/getforcategory_getForCategory.go:85
+tenants/tenantoptions.Service.ListByCategory	1	pkg/cmd/tenantoptions/getforcategory_getForCategory.go:84
 tenants/tenantoptions.Service.Update	1	pkg/cmd/tenantoptions/update_update.go:105
 tenants/tenantoptions.Service.UpdateByCategory	1	pkg/cmd/tenantoptions/updatebulk_updateBulk.go:107
 tenants/tenantoptions.Service.UpdateEditableFlag	1	pkg/cmd/tenantoptions/updateedit_updateEdit.go:95
-tenants/tenantoptions.UpdateByCategoryOptions	1	pkg/cmd/tenantoptions/updatebulk_updateBulk.go:102
+tenants/tenantoptions.UpdateByCategoryOptions	1	pkg/cmd/tenantoptions/updatebulk_updateBulk.go:103
 tenants/tenantoptions.UpdateByCategoryOptions.Body	1	pkg/cmd/tenantoptions/updatebulk_updateBulk.go:104
-tenants/tenantoptions.UpdateByCategoryOptions.Category	1	pkg/cmd/tenantoptions/updatebulk_updateBulk.go:103
-tenants/tenantoptions.UpdateEditableFlagOptions	1	pkg/cmd/tenantoptions/updateedit_updateEdit.go:89
-tenants/tenantoptions.UpdateEditableFlagOptions.Category	1	pkg/cmd/tenantoptions/updateedit_updateEdit.go:90
+tenants/tenantoptions.UpdateEditableFlagOptions	1	pkg/cmd/tenantoptions/updateedit_updateEdit.go:91
 tenants/tenantoptions.UpdateEditableFlagOptions.Editable	1	pkg/cmd/tenantoptions/updateedit_updateEdit.go:92
-tenants/tenantoptions.UpdateEditableFlagOptions.Key	1	pkg/cmd/tenantoptions/updateedit_updateEdit.go:91
 tenants/tenantoptions.UpdateOptions	1	pkg/cmd/tenantoptions/update_update.go:103
 tenants/tenantoptions.UpdateOptions.Body	1	pkg/cmd/tenantoptions/update_update.go:103
 tenants/usagestatistics.ListOptions	1	pkg/cmd/tenantstatistics/list_list.go:86
 tenants/usagestatistics.ListOptions.DateFrom	1	pkg/cmd/tenantstatistics/list_list.go:87
 tenants/usagestatistics.ListOptions.DateTo	1	pkg/cmd/tenantstatistics/list_list.go:88
 tenants/usagestatistics.ListOptions.PaginationOptions	1	pkg/cmd/tenantstatistics/list_list.go:90
-tenants/usagestatistics.ListSummaryAllTenantsOptions	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:78
-tenants/usagestatistics.ListSummaryAllTenantsOptions.DateFrom	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:79
-tenants/usagestatistics.ListSummaryAllTenantsOptions.DateTo	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:80
 tenants/usagestatistics.ListSummaryOptions	1	pkg/cmd/tenantstatistics/listsummaryfortenant_listSummaryForTenant.go:76
 tenants/usagestatistics.ListSummaryOptions.DateFrom	1	pkg/cmd/tenantstatistics/listsummaryfortenant_listSummaryForTenant.go:77
 tenants/usagestatistics.ListSummaryOptions.DateTo	1	pkg/cmd/tenantstatistics/listsummaryfortenant_listSummaryForTenant.go:78
+tenants/usagestatistics.ListTenantSummariesOptions	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:78
+tenants/usagestatistics.ListTenantSummariesOptions.DateFrom	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:79
+tenants/usagestatistics.ListTenantSummariesOptions.DateTo	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:80
 tenants/usagestatistics.Service.ListAll	1	pkg/cmd/tenantstatistics/list_list.go:92
 tenants/usagestatistics.Service.ListSummary	1	pkg/cmd/tenantstatistics/listsummaryfortenant_listSummaryForTenant.go:81
 tenants/usagestatistics.Service.ListTenantSummaries	1	pkg/cmd/tenantstatistics/listsummaryalltenants_listSummaryAllTenants.go:83
@@ -1159,20 +1201,21 @@ trustedcertificates/certificateauthority.Service.Get	1	pkg/cmd/devicemanagement/
 trustedcertificates/certificateauthority.Service.Update	1	pkg/cmd/devicemanagement/certificate_authority/update_update.manual.go:101
 trustedcertificates/certificateauthority.UpdateOptions	1	pkg/cmd/devicemanagement/certificate_authority/update_update.manual.go:101
 trustedcertificates/certificateauthority.UpdateOptions.Body	1	pkg/cmd/devicemanagement/certificate_authority/update_update.manual.go:101
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.ContentType	2	pkg/cmd/binaries/create_create.go:114 pkg/cmd/events/createbinary_createBinary.go:102
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.FilePath	13	pkg/c8ybinary/c8ybinary.go:36 pkg/cmd/applications/createbinary_createBinary.go:115 pkg/cmd/binaries/create_create.go:112
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.Name	2	pkg/cmd/binaries/create_create.go:113 pkg/cmd/events/createbinary_createBinary.go:101
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.ObjectIndent	1	pkg/cmd/binaries/create_create.go:121
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.Progress	2	pkg/c8ybinary/c8ybinary.go:46 pkg/cmd/ui/plugins/create/create.manual.go:395
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.Properties	4	pkg/c8ybinary/c8ybinary.go:37 pkg/cmd/applications/createbinary_createBinary.go:115 pkg/cmd/binaries/create_create.go:115
-trustedcertificates/certificaterevocationlist.AddFileFileOptions.Reader	1	pkg/cmd/ui/plugins/create/create.manual.go:386
+trustedcertificates/certificaterevocationlist.AddFileOptions.ContentType	2	pkg/cmd/binaries/create_create.go:114 pkg/cmd/events/createbinary_createBinary.go:102
+trustedcertificates/certificaterevocationlist.AddFileOptions.FilePath	13	pkg/c8ybinary/c8ybinary.go:36 pkg/cmd/applications/createbinary_createBinary.go:115 pkg/cmd/binaries/create_create.go:112
+trustedcertificates/certificaterevocationlist.AddFileOptions.Name	2	pkg/cmd/binaries/create_create.go:113 pkg/cmd/events/createbinary_createBinary.go:101
+trustedcertificates/certificaterevocationlist.AddFileOptions.ObjectIndent	1	pkg/cmd/binaries/create_create.go:121
+trustedcertificates/certificaterevocationlist.AddFileOptions.Progress	2	pkg/c8ybinary/c8ybinary.go:46 pkg/cmd/ui/plugins/create/create.manual.go:395
+trustedcertificates/certificaterevocationlist.AddFileOptions.Properties	4	pkg/c8ybinary/c8ybinary.go:37 pkg/cmd/applications/createbinary_createBinary.go:115 pkg/cmd/binaries/create_create.go:115
+trustedcertificates/certificaterevocationlist.AddFileOptions.Reader	1	pkg/cmd/ui/plugins/create/create.manual.go:386
 types.AlarmSeverity	10	pkg/cmd/alarms/count_count.go:109 pkg/cmd/alarms/count_count.go:109 pkg/cmd/alarms/deletecollection_deleteCollection.go:113
 types.AlarmStatus	6	pkg/cmd/alarms/count_count.go:113 pkg/cmd/alarms/deletecollection_deleteCollection.go:117 pkg/cmd/alarms/list_list.go:128
 types.MimeTypeApplicationJSON	3	pkg/c8ystream/client.go:74 pkg/cmd/api/api.manual.go:326 pkg/cmdparser/runtime_command.go:515
 types.OperationStatus	4	pkg/cmd/bulkoperations/listoperations_listOperations.go:106 pkg/cmd/operations/deletecollection_deleteCollection.go:95 pkg/cmd/operations/list_list.go:106
 types.ProcessingMode	1	pkg/c8ystream/client.go:35
 types.TrustedCertificateStatus	1	pkg/cmd/devicemanagement/certificate_authority/create_create.manual.go:97
-ui/applicationplugins.Service.ListPlugins	1	pkg/cmd/ui/applications/plugins/list_list.manual.go:102
+ui/applicationplugins.ListPluginsOptions	1	pkg/cmd/ui/applications/plugins/list_list.manual.go:103
+ui/applicationplugins.Service.ListPlugins	1	pkg/cmd/ui/applications/plugins/list_list.manual.go:103
 ui/applicationplugins.Service.Update	1	pkg/c8yextensions/plugins/plugins.go:78
 ui/applicationplugins.UpdateOptions	1	pkg/c8yextensions/plugins/plugins.go:63
 ui/applicationplugins.UpdateOptions.Body	1	pkg/c8yextensions/plugins/plugins.go:75
@@ -1181,6 +1224,7 @@ ui/applicationplugins.UpdateOptions.Remove	1	pkg/c8yextensions/plugins/plugins.g
 ui/applicationplugins.UpdateOptions.RemoveAll	1	pkg/c8yextensions/plugins/plugins.go:66
 ui/applicationplugins.UpdateOptions.RemoveInvalid	1	pkg/c8yextensions/plugins/plugins.go:68
 ui/applicationplugins.UpdateOptions.UpdateAll	1	pkg/c8yextensions/plugins/plugins.go:67
+ui/plugins.ActivateOptions	1	pkg/cmd/ui/plugins/create/create.manual.go:408
 ui/plugins.ApplicationTagLatest	3	pkg/cmd/ui/plugins/create/create.manual.go:321 pkg/cmd/ui/plugins/create/create.manual.go:338 pkg/cmd/ui/plugins/create/create.manual.go:339
 ui/plugins.ApplicationTypeHosted	2	pkg/cmd/ui/plugins/list_list.go:119 pkg/cmd/ui/plugins/create/create.manual.go:140
 ui/plugins.CreateOptions	1	pkg/cmd/ui/plugins/create/create.manual.go:358
@@ -1218,7 +1262,7 @@ ui/plugins.Service.Delete	1	pkg/cmd/ui/plugins/delete_delete.go:87
 ui/plugins.Service.Get	1	pkg/cmd/ui/plugins/get_get.go:90
 ui/plugins.Service.List	1	pkg/cmd/ui/plugins/create/create.manual.go:325
 ui/plugins.Service.ListAll	1	pkg/cmd/ui/plugins/list_list.go:130
-ui/plugins.Service.ResolveID	6	pkg/cmdparser/reference.go:230 pkg/cmd/ui/plugins/versions/create_create.go:97 pkg/cmd/ui/plugins/versions/delete_delete.go:92
+ui/plugins.Service.ResolveID	6	pkg/cmdparser/reference.go:230 pkg/cmd/ui/plugins/versions/create_create.go:98 pkg/cmd/ui/plugins/versions/delete_delete.go:93
 ui/plugins.Service.Update	2	pkg/cmd/ui/plugins/update_update.go:113 pkg/cmd/ui/plugins/create/create.manual.go:369
 ui/plugins.UpdateOptions	2	pkg/cmd/ui/plugins/update_update.go:113 pkg/cmd/ui/plugins/create/create.manual.go:369
 ui/plugins.UpdateOptions.Body	2	pkg/cmd/ui/plugins/update_update.go:113 pkg/cmd/ui/plugins/create/create.manual.go:369
@@ -1242,18 +1286,19 @@ usergroups.Service.List	1	pkg/completion/usergroup.go:20
 usergroups.Service.ListAll	1	pkg/cmd/usergroups/list_list.go:99
 usergroups.Service.ResolveID	7	pkg/cmdparser/reference.go:299 pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:123 pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:103
 usergroups.Service.Update	1	pkg/cmd/usergroups/update_update.go:119
-usergroups.Service.Users	3	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:148 pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:118 pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:115
+usergroups.Service.Users	3	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:149 pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:118 pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:115
 usergroups.UpdateOptions	1	pkg/cmd/usergroups/update_update.go:117
 usergroups.UpdateOptions.Body	1	pkg/cmd/usergroups/update_update.go:117
 usergroups.UpdateOptions.Tenant	1	pkg/cmd/usergroups/update_update.go:117
 usergroups/users.AssignUserOptions	1	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:143
+usergroups/users.AssignUserOptions.Body	1	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:146
 usergroups/users.AssignUserOptions.GroupID	1	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:145
 usergroups/users.AssignUserOptions.Tenant	1	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:144
 usergroups/users.ListOptions	1	pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:109
 usergroups/users.ListOptions.GroupID	1	pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:111
 usergroups/users.ListOptions.PaginationOptions	1	pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:113
 usergroups/users.ListOptions.Tenant	1	pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:110
-usergroups/users.Service.AssignUser	1	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:148
+usergroups/users.Service.AssignUser	1	pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:149
 usergroups/users.Service.ListAll	1	pkg/cmd/userreferences/listgroupmembership_listGroupMembership.go:115
 usergroups/users.Service.UnassignUser	1	pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:118
 usergroups/users.UnassignUserOptions	1	pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:112
@@ -1262,27 +1307,28 @@ usergroups/users.UnassignUserOptions.Tenant	1	pkg/cmd/userreferences/deleteuserf
 usergroups/users.UnassignUserOptions.UserID	1	pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:115
 userroles.ListOptions	2	pkg/completion/role.go:21 pkg/cmd/userroles/list_list.go:77
 userroles.ListOptions.PaginationOptions	2	pkg/completion/role.go:22 pkg/cmd/userroles/list_list.go:78
-userroles.Service.Groups	3	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:137 pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:111 pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:111
+userroles.Service.Groups	3	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:138 pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:111 pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:111
 userroles.Service.Inventory	2	pkg/cmd/users/getinventoryrole_getInventoryRole.go:91 pkg/cmd/users/listinventoryroles_listInventoryRoles.go:84
 userroles.Service.List	1	pkg/completion/role.go:19
 userroles.Service.ListAll	1	pkg/cmd/userroles/list_list.go:80
 userroles.Service.ResolveID	2	pkg/cmdparser/reference.go:345 pkg/cmdparser/reference.go:351
 userroles.Service.RoleID	2	pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:108 pkg/cmd/userroles/deleterolefromuser_deleteRoleFromUser.go:101
 userroles.Service.RoleSelfLink	3	pkg/cmdparser/reference.go:355 pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:128 pkg/cmd/userroles/addroletouser_addRoleToUser.go:127
-userroles.Service.Users	3	pkg/cmd/userroles/addroletouser_addRoleToUser.go:136 pkg/cmd/userroles/deleterolefromuser_deleteRoleFromUser.go:104 pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:105
+userroles.Service.Users	3	pkg/cmd/userroles/addroletouser_addRoleToUser.go:137 pkg/cmd/userroles/deleterolefromuser_deleteRoleFromUser.go:104 pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:105
 userroles/inventory.GetOptions	1	pkg/cmd/users/getinventoryrole_getInventoryRole.go:91
 userroles/inventory.ListOptions	1	pkg/cmd/users/listinventoryroles_listInventoryRoles.go:81
 userroles/inventory.ListOptions.PaginationOptions	1	pkg/cmd/users/listinventoryroles_listInventoryRoles.go:82
 userroles/inventory.Service.Get	1	pkg/cmd/users/getinventoryrole_getInventoryRole.go:91
 userroles/inventory.Service.ListAll	1	pkg/cmd/users/listinventoryroles_listInventoryRoles.go:84
 userroles/usergroups.AssignRoleOptions	1	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:132
+userroles/usergroups.AssignRoleOptions.Body	1	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:135
 userroles/usergroups.AssignRoleOptions.GroupID	1	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:134
 userroles/usergroups.AssignRoleOptions.Tenant	1	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:133
 userroles/usergroups.ListOptions	1	pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:105
 userroles/usergroups.ListOptions.GroupID	1	pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:107
 userroles/usergroups.ListOptions.PaginationOptions	1	pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:109
 userroles/usergroups.ListOptions.Tenant	1	pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:106
-userroles/usergroups.Service.AssignRole	1	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:137
+userroles/usergroups.Service.AssignRole	1	pkg/cmd/userroles/addroletogroup_addRoleToGroup.go:138
 userroles/usergroups.Service.ListAll	1	pkg/cmd/userroles/getrolereferencecollectionfromgroup_getRoleReferenceCollectionFromGroup.go:111
 userroles/usergroups.Service.UnassignRole	1	pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:111
 userroles/usergroups.UnassignRoleOptions	1	pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:105
@@ -1290,13 +1336,14 @@ userroles/usergroups.UnassignRoleOptions.GroupID	1	pkg/cmd/userroles/deleterolef
 userroles/usergroups.UnassignRoleOptions.RoleID	1	pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:108
 userroles/usergroups.UnassignRoleOptions.Tenant	1	pkg/cmd/userroles/deleterolefromgroup_deleteRoleFromGroup.go:106
 userroles/users.AssignRoleOptions	1	pkg/cmd/userroles/addroletouser_addRoleToUser.go:131
+userroles/users.AssignRoleOptions.Body	1	pkg/cmd/userroles/addroletouser_addRoleToUser.go:134
 userroles/users.AssignRoleOptions.Tenant	1	pkg/cmd/userroles/addroletouser_addRoleToUser.go:132
 userroles/users.AssignRoleOptions.UserID	1	pkg/cmd/userroles/addroletouser_addRoleToUser.go:133
 userroles/users.ListOptions	1	pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:99
 userroles/users.ListOptions.PaginationOptions	1	pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:103
 userroles/users.ListOptions.Tenant	1	pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:100
 userroles/users.ListOptions.UserID	1	pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:101
-userroles/users.Service.AssignRole	1	pkg/cmd/userroles/addroletouser_addRoleToUser.go:136
+userroles/users.Service.AssignRole	1	pkg/cmd/userroles/addroletouser_addRoleToUser.go:137
 userroles/users.Service.ListAll	1	pkg/cmd/userroles/getrolereferencecollectionfromuser_getRoleReferenceCollectionFromUser.go:105
 userroles/users.Service.UnassignRole	1	pkg/cmd/userroles/deleterolefromuser_deleteRoleFromUser.go:104
 userroles/users.UnassignRoleOptions	1	pkg/cmd/userroles/deleterolefromuser_deleteRoleFromUser.go:98
@@ -1312,10 +1359,10 @@ users.GetByUsernameOptions.Tenant	1	pkg/cmd/users/getuserbyname_getUserByName.go
 users.GetByUsernameOptions.Username	1	pkg/cmd/users/getuserbyname_getUserByName.go:92
 users.GetOptions	1	pkg/cmd/users/get_get.go:96
 users.GetOptions.Tenant	1	pkg/cmd/users/get_get.go:96
-users.ListGroupsOptions	1	pkg/cmd/users/listusermembership_listUserMembership.go:97
-users.ListGroupsOptions.PaginationOptions	1	pkg/cmd/users/listusermembership_listUserMembership.go:101
-users.ListGroupsOptions.Tenant	1	pkg/cmd/users/listusermembership_listUserMembership.go:98
-users.ListGroupsOptions.UserID	1	pkg/cmd/users/listusermembership_listUserMembership.go:99
+users.ListGroupsWithUserOptions	1	pkg/cmd/users/listusermembership_listUserMembership.go:97
+users.ListGroupsWithUserOptions.PaginationOptions	1	pkg/cmd/users/listusermembership_listUserMembership.go:101
+users.ListGroupsWithUserOptions.Tenant	1	pkg/cmd/users/listusermembership_listUserMembership.go:98
+users.ListGroupsWithUserOptions.UserID	1	pkg/cmd/users/listusermembership_listUserMembership.go:99
 users.ListOptions	3	pkg/completion/user.go:23 pkg/c8ystream/users.go:19 pkg/cmd/users/list_list.go:102
 users.ListOptions.Groups	1	pkg/cmd/users/list_list.go:111
 users.ListOptions.OnlyDevices	1	pkg/cmd/users/list_list.go:106
@@ -1324,8 +1371,8 @@ users.ListOptions.PaginationOptions	3	pkg/completion/user.go:24 pkg/c8ystream/us
 users.ListOptions.Tenant	1	pkg/cmd/users/list_list.go:103
 users.ListOptions.Username	2	pkg/c8ystream/users.go:20 pkg/cmd/users/list_list.go:104
 users.ListOptions.WithSubusersCount	1	pkg/cmd/users/list_list.go:107
+users.LogoutOptions	1	pkg/cmd/currentuser/logout_logout.go:72
 users.RevokeTOTPSecretOptions	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:99
-users.RevokeTOTPSecretOptions.ID	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:101
 users.RevokeTOTPSecretOptions.Tenant	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:100
 users.Service.Create	1	pkg/cmd/users/create_create.go:139
 users.Service.Current	3	pkg/cmd/currentuser/get_get.go:71 pkg/cmd/currentuser/update_update.go:102 pkg/c8ylogin/legacyflow.go:622
@@ -1335,8 +1382,8 @@ users.Service.GetByUsername	1	pkg/cmd/users/getuserbyname_getUserByName.go:95
 users.Service.List	2	pkg/completion/user.go:21 pkg/c8ystream/users.go:19
 users.Service.ListAll	1	pkg/cmd/users/list_list.go:115
 users.Service.ListAllGroupsWithUser	1	pkg/cmd/users/listusermembership_listUserMembership.go:103
-users.Service.Logout	1	pkg/cmd/currentuser/logout_logout.go:71
-users.Service.RevokeTOTPSecret	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:104
+users.Service.Logout	1	pkg/cmd/currentuser/logout_logout.go:72
+users.Service.RevokeTOTPSecret	1	pkg/cmd/users/revoketotpsecret_revokeTOTPSecret.go:103
 users.Service.Update	2	pkg/cmd/users/resetuserpassword_resetUserPassword.go:122 pkg/cmd/users/update_update.go:138
 users.Service.UserID	3	pkg/cmdparser/reference.go:311 pkg/cmdparser/reference.go:324 pkg/cmd/userreferences/deleteuserfromgroup_deleteUserFromGroup.go:115
 users.Service.UserSelfLink	3	pkg/cmdparser/reference.go:324 pkg/cmdparser/reference.go:333 pkg/cmd/userreferences/addusertogroup_addUserToGroup.go:139

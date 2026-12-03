@@ -15,7 +15,7 @@ import (
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}, nil), ts.Close
 }
 
 func TestRefConstructors(t *testing.T) {
@@ -232,7 +232,7 @@ func TestListGroupsWithUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListGroupsWithUser(context.Background(), ListGroupsOptions{UserID: "alice", Tenant: "t123"})
+	res := svc.ListGroupsWithUser(context.Background(), ListGroupsWithUserOptions{UserID: "alice", Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("ListGroupsWithUser: %v", res.Err)
 	}
@@ -249,7 +249,7 @@ func TestListGroupsWithUser(t *testing.T) {
 
 	// The paginating variant should yield the same plucked group(s).
 	var count int
-	for g, err := range svc.ListAllGroupsWithUser(context.Background(), ListGroupsOptions{UserID: "alice", Tenant: "t123"}).Items() {
+	for g, err := range svc.ListAllGroupsWithUser(context.Background(), ListGroupsWithUserOptions{UserID: "alice", Tenant: "t123"}).Items() {
 		if err != nil {
 			t.Fatalf("ListAllGroupsWithUser item: %v", err)
 		}
@@ -274,7 +274,7 @@ func TestRevokeTOTPSecret(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.RevokeTOTPSecret(context.Background(), RevokeTOTPSecretOptions{ID: ByID("alice"), Tenant: "t123"})
+	res := svc.RevokeTOTPSecret(context.Background(), ByID("alice"), RevokeTOTPSecretOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("RevokeTOTPSecret: %v", res.Err)
 	}

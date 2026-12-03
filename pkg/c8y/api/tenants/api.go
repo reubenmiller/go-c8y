@@ -237,11 +237,15 @@ func (s *Service) subscribeApplicationB(tenantID string, body any) *httpcore.Try
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UnsubscribeApplicationOptions are the options of [Service.UnsubscribeApplication].
+// It has no fields yet.
+type UnsubscribeApplicationOptions struct{}
+
 // UnsubscribeApplication unsubscribes (disables) an application from a tenant.
 // The applicationID must already be resolved (the CLI resolves a name reference
 // to an id first). Returns no content; a 404 (not subscribed) is ignored.
 // Note: Can only be called from the management tenant.
-func (s *Service) UnsubscribeApplication(ctx context.Context, tenantID string, applicationID string) op.Result[core.NoContent] {
+func (s *Service) UnsubscribeApplication(ctx context.Context, tenantID string, applicationID string, opt UnsubscribeApplicationOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.unsubscribeApplicationB(tenantID, applicationID)).IgnoreNotFound()
 }
 
@@ -254,9 +258,12 @@ func (s *Service) unsubscribeApplicationB(tenantID string, applicationID string)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetTFAOptions are the options of [Service.GetTFA]. It has no fields yet.
+type GetTFAOptions struct{}
+
 // GetTFA retrieves the two-factor authentication settings of a specific tenant.
 // Pass an empty tenantID to use the current context tenant.
-func (s *Service) GetTFA(ctx context.Context, tenantID string) op.Result[jsonmodels.TenantTFA] {
+func (s *Service) GetTFA(ctx context.Context, tenantID string, opt GetTFAOptions) op.Result[jsonmodels.TenantTFA] {
 	return httpcore.Execute(ctx, s.getTFAB(tenantID), jsonmodels.NewTenantTFA)
 }
 
@@ -269,11 +276,20 @@ func (s *Service) getTFAB(tenantID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdateTFAOptions are the options of [Service.UpdateTFA].
+type UpdateTFAOptions struct {
+	// Body is the request body, sent as it is (a map, a json.RawMessage or
+	// any value which marshals to a JSON object). It should contain a
+	// "strategy" field with a value of "SMS" or "TOTP".
+	Body any `url:"-"`
+}
+
 // UpdateTFA updates the two-factor authentication settings of a specific tenant.
 // Pass an empty tenantID to use the current context tenant.
-// The body should contain a "strategy" field with a value of "SMS" or "TOTP".
-func (s *Service) UpdateTFA(ctx context.Context, tenantID string, body any) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.updateTFAB(tenantID, body))
+// The body (opt.Body) should contain a "strategy" field with a value of "SMS"
+// or "TOTP".
+func (s *Service) UpdateTFA(ctx context.Context, tenantID string, opt UpdateTFAOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.updateTFAB(tenantID, opt.Body))
 }
 
 func (s *Service) updateTFAB(tenantID string, body any) *httpcore.TryRequest {

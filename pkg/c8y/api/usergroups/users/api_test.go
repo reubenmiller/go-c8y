@@ -68,7 +68,7 @@ func TestAssignUser(t *testing.T) {
 	defer closeFn()
 
 	body := map[string]any{"user": map[string]any{"self": "http://x/user/t1/users/peterpi%40example.com"}}
-	result := svc.AssignUser(context.Background(), AssignUserOptions{Tenant: "t1", GroupID: "42"}, body)
+	result := svc.AssignUser(context.Background(), AssignUserOptions{Tenant: "t1", GroupID: "42", Body: body})
 	if result.Err != nil {
 		t.Fatalf("AssignUser: %v", result.Err)
 	}

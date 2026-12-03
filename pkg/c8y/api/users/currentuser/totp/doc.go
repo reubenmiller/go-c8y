@@ -5,6 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Users.Current.TOTP.GetActivity(ctx)
+//	result := client.Users.Current.TOTP.GetActivity(ctx, totp.GetActivityOptions{})
 //	fmt.Println(result.Err)
 package totp

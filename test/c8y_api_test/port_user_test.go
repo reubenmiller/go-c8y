@@ -197,9 +197,10 @@ func Test_AddUserToGroup(t *testing.T) {
 	assignResult := client.UserGroups.Users.AssignUser(ctx, usersgroups.AssignUserOptions{
 		GroupID: groupID,
 		Tenant:  client.Auth().Tenant,
-	}, map[string]any{
-		"user": map[string]any{
-			"self": currentUser.Data.Self(),
+		Body: map[string]any{
+			"user": map[string]any{
+				"self": currentUser.Data.Self(),
+			},
 		},
 	})
 
@@ -256,9 +257,10 @@ func Test_GetUsersByGroup(t *testing.T) {
 	assignResult := client.UserGroups.Users.AssignUser(ctx, usersgroups.AssignUserOptions{
 		GroupID: groupID,
 		Tenant:  client.Auth().Tenant,
-	}, map[string]any{
-		"user": map[string]any{
-			"self": currentUser.Data.Self(),
+		Body: map[string]any{
+			"user": map[string]any{
+				"self": currentUser.Data.Self(),
+			},
 		},
 	})
 	require.NoError(t, assignResult.Err)
@@ -359,9 +361,10 @@ func Test_AssignRoleToUser(t *testing.T) {
 	assignResult := client.UserRoles.Users.AssignRole(ctx, userrolesusers.AssignRoleOptions{
 		UserID: client.Auth().Username,
 		Tenant: client.Auth().Tenant,
-	}, map[string]any{
-		"role": map[string]any{
-			"self": roles[0].Self(),
+		Body: map[string]any{
+			"role": map[string]any{
+				"self": roles[0].Self(),
+			},
 		},
 	})
 	require.NoError(t, assignResult.Err)
@@ -369,7 +372,7 @@ func Test_AssignRoleToUser(t *testing.T) {
 	assert.Equal(t, roles[0].Name(), assignResult.Data.Name())
 
 	// Get roles by user using ListGroupsWithUser to verify
-	groupsResult := client.Users.ListGroupsWithUser(ctx, users.ListGroupsOptions{
+	groupsResult := client.Users.ListGroupsWithUser(ctx, users.ListGroupsWithUserOptions{
 		UserID: client.Auth().Username,
 		Tenant: client.Auth().Tenant,
 	})
@@ -425,9 +428,10 @@ func Test_AssignRoleToGroup(t *testing.T) {
 	assignResult := client.UserRoles.Groups.AssignRole(ctx, userrolesgroups.AssignRoleOptions{
 		GroupID: groupID,
 		Tenant:  client.Auth().Tenant,
-	}, map[string]any{
-		"role": map[string]any{
-			"self": roles[0].Self(),
+		Body: map[string]any{
+			"role": map[string]any{
+				"self": roles[0].Self(),
+			},
 		},
 	})
 	require.NoError(t, assignResult.Err)

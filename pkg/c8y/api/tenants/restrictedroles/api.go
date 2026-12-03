@@ -23,8 +23,31 @@ var (
 // paramRoleID is the role path parameter.
 const paramRoleID = "roleId"
 
-// Options selects the tenant. Tenant defaults to the client's tenant.
+// Options are the options of [Service.List]: they select the tenant. Tenant
+// defaults to the client's tenant.
 type Options struct {
+	Tenant string
+}
+
+// ReplaceOptions are the options of [Service.Replace].
+type ReplaceOptions struct {
+	// Tenant defaults to the client's tenant.
+	Tenant string
+
+	// Roles is the full list of restricted roles. nil and an empty list
+	// remove all of them.
+	Roles []string
+}
+
+// AddOptions are the options of [Service.Add].
+type AddOptions struct {
+	// Tenant defaults to the client's tenant.
+	Tenant string
+}
+
+// RemoveOptions are the options of [Service.Remove].
+type RemoveOptions struct {
+	// Tenant defaults to the client's tenant.
 	Tenant string
 }
 
@@ -51,12 +74,12 @@ func (s *Service) listB(opt Options) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Replace sets the full list of restricted roles.
-func (s *Service) Replace(ctx context.Context, opt Options, roles []string) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.replaceB(opt, roles), jsonmodels.NewTenant)
+// Replace sets the full list of restricted roles (opt.Roles).
+func (s *Service) Replace(ctx context.Context, opt ReplaceOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.replaceB(opt.Tenant, opt.Roles), jsonmodels.NewTenant)
 }
 
-func (s *Service) replaceB(opt Options, roles []string) *httpcore.TryRequest {
+func (s *Service) replaceB(tenant string, roles []string) *httpcore.TryRequest {
 	if roles == nil {
 		roles = []string{}
 	}
@@ -65,26 +88,26 @@ func (s *Service) replaceB(opt Options, roles []string) *httpcore.TryRequest {
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetBody(roles).
-		SetPathParam(core.PathParamTenantID, opt.Tenant).
+		SetPathParam(core.PathParamTenantID, tenant).
 		SetURL(apiRestrictedRoles)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
 // Add adds one role to the restricted roles.
-func (s *Service) Add(ctx context.Context, opt Options, role string) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.roleB(resty.MethodPost, opt, role), jsonmodels.NewTenant)
+func (s *Service) Add(ctx context.Context, role string, opt AddOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.roleB(resty.MethodPost, opt.Tenant, role), jsonmodels.NewTenant)
 }
 
 // Remove removes one role from the restricted roles.
-func (s *Service) Remove(ctx context.Context, opt Options, role string) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.roleB(resty.MethodDelete, opt, role), jsonmodels.NewTenant)
+func (s *Service) Remove(ctx context.Context, role string, opt RemoveOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.roleB(resty.MethodDelete, opt.Tenant, role), jsonmodels.NewTenant)
 }
 
-func (s *Service) roleB(method string, opt Options, role string) *httpcore.TryRequest {
+func (s *Service) roleB(method string, tenant string, role string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(method).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(core.PathParamTenantID, opt.Tenant).
+		SetPathParam(core.PathParamTenantID, tenant).
 		SetPathParam(paramRoleID, role).
 		SetURL(apiRestrictedRole)
 	return httpcore.NewTryRequest(s.svc.Client, req)

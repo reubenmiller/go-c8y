@@ -61,8 +61,7 @@ func Test_GetUserTFA(t *testing.T) {
 	ctx := context.Background()
 
 	// Use the currently authenticated user — always exists and accessible
-	result := client.Users.GetTFA(ctx, users.GetTFAOptions{
-		ID:     users.ByID(client.Auth().Username),
+	result := client.Users.GetTFA(ctx, users.ByID(client.Auth().Username), users.GetTFAOptions{
 		Tenant: client.Auth().Tenant,
 	})
 

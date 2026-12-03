@@ -134,9 +134,6 @@ func (s *Service) updateB(category, key string, opt UpdateOptions) *httpcore.Try
 
 // UpdateEditableFlagOptions are the options of [Service.UpdateEditableFlag].
 type UpdateEditableFlagOptions struct {
-	Category string `url:"-"`
-	Key      string `url:"-"`
-
 	// Unique identifier of a Cumulocity tenant.
 	TargetTenant string `url:"targetTenant,omitempty"`
 
@@ -145,18 +142,18 @@ type UpdateEditableFlagOptions struct {
 }
 
 // Updates the editable flag of a specific option (by a given category and key) on target tenant which determines if the option can be edited
-func (s *Service) UpdateEditableFlag(ctx context.Context, opt UpdateEditableFlagOptions) op.Result[jsonmodels.TenantOption] {
-	return httpcore.Execute(ctx, s.updateEditableFlagB(opt), jsonmodels.NewTenantOption)
+func (s *Service) UpdateEditableFlag(ctx context.Context, category string, key string, opt UpdateEditableFlagOptions) op.Result[jsonmodels.TenantOption] {
+	return httpcore.Execute(ctx, s.updateEditableFlagB(category, key, opt), jsonmodels.NewTenantOption)
 }
 
-func (s *Service) updateEditableFlagB(opt UpdateEditableFlagOptions) *httpcore.TryRequest {
+func (s *Service) updateEditableFlagB(category string, key string, opt UpdateEditableFlagOptions) *httpcore.TryRequest {
 	body := map[string]any{
 		"editable": opt.Editable,
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
-		SetPathParam(paramCategory, opt.Category).
-		SetPathParam(paramKey, opt.Key).
+		SetPathParam(paramCategory, category).
+		SetPathParam(paramKey, key).
 		SetBody(body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -184,26 +181,24 @@ func (s *Service) deleteB(category, key string, opt DeleteOptions) *httpcore.Try
 
 // ListByCategoryOptions tenant options filter
 type ListByCategoryOptions struct {
-	Category string `url:"-"`
-
 	// Pagination options
 	pagination.PaginationOptions
 }
 
 // List tenant options by category
-func (s *Service) ListByCategory(ctx context.Context, opt ListByCategoryOptions) op.Result[map[string]string] {
-	return httpcore.Execute(ctx, s.listByCategoryB(opt), func(b []byte) map[string]string {
+func (s *Service) ListByCategory(ctx context.Context, category string, opt ListByCategoryOptions) op.Result[map[string]string] {
+	return httpcore.Execute(ctx, s.listByCategoryB(category, opt), func(b []byte) map[string]string {
 		data := make(map[string]string)
 		_ = json.Unmarshal(b, &data)
 		return data
 	})
 }
 
-func (s *Service) listByCategoryB(opt ListByCategoryOptions) *httpcore.TryRequest {
+func (s *Service) listByCategoryB(category string, opt ListByCategoryOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramCategory, opt.Category).
+		SetPathParam(paramCategory, category).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiTenantOptionByCategory)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
@@ -211,24 +206,23 @@ func (s *Service) listByCategoryB(opt ListByCategoryOptions) *httpcore.TryReques
 
 // UpdateByCategoryOptions are the options of [Service.UpdateByCategory].
 type UpdateByCategoryOptions struct {
-	Category string `url:"-"`
-
+	// Body is the options of the category: the key and the value of each.
 	Body map[string]string `url:"-"`
 }
 
-// Update a tenant option
-func (s *Service) UpdateByCategory(ctx context.Context, opt UpdateByCategoryOptions) op.Result[map[string]string] {
-	return httpcore.Execute(ctx, s.updateByCategoryOptionB(opt), func(b []byte) map[string]string {
+// UpdateByCategory updates the options of a category
+func (s *Service) UpdateByCategory(ctx context.Context, category string, opt UpdateByCategoryOptions) op.Result[map[string]string] {
+	return httpcore.Execute(ctx, s.updateByCategoryOptionB(category, opt), func(b []byte) map[string]string {
 		data := make(map[string]string)
 		_ = json.Unmarshal(b, &data)
 		return data
 	})
 }
 
-func (s *Service) updateByCategoryOptionB(opt UpdateByCategoryOptions) *httpcore.TryRequest {
+func (s *Service) updateByCategoryOptionB(category string, opt UpdateByCategoryOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
-		SetPathParam(paramCategory, opt.Category).
+		SetPathParam(paramCategory, category).
 		SetBody(opt.Body).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).

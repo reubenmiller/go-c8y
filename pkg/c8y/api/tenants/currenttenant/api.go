@@ -51,17 +51,25 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ListApplicationsOptions are the options of [Service.ListApplications]. It has
+// no fields yet.
+type ListApplicationsOptions struct{}
+
 // ListApplications lists the applications subscribed to the current tenant. The
 // current-tenant endpoint embeds them under applications.references[].application,
 // so the collection is extracted from that same response (it is not separately
 // paginated).
-func (s *Service) ListApplications(ctx context.Context) op.Result[jsonmodels.Application] {
+func (s *Service) ListApplications(ctx context.Context, opt ListApplicationsOptions) op.Result[jsonmodels.Application] {
 	return httpcore.ExecuteCollection(ctx, s.getB(GetOptions{}), ApplicationsResultProperty, "", jsonmodels.NewApplication)
 }
 
+// GetVersionOptions are the options of [Service.GetVersion]. It has no fields
+// yet.
+type GetVersionOptions struct{}
+
 // GetVersion returns the platform (backend) version of the current tenant, which
 // the platform exposes as the system option category "system" / key "version".
-func (s *Service) GetVersion(ctx context.Context) op.Result[jsonmodels.SystemOption] {
+func (s *Service) GetVersion(ctx context.Context, opt GetVersionOptions) op.Result[jsonmodels.SystemOption] {
 	return httpcore.Execute(ctx, s.getVersionB(), jsonmodels.NewSystemOption)
 }
 

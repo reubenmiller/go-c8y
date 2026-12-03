@@ -374,6 +374,76 @@ Second part of round 3 of the change `openspec/changes/one-crud-shape`: the requ
 * `CreateBulkStream` and `UpdateBulkStream` return an iterator without being a `ListAll` method; they are permanent entries of the shape test (the rule "only `ListAll` returns an iterator" has two exceptions).
 * `pkg/microservice` calls the changed `Microservices.Current` methods; its own API does not change.
 
+### Service shape, round 3 part c: request methods of SmartREST templates, tenants, trusted certificates, the UI plugins, user groups, user roles and users
+
+Last part of round 3 of the change `openspec/changes/one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)` (see parts a and b). No request changes: every changed call sends the same method, path, query, headers and body as before (`pkg/c8y/api/crud_shape_round3c_test.go` compares them with the requests recorded before the step). go-c8y-cli v3 is updated in the same round. With this part the shape test covers every request method; `ResolveID`, `Subscribe*` and the entries with a permanent reason are the only ones which stay out.
+
+* **Breaking**: methods without options take an empty `<Method>Options{}`:
+
+  | Before | After |
+  |---|---|
+  | `SmartRestTemplates.BindExternalID(ctx, globalID, xID)` | `SmartRestTemplates.BindExternalID(ctx, globalID, xID, smartresttemplates.BindExternalIDOptions{})` |
+  | `Tenants.GetTFA(ctx, tenantID)` | `Tenants.GetTFA(ctx, tenantID, tenants.GetTFAOptions{})` |
+  | `Tenants.UnsubscribeApplication(ctx, tenantID, applicationID)` | `Tenants.UnsubscribeApplication(ctx, tenantID, applicationID, tenants.UnsubscribeApplicationOptions{})` |
+  | `Tenants.Current.GetVersion(ctx)`, `ListApplications(ctx)` | `Tenants.Current.GetVersion(ctx, currenttenant.GetVersionOptions{})`, `ListApplications(ctx, currenttenant.ListApplicationsOptions{})` |
+  | `TrustedCertificates.CertificateAuthority.Renew(ctx, certificateauthority.CreateOptions{})` | `... Renew(ctx, certificateauthority.RenewOptions{})` (the options were ignored) |
+  | `UIApplicationPlugins.ListPlugins(ctx, applicationID)` | `UIApplicationPlugins.ListPlugins(ctx, applicationID, applicationplugins.ListPluginsOptions{})` |
+  | `UIPlugins.Activate(ctx, appID, binaryID)` | `UIPlugins.Activate(ctx, appID, binaryID, plugins.ActivateOptions{})` |
+  | `Users.Logout(ctx)` | `Users.Logout(ctx, users.LogoutOptions{})` |
+  | `Users.LogoutAllUsers(ctx, tenantID)` | `Users.LogoutAllUsers(ctx, tenantID, users.LogoutAllUsersOptions{})` |
+  | `Users.Current.SetRequiredAuthType(ctx, authType)` | `Users.Current.SetRequiredAuthType(ctx, authType, currentuser.SetRequiredAuthTypeOptions{})` |
+  | `Users.Current.TOTP.GenerateSecret(ctx)`, `GetActivity(ctx)` | `... GenerateSecret(ctx, totp.GenerateSecretOptions{})`, `GetActivity(ctx, totp.GetActivityOptions{})` |
+  | `Users.Current.TOTP.VerifyCode(ctx, code)` | `Users.Current.TOTP.VerifyCode(ctx, code, totp.VerifyCodeOptions{})` |
+* **Breaking**: the identity is a positional `string`, in path order, and not a field of the options:
+
+  | Before | After |
+  |---|---|
+  | `Tenants.Options.ListByCategory(ctx, tenantoptions.ListByCategoryOptions{Category: c, ...})` | `Tenants.Options.ListByCategory(ctx, c, tenantoptions.ListByCategoryOptions{...})` |
+  | `Tenants.Options.UpdateByCategory(ctx, tenantoptions.UpdateByCategoryOptions{Category: c, Body: b})` | `Tenants.Options.UpdateByCategory(ctx, c, tenantoptions.UpdateByCategoryOptions{Body: b})` |
+  | `Tenants.Options.UpdateEditableFlag(ctx, tenantoptions.UpdateEditableFlagOptions{Category: c, Key: k, ...})` | `Tenants.Options.UpdateEditableFlag(ctx, c, k, tenantoptions.UpdateEditableFlagOptions{...})` |
+  | `TrustedCertificates.Confirm(ctx, trustedcertificates.ConfirmOptions{Fingerprint: f, ...})` | `TrustedCertificates.Confirm(ctx, f, trustedcertificates.ConfirmOptions{...})` |
+  | `TrustedCertificates.CreateVerificationCode(ctx, trustedcertificates.CreateVerificationCodeOptions{Fingerprint: f, ...})` | `TrustedCertificates.CreateVerificationCode(ctx, f, trustedcertificates.CreateVerificationCodeOptions{...})` |
+  | `TrustedCertificates.Proof(ctx, trustedcertificates.ProofOptions{Fingerprint: f, ...})` | `TrustedCertificates.Proof(ctx, f, trustedcertificates.ProofOptions{...})` |
+  | `TrustedCertificates.ProofEndToEnd(ctx, trustedcertificates.ProofOptions{Fingerprint: f, ...})` | `TrustedCertificates.ProofEndToEnd(ctx, f, trustedcertificates.ProofEndToEndOptions{...})` (a type with the fields of `ProofOptions`) |
+  | `Users.GetTFA(ctx, users.GetTFAOptions{ID: id, ...})` | `Users.GetTFA(ctx, id, users.GetTFAOptions{...})` |
+  | `Users.RevokeTOTPSecret(ctx, users.RevokeTOTPSecretOptions{ID: id, ...})` | `Users.RevokeTOTPSecret(ctx, id, users.RevokeTOTPSecretOptions{...})` |
+  | `Users.DevicePermissions.GetDevicePermissions(ctx, devicepermissions.GetDevicePermissionsOptions{ManagedObjectID: id})` | `Users.DevicePermissions.GetDevicePermissions(ctx, id, devicepermissions.GetDevicePermissionsOptions{})` |
+  | `Users.DevicePermissions.GetInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{UserScopedOptions: u, ID: id})` | `... GetInventoryRoleAssignment(ctx, id, devicepermissions.GetInventoryRoleAssignmentOptions{UserScopedOptions: u})` |
+  | `Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{UserScopedOptions: u, ID: id})` | `... DeleteInventoryRoleAssignment(ctx, id, devicepermissions.DeleteInventoryRoleAssignmentOptions{UserScopedOptions: u})` |
+  | `Tenants.RestrictedRoles.Add(ctx, restrictedroles.Options{Tenant: t}, role)`, `Remove(...)` | `... Add(ctx, role, restrictedroles.AddOptions{Tenant: t})`, `Remove(ctx, role, restrictedroles.RemoveOptions{Tenant: t})` |
+* **Breaking**: the body and the other parameters are fields of the options:
+
+  | Before | After |
+  |---|---|
+  | `Tenants.UpdateTFA(ctx, tenantID, body)` | `Tenants.UpdateTFA(ctx, tenantID, tenants.UpdateTFAOptions{Body: body})` |
+  | `Tenants.RestrictedRoles.Replace(ctx, restrictedroles.Options{Tenant: t}, roles)` | `Tenants.RestrictedRoles.Replace(ctx, restrictedroles.ReplaceOptions{Tenant: t, Roles: roles})` |
+  | `TrustedCertificates.CreateMultiple(ctx, trustedcertificates.CreateOptions{...}, body)` | `TrustedCertificates.CreateMultiple(ctx, trustedcertificates.CreateMultipleOptions{..., Body: body})` (a type with the fields of `CreateOptions`; the `Body` of `CreateOptions` was ignored, now `Body` is the body) |
+  | `TrustedCertificates.CreateBulk(ctx, trustedcertificates.CreateOptions{Tenant: t}, body)` | `TrustedCertificates.CreateBulk(ctx, trustedcertificates.CreateBulkOptions{Tenant: t, Body: body})` (`AddToTrustStore` was ignored and is not a field) |
+  | `TrustedCertificates.RevocationList.Add(ctx, body)` | `TrustedCertificates.RevocationList.Add(ctx, certificaterevocationlist.AddOptions{Body: body})` |
+  | `UIApplicationPlugins.Install(ctx, applicationID, plugins...)` | `UIApplicationPlugins.Install(ctx, applicationID, applicationplugins.InstallOptions{Plugins: plugins})` |
+  | `UIApplicationPlugins.Replace(ctx, applicationID, plugins...)` | `UIApplicationPlugins.Replace(ctx, applicationID, applicationplugins.ReplaceOptions{Plugins: plugins})` |
+  | `UserGroups.Users.AssignUser(ctx, ugusers.AssignUserOptions{GroupID: g}, body)` | `UserGroups.Users.AssignUser(ctx, ugusers.AssignUserOptions{GroupID: g, Body: body})` |
+  | `UserRoles.Groups.AssignRole(ctx, usergroups.AssignRoleOptions{GroupID: g}, body)` | `UserRoles.Groups.AssignRole(ctx, usergroups.AssignRoleOptions{GroupID: g, Body: body})` |
+  | `UserRoles.Users.AssignRole(ctx, userroleusers.AssignRoleOptions{UserID: u}, body)` | `UserRoles.Users.AssignRole(ctx, userroleusers.AssignRoleOptions{UserID: u, Body: body})` |
+  | `Users.Current.TOTP.SetActivity(ctx, isActive)` | `Users.Current.TOTP.SetActivity(ctx, totp.SetActivityOptions{Active: isActive})` |
+  | `Users.DevicePermissions.UpdateDevicePermissions(ctx, devicepermissions.GetDevicePermissionsOptions{ManagedObjectID: id}, body)` | `Users.DevicePermissions.UpdateDevicePermissions(ctx, id, devicepermissions.UpdateDevicePermissionsOptions{Body: body})` |
+  | `Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.UserScopedOptions{...}, body)` | `Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.AssignInventoryRoleOptions{UserScopedOptions: devicepermissions.UserScopedOptions{...}, Body: body})` |
+  | `Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, devicepermissions.GetInventoryRoleAssignmentOptions{UserScopedOptions: u, ID: id}, body)` | `... UpdateInventoryRoleAssignment(ctx, id, devicepermissions.UpdateInventoryRoleAssignmentOptions{UserScopedOptions: u, Body: body})` |
+* **Breaking**: options types are renamed to `<Method>Options`:
+
+  | Before | After |
+  |---|---|
+  | `Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{...})`, `ListAllMonthly` | `... ListMonthly(ctx, devicestatistics.ListMonthlyOptions{...})`, `ListAllMonthly(ctx, devicestatistics.ListMonthlyOptions{...})` |
+  | `Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{...})`, `ListAllDaily` | `... ListDaily(ctx, devicestatistics.ListDailyOptions{...})`, `ListAllDaily(ctx, devicestatistics.ListDailyOptions{...})` (`ListDailyOptions` has the fields of `ListMonthlyOptions`) |
+  | `Tenants.LoginTokens.CreateWithCertificate(ctx, logintokens.CertificateTokenOptions{...})` | `... CreateWithCertificate(ctx, logintokens.CreateWithCertificateOptions{...})` (the same fields) |
+  | `Tenants.UsageStatistics.ListTenantSummaries(ctx, usagestatistics.ListSummaryAllTenantsOptions{...})` | `... ListTenantSummaries(ctx, usagestatistics.ListTenantSummariesOptions{...})` (the same fields) |
+  | `TrustedCertificates.RevocationList.AddFile(ctx, certificaterevocationlist.AddFileFileOptions{...})` | `... AddFile(ctx, certificaterevocationlist.AddFileOptions{...})` (a type with the fields of `core.UploadFileOptions`; `AddFileFileOptions` was an alias of it and is removed) |
+  | `Users.ListGroupsWithUser(ctx, users.ListGroupsOptions{...})`, `ListAllGroupsWithUser` | `... ListGroupsWithUser(ctx, users.ListGroupsWithUserOptions{...})`, `ListAllGroupsWithUser(ctx, users.ListGroupsWithUserOptions{...})` (the same fields) |
+  | `Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentOptions{...})`, `ListAllInventoryRoleAssignments` | `... devicepermissions.ListInventoryRoleAssignmentsOptions{...}` (the same fields) |
+* **Not breaking**: the managed object of `Users.DevicePermissions.GetDevicePermissions` and `UpdateDevicePermissions` is resolved like the `Source` of the other services: an ID is used as it is, `name:`, `ext:` and `query:` references are looked up first. `users.Service` and `devicepermissions.Service` take the managed objects service for it (`servicefactory.Register1`; `Client.Users` is built with it).
+* `Users.LogoutAllUsers` is a permanent entry of the shape test: the name is the operation of the Cumulocity API and the rule "`All` is only the prefix `ListAll`" does not apply to it.
+* The `round 3` entries are removed from the exception table of `TestServiceShape`: no entry has the reason `round 3` any more, and the test covers every request method.
+
 ### Removed deprecated API and cleanups
 
 go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of kept for the whole major version, and a few names and types are made consistent in place. The only known consumer is go-c8y-cli v3, which is updated in the same change.

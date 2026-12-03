@@ -60,7 +60,7 @@ func pluginServer(t *testing.T) (*api.Client, func() []string) {
 func TestPluginById(t *testing.T) {
 	for name, call := range map[string]func(c *api.Client) error{
 		"install": func(c *api.Client) error {
-			return c.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", "12").Err
+			return c.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", applicationplugins.InstallOptions{Plugins: []string{"12"}}).Err
 		},
 		"delete": func(c *api.Client) error {
 			return c.UIApplicationPlugins.Delete(api.WithDryRun(context.Background(), true), "11", applicationplugins.DeleteOptions{Plugins: []string{"12"}}).Err
@@ -84,7 +84,7 @@ func TestPluginById(t *testing.T) {
 // catalog (the hosted and the shared applications).
 func TestPluginByName(t *testing.T) {
 	client, requests := pluginServer(t)
-	if err := client.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", "my-plugin").Err; err != nil {
+	if err := client.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", applicationplugins.InstallOptions{Plugins: []string{"my-plugin"}}).Err; err != nil {
 		t.Fatal(err)
 	}
 	got := requests()
@@ -97,7 +97,7 @@ func TestPluginByName(t *testing.T) {
 // like an id but is no plugin id is looked up by name.
 func TestPluginNumericNameFallsBackToCatalog(t *testing.T) {
 	client, requests := pluginServer(t)
-	err := client.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", "99").Err
+	err := client.UIApplicationPlugins.Install(api.WithDryRun(context.Background(), true), "11", applicationplugins.InstallOptions{Plugins: []string{"99"}}).Err
 	if err == nil || !strings.Contains(err.Error(), "plugin does not exist. name=99") {
 		t.Fatalf("error = %v", err)
 	}

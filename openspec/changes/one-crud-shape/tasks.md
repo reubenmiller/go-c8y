@@ -56,14 +56,14 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 6. Round 3: remaining request methods (api-21)
 
-- [ ] 6.1 Regenerate `inventory/report.md` and work from the api-21 rows (142 methods); the CLI edit count is 77 (upper bound)
-- [ ] 6.2 Identity out of options for the 21 `identity-in-options` methods (for example `applications.DeployHosted`); identity stays positional `string` in path order
-- [ ] 6.3 Add `<Method>Options` to the 80 `no-options` methods (empty struct allowed) and rename the 25 `options-name` types (`UploadFileOptions` -> `UploadOptions`, ...); move the options parameter last in the 14 `options-not-last` methods
-- [ ] 6.4 Body parameters (21 `body-param`) move into `opt.Body`; typed fields are applied over it as in R1
-- [ ] 6.5 Delete the `round 3` entries of `shapeExceptions`; the test now covers every request method (only `ResolveID`, `Subscribe*` and the entries with a permanent reason stay out)
-- [ ] 6.6 Offline tests: one request-equality test per changed family (path, query, body before and after); CHANGELOG migration table (old -> new); docs and examples
-- [ ] 6.7 CLI: about 77 edits; the offline suites pass with no expectation changes
-- [ ] 6.8 Merge before v2.0.0 is tagged
+- [x] 6.1 Regenerate `inventory/report.md` and work from the api-21 rows (142 methods); the CLI edit count is 77 (upper bound)
+- [x] 6.2 Identity out of options for the 21 `identity-in-options` methods (for example `applications.DeployHosted`); identity stays positional `string` in path order
+- [x] 6.3 Add `<Method>Options` to the 80 `no-options` methods (empty struct allowed) and rename the 25 `options-name` types (`UploadFileOptions` -> `UploadOptions`, ...); move the options parameter last in the 14 `options-not-last` methods
+- [x] 6.4 Body parameters (21 `body-param`) move into `opt.Body`; typed fields are applied over it as in R1
+- [x] 6.5 Delete the `round 3` entries of `shapeExceptions`; the test now covers every request method (only `ResolveID`, `Subscribe*` and the entries with a permanent reason stay out)
+- [x] 6.6 Offline tests: one request-equality test per changed family (path, query, body before and after); CHANGELOG migration table (old -> new); docs and examples
+- [x] 6.7 CLI: about 77 edits; the offline suites pass with no expectation changes
+- [x] 6.8 Merge before v2.0.0 is tagged
 
 ## 5. Close
 

@@ -164,7 +164,7 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	assert.Contains(t, updatedResult.Data.Tags(), "latest")
 
 	// Activate version (set active version to empty to deactivate)
-	activateResult := client.UIPlugins.Activate(ctx, pluginID, updatedResult.Data.BinaryID())
+	activateResult := client.UIPlugins.Activate(ctx, pluginID, updatedResult.Data.BinaryID(), plugins.ActivateOptions{})
 	require.NoError(t, activateResult.Err)
 	assert.Equal(t, 200, activateResult.HTTPStatus)
 

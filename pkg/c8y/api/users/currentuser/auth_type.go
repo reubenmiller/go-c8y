@@ -13,6 +13,10 @@ const (
 	AuthTypeCertificates = "CERTIFICATES"
 )
 
+// SetRequiredAuthTypeOptions are the options of [Service.SetRequiredAuthType].
+// It has no fields yet.
+type SetRequiredAuthTypeOptions struct{}
+
 // SetRequiredAuthType sets the authentication method required for the current
 // user: AuthTypeNone or AuthTypeCertificates.
 //
@@ -21,6 +25,6 @@ const (
 // rejected. If the certificate is lost, the "forgot password" email flow
 // resets the value to NONE. Prefer api.Client.EnableCertificateAuth, which
 // checks the certificate first.
-func (s *Service) SetRequiredAuthType(ctx context.Context, authType string) op.Result[jsonmodels.User] {
+func (s *Service) SetRequiredAuthType(ctx context.Context, authType string, opt SetRequiredAuthTypeOptions) op.Result[jsonmodels.User] {
 	return s.Update(ctx, UpdateOptions{Body: map[string]any{"requiredAuthType": authType}})
 }

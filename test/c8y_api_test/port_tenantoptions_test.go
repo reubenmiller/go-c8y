@@ -72,9 +72,8 @@ func Test_CRUD_TenantOptions(t *testing.T) {
 	category := "custom.ci.multi" + testingutils.RandomString(8)
 
 	// Update multiple options
-	updateResult := client.Tenants.Options.UpdateByCategory(ctx, tenantoptions.UpdateByCategoryOptions{
-		Category: category,
-		Body:     settings,
+	updateResult := client.Tenants.Options.UpdateByCategory(ctx, category, tenantoptions.UpdateByCategoryOptions{
+		Body: settings,
 	})
 
 	require.NoError(t, updateResult.Err)
@@ -90,9 +89,7 @@ func Test_CRUD_TenantOptions(t *testing.T) {
 	})
 
 	// Get Options for a category
-	getResult := client.Tenants.Options.ListByCategory(ctx, tenantoptions.ListByCategoryOptions{
-		Category: category,
-	})
+	getResult := client.Tenants.Options.ListByCategory(ctx, category, tenantoptions.ListByCategoryOptions{})
 
 	require.NoError(t, getResult.Err)
 	assert.Equal(t, 200, getResult.HTTPStatus)
@@ -112,9 +109,8 @@ func Test_GetTenantOptions(t *testing.T) {
 		"prop1": "value1",
 		"prop2": "value2",
 	}
-	updateResult := client.Tenants.Options.UpdateByCategory(ctx, tenantoptions.UpdateByCategoryOptions{
-		Category: category,
-		Body:     settings,
+	updateResult := client.Tenants.Options.UpdateByCategory(ctx, category, tenantoptions.UpdateByCategoryOptions{
+		Body: settings,
 	})
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)
@@ -126,9 +122,7 @@ func Test_GetTenantOptions(t *testing.T) {
 	})
 
 	// Get options by category
-	getByCategoryResult := client.Tenants.Options.ListByCategory(ctx, tenantoptions.ListByCategoryOptions{
-		Category: category,
-	})
+	getByCategoryResult := client.Tenants.Options.ListByCategory(ctx, category, tenantoptions.ListByCategoryOptions{})
 	require.NoError(t, getByCategoryResult.Err)
 	assert.Equal(t, 200, getByCategoryResult.HTTPStatus)
 	assert.Equal(t, "value1", getByCategoryResult.Data["prop1"])

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
@@ -89,11 +90,13 @@ func CalculatePasswordStrength(password string) PasswordStrength {
 
 const resultProperty = "users"
 
-func newService(s *httpcore.Service) *Service {
+// newService creates the users service. moService resolves the device
+// references of the device permissions.
+func newService(s *httpcore.Service, moService *managedobjects.Service) *Service {
 	return &Service{
 		svc:               *s,
 		Current:           servicefactory.New[*currentuser.Service](s),
-		DevicePermissions: servicefactory.New[*devicepermissions.Service](s),
+		DevicePermissions: servicefactory.New1[*devicepermissions.Service](s, moService),
 	}
 }
 
@@ -289,8 +292,10 @@ func (s *Service) deleteB(id string, opt DeleteOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// ListGroupsOptions to filter the user groups which contain a given user
-type ListGroupsOptions struct {
+// ListGroupsWithUserOptions are the options of [Service.ListGroupsWithUser] and
+// [Service.ListAllGroupsWithUser]: they filter the user groups which contain a
+// given user.
+type ListGroupsWithUserOptions struct {
 	// Defaults to the current tenant
 	Tenant string `url:"-"`
 
@@ -300,13 +305,13 @@ type ListGroupsOptions struct {
 }
 
 // List groups that contain a given user in the tenant
-func (s *Service) ListGroupsWithUser(ctx context.Context, opt ListGroupsOptions) op.Result[jsonmodels.UserGroup] {
+func (s *Service) ListGroupsWithUser(ctx context.Context, opt ListGroupsWithUserOptions) op.Result[jsonmodels.UserGroup] {
 	return httpcore.ExecuteCollection(ctx, s.listGroupsWithUserB(opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }
 
 // ListAllGroupsWithUser returns an iterator that transparently pages through all
 // groups containing the given user.
-func (s *Service) ListAllGroupsWithUser(ctx context.Context, opts ListGroupsOptions) *pagination.Iterator[jsonmodels.UserGroup] {
+func (s *Service) ListAllGroupsWithUser(ctx context.Context, opts ListGroupsWithUserOptions) *pagination.Iterator[jsonmodels.UserGroup] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
@@ -319,7 +324,7 @@ func (s *Service) ListAllGroupsWithUser(ctx context.Context, opts ListGroupsOpti
 	)
 }
 
-func (s *Service) listGroupsWithUserB(opt ListGroupsOptions) *httpcore.TryRequest {
+func (s *Service) listGroupsWithUserB(opt ListGroupsWithUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
@@ -385,9 +390,12 @@ func (s *Service) UserID(ref string) string {
 	return ref
 }
 
+// LogoutOptions are the options of [Service.Logout]. It has no fields yet.
+type LogoutOptions struct{}
+
 // Logout terminates the current user's session and invalidates platform access tokens.
 // Requires an active cookie-based or OAI-Secure session.
-func (s *Service) Logout(ctx context.Context) op.Result[core.NoContent] {
+func (s *Service) Logout(ctx context.Context, opt LogoutOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.logoutB())
 }
 
@@ -398,9 +406,13 @@ func (s *Service) logoutB() *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// LogoutAllUsersOptions are the options of [Service.LogoutAllUsers]. It has no
+// fields yet.
+type LogoutAllUsersOptions struct{}
+
 // LogoutAllUsers terminates all token-based sessions for every user in the given tenant.
 // Requires ROLE_USER_MANAGEMENT_ADMIN and must be the current tenant.
-func (s *Service) LogoutAllUsers(ctx context.Context, tenantID string) op.Result[core.NoContent] {
+func (s *Service) LogoutAllUsers(ctx context.Context, tenantID string, opt LogoutAllUsersOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.logoutAllUsersB(tenantID))
 }
 
@@ -453,29 +465,31 @@ func (s *Service) resetPasswordB(opt ResetPasswordOptions) *httpcore.TryRequest 
 	return httpcore.NewTryRequest(s.svc.Client, req).WithNoAuth()
 }
 
+// GetTFAOptions are the options of [Service.GetTFA].
 type GetTFAOptions struct {
-	ID     string `url:"-"`
+	// Tenant defaults to the current context tenant.
 	Tenant string `url:"-"`
 }
 
 // GetTFA retrieves the two-factor authentication settings for a specific user.
 // Leave Tenant empty to use the current context tenant.
-func (s *Service) GetTFA(ctx context.Context, opt GetTFAOptions) op.Result[jsonmodels.UserTFA] {
-	return httpcore.Execute(ctx, s.getTFAB(opt), jsonmodels.NewUserTFA)
+func (s *Service) GetTFA(ctx context.Context, id string, opt GetTFAOptions) op.Result[jsonmodels.UserTFA] {
+	return httpcore.Execute(ctx, s.getTFAB(id, opt), jsonmodels.NewUserTFA)
 }
 
-func (s *Service) getTFAB(opt GetTFAOptions) *httpcore.TryRequest {
+func (s *Service) getTFAB(id string, opt GetTFAOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetURL(apiUserTFA)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// RevokeTOTPSecretOptions are the options of [Service.RevokeTOTPSecret].
 type RevokeTOTPSecretOptions struct {
-	ID     string `url:"-"`
+	// Tenant defaults to the current context tenant.
 	Tenant string `url:"-"`
 }
 
@@ -484,17 +498,17 @@ type RevokeTOTPSecretOptions struct {
 // administrator when a user loses their TFA configuration or it is compromised.
 // Leave Tenant empty to use the current context tenant. A 204 No Content
 // response indicates success.
-func (s *Service) RevokeTOTPSecret(ctx context.Context, opt RevokeTOTPSecretOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.revokeTOTPSecretB(opt))
+func (s *Service) RevokeTOTPSecret(ctx context.Context, id string, opt RevokeTOTPSecretOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.revokeTOTPSecretB(id, opt))
 }
 
-func (s *Service) revokeTOTPSecretB(opt RevokeTOTPSecretOptions) *httpcore.TryRequest {
+func (s *Service) revokeTOTPSecretB(id string, opt RevokeTOTPSecretOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.ID).
+		SetPathParam(paramID, id).
 		SetURL(apiUserTOTPRevoke)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func init() { servicefactory.Register(newService) }
+func init() { servicefactory.Register1(newService) }

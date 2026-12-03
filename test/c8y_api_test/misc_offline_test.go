@@ -49,10 +49,10 @@ func Test_Tenants_CRUD(t *testing.T) {
 	appRefAll := client.Tenants.ListAllApplicationReferences(ctx, "t12345", tenants.ListApplicationReferencesOptions{})
 	require.NoError(t, appRefAll.Err())
 
-	tfaRes := client.Tenants.GetTFA(ctx, "t12345")
+	tfaRes := client.Tenants.GetTFA(ctx, "t12345", tenants.GetTFAOptions{})
 	require.NoError(t, tfaRes.Err)
 
-	updTFA := client.Tenants.UpdateTFA(ctx, "t12345", map[string]any{"strategy": "TOTP"})
+	updTFA := client.Tenants.UpdateTFA(ctx, "t12345", tenants.UpdateTFAOptions{Body: map[string]any{"strategy": "TOTP"}})
 	require.NoError(t, updTFA.Err)
 }
 

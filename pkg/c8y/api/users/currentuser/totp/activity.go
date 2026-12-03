@@ -10,9 +10,13 @@ import (
 	"resty.dev/v3"
 )
 
+// GetActivityOptions are the options of [Service.GetActivity]. It has no fields
+// yet.
+type GetActivityOptions struct{}
+
 // GetActivity returns whether two-factor authentication with TOTP is active
 // for the current user (GET /user/currentUser/totpSecret/activity).
-func (s *Service) GetActivity(ctx context.Context) op.Result[jsonmodels.TOTPSecret] {
+func (s *Service) GetActivity(ctx context.Context, opt GetActivityOptions) op.Result[jsonmodels.TOTPSecret] {
 	return httpcore.Execute(ctx, s.getActivityB(), jsonmodels.NewTOTPSecret)
 }
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/devicestatistics"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -20,7 +21,7 @@ func Test_DeviceStatistics_Monthly_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{
+	result := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
 		Date:   "2024-01-01",
 	})
@@ -33,7 +34,7 @@ func Test_DeviceStatistics_Monthly_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{
+	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
 		Date:   "2024-01-01",
 	})
@@ -53,7 +54,7 @@ func Test_DeviceStatistics_Monthly_DeviceIDFilter(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListOptions{
+	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant:   "t123",
 		Date:     "2024-01-01",
 		DeviceID: "12345",
@@ -69,7 +70,7 @@ func Test_DeviceStatistics_Monthly_Pagination(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	opts := devicestatistics.ListOptions{
+	opts := devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
 		Date:   "2024-01-01",
 	}
@@ -92,7 +93,7 @@ func Test_DeviceStatistics_Daily_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{
+	result := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant: "t123",
 		Date:   "2024-01-15",
 	})
@@ -105,7 +106,7 @@ func Test_DeviceStatistics_Daily_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{
+	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant: "t123",
 		Date:   "2024-01-15",
 	})
@@ -125,7 +126,7 @@ func Test_DeviceStatistics_Daily_DeviceIDFilter(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListOptions{
+	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant:   "t123",
 		Date:     "2024-01-15",
 		DeviceID: "67890",
@@ -141,7 +142,7 @@ func Test_DeviceStatistics_Daily_Pagination(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	opts := devicestatistics.ListOptions{
+	opts := devicestatistics.ListDailyOptions{
 		Tenant: "t123",
 		Date:   "2024-01-15",
 	}
@@ -152,4 +153,31 @@ func Test_DeviceStatistics_Daily_Pagination(t *testing.T) {
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.RawQuery, "pageSize=20")
+}
+
+func Test_DeviceStatistics_ListAll_DryRun(t *testing.T) {
+	client := testcore.CreateTestClient(t)
+	ctx := api.WithDryRun(context.Background(), true)
+	paging := pagination.PaginationOptions{PageSize: 5, MaxItems: 5}
+
+	monthly := client.Tenants.DeviceStatistics.ListAllMonthly(ctx, devicestatistics.ListMonthlyOptions{
+		Tenant:            "t123",
+		Date:              "2024-01-01",
+		PaginationOptions: paging,
+	})
+	for _, err := range monthly.Items() {
+		require.NoError(t, err)
+	}
+	assert.NoError(t, monthly.Err())
+
+	daily := client.Tenants.DeviceStatistics.ListAllDaily(ctx, devicestatistics.ListDailyOptions{
+		Tenant:            "t123",
+		Date:              "2024-01-15",
+		DeviceID:          "12345",
+		PaginationOptions: paging,
+	})
+	for _, err := range daily.Items() {
+		require.NoError(t, err)
+	}
+	assert.NoError(t, daily.Err())
 }

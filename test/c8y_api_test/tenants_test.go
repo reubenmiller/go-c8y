@@ -36,7 +36,7 @@ func Test_GetTenantTFA(t *testing.T) {
 	ctx := context.Background()
 
 	// Empty tenantID defers to the current context tenant via middleware
-	result := client.Tenants.GetTFA(ctx, "")
+	result := client.Tenants.GetTFA(ctx, "", tenants.GetTFAOptions{})
 
 	assert.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
@@ -55,9 +55,9 @@ func Test_UpdateTenantTFA(t *testing.T) {
 	// Use dry run: the PUT is written to the request but never sent to the server
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.Tenants.UpdateTFA(ctx, "", map[string]any{
+	result := client.Tenants.UpdateTFA(ctx, "", tenants.UpdateTFAOptions{Body: map[string]any{
 		"strategy": "TOTP",
-	})
+	}})
 
 	require.NoError(t, result.Err)
 	require.NotNil(t, result.Request, "Request should be captured in dry-run result")

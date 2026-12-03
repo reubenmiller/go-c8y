@@ -44,9 +44,17 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// Add certificates to the revocation list
-func (s *Service) Add(ctx context.Context, body any) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.createB(body))
+// AddOptions are the options of [Service.Add].
+type AddOptions struct {
+	// Body is the request body, sent as it is (a map, a json.RawMessage or
+	// any value which marshals to a JSON object).
+	Body any `url:"-"`
+}
+
+// Add certificates to the revocation list. The body (opt.Body) holds the
+// revocation list entries.
+func (s *Service) Add(ctx context.Context, opt AddOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.createB(opt.Body))
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -58,14 +66,16 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-type AddFileFileOptions = core.UploadFileOptions
+// AddFileOptions are the options to add a CRL list from a file. The file is
+// read from FilePath or Reader (see core.UploadFileOptions for the fields).
+type AddFileOptions core.UploadFileOptions
 
 // Add CRL list from file
-func (s *Service) AddFile(ctx context.Context, opt AddFileFileOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.addFileB(opt))
+func (s *Service) AddFile(ctx context.Context, opt AddFileOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.addFileB(core.UploadFileOptions(opt)))
 }
 
-func (s *Service) addFileB(opt AddFileFileOptions) *httpcore.TryRequest {
+func (s *Service) addFileB(opt core.UploadFileOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetMultipartFields(httpcore.NewMultiPartFileFields(opt)...).
