@@ -212,7 +212,7 @@ type LoginOptionTenantAccess struct {
 	OnlyManagementTenantAccess bool `json:"onlyManagementTenantAccess"`
 }
 
-// Update the tenant's access to the authentication configuration of the login
+// UpdateAccess updates the tenant's access to the authentication configuration of the login
 // option with the given type (OAUTH2, OAUTH2_INTERNAL or BASIC, case
 // insensitive) or ID.
 func (s *Service) UpdateAccess(ctx context.Context, typeOrID string, opt UpdateAccessOptions) op.Result[jsonmodels.LoginOption] {

@@ -68,6 +68,7 @@ type CreateTokenOptions struct {
 	Shared            bool   `json:"shared,omitempty"`
 }
 
+// GetDefaultSubscriber returns DefaultSubscriber, or "goc8y" when it is empty.
 func (nt *CreateTokenOptions) GetDefaultSubscriber() string {
 	if nt.DefaultSubscriber != "" {
 		return nt.DefaultSubscriber
