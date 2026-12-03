@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"resty.dev/v3"
 )
 
@@ -76,5 +78,42 @@ func TestListMonthly(t *testing.T) {
 	}
 	if count != 1 {
 		t.Errorf("items = %d, want 1", count)
+	}
+}
+
+// TestListAll verifies that the iterators read the daily and monthly endpoints
+// with the tenant, the date and the device filter, and return every item.
+func TestListAll(t *testing.T) {
+	var paths []string
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path+"?deviceId="+r.URL.Query().Get("deviceId"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"statistics":[{"deviceId":"10","count":3},{"deviceId":"11","count":5}]}`))
+	})
+	defer closeFn()
+
+	paging := pagination.PaginationOptions{PageSize: 2, MaxItems: 2}
+	count := func(it *pagination.Iterator[jsonmodels.DeviceStatistics]) int {
+		n := 0
+		for _, err := range it.Items() {
+			if err != nil {
+				t.Fatalf("iterator: %v", err)
+			}
+			n++
+		}
+		return n
+	}
+	if n := count(svc.ListAllDaily(context.Background(), ListDailyOptions{Tenant: "t123", Date: "2024-01-15", DeviceID: "500", PaginationOptions: paging})); n != 2 {
+		t.Errorf("daily items = %d, want 2", n)
+	}
+	if n := count(svc.ListAllMonthly(context.Background(), ListMonthlyOptions{Tenant: "t123", Date: "2024-01-01", PaginationOptions: paging})); n != 2 {
+		t.Errorf("monthly items = %d, want 2", n)
+	}
+	want := []string{
+		"/tenant/statistics/device/t123/daily/2024-01-15?deviceId=500",
+		"/tenant/statistics/device/t123/monthly/2024-01-01?deviceId=",
+	}
+	if strings.Join(paths, "|") != strings.Join(want, "|") {
+		t.Errorf("requests = %v, want %v", paths, want)
 	}
 }

@@ -35,7 +35,7 @@ var round3cGolden = map[string][]string{
 		"PUT /tenant/trusted-certificates/settings/crl | ct=application/json | accept= | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
 	},
 	"certificaterevocationlist.AddFile": {
-		"PUT /tenant/trusted-certificates/settings/crl | ct=multipart/form-data; boundary=X | accept= | --X\r\nContent-Disposition: form-data; name=\"file\"; filename=\"crl.pem\"\r\nContent-Type: text/plain\r\n\r\n-----BEGIN X509 CRL-----\nabc\n-----END X509 CRL-----\n\r\n--X\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"crl.pem\",\"type\":\"application/octet-stream\"}\r\n--X--\r\n",
+		"PUT /tenant/trusted-certificates/settings/crl | ct=multipart/form-data; boundary=X | accept= | --X\r\nContent-Disposition: form-data; name=\"file\"; filename=\"crl.pem\"\r\nContent-Type: application/pkix-crl\r\n\r\n-----BEGIN X509 CRL-----\nabc\n-----END X509 CRL-----\n\r\n--X\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"crl.pem\",\"type\":\"application/pkix-crl\"}\r\n--X--\r\n",
 	},
 	"currenttenant.GetVersion": {
 		"GET /tenant/system/options/system/version | ct= | accept=application/json | ",

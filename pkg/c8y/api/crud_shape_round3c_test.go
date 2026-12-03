@@ -171,7 +171,7 @@ func round3cCases(t *testing.T) []restCase {
 			return c.TrustedCertificates.RevocationList.Add(ctx, certificaterevocationlist.AddOptions{Body: raw}).Err
 		}},
 		{"certificaterevocationlist.AddFile", func(c *Client) error {
-			return c.TrustedCertificates.RevocationList.AddFile(ctx, certificaterevocationlist.AddFileOptions{FilePath: crl}).Err
+			return c.TrustedCertificates.RevocationList.AddFile(ctx, certificaterevocationlist.AddFileOptions{FilePath: crl, ContentType: "application/pkix-crl"}).Err
 		}},
 
 		{"applicationplugins.ListPlugins", func(c *Client) error {
