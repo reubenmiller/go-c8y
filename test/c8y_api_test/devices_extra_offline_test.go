@@ -40,9 +40,9 @@ func Test_Devices_CRUD(t *testing.T) {
 	findRes := client.Devices.Find(ctx, devices.FindOptions{Type: "thin-edge.io"})
 	require.NoError(t, findRes.Err)
 
-	measRes := client.Devices.ListSupportedMeasurements(ctx, id)
+	measRes := client.Devices.ListSupportedMeasurements(ctx, id, devices.ListSupportedMeasurementsOptions{})
 	_ = measRes
-	seriesRes := client.Devices.ListSupportedSeries(ctx, id)
+	seriesRes := client.Devices.ListSupportedSeries(ctx, id, devices.ListSupportedSeriesOptions{})
 	_ = seriesRes
 }
 

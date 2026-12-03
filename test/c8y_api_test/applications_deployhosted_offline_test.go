@@ -84,7 +84,7 @@ func Test_Applications_DeployHosted_NewFromFolder(t *testing.T) {
 	appName := "webapp" + testingutils.RandomString(6)
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), `{"name":"`+appName+`","key":"`+appName+`-key","contextPath":"`+appName+`-ctx"}`)
 
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Path: dir})
+	result := client.Applications.DeployHosted(ctx, "", "", applications.DeployHostedOptions{Path: dir})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusCreated, result.Status)
 
@@ -117,7 +117,7 @@ func Test_Applications_DeployHosted_NewFromZip(t *testing.T) {
 		"index.html": "<html>zip</html>",
 	})
 
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Path: zipPath})
+	result := client.Applications.DeployHosted(ctx, "", "", applications.DeployHostedOptions{Path: zipPath})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusCreated, result.Status)
 
@@ -145,7 +145,7 @@ func Test_Applications_DeployHosted_ManifestInZip(t *testing.T) {
 		applications.HostedManifestFile: `{"name":"` + appName + `","key":"custom-key"}`,
 	})
 
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Path: zipPath})
+	result := client.Applications.DeployHosted(ctx, "", "", applications.DeployHostedOptions{Path: zipPath})
 	require.NoError(t, result.Err)
 	assert.Equal(t, appName, result.Data.Name())
 	assert.Equal(t, "custom-key", result.Data.Key())
@@ -165,9 +165,8 @@ func Test_Applications_DeployHosted_UpdateExisting(t *testing.T) {
 	require.NoError(t, existing.Err)
 
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{
+	result := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{
 		Path: dir,
-		Name: appName,
 	})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusUpdated, result.Status)
@@ -196,9 +195,8 @@ func Test_Applications_DeployHosted_IgnoresAppOfOtherOwner(t *testing.T) {
 	require.NoError(t, parentApp.Err)
 
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{
+	result := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{
 		Path:  dir,
-		Name:  appName,
 		Owner: client.Auth().Tenant,
 	})
 	require.NoError(t, result.Err)
@@ -212,13 +210,12 @@ func Test_Applications_DeployHosted_SkipActivation(t *testing.T) {
 
 	appName := "skipact" + testingutils.RandomString(6)
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
-	first := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Path: dir, Name: appName})
+	first := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{Path: dir})
 	require.NoError(t, first.Err)
 	activeID := first.Data.Get("activeVersionId").String()
 
-	second := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{
+	second := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{
 		Path:           dir,
-		Name:           appName,
 		SkipActivation: true,
 	})
 	require.NoError(t, second.Err)
@@ -237,7 +234,7 @@ func Test_Applications_DeployHosted_SkipUpload(t *testing.T) {
 
 	appName := "skipup" + testingutils.RandomString(6)
 	before := srv.AppBinaries.Count()
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Name: appName, SkipUpload: true})
+	result := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{SkipUpload: true})
 	require.NoError(t, result.Err)
 	assert.Equal(t, op.StatusCreated, result.Status)
 	assert.Equal(t, appName, result.Data.Name())
@@ -253,16 +250,15 @@ func Test_Applications_DeployHosted_KeepBinaries(t *testing.T) {
 
 	uploaded := []string{}
 	for range 4 {
-		result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{
+		result := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{
 			Path:         dir,
-			Name:         appName,
 			KeepBinaries: 2,
 		})
 		require.NoError(t, result.Err)
 		uploaded = append(uploaded, result.Meta["binaryId"].(string))
 	}
 
-	binaries := client.Applications.ListBinaries(ctx, "name:"+appName)
+	binaries := client.Applications.ListBinaries(ctx, "name:"+appName, applications.ListBinariesOptions{})
 	require.NoError(t, binaries.Err)
 	remaining := []string{}
 	for item, err := range binaries.Items() {
@@ -280,15 +276,14 @@ func Test_Applications_DeployHosted_KeepBinariesKeepsActive(t *testing.T) {
 	appName := "rotateactive" + testingutils.RandomString(6)
 	dir := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
 
-	first := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Path: dir, Name: appName})
+	first := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{Path: dir})
 	require.NoError(t, first.Err)
 	activeID := first.Meta["binaryId"].(string)
 
 	var last string
 	for range 2 {
-		res := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{
+		res := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{
 			Path:           dir,
-			Name:           appName,
 			SkipActivation: true,
 			KeepBinaries:   1,
 		})
@@ -296,7 +291,7 @@ func Test_Applications_DeployHosted_KeepBinariesKeepsActive(t *testing.T) {
 		last = res.Meta["binaryId"].(string)
 	}
 
-	binaries := client.Applications.ListBinaries(ctx, first.Data.ID())
+	binaries := client.Applications.ListBinaries(ctx, first.Data.ID(), applications.ListBinariesOptions{})
 	require.NoError(t, binaries.Err)
 	remaining := []string{}
 	for item, err := range binaries.Items() {
@@ -311,12 +306,12 @@ func Test_Applications_DeployHosted_InvalidPath(t *testing.T) {
 	client, _ := newDeployHostedClient(t)
 	ctx := context.Background()
 
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{
+	result := client.Applications.DeployHosted(ctx, "", "", applications.DeployHostedOptions{
 		Path: filepath.Join(t.TempDir(), "does-not-exist"),
 	})
 	require.Error(t, result.Err)
 
-	result = client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Name: "noPath"})
+	result = client.Applications.DeployHosted(ctx, "", "noPath", applications.DeployHostedOptions{})
 	require.Error(t, result.Err)
 }
 
@@ -329,7 +324,7 @@ func Test_Applications_DeployHosted_DryRun(t *testing.T) {
 	appsBefore := srv.Applications.Count()
 	binariesBefore := srv.AppBinaries.Count()
 
-	result := client.Applications.DeployHosted(ctx, applications.DeployHostedOptions{Path: dir, Name: appName})
+	result := client.Applications.DeployHosted(ctx, "", appName, applications.DeployHostedOptions{Path: dir})
 	require.NoError(t, result.Err)
 	assert.Equal(t, true, result.Meta["created"])
 	assert.Nil(t, result.Meta["binaryId"])

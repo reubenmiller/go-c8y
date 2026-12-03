@@ -212,16 +212,13 @@ func TestAlarmService_BulkUpdateAlarms(t *testing.T) {
 
 	client.SetDebug(true)
 	// Update list of alarms
-	updatedList := client.Alarms.UpdateList(
-		context.Background(),
-		alarms.BulkUpdateOptions{
-			Source: testDevice.Data.ID(),
-			Status: []types.AlarmStatus{"ACTIVE"},
-		},
-		map[string]any{
+	updatedList := client.Alarms.UpdateList(context.Background(), alarms.UpdateListOptions{
+		Source: testDevice.Data.ID(),
+		Status: []types.AlarmStatus{"ACTIVE"},
+		Body: map[string]any{
 			"status": "CLEARED",
 		},
-	)
+	})
 
 	/*
 		Note:

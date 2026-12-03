@@ -12,7 +12,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/enrollment"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
@@ -111,7 +110,7 @@ func Test_Enrollment_Register(t *testing.T) {
 	require.NoError(t, csvErr)
 	fmt.Printf("\n\n%s\n\n", csvContents)
 
-	regResult := client.Devices.Registration.CreateBulk(ctx, core.UploadFileOptions{
+	regResult := client.Devices.Registration.CreateBulk(ctx, registration.CreateBulkOptions{
 		Reader: csvContents,
 	})
 	require.NoError(t, regResult.Err)
@@ -128,8 +127,7 @@ func Test_Enrollment_Register(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, deviceID, csr.Subject.CommonName)
 
-	enrollResult := client.Devices.Enrollment.Enroll(ctx, enrollment.EnrollOptions{
-		ExternalID:      deviceID,
+	enrollResult := client.Devices.Enrollment.Enroll(ctx, deviceID, enrollment.EnrollOptions{
 		OneTimePassword: otp,
 		CSR:             csr,
 	})

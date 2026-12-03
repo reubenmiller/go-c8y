@@ -38,8 +38,7 @@ func Test_Devices_Enroll_Register(t *testing.T) {
 
 	id := "enroll" + testingutils.RandomString(8)
 	called := false
-	result := client.Devices.Enroll(ctx, devices.EnrollOptions{
-		ExternalID:             id,
+	result := client.Devices.Enroll(ctx, id, devices.EnrollOptions{
 		CSR:                    newCSR(t, id),
 		RemoveRequest:          true,
 		Register:               true,
@@ -59,18 +58,16 @@ func Test_Devices_Enroll_RegisteredByUser(t *testing.T) {
 	id := "enroll" + testingutils.RandomString(8)
 	var required devices.RegistrationRequired
 	attempts := 0
-	result := client.Devices.Enroll(ctx, devices.EnrollOptions{
-		ExternalID: id,
-		CSR:        newCSR(t, id),
-		Interval:   50 * time.Millisecond,
+	result := client.Devices.Enroll(ctx, id, devices.EnrollOptions{
+		CSR:      newCSR(t, id),
+		Interval: 50 * time.Millisecond,
 		OnRegistrationRequired: func(r devices.RegistrationRequired) {
 			required = r
 		},
 		OnAttemptError: func(error) {
 			// The user registers the device after the first attempt
 			if attempts++; attempts == 1 {
-				reg := client.Devices.Registration.Register(ctx, registration.RegisterOptions{
-					ExternalID:    required.ExternalID,
+				reg := client.Devices.Registration.Register(ctx, "", required.ExternalID, "", registration.RegisterOptions{
 					AuthType:      registration.AuthTypeCertificates,
 					EnrollmentOTP: required.OneTimePassword,
 				})
@@ -92,11 +89,10 @@ func Test_Devices_Enroll_Timeout(t *testing.T) {
 	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 
-	result := client.Devices.Enroll(context.Background(), devices.EnrollOptions{
-		ExternalID: "notregistered",
-		CSR:        newCSR(t, "notregistered"),
-		Interval:   50 * time.Millisecond,
-		Timeout:    300 * time.Millisecond,
+	result := client.Devices.Enroll(context.Background(), "notregistered", devices.EnrollOptions{
+		CSR:      newCSR(t, "notregistered"),
+		Interval: 50 * time.Millisecond,
+		Timeout:  300 * time.Millisecond,
 	})
 	require.ErrorIs(t, result.Err, devices.ErrEnrollTimeout)
 	require.ErrorIs(t, result.Err, context.DeadlineExceeded)
@@ -114,8 +110,7 @@ func Test_Devices_Enroll_DryRun(t *testing.T) {
 		requests = append(requests, req.Method+" "+req.URL.Path)
 	})
 	before := srv.ManagedObjects.Count()
-	result := client.Devices.Enroll(ctx, devices.EnrollOptions{
-		ExternalID:    "dryrun01",
+	result := client.Devices.Enroll(ctx, "dryrun01", devices.EnrollOptions{
 		CSR:           newCSR(t, "dryrun01"),
 		RemoveRequest: true,
 		Register:      true,

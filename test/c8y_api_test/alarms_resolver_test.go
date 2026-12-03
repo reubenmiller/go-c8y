@@ -127,12 +127,12 @@ func Test_Alarms_UpdateList_WithDeviceResolver(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithMockResponses(context.Background(), true)
 
-	opts := alarms.BulkUpdateOptions{
+	opts := alarms.UpdateListOptions{
 		Source: managedobjects.ByName("device01"),
+		Body:   map[string]string{"status": "ACKNOWLEDGED"},
 	}
-	body := map[string]string{"status": "ACKNOWLEDGED"}
 
-	result := client.Alarms.UpdateList(ctx, opts, body)
+	result := client.Alarms.UpdateList(ctx, opts)
 	if result.Err != nil {
 		t.Fatalf("UpdateList failed: %v", result.Err)
 	}

@@ -66,7 +66,7 @@ func Test_Applications_SubscribeUnsubscribe(t *testing.T) {
 	subResult := client.Applications.Subscribe(ctx, client.Auth().Tenant, createResult.Data.Self())
 	require.NoError(t, subResult.Err)
 
-	unsubResult := client.Applications.Unsubscribe(ctx, client.Auth().Tenant, createResult.Data.ID())
+	unsubResult := client.Applications.Unsubscribe(ctx, client.Auth().Tenant, createResult.Data.ID(), applications.UnsubscribeOptions{})
 	require.NoError(t, unsubResult.Err)
 }
 

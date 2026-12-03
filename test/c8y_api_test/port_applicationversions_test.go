@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"strings"
 	"testing"
 
@@ -31,7 +32,7 @@ func createTestPlugin(t *testing.T, client *api.Client, version string, tags []s
 	pluginID := createResult.Data.ID()
 
 	// Upload version
-	versionResult := client.Applications.Versions.CreateFromFile(ctx, pluginID, uiExamplePluginURL, version, tags)
+	versionResult := client.Applications.Versions.CreateFromFile(ctx, pluginID, uiExamplePluginURL, version, versions.CreateFromFileOptions{Tags: tags})
 	require.NoError(t, versionResult.Err)
 
 	t.Cleanup(func() {
@@ -70,7 +71,7 @@ func Test_ApplicationVersions_GetVersionByTag(t *testing.T) {
 	appID := createTestPlugin(t, client, "1.0.1", []string{"latest", "tag1"})
 
 	// List versions by tag
-	result := client.Applications.Versions.ListByTag(ctx, appID, "tag1")
+	result := client.Applications.Versions.ListByTag(ctx, appID, "tag1", versions.ListByTagOptions{})
 
 	require.NoError(t, result.Err)
 
@@ -94,7 +95,7 @@ func Test_ApplicationVersions_GetVersionByName(t *testing.T) {
 	appID := createTestPlugin(t, client, "1.0.2", []string{"tag1"})
 
 	// Get version by name
-	result := client.Applications.Versions.ListByVersion(ctx, appID, "1.0.2")
+	result := client.Applications.Versions.ListByVersion(ctx, appID, "1.0.2", versions.ListByVersionOptions{})
 
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
@@ -129,7 +130,7 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	})
 
 	// Create first version
-	version1Result := client.Applications.Versions.CreateFromFile(ctx, pluginID, uiExamplePluginURL, "2.5.0", []string{"latest", "tag1"})
+	version1Result := client.Applications.Versions.CreateFromFile(ctx, pluginID, uiExamplePluginURL, "2.5.0", versions.CreateFromFileOptions{Tags: []string{"latest", "tag1"}})
 	require.NoError(t, version1Result.Err)
 	assert.Equal(t, 201, version1Result.HTTPStatus)
 	assert.Equal(t, "2.5.0", version1Result.Data.Version())
@@ -138,7 +139,7 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	assert.Contains(t, version1Result.Data.Tags(), "tag1")
 
 	// Create second version
-	version2Result := client.Applications.Versions.CreateFromFile(ctx, pluginID, uiExamplePluginURL, "2.5.1", []string{"latest", "tagA"})
+	version2Result := client.Applications.Versions.CreateFromFile(ctx, pluginID, uiExamplePluginURL, "2.5.1", versions.CreateFromFileOptions{Tags: []string{"latest", "tagA"}})
 	require.NoError(t, version2Result.Err)
 	assert.Equal(t, 201, version2Result.HTTPStatus)
 	assert.Equal(t, "2.5.1", version2Result.Data.Version())
@@ -169,6 +170,6 @@ func Test_ApplicationVersions_CRUD_Extension(t *testing.T) {
 	assert.Equal(t, 200, activateResult.HTTPStatus)
 
 	// Delete by version (the non-active version)
-	result := client.Applications.Versions.DeleteByVersion(ctx, pluginID, "2.5.1")
+	result := client.Applications.Versions.DeleteByVersion(ctx, pluginID, "2.5.1", versions.DeleteByVersionOptions{})
 	require.NoError(t, result.Err)
 }
