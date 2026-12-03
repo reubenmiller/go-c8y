@@ -3,9 +3,13 @@ package firmwareitems
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,5 +111,54 @@ func TestCreateBodyWithTypedFields(t *testing.T) {
 	}
 	if bodies[1]["description"] != "d" || bodies[1]["name"] != "linux" || bodies[1]["c8y_Filter"] == nil {
 		t.Errorf("body = %v, want the typed fields over the Body", bodies[1])
+	}
+}
+
+// TestUpsertLinksUploadedBinaryAsChildAddition verifies that the upsert of an
+// existing firmware item with a file assigns the uploaded binary to the item
+// as a child addition (an existing managed object), and does not create a new
+// managed object from the binary id.
+func TestUpsertLinksUploadedBinaryAsChildAddition(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "fw.bin")
+	if err := os.WriteFile(file, []byte("firmware"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var calls []string
+	var additionBody string
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		calls = append(calls, r.Method+" "+r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/inventory/managedObjects/10":
+			_, _ = w.Write([]byte(`{"id":"10","type":"c8y_Firmware","name":"linux"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/inventory/binaries":
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"id":"77","self":"https://example.com/inventory/binaries/77"}`))
+		case r.URL.Path == "/inventory/managedObjects/10/childAdditions":
+			b, _ := io.ReadAll(r.Body)
+			additionBody = string(b)
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/inventory/managedObjects/10":
+			_, _ = w.Write([]byte(`{"id":"10","type":"c8y_Firmware","name":"linux"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	defer closeFn()
+
+	res := svc.Upsert(context.Background(), "10", CreateOptions{Name: "linux", File: UploadFileOptions{FilePath: file}})
+	if res.Err != nil {
+		t.Fatalf("Upsert: %v", res.Err)
+	}
+	if want := "POST /inventory/managedObjects/10/childAdditions"; !slices.Contains(calls, want) {
+		t.Fatalf("calls = %v, want %q", calls, want)
+	}
+	if !strings.Contains(additionBody, `"id":"77"`) {
+		t.Errorf("childAdditions body = %q, want a reference to the binary id 77", additionBody)
+	}
+	if slices.Contains(calls, "POST /inventory/managedObjects") {
+		t.Errorf("a managed object was created from the binary id: %v", calls)
 	}
 }

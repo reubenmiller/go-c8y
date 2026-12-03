@@ -10,7 +10,7 @@ something other than its default 404 page or a 405. The gaps are an allowlist
 (`internal/pkg/fakeserver/testdata/fakeserver_coverage_gaps.txt`) that may only shrink: the test fails
 for a new SDK endpoint that is neither handled nor listed.
 
-**250 of 306 distinct endpoints (method and path) are handled.**
+**250 of 324 distinct endpoints (method and path) are handled.**
 
 | Service | Method | Path | Handled |
 |---|---|---|---|
@@ -62,7 +62,6 @@ for a new SDK endpoint that is neither handled nor listed.
 | bulkoperations | GET | `/devicecontrol/bulkoperations/{id}` | yes |
 | bulkoperations | PUT | `/devicecontrol/bulkoperations/{id}` | yes |
 | bulkoperations | GET | `/devicecontrol/operations` | yes |
-| configuration | GET | `/inventory/managedObjects` | yes |
 | databroker | GET | `/databroker/connectors` | yes |
 | databroker | GET | `/databroker/connectors/{id}` | yes |
 | databroker | PUT | `/databroker/connectors/{id}` | yes |
@@ -82,6 +81,24 @@ for a new SDK endpoint that is neither handled nor listed.
 | dataprep | PUT | `/service/dataprep/v1/rules/{ruleName}/deployed` | no |
 | dataprep | GET | `/service/dataprep/v1/rules/{ruleName}/draft` | no |
 | dataprep | POST | `/service/dataprep/v1/run-tests` | no |
+| deploymentmanager/deployments | GET | `/service/deployment-admin-api/deployments` | no |
+| deploymentmanager/deployments | POST | `/service/deployment-admin-api/deployments` | no |
+| deploymentmanager/deployments | DELETE | `/service/deployment-admin-api/deployments/{key}` | no |
+| deploymentmanager/deployments | GET | `/service/deployment-admin-api/deployments/{key}` | no |
+| deploymentmanager/deployments | PUT | `/service/deployment-admin-api/deployments/{key}` | no |
+| deploymentmanager/deployments | GET | `/service/deployment-admin-api/deployments/{key}/gate-configuration` | no |
+| deploymentmanager/deployments | PUT | `/service/deployment-admin-api/deployments/{key}/gate-configuration` | no |
+| deploymentmanager/deployments | GET | `/service/deployment-admin-api/deployments/{key}/statistics` | no |
+| deploymentmanager/targetstates | GET | `/service/deployment-admin-api/deployments/{key}/targetstates` | no |
+| deploymentmanager/targetstates | POST | `/service/deployment-admin-api/deployments/{key}/targetstates` | no |
+| deploymentmanager/targetstates | GET | `/service/deployment-admin-api/deployments/{key}/targetstates/active` | no |
+| deploymentmanager/targetstates | GET | `/service/deployment-admin-api/deployments/{key}/targetstates/latest` | no |
+| deploymentmanager/targetstates | DELETE | `/service/deployment-admin-api/deployments/{key}/targetstates/{version}` | no |
+| deploymentmanager/targetstates | GET | `/service/deployment-admin-api/deployments/{key}/targetstates/{version}` | no |
+| deploymentmanager/targetstates | PUT | `/service/deployment-admin-api/deployments/{key}/targetstates/{version}` | no |
+| deploymentmanager/targetstates | POST | `/service/deployment-admin-api/deployments/{key}/targetstates/{version}/activate` | no |
+| deploymentmanager/targetstates | POST | `/service/deployment-admin-api/deployments/{key}/targetstates/{version}/publish` | no |
+| deploymentmanager/targetstates | GET | `/service/deployment-admin-api/deployments/{key}/targetstates/{version}/threshold` | no |
 | devicegroups | GET | `/inventory/managedObjects` | yes |
 | deviceprofiles | GET | `/inventory/managedObjects` | yes |
 | devices | POST | `/devicecontrol/deviceAccessToken` | no |
@@ -236,6 +253,7 @@ for a new SDK endpoint that is neither handled nor listed.
 | remoteaccess/remoteaccess_configurations | GET | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
 | remoteaccess/remoteaccess_configurations | PUT | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
 | repository/configuration | GET | `/inventory/managedObjects` | yes |
+| repository/configuration | POST | `/inventory/managedObjects` | yes |
 | repository/configuration | DELETE | `/inventory/managedObjects/{id}` | yes |
 | repository/configuration | GET | `/inventory/managedObjects/{id}` | yes |
 | repository/configuration | PUT | `/inventory/managedObjects/{id}` | yes |
@@ -389,6 +407,8 @@ for a new SDK endpoint that is neither handled nor listed.
 | Endpoint | Reason |
 |---|---|
 | DELETE `/service/dataprep/v1/rules/{ruleName}` | dataprep rule and test engine semantics are large |
+| DELETE `/service/deployment-admin-api/deployments/{key}` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| DELETE `/service/deployment-admin-api/deployments/{key}/targetstates/{version}` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
 | DELETE `/service/dtm/assets/{assetId}` | digital twin manager (models, assets, definitions) is a large microservice API |
 | DELETE `/service/dtm/assets/{assetId}/devices/{deviceId}` | digital twin manager (models, assets, definitions) is a large microservice API |
 | DELETE `/service/dtm/assets/{assetId}/linkedSeries` | digital twin manager (models, assets, definitions) is a large microservice API |
@@ -405,6 +425,15 @@ for a new SDK endpoint that is neither handled nor listed.
 | GET `/service/dataprep/v1/rules` | dataprep rule and test engine semantics are large |
 | GET `/service/dataprep/v1/rules/{ruleName}/deployed` | dataprep rule and test engine semantics are large |
 | GET `/service/dataprep/v1/rules/{ruleName}/draft` | dataprep rule and test engine semantics are large |
+| GET `/service/deployment-admin-api/deployments` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/gate-configuration` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/statistics` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/targetstates` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/targetstates/active` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/targetstates/latest` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/targetstates/{version}` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| GET `/service/deployment-admin-api/deployments/{key}/targetstates/{version}/threshold` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
 | GET `/service/dtm/assets` | digital twin manager (models, assets, definitions) is a large microservice API |
 | GET `/service/dtm/assets/count` | digital twin manager (models, assets, definitions) is a large microservice API |
 | GET `/service/dtm/assets/externalIds/{externalId}` | digital twin manager (models, assets, definitions) is a large microservice API |
@@ -427,6 +456,10 @@ for a new SDK endpoint that is neither handled nor listed.
 | POST `/service/datahub/dremio/api/v3/sql` | data hub (dremio jobs, offloading) is a separate microservice with its own data model |
 | POST `/service/datahub/sql` | data hub (dremio jobs, offloading) is a separate microservice with its own data model |
 | POST `/service/dataprep/v1/run-tests` | dataprep rule and test engine semantics are large |
+| POST `/service/deployment-admin-api/deployments` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| POST `/service/deployment-admin-api/deployments/{key}/targetstates` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| POST `/service/deployment-admin-api/deployments/{key}/targetstates/{version}/activate` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| POST `/service/deployment-admin-api/deployments/{key}/targetstates/{version}/publish` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
 | POST `/service/dtm/assets` | digital twin manager (models, assets, definitions) is a large microservice API |
 | POST `/service/dtm/assets/{assetId}/devices/{deviceId}` | digital twin manager (models, assets, definitions) is a large microservice API |
 | POST `/service/dtm/assets/{assetId}/linkedSeries` | digital twin manager (models, assets, definitions) is a large microservice API |
@@ -439,6 +472,9 @@ for a new SDK endpoint that is neither handled nor listed.
 | POST `/tenant/tenants/{tenantId}/trusted-certificates/bulk` | bulk certificate upload needs the X.509 validation of the real platform |
 | POST `/tenant/trusted-certificates/verify-cert-chain` | needs the X.509 chain validation of the real platform |
 | PUT `/service/dataprep/v1/rules/{ruleName}/deployed` | dataprep rule and test engine semantics are large |
+| PUT `/service/deployment-admin-api/deployments/{key}` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| PUT `/service/deployment-admin-api/deployments/{key}/gate-configuration` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
+| PUT `/service/deployment-admin-api/deployments/{key}/targetstates/{version}` | deployment manager (deployments, target states, gates) is a separate microservice with its own data model |
 | PUT `/service/dtm/assets/{assetId}` | digital twin manager (models, assets, definitions) is a large microservice API |
 | PUT `/service/dtm/assets/{assetId}/linkedSeries/{fragment}/{series}/label` | digital twin manager (models, assets, definitions) is a large microservice API |
 | PUT `/service/dtm/definitions/{kind}` | digital twin manager (models, assets, definitions) is a large microservice API |
