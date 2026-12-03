@@ -1,7 +1,9 @@
 package eventbinaries
 
 import (
+	"bytes"
 	"context"
+	"io"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -68,9 +70,32 @@ func (s *Service) createB(eventID string, opt core.UploadFileOptions) *httpcore.
 //
 // It will first try to add a new binary to an event, but if a binary already exists (as indicated by a http 409 response)
 // then it is replaced by sending a PUT.
-// If the existing binary is only replaced, then some meta information might not be updated
+// If the existing binary is only replaced, then some meta information might not be updated.
+//
+// A Reader is read again for the PUT: it is rewound to where it was when it is
+// an io.Seeker, otherwise its content is buffered in memory before the upload.
 func (s *Service) Upsert(ctx context.Context, eventID string, opt CreateOptions) op.Result[jsonmodels.EventBinary] {
 	upload := core.UploadFileOptions(opt)
+	var rewind func() error
+	if upload.FilePath == "" && upload.Reader != nil {
+		rs, ok := upload.Reader.(io.ReadSeeker)
+		if !ok {
+			data, err := io.ReadAll(upload.Reader)
+			if err != nil {
+				return op.Failed[jsonmodels.EventBinary](err, false)
+			}
+			rs = bytes.NewReader(data)
+			upload.Reader = rs
+		}
+		start, err := rs.Seek(0, io.SeekCurrent)
+		if err != nil {
+			return op.Failed[jsonmodels.EventBinary](err, false)
+		}
+		rewind = func() error {
+			_, err := rs.Seek(start, io.SeekStart)
+			return err
+		}
+	}
 	result := httpcore.Execute(ctx, s.createB(eventID, upload), jsonmodels.NewEventBinary)
 	if result.Err == nil {
 		return result
@@ -78,6 +103,11 @@ func (s *Service) Upsert(ctx context.Context, eventID string, opt CreateOptions)
 
 	if !core.ErrHasStatus(result.Err, 409) {
 		return result
+	}
+	if rewind != nil {
+		if err := rewind(); err != nil {
+			return op.Failed[jsonmodels.EventBinary](err, false)
+		}
 	}
 	return httpcore.Execute(ctx, s.updateB(eventID, upload), jsonmodels.NewEventBinary)
 }

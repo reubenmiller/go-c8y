@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -190,5 +192,52 @@ func TestDelete(t *testing.T) {
 	}
 	if path != "/event/events/12345/binaries" {
 		t.Errorf("path = %q, want /event/events/12345/binaries", path)
+	}
+}
+
+// onlyReader hides the io.Seeker of the reader which it wraps.
+type onlyReader struct{ io.Reader }
+
+// TestUpsertSendsTheContentAgainAfterConflict verifies that the PUT after the
+// 409 carries the same content as the first POST, for a seekable reader, a
+// reader which cannot seek (buffered) and a file path.
+func TestUpsertSendsTheContentAgainAfterConflict(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "data.bin")
+	if err := os.WriteFile(file, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]CreateOptions{
+		"seekable":     {Reader: strings.NewReader("data")},
+		"not seekable": {Reader: onlyReader{strings.NewReader("data")}},
+		"file path":    {FilePath: file},
+	}
+	for name, opt := range cases {
+		t.Run(name, func(t *testing.T) {
+			var postBody, putBody string
+			svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				if r.Method == http.MethodPost {
+					postBody = string(b)
+					w.WriteHeader(http.StatusConflict)
+					_, _ = w.Write([]byte(`{"error":"already exists"}`))
+					return
+				}
+				putBody = string(b)
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"id":"b1"}`))
+			})
+			defer closeFn()
+
+			res := svc.Upsert(context.Background(), "12345", opt)
+			if res.Err != nil {
+				t.Fatalf("Upsert: %v", res.Err)
+			}
+			if !strings.Contains(postBody, "data") {
+				t.Errorf("POST body = %q, want the content", postBody)
+			}
+			if putBody != "data" {
+				t.Errorf("PUT body = %q, want %q", putBody, "data")
+			}
+		})
 	}
 }
