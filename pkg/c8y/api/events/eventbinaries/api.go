@@ -1,7 +1,9 @@
 package eventbinaries
 
 import (
+	"bytes"
 	"context"
+	"io"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -68,9 +70,21 @@ func (s *Service) createB(eventID string, opt core.UploadFileOptions) *httpcore.
 //
 // It will first try to add a new binary to an event, but if a binary already exists (as indicated by a http 409 response)
 // then it is replaced by sending a PUT.
-// If the existing binary is only replaced, then some meta information might not be updated
+// If the existing binary is only replaced, then some meta information might not be updated.
+//
+// A Reader is read again for the PUT: it is rewound to where it was when it is
+// an io.Seeker which can seek (a pipe such as os.Stdin cannot), otherwise its
+// content is buffered in memory before the upload.
 func (s *Service) Upsert(ctx context.Context, eventID string, opt CreateOptions) op.Result[jsonmodels.EventBinary] {
 	upload := core.UploadFileOptions(opt)
+	var rewind func() error
+	if upload.FilePath == "" && upload.Reader != nil {
+		var err error
+		upload.Reader, rewind, err = replayable(upload.Reader)
+		if err != nil {
+			return op.Failed[jsonmodels.EventBinary](err, false)
+		}
+	}
 	result := httpcore.Execute(ctx, s.createB(eventID, upload), jsonmodels.NewEventBinary)
 	if result.Err == nil {
 		return result
@@ -79,7 +93,35 @@ func (s *Service) Upsert(ctx context.Context, eventID string, opt CreateOptions)
 	if !core.ErrHasStatus(result.Err, 409) {
 		return result
 	}
+	if rewind != nil {
+		if err := rewind(); err != nil {
+			return op.Failed[jsonmodels.EventBinary](err, false)
+		}
+	}
 	return httpcore.Execute(ctx, s.updateB(eventID, upload), jsonmodels.NewEventBinary)
+}
+
+// replayable returns a reader with the content of r and a function which
+// rewinds it to where it starts. r itself is used when it can seek, otherwise
+// its content is buffered in memory.
+func replayable(r io.Reader) (io.Reader, func() error, error) {
+	if rs, ok := r.(io.ReadSeeker); ok {
+		if start, err := rs.Seek(0, io.SeekCurrent); err == nil {
+			return rs, func() error {
+				_, err := rs.Seek(start, io.SeekStart)
+				return err
+			}, nil
+		}
+	}
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	br := bytes.NewReader(data)
+	return br, func() error {
+		_, err := br.Seek(0, io.SeekStart)
+		return err
+	}, nil
 }
 
 // Update an event binary

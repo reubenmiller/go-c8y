@@ -3,6 +3,8 @@
 # Regenerate with: UPDATE=1 go test ./internal/pkg/fakeserver -run TestFakeServerCoverage
 # Format: METHOD /path # reason
 DELETE /service/dataprep/v1/rules/{ruleName} # dataprep rule and test engine semantics are large
+DELETE /service/deployment-admin-api/deployments/{key} # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+DELETE /service/deployment-admin-api/deployments/{key}/targetstates/{version} # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
 DELETE /service/dtm/assets/{assetId} # digital twin manager (models, assets, definitions) is a large microservice API
 DELETE /service/dtm/assets/{assetId}/devices/{deviceId} # digital twin manager (models, assets, definitions) is a large microservice API
 DELETE /service/dtm/assets/{assetId}/linkedSeries # digital twin manager (models, assets, definitions) is a large microservice API
@@ -19,6 +21,15 @@ GET /service/dataprep/v1/diagnostics # dataprep rule and test engine semantics a
 GET /service/dataprep/v1/rules # dataprep rule and test engine semantics are large
 GET /service/dataprep/v1/rules/{ruleName}/deployed # dataprep rule and test engine semantics are large
 GET /service/dataprep/v1/rules/{ruleName}/draft # dataprep rule and test engine semantics are large
+GET /service/deployment-admin-api/deployments # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key} # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/gate-configuration # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/statistics # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/targetstates # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/targetstates/active # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/targetstates/latest # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/targetstates/{version} # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+GET /service/deployment-admin-api/deployments/{key}/targetstates/{version}/threshold # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
 GET /service/dtm/assets # digital twin manager (models, assets, definitions) is a large microservice API
 GET /service/dtm/assets/count # digital twin manager (models, assets, definitions) is a large microservice API
 GET /service/dtm/assets/externalIds/{externalId} # digital twin manager (models, assets, definitions) is a large microservice API
@@ -41,6 +52,10 @@ POST /service/datahub/dremio/api/v3/job/{id}/cancel # data hub (dremio jobs, off
 POST /service/datahub/dremio/api/v3/sql # data hub (dremio jobs, offloading) is a separate microservice with its own data model
 POST /service/datahub/sql # data hub (dremio jobs, offloading) is a separate microservice with its own data model
 POST /service/dataprep/v1/run-tests # dataprep rule and test engine semantics are large
+POST /service/deployment-admin-api/deployments # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+POST /service/deployment-admin-api/deployments/{key}/targetstates # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+POST /service/deployment-admin-api/deployments/{key}/targetstates/{version}/activate # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+POST /service/deployment-admin-api/deployments/{key}/targetstates/{version}/publish # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
 POST /service/dtm/assets # digital twin manager (models, assets, definitions) is a large microservice API
 POST /service/dtm/assets/{assetId}/devices/{deviceId} # digital twin manager (models, assets, definitions) is a large microservice API
 POST /service/dtm/assets/{assetId}/linkedSeries # digital twin manager (models, assets, definitions) is a large microservice API
@@ -53,6 +68,9 @@ POST /tenant/statistics/files # multipart upload of the usage statistics reports
 POST /tenant/tenants/{tenantId}/trusted-certificates/bulk # bulk certificate upload needs the X.509 validation of the real platform
 POST /tenant/trusted-certificates/verify-cert-chain # needs the X.509 chain validation of the real platform
 PUT /service/dataprep/v1/rules/{ruleName}/deployed # dataprep rule and test engine semantics are large
+PUT /service/deployment-admin-api/deployments/{key} # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+PUT /service/deployment-admin-api/deployments/{key}/gate-configuration # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
+PUT /service/deployment-admin-api/deployments/{key}/targetstates/{version} # deployment manager (deployments, target states, gates) is a separate microservice with its own data model
 PUT /service/dtm/assets/{assetId} # digital twin manager (models, assets, definitions) is a large microservice API
 PUT /service/dtm/assets/{assetId}/linkedSeries/{fragment}/{series}/label # digital twin manager (models, assets, definitions) is a large microservice API
 PUT /service/dtm/definitions/{kind} # digital twin manager (models, assets, definitions) is a large microservice API

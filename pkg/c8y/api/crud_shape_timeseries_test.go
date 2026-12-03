@@ -257,9 +257,10 @@ var tsBefore = map[string][]string{
 	"eventbinaries.Update": {
 		"PUT /event/events/7/binaries | ct=application/octet-stream | accept=application/json | replaced",
 	},
+	// The PUT after the 409 carries the content again (it was empty: the POST had consumed the reader).
 	"eventbinaries.Upsert existing": {
 		"POST /event/events/7/binaries | ct=multipart/form-data; boundary=B | accept=application/json | --B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\ndata\r\n--B\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"a.txt\",\"type\":\"text/plain; charset=utf-8\"}\r\n--B\r\n",
-		"PUT /event/events/7/binaries | ct=application/octet-stream | accept=application/json | ",
+		"PUT /event/events/7/binaries | ct=application/octet-stream | accept=application/json | data",
 	},
 	"events.Create map": {
 		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
