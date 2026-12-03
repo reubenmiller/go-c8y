@@ -467,6 +467,7 @@ func (s *Service) getStatusB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "managedObjects")
 }
 
+// UploadFileOptions are the options to upload a microservice binary.
 type UploadFileOptions = core.UploadFileOptions
 
 // Upload a new microservice binary by ID or resolver string

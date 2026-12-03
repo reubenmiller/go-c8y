@@ -3,13 +3,13 @@ package api_test
 import (
 	"context"
 	"fmt"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"io"
 	"net/http"
 	"os"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
