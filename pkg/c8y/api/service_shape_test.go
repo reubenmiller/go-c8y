@@ -262,6 +262,12 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 	if strings.HasPrefix(name, "Subscribe") {
 		return v
 	}
+	// R4: a method whose name ends in Stream returns an iterator, whatever
+	// else it returns (checked before the request filter below, so that a
+	// Stream method with another result does not pass as a helper).
+	if strings.HasSuffix(name, "Stream") && (ft.NumOut() != 1 || !isIterator(ft.Out(0))) {
+		v = append(v, "a method whose name ends in Stream returns *pagination.Iterator[T] (realtime subscriptions are SubscribeStream)")
+	}
 
 	// The general shape applies to every method which sends a request.
 	isRequest := ft.NumOut() == 1 && (isOpResult(ft.Out(0)) || isIterator(ft.Out(0)))
@@ -313,9 +319,6 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 		}
 	} else if isIterator(ft.Out(0)) && !strings.HasSuffix(name, "Stream") {
 		v = append(v, "only ListAll methods and methods whose name ends in Stream return an iterator")
-	}
-	if strings.HasSuffix(name, "Stream") && !isIterator(ft.Out(0)) {
-		v = append(v, "a method whose name ends in Stream returns *pagination.Iterator[T] (realtime subscriptions are SubscribeStream)")
 	}
 	// R7: the lookup of GetOrCreate and Upsert is the ref parameter.
 	if (name == "GetOrCreate" || name == "Upsert") && in == 2 && !shapeSingletons[strings.TrimPrefix(strings.TrimPrefix(st.Elem().PkgPath(), apiModulePath), "/")] {
@@ -451,7 +454,8 @@ type GetOptions struct{ ID string }
 type DeleteOptions struct{}
 type DownloadOptions struct{}
 type OtherOptions struct{}
-type ListAllThingsAllOptions struct{}
+type ListThingsAllOptions struct{}
+type ListByAllTagsOptions struct{}
 type PurgeStreamOptions struct{}
 type CreateBulkStreamOptions struct{}
 type LogoutAllUsersOptions struct{}
@@ -488,8 +492,11 @@ func (*shapeProbe) Update(context.Context, string, UpdateOptions) op.Result[stri
 	return op.Result[string]{}
 }
 func (*shapeProbe) Name() string { return "" }
-func (*shapeProbe) ListAllThingsAll(context.Context, ListAllThingsAllOptions) *pagination.Iterator[string] {
+func (*shapeProbe) ListAllThingsAll(context.Context, ListThingsAllOptions) *pagination.Iterator[string] {
 	return nil
+}
+func (*shapeProbe) ListByAllTags(context.Context, ListByAllTagsOptions) op.Result[string] {
+	return op.Result[string]{}
 }
 func (*shapeProbe) PurgeStream(context.Context, PurgeStreamOptions) op.Result[string] {
 	return op.Result[string]{}
@@ -499,6 +506,9 @@ func (*shapeProbe) CreateBulkStream(context.Context, CreateBulkStreamOptions) *p
 }
 func (*shapeProbe) LogoutAllUsers(context.Context, string, LogoutAllUsersOptions) op.Result[core.NoContent] {
 	return op.Result[core.NoContent]{}
+}
+func (*shapeProbe) WatchStream(context.Context, OtherOptions) (<-chan string, error) {
+	return nil, nil
 }
 func (*shapeProbe) DrainIterator(context.Context, DrainIteratorOptions) *pagination.Iterator[string] {
 	return nil
@@ -523,12 +533,16 @@ func TestServiceShape_Rules(t *testing.T) {
 	assert.NotEmpty(t, got["Assign"], "a request method without options")
 	assert.NotEmpty(t, got["ListAllThings"], "ListAll without an iterator")
 	assert.NotEmpty(t, got["CreateRaw"], "Raw suffix")
-	assert.NotEmpty(t, got["ListAllThingsAll"], "All in the name of a list method")
-	assert.NotEmpty(t, got["PurgeStream"], "Stream without an iterator")
-	assert.NotEmpty(t, got["Upsert"], "Upsert without ref")
+	const allRule = "All is only the prefix ListAll in the names of list methods (an operation which is not a list may carry it, like LogoutAllUsers)"
+	const streamRule = "a method whose name ends in Stream returns *pagination.Iterator[T] (realtime subscriptions are SubscribeStream)"
+	assert.Equal(t, []string{allRule}, got["ListAllThingsAll"], "All in the name of a list iterator")
+	assert.Equal(t, []string{allRule}, got["ListByAllTags"], "All in the name of a List method without an iterator")
+	assert.Equal(t, []string{streamRule}, got["PurgeStream"], "Stream without an iterator")
+	assert.Equal(t, []string{streamRule}, got["WatchStream"], "Stream with a result that is not a request (a channel)")
+	assert.Equal(t, []string{"GetOrCreate and Upsert take the lookup as ref string"}, got["Upsert"], "Upsert without ref")
 	assert.Empty(t, got["CreateBulkStream"], "a method ending in Stream may return an iterator")
 	assert.Empty(t, got["LogoutAllUsers"], "All in the name of an operation which is not a list")
-	assert.NotEmpty(t, got["DrainIterator"], "an iterator from a method that is not ListAll or Stream")
+	assert.Equal(t, []string{"only ListAll methods and methods whose name ends in Stream return an iterator"}, got["DrainIterator"], "an iterator from a method that is not ListAll or Stream")
 	assert.NotEmpty(t, got["ResolveID"], "resolver shape")
 	assert.Empty(t, got["Delete"], "the rule shape")
 	assert.Empty(t, got["SubscribeStream"], "subscriptions are not request methods")
