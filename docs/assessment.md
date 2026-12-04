@@ -4,6 +4,31 @@
 **Branch assessed:** `v2`
 **Scope:** The v2 API under `pkg/c8y/api/`, supporting packages under `pkg/`, docs under `docs/`, tests under `test/` and `pkg/`, and coverage of `docs/c8y-oas.yml`.
 
+## Update 2026-12-05: round 4
+
+The SDK was assessed again on 2026-12-04 (origin/v2 at 1118ad76), with go-c8y-cli v3 as the reference consumer. The grades of that assessment replace the scorecard below:
+
+| Dimension | Grade |
+|---|---|
+| First use | B |
+| Results and errors | B |
+| Iteration and concurrency | C+ |
+| Testability and operations | C+ |
+| Consistency and coverage | B+ |
+
+The findings are planned as four openspec changes, in this order (see `openspec/config.yaml`):
+
+1. `openspec/changes/client-lifecycle`: no request in `NewClient`, `Client.Close()`, no `Client.Resty()`, one retry rule by HTTP method, opt-in circuit breaker, `UserAgent`.
+2. `openspec/changes/realtime-streams`: no signal handling in the SDK, a hub that never blocks `Close`, streams that end with their cause, one shared `Stream[T]`.
+3. `openspec/changes/honest-results`: a pure dry run, every non-2xx response is an error (callers opt in with `IgnoreNotFound()` and `IgnoreConflict()`), typed getters and update fields, iterators that keep their errors.
+4. `openspec/changes/shape-residue-and-docs`: positional identity for the membership services, Go names, utility packages moved to `internal/`, enums in `types`, package docs and copyable examples.
+
+The tag `v2.0.0` (`openspec/changes/prepare-v2-release`, task 4.4) waits for these four changes. Work moved after v2.0.0 or dropped is listed in docs/ROADMAP_AFTER_V2.md.
+
+Two claims of the 2026-12-04 assessment were wrong and are corrected in the changes: a POST is not retried on 503 (the extra requests were the hidden tenant lookup of `NewClient`), and `Devices.List` with a non-empty query is limited to devices by the platform.
+
+The rest of this document is the assessment of 2026-06-07 and is kept for its history.
+
 ---
 
 ## How to read this document
@@ -23,6 +48,8 @@ This assessment was produced by five parallel investigations (consistency/UX, OA
 This is a **mature, thoughtfully-architected, mid-rewrite SDK**. The v2 design (generics, `op.Result[T]`, uniform service layer, lazy iterators, device resolvers, dry-run/deferred execution) is genuinely good and consistently applied. API coverage of the Cumulocity REST surface is broad (~85–90% of OAS operations at path granularity). The weak spots are operational rather than architectural: a **broken linter config**, a **`resty` beta pin** under the HTTP layer, **stale "implementation status" docs**, and **copy-paste godoc errors**. None are deep design flaws; most are a day or two of cleanup.
 
 ### Scorecard
+
+This is the scorecard of 2026-06-07. The current grades are in the update at the top.
 
 | Dimension | Grade | Confidence | One-line summary |
 |---|---|---|---|
@@ -198,6 +225,8 @@ Standard/reasonable deps (HIGH): `golang-jwt/jwt/v5`, `tidwall/gjson`+`sjson`, `
 ---
 
 ## Prioritized recommendations
+
+These recommendations are from 2026-06-07. The current plan is the round 4 changes listed in the update at the top.
 
 **P1 — risk reduction (days):**
 1. **Address `resty` pin** — track toward a tagged release or vendor/wrap the HTTP layer behind an interface to limit blast radius. *(HIGH value)*

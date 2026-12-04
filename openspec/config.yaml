@@ -25,16 +25,25 @@ context: |
 
   Source of these changes: docs/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19).
 
-  Roadmap (do in this order; items 1 to 4 and 8 change exported API and must land before tagging v2.0.0):
+  Earlier roadmap (done and archived; rounds 2 and 3 were one-crud-shape, archived 2026-12-04):
   1. decouple-http-client-contracts
   2. consolidate-context-helpers
   3. add-batch-outcomes
   4. add-certificate-token-login
-  5. validate-microservice-callers (security fix; can run in parallel with 1 to 4)
+  5. validate-microservice-callers
   6. cover-latest-core-spec
   7. add-microservice-tenant-lifecycle
-  8. adopt-generic-methods (decided: adopt before v2.0.0; raises the minimum Go version to 1.27)
-  9. prepare-v2-release (last)
+  8. adopt-generic-methods
+
+  Roadmap round 4 (do in this order; every change has breaking API and must land before tagging v2.0.0).
+  Source: the SDK assessment of 2026-12-04 (docs/assessment.md) and the user decisions of 2026-12-05.
+  Each step is an SDK PR into v2 plus a go-c8y-cli PR into v3 that keeps the offline suites unchanged.
+  1. client-lifecycle PR 1a, in parallel with realtime-streams PR 2a (different packages)
+  2. client-lifecycle PR 1b, then realtime-streams PR 2b
+  3. honest-results PR 3a, then PR 3b
+  4. shape-residue-and-docs PR 4a, then PR 4b (docs and examples last, so they describe the final API)
+  5. prepare-v2-release task 4.4 (tag v2.0.0; maintainer decision)
+  Deferred and dropped items: docs/ROADMAP_AFTER_V2.md.
 
 rules:
   proposal:
