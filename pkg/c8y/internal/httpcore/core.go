@@ -16,8 +16,11 @@ import (
 )
 
 type Service struct {
-	Client         *resty.Client
-	RealtimeClient *realtime.Client
+	Client *resty.Client
+	// Realtime returns the realtime client of the api.Client, created on the
+	// first call. Call it for every use: it is nil only in tests which build a
+	// Service by hand.
+	Realtime func() *realtime.Client
 	// Connector opens websocket connections with the client's TLS, proxy,
 	// authorization, middleware and dry-run handling (see api.Client.DialWebsocket).
 	Connector wsdial.Connector

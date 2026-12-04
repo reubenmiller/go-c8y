@@ -18,8 +18,7 @@ import (
 // subscribed to are in the result's metadata.
 func ExampleClient_Realtime() {
 	client := testclient.Must(api.ClientOptions{
-		BaseURL:          "https://example.invalid",
-		SkipTenantLookup: true,
+		BaseURL: "https://example.invalid",
 		Auth: authentication.AuthOptions{
 			Tenant: "t1", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

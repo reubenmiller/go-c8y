@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
@@ -63,9 +64,18 @@ func (ms *mwServer) last(t *testing.T) *http.Request {
 }
 
 func newMWClient(ms *mwServer, mw ...Middleware) *Client {
+	return newMWClientRetry(ms, nil, mw...)
+}
+
+// fastRetry retries count times with a negligible wait.
+func fastRetry(count int) *RetryOptions {
+	return &RetryOptions{Count: count, WaitMin: time.Millisecond, WaitMax: time.Millisecond}
+}
+
+func newMWClientRetry(ms *mwServer, retry *RetryOptions, mw ...Middleware) *Client {
 	return mustNewClient(ClientOptions{
-		BaseURL:          ms.server.URL,
-		SkipTenantLookup: true,
+		BaseURL: ms.server.URL,
+		Retry:   retry,
 		Auth: authentication.AuthOptions{
 			Tenant:   "t100",
 			Username: "user",
@@ -145,8 +155,7 @@ func Test_CountRequests_CountsRetryAttempts(t *testing.T) {
 	ms := newMWServer(t)
 	ms.failFirst = 1
 	var n int64
-	client := newMWClient(ms, CountRequests(&n))
-	client.Resty().SetRetryWaitTime(0).SetRetryMaxWaitTime(0)
+	client := newMWClientRetry(ms, fastRetry(3), CountRequests(&n))
 
 	result := get(client, context.Background())
 	require.NoError(t, result.Err)
@@ -197,8 +206,7 @@ func Test_PrepareRequest_ChangesRequest(t *testing.T) {
 
 func Test_PrepareRequest_ErrorAbortsRequest(t *testing.T) {
 	ms := newMWServer(t)
-	client := newMWClient(ms)
-	client.Resty().SetRetryCount(0)
+	client := newMWClientRetry(ms, fastRetry(0))
 	hookErr := errors.New("hook failed")
 
 	result := client.Request(context.Background(), RequestOptions{
@@ -254,11 +262,4 @@ func Test_Request_RequestBodyStaysStable(t *testing.T) {
 	body, err := io.ReadAll(kept.Request.Body)
 	require.NoError(t, err)
 	assert.True(t, strings.Contains(string(body), `"original"`), "kept request body changed: %s", body)
-}
-
-func Test_Resty_EscapeHatch(t *testing.T) {
-	ms := newMWServer(t)
-	client := newMWClient(ms)
-	require.NotNil(t, client.Resty())
-	assert.Equal(t, strings.TrimSuffix(ms.server.URL, "/"), strings.TrimSuffix(client.Resty().BaseURL(), "/"))
 }

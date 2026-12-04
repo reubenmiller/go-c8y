@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -513,6 +514,69 @@ func middlewareRemoveEmptyTenantID() resty.RequestMiddleware {
 			r.SetPathParam(core.PathParamTenantID, tenant)
 		}
 		return nil
+	}
+}
+
+// middlewareClientTenant sets the {tenantId} path parameter of a request which
+// has none yet (neither WithTenant nor an option of the service method) to the
+// tenant of the client, and looks that tenant up the first time it is needed:
+// the path has {tenantId} and neither the request, the context credentials nor
+// the client know a tenant. It runs after the middleware which set the first
+// two, so it only fills the gap. The tenant is set on the request, never on the
+// shared HTTP client, so requests in flight do not race with ResolveTenant or
+// SetAuth.
+//
+// Nothing is looked up for a dry run or a mock response (nothing is sent), nor
+// when the request carries credentials of its own (WithAuth, WithServiceUser):
+// their tenant is the one to use, and the tenant of the client must not be
+// replaced by it.
+func middlewareClientTenant(c *Client) resty.RequestMiddleware {
+	return func(_ *resty.Client, r *resty.Request) error {
+		if !strings.Contains(r.URL, "{"+core.PathParamTenantID+"}") {
+			return nil
+		}
+		if r.PathParams[core.PathParamTenantID] != "" {
+			return nil
+		}
+		tenant := c.Auth().Tenant
+		if tenant == "" {
+			ctx := r.Context()
+			_, ownCredentials := authentication.AuthFromContext(ctx)
+			if !isNotSent(ctx) && !ownCredentials {
+				if err := c.lookupTenantOnce(ctx); err != nil {
+					return fmt.Errorf("look up the tenant (GET /tenant/currentTenant): %w", err)
+				}
+				tenant = c.Auth().Tenant
+			}
+		}
+		r.SetPathParam(core.PathParamTenantID, tenant)
+		return nil
+	}
+}
+
+// lookupTenantOnce runs ResolveTenant for all the requests which need the
+// tenant at the same time. The lookup runs with the context of the first one;
+// the others wait for it with their own context, and look up again when it
+// ended only because that first context did. A failure is not cached.
+func (c *Client) lookupTenantOnce(ctx context.Context) error {
+	for {
+		ch := c.tenantLookup.DoChan("tenant", func() (any, error) {
+			if c.Auth().Tenant != "" {
+				return nil, nil
+			}
+			return nil, c.ResolveTenant(ctx)
+		})
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case res := <-ch:
+			if res.Err != nil && ctx.Err() == nil &&
+				(errors.Is(res.Err, context.Canceled) || errors.Is(res.Err, context.DeadlineExceeded)) {
+				// the leader's context ended, ours is still good
+				continue
+			}
+			return res.Err
+		}
 	}
 }
 

@@ -69,8 +69,7 @@ func newFakePlatform(t *testing.T) *fakePlatform {
 func newValidatingMicroservice(fp *fakePlatform) *Microservice {
 	ms := &Microservice{
 		Client: testclient.Must(api.ClientOptions{
-			BaseURL:          fp.server.URL,
-			SkipTenantLookup: true,
+			BaseURL: fp.server.URL,
 			Auth: authentication.AuthOptions{Tenant: "management", Username: "bootstrap", Password: "x",
 				AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
 		}),
@@ -263,4 +262,41 @@ func Test_RequireRoles(t *testing.T) {
 
 	w = serve(h, basicReq("t123/admin", "wrong"))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+// The validation request goes through the transport the client was given, so a
+// platform with a certificate the system does not trust works when the client
+// is told to skip the verification, and the request carries the credentials
+// of the caller only, not those of the bootstrap user.
+func Test_Validation_UsesTheTransportOfTheClient(t *testing.T) {
+	var gotAuthorization atomic.Value
+	platform := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuthorization.Store(r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"userName":"alice","effectiveRoles":[{"id":"ROLE_INVENTORY_READ"}]}`))
+	}))
+	t.Cleanup(platform.Close)
+
+	newMS := func(insecure bool) *Microservice {
+		ms, err := NewMicroservice(platform.URL, func(o *api.ClientOptions) {
+			o.InsecureSkipVerify = insecure
+			o.Auth = authentication.AuthOptions{Tenant: "management", Username: "bootstrap", Password: "bootstrap-secret",
+				AuthType: []authentication.AuthType{authentication.AuthTypeBasic}}
+		})
+		require.NoError(t, err)
+		return ms
+	}
+	caller := basicReq("t123/alice", "alice-secret")
+	validate := func(ms *Microservice) error {
+		_, err := ms.currentUser(caller, authentication.AuthOptions{Tenant: "t123", Username: "alice"}, false)
+		return err
+	}
+
+	require.NoError(t, validate(newMS(true)), "the TLS settings of the client apply")
+	want := "Basic " + base64.StdEncoding.EncodeToString([]byte("t123/alice:alice-secret"))
+	assert.Equal(t, want, gotAuthorization.Load(), "the caller's credentials are forwarded, not the bootstrap user's")
+
+	err := validate(newMS(false))
+	require.Error(t, err)
+	assert.ErrorIs(t, err, ErrValidationUnavailable, "without InsecureSkipVerify the certificate is rejected")
 }

@@ -74,8 +74,7 @@ func newProgressClient(t *testing.T, size int) (*Client, *httptest.Server) {
 	}))
 	t.Cleanup(srv.Close)
 	client := mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
+		BaseURL: srv.URL,
 		Auth: authentication.AuthOptions{
 			Tenant: "t1", Username: "u", Password: "p",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

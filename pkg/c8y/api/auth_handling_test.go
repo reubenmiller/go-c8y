@@ -88,8 +88,8 @@ func (s *authServer) api(path string) []authRecord {
 	return out
 }
 
-func (s *authServer) newClient(auth authentication.AuthOptions, eager bool) *Client {
-	return mustNewClient(ClientOptions{BaseURL: s.URL, SkipTenantLookup: true, Auth: auth, EagerLogin: eager})
+func (s *authServer) newClient(auth authentication.AuthOptions) *Client {
+	return mustNewClient(ClientOptions{BaseURL: s.URL, Auth: auth})
 }
 
 const probePath = "/inventory/managedObjects"
@@ -143,7 +143,7 @@ func Test_SetAuth_ClearsPreviousCredentials(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			srv := newAuthServer(t)
-			client := srv.newClient(tt.first, false)
+			client := srv.newClient(tt.first)
 			require.NoError(t, probe(client, t.Context()).Err)
 			assert.NotEmpty(t, srv.last(), "the first credentials are used")
 
@@ -157,7 +157,7 @@ func Test_SetAuth_ClearsPreviousCredentials(t *testing.T) {
 func Test_SetAuth_DropsTokenOfPreviousTokenSource(t *testing.T) {
 	srv := newAuthServer(t)
 	// username and password: the client exchanges them for jwt-1
-	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"}, false)
+	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"})
 	require.NoError(t, probe(client, t.Context()).Err)
 	assert.Equal(t, "Bearer jwt-1", srv.last())
 
@@ -176,7 +176,7 @@ func Test_NewClient_DoesNoNetworkIO(t *testing.T) {
 	srv := newAuthServer(t)
 	creds := authentication.AuthOptions{Tenant: "t1", Username: "u", Password: "p"}
 
-	client := srv.newClient(creds, false)
+	client := srv.newClient(creds)
 	assert.Empty(t, srv.calls(), "NewClient with credentials must not send requests")
 
 	// the token is requested on the first request, once
@@ -191,27 +191,27 @@ func Test_NewClient_LazyWithBasicAuthType(t *testing.T) {
 	client := srv.newClient(authentication.AuthOptions{
 		Username: "u", Password: "p",
 		AuthType: []authentication.AuthType{authentication.AuthTypeBasic},
-	}, false)
+	})
 	require.NoError(t, probe(client, t.Context()).Err)
 	assert.Empty(t, srv.api("/tenant/oauth/token"), "AuthType basic never exchanges a token")
 	assert.Equal(t, basicHeader("u", "p"), srv.last())
 }
 
-func Test_NewClient_EagerLoginOptIn(t *testing.T) {
+func Test_NewClient_SendsNoTokenRequest(t *testing.T) {
 	srv := newAuthServer(t)
-	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"}, true)
-	assert.Len(t, srv.api("/tenant/oauth/token"), 1, "EagerLogin requests the token in NewClient")
-	assert.Equal(t, "jwt-1", client.Auth().Token)
+	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"})
+	assert.Empty(t, srv.calls(), "NewClient sends no request")
+	assert.Empty(t, client.Auth().Token)
 
 	require.NoError(t, probe(client, t.Context()).Err)
 	assert.Len(t, srv.api("/tenant/oauth/token"), 1)
 	assert.Equal(t, "Bearer jwt-1", srv.last())
 }
 
-func Test_NewClient_EagerLoginFailureIsNotFatal(t *testing.T) {
+func Test_TokenFailureFallsBackToBasic(t *testing.T) {
 	srv := newAuthServer(t)
 	srv.tokenStatus = http.StatusUnauthorized
-	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"}, true)
+	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"})
 	require.NoError(t, probe(client, t.Context()).Err)
 	// no token: basic credentials take over
 	assert.Equal(t, basicHeader("u", "p"), srv.last())
@@ -219,7 +219,7 @@ func Test_NewClient_EagerLoginFailureIsNotFatal(t *testing.T) {
 
 func Test_Login_ReusesTokenForRequests(t *testing.T) {
 	srv := newAuthServer(t)
-	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"}, false)
+	client := srv.newClient(authentication.AuthOptions{Username: "u", Password: "p"})
 	tok, err := client.Login(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "jwt-1", tok)
@@ -275,7 +275,7 @@ func Test_AuthorizeWithDeviceFlow_OnlySetsToken(t *testing.T) {
 		Tenant: "t1", Username: "u", Password: "p",
 		AuthType: []authentication.AuthType{authentication.AuthTypeBearer},
 	}
-	client := mustNewClient(ClientOptions{BaseURL: wrapped.URL, SkipTenantLookup: true, Auth: original})
+	client := mustNewClient(ClientOptions{BaseURL: wrapped.URL, Auth: original})
 
 	tok, err := client.AuthorizeWithDeviceFlow(t.Context(), idp.URL+"/init", oauth2_api.AuthEndpoints{
 		TokenURL:               idp.URL + "/token",
@@ -320,7 +320,7 @@ func Test_AuthType_HonouredPerRequest(t *testing.T) {
 			srv := newAuthServer(t)
 			// the token endpoint is unavailable: only static credentials apply
 			srv.tokenStatus = http.StatusNotFound
-			client := srv.newClient(authentication.AuthOptions{}, false)
+			client := srv.newClient(authentication.AuthOptions{})
 			client.SetAuth(tt.auth)
 			require.NoError(t, probe(client, t.Context()).Err)
 			assert.Equal(t, tt.want, srv.last())
@@ -338,7 +338,7 @@ func Test_AuthType_HonouredPerRequest(t *testing.T) {
 func Test_AuthType_AppliesAfterSetAuth(t *testing.T) {
 	srv := newAuthServer(t)
 	creds := authentication.AuthOptions{Username: "u", Password: "p", Token: "tok"}
-	client := srv.newClient(creds, false)
+	client := srv.newClient(creds)
 
 	basic := creds
 	basic.AuthType = []authentication.AuthType{authentication.AuthTypeBasic}
@@ -360,10 +360,10 @@ func Test_AuthType_RequestOverridesClient(t *testing.T) {
 	client := srv.newClient(authentication.AuthOptions{
 		Username: "u", Password: "p",
 		AuthType: []authentication.AuthType{authentication.AuthTypeBasic},
-	}, false)
+	})
 
 	run := func(typ authentication.AuthType) string {
-		rc := client.Resty()
+		rc := client.httpClient
 		req := httpcore.NewTryRequest(rc, rc.R()).WithAuthType(typ)
 		req.Request.Method = http.MethodGet
 		req.Request.URL = probePath
@@ -383,7 +383,7 @@ func Test_AuthType_RequestOverridesClient(t *testing.T) {
 func Test_AuthType_PerRequestContextAuth(t *testing.T) {
 	srv := newAuthServer(t)
 	srv.tokenStatus = http.StatusNotFound
-	client := srv.newClient(authentication.AuthOptions{Token: "client-token"}, false)
+	client := srv.newClient(authentication.AuthOptions{Token: "client-token"})
 
 	ctx := WithAuth(t.Context(), authentication.AuthOptions{
 		Username: "u", Password: "p", Token: "ctx-token",
@@ -424,7 +424,7 @@ func Test_RevokedToken_ConcurrentRequestsRefreshOnce(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	}))
 	defer srv.Close()
-	client := mustNewClient(ClientOptions{BaseURL: srv.URL, SkipTenantLookup: true,
+	client := mustNewClient(ClientOptions{BaseURL: srv.URL,
 		Auth: authentication.AuthOptions{Username: "u", Password: "p"}})
 	_, err := client.currentTokenSource().Token() // jwt-1 is cached and about to be revoked
 	require.NoError(t, err)

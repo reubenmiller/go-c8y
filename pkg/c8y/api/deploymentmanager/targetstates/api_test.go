@@ -47,8 +47,7 @@ func newFake(t *testing.T) (*fake, *targetstates.Service) {
 	}))
 	t.Cleanup(ts.Close)
 	c := testclient.Must(api.ClientOptions{
-		BaseURL:          ts.URL,
-		SkipTenantLookup: true,
+		BaseURL: ts.URL,
 		Auth: authentication.AuthOptions{
 			Tenant: "t100", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

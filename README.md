@@ -48,6 +48,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "could not create the client:", err)
 		os.Exit(1)
 	}
+	defer client.Close()
 
 	result := client.Alarms.List(context.Background(), alarms.ListOptions{
 		Severity: []types.AlarmSeverity{types.AlarmSeverityMajor},
@@ -68,6 +69,16 @@ func main() {
 ```
 
 Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request) and `RequestID` (the `X-Request-ID` response header, when the server sends one).
+
+## Client lifecycle
+
+`api.NewClient` and `api.NewClientFromEnvironment` send no request and start no goroutine, so they work without a server and an unreachable server is not an error of the constructor. What the client needs is done when it is first needed:
+
+- the bearer token is requested on the first request, or by `client.Login(ctx)`;
+- the tenant is looked up (`GET /tenant/currentTenant`) on the first request whose path needs `{tenantId}` when no tenant is set (`ClientOptions.Auth.Tenant`, `C8Y_TENANT`, `api.WithTenant`). Concurrent first requests share one lookup, it uses the context of the request, and a failed lookup is the error of that request and is tried again by the next one. Call `client.ResolveTenant(ctx)` to do it early;
+- the realtime client is created on the first `client.Realtime()` or `SubscribeStream`.
+
+Call `client.Close()` (usually `defer client.Close()`) when the client is no longer needed. It stops the realtime client and closes the idle connections of the transport the client created (not one passed in `ClientOptions.Transport`). It is safe to call more than once and from several goroutines, it does not cancel requests in flight, and requests made afterwards still work, but a new websocket connection fails with `api.ErrClientClosed`.
 
 ## Errors
 
@@ -182,6 +193,24 @@ ctx = api.WithRequestHook(ctx, func(req *http.Request) error {
 })
 result := client.Request(ctx, api.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects/12345"})
 ```
+
+A body which is too large to buffer is streamed with `RequestOptions.Output`: a successful (below 400) response body is copied to the writer as it is read, `Result.Response` stays empty, and an error response is still buffered, so the error keeps its message:
+
+```go
+f, err := os.Create("firmware.bin")
+if err != nil {
+	return err
+}
+defer f.Close()
+result := client.Request(ctx, api.RequestOptions{
+	Method: http.MethodGet,
+	Path:   "/inventory/binaries/12345",
+	Accept: "application/octet-stream",
+	Output: f,
+})
+```
+
+There is no way to reach the HTTP library of the client: use `Middleware` (a `RoundTripper` wrapper), the `RequestOptions` hooks and `RequestOptions.Output` instead.
 
 ## Realtime, Notification 2.0 and remote access
 

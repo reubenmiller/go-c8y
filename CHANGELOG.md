@@ -4,6 +4,27 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Client lifecycle
+
+Part 1a of the change `openspec/changes/client-lifecycle` (round 4): a constructor which sends nothing, a client which can be closed, and no resty type in the public API. go-c8y-cli v3 is updated in the same round and keeps its behavior. Part 1b (retry rule, circuit breaker, `UserAgent`, environment variables) follows.
+
+* **Breaking**: `api.NewClient` and `api.NewClientFromEnvironment` send no request and start no goroutine. Before, `NewClient` called `GET /tenant/currentTenant` when no tenant was given (with the full retry policy and no way to cancel it, only logging an error) and started two goroutines for the realtime client. The tenant is now looked up once, on the first request whose path needs `{tenantId}` and for which no tenant is known (not in a dry run, and not when the request carries its own credentials with `WithAuth`); concurrent first requests share one lookup, it uses the context of that request, a failed lookup is the error of that request (the cause is wrapped) and the next request tries again. The tenant is set on the request, so `ResolveTenant` and `SetAuth` no longer change shared client state while requests are in flight. A program which read `client.Auth().Tenant` right after `NewClient` calls `client.ResolveTenant(ctx)` first.
+* **Breaking** (behavior): the realtime client is created on the first `Client.Realtime()` or `SubscribeStream`, not by `NewClient`.
+* Added `Client.Close() error`: stops the realtime client (if one was created) and closes the idle connections of the transport the client created. Idempotent and safe from several goroutines; later requests still work and a new websocket connection (`DialWebsocket`, realtime, Notification 2.0, remote access) fails with the new `api.ErrClientClosed`. It does not cancel requests in flight and does not close a `ClientOptions.Transport`.
+* **Breaking**: `Client.Resty()` is removed. No exported signature, field or error value names a resty type any more, and `tools/scripts/check-api-surface.sh` has no exception left (`TestAPISurfaceRules` also fails for an exported variable built from a resty value). `v2.0.0` depends on `resty.dev/v3 v3.0.0-rc.4` internally only; a later resty release is an internal change.
+* Added `RequestOptions.Output io.Writer` for `Client.Request`: a successful (below 400) response body is streamed to it, `Result.Response` stays empty and the error of a failed write is the error of the result; the body of an error response is still buffered, so `core.Error` keeps its message. This is the replacement for `Resty()` for large bodies.
+* `pkg/microservice` keeps the transport it gave its client (`Options.HTTPClient.Transport`, or a copy of the default transport with the TLS settings of the client options) and sends the validation requests with it, instead of reading it back through `Resty()`.
+
+| Before | After |
+|---|---|
+| `ClientOptions.SkipTenantLookup: true` | delete it: the constructor sends no request |
+| `ClientOptions.EagerLogin: true` | `client.Login(ctx)` (it returns the token and seeds the token source) |
+| `NewClient` looks up the tenant when none is given (`GET /tenant/currentTenant`) | the lookup happens on the first request that needs `{tenantId}`; `client.ResolveTenant(ctx)` to do it early |
+| `client.Resty()` | `Middleware` (`ClientOptions.Middleware`, `Client.Use`), the `RequestOptions` hooks, `RequestOptions.Output`, `ClientOptions.Retry` |
+| `client.Resty().SetRetryCount(n)`, `SetRetryWaitTime`, `SetRetryMaxWaitTime` | `ClientOptions.Retry` (`Count`, `WaitMin`, `WaitMax`) |
+| `client.Resty().BaseURL()` | `client.BaseURL()` |
+| (no way to stop the client) | `defer client.Close()` |
+
 ### Service shape
 
 Every service method has one shape at v2.0.0, so the SDK reads the same everywhere. The change `openspec/changes/archive/2026-12-04-one-crud-shape` applied it in place, in rounds 1 and 2 (steps 1 to 4c) and round 3 (parts a to c), each round one SDK PR and one go-c8y-cli v3 PR. The rule is R1 to R9 in `docs/API_DESIGN.md`:

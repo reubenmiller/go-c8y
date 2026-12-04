@@ -638,10 +638,13 @@ ctx = api.WithDownloadProgress(ctx, func(read, total int64) { /* response body b
 
 For the file size of a typed upload (binaries, event binaries, applications, firmware, software) set `UploadFileOptions.Progress`. `total` is -1 when the size is not known.
 
-`Client.Request(ctx, api.RequestOptions{...})` calls an endpoint which has no service method and returns an `op.Result[jsondoc.JSONDoc]`. It shares authentication, middleware, dry run and error handling with the typed services. The result keeps the raw body (`Response`), the response headers (`Header`), the status (`HTTPStatus`) and the request that was sent (`Request`, also in a dry run), so it is the only raw API: there is no separate raw result type, and the response body is not streamed (use the typed download methods, or `Client.Resty()`, for streams). See `ExampleWithRequestHook` and `ExampleClient_Request_uploadProgress`.
+`Client.Request(ctx, api.RequestOptions{...})` calls an endpoint which has no service method and returns an `op.Result[jsondoc.JSONDoc]`. It shares authentication, middleware, dry run and error handling with the typed services. The result keeps the raw body (`Response`), the response headers (`Header`), the status (`HTTPStatus`) and the request that was sent (`Request`, also in a dry run), so it is the only raw API: there is no separate raw result type. The response body is buffered, unless `RequestOptions.Output` (an `io.Writer`) is set: then a successful (below 400) body is copied to it as it is read, `Result.Response` stays empty and `OnResponse` sees an empty body, a failed write is the error of the result, and an error response is still buffered so the error keeps its message. See `ExampleWithRequestHook` and `ExampleClient_Request_uploadProgress`.
 
-`client.Resty()` returns the underlying resty client for cases these cannot
-cover. It is not covered by the v2 compatibility guarantee.
+There is no escape hatch to the HTTP library: `Client.Resty()` was removed, so no exported signature, field or error value names a resty type (`task check-api-surface` has no exception). Use `Middleware`, the `RequestOptions` hooks and `RequestOptions.Output`.
+
+### Client lifecycle
+
+`api.NewClient` and `api.NewClientFromEnvironment` do no I/O and start no goroutine. The tenant is looked up on the first request whose path needs `{tenantId}` and for which no tenant is known (one `GET /tenant/currentTenant`, shared by concurrent requests, with the context of the request; a failure is the error of that request and is not cached). The realtime client is created on the first `Client.Realtime()` or `SubscribeStream`. `Client.Close()` stops what the client started; it is idempotent and safe from several goroutines. After `Close`, requests still work and a new websocket connection fails with `api.ErrClientClosed`.
 
 ### Retry and Idempotency
 

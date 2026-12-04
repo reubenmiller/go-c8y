@@ -80,7 +80,7 @@ func raBasicAuth() authentication.AuthOptions {
 }
 
 func raClient(url string, auth authentication.AuthOptions, insecure bool, mw ...api.Middleware) *Client {
-	client := testclient.Must(api.ClientOptions{BaseURL: url, Auth: auth, InsecureSkipVerify: insecure, SkipTenantLookup: true, Middleware: mw})
+	client := testclient.Must(api.ClientOptions{BaseURL: url, Auth: auth, InsecureSkipVerify: insecure, Middleware: mw})
 	ra, err := NewClient(client, ClientOptions{ManagedObjectID: "12345", RemoteAccessID: "1"})
 	if err != nil {
 		panic(err)

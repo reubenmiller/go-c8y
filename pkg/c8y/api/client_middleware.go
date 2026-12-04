@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
-	"resty.dev/v3"
 )
 
 // Middleware wraps the HTTP transport used by the client. It is the standard
@@ -99,16 +98,6 @@ func (c *Client) Use(middleware ...Middleware) {
 	if c.dryRunTransport != nil {
 		c.dryRunTransport.Transport = chainMiddleware(c.baseTransport, c.middleware)
 	}
-}
-
-// Resty returns the underlying resty client.
-//
-// The returned client is NOT covered by the go-c8y v2 compatibility guarantee:
-// resty's API can change between go-c8y releases. Prefer Middleware,
-// RequestOptions hooks, or context options (WithExtraHeaders, …) where they are
-// enough.
-func (c *Client) Resty() *resty.Client {
-	return c.httpClient
 }
 
 func isNotSent(ctx context.Context) bool {

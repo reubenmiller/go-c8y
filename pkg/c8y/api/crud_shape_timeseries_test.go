@@ -68,14 +68,13 @@ func tsRequests(t *testing.T, call func(c *Client) error) []string {
 	}))
 	defer srv.Close()
 	c := mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
+		BaseURL: srv.URL,
+		Retry:   fastRetry(3),
 		Auth: authentication.AuthOptions{
 			Tenant: "t100", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},
 		},
 	})
-	c.Resty().SetRetryWaitTime(0).SetRetryMaxWaitTime(0)
 	_ = call(c)
 	mu.Lock()
 	defer mu.Unlock()

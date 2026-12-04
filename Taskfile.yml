@@ -83,7 +83,7 @@ tasks:
       - go run ./tools/c8ygen lint {{.CLI_ARGS}}
 
   check-api-surface:
-    desc: Fail if a public package exposes resty types (except Client.Resty)
+    desc: Fail if a public package exposes resty types (no exception)
     cmds:
       - ./tools/scripts/check-api-surface.sh
 
