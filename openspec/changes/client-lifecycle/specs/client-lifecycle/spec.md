@@ -1,0 +1,98 @@
+## ADDED Requirements
+
+### Requirement: The constructor sends no request
+`api.NewClient` and `api.NewClientFromEnvironment` SHALL NOT send any request and SHALL NOT start a goroutine. `ClientOptions` SHALL NOT have the fields `SkipTenantLookup` or `EagerLogin`.
+
+#### Scenario: Client without a tenant
+- **WHEN** a caller creates a client with `api.NewClient(api.ClientOptions{BaseURL: srv.URL, Auth: authentication.AuthOptions{Username: "u", Password: "p"}})` against a fake server that records requests
+- **THEN** the fake server has recorded no request and `NewClient` returned no error
+
+#### Scenario: No goroutine at construction
+- **WHEN** a test creates 100 clients and closes none of them
+- **THEN** no goroutine of this module is running
+
+### Requirement: The tenant is looked up on first need
+When a request's path needs `{tenantId}` and no tenant is set by the options, by `api.WithTenant` or by the client, the client SHALL look up the tenant with `GET /tenant/currentTenant` using the context of that request, once for all concurrent requests, and SHALL store it for later requests. A failed lookup SHALL be the error of that request and SHALL NOT be cached.
+
+#### Scenario: First request needs the tenant
+- **WHEN** a client without a tenant lists the applications of the current tenant with `client.Applications.ListByTenant(ctx, applications.ListByTenantOptions{})` and the fake server's tenant is `t100`
+- **THEN** the fake server receives `GET /tenant/currentTenant` followed by `GET /application/applicationsByTenant/t100`, and a second call sends no lookup
+
+#### Scenario: Concurrent first requests
+- **WHEN** 20 goroutines make their first `{tenantId}` request at the same time
+- **THEN** the fake server receives exactly one `GET /tenant/currentTenant`
+
+#### Scenario: Lookup fails, then succeeds
+- **WHEN** the first lookup gets 500 and the second gets 200
+- **THEN** the first request returns an error that wraps the 500, and the second request succeeds after one more lookup
+
+#### Scenario: Request without a tenant path
+- **WHEN** a client without a tenant gets an alarm with `client.Alarms.Get(ctx, "1", alarms.GetOptions{})`
+- **THEN** no `GET /tenant/currentTenant` is sent
+
+### Requirement: Client.Close stops what the client started
+`api.Client` SHALL have `Close() error`. Close SHALL stop every goroutine the client started, including the realtime client's, SHALL be safe to call more than once and from several goroutines, and every call after the first SHALL return nil. The realtime client SHALL be created on the first use of `Client.Realtime()` or of a `SubscribeStream` method.
+
+#### Scenario: Many clients, closed
+- **WHEN** a test creates 100 clients, uses realtime on 10 of them against the fake server, and closes all of them
+- **THEN** the goroutines of this module return to the baseline taken before the first client
+
+#### Scenario: Close twice
+- **WHEN** two goroutines call `client.Close()` at the same time and a third call follows
+- **THEN** all three return nil and the race detector reports nothing
+
+### Requirement: Retry rule by method
+The client SHALL retry GET, HEAD, OPTIONS, PUT and DELETE requests on network errors other than TLS certificate errors, too many redirects and an invalid URL scheme or header, on 429, and on 5xx other than 501. It SHALL retry POST and PATCH requests only on 429 and on 503 with a `Retry-After` header, unless `RetryOptions.RetryNonIdempotent` is true, in which case POST and PATCH follow the rule of GET. Bulk requests SHALL NOT be retried. The number of retries SHALL be at most `RetryOptions.Count`.
+
+#### Scenario: POST after a gateway error
+- **WHEN** `client.Alarms.Create(ctx, alarms.CreateOptions{...})` gets 503 without `Retry-After` and `Retry.Count` is 2
+- **THEN** the fake server receives exactly one `POST /alarm/alarms` and the result has `Attempts == 1`
+
+#### Scenario: POST after Retry-After
+- **WHEN** the same create gets 503 with `Retry-After: 0` and then 201
+- **THEN** the fake server receives two `POST /alarm/alarms` and the result is `Created`
+
+#### Scenario: GET after a server error
+- **WHEN** `client.Alarms.Get` gets 502 twice and then 200 with `Retry.Count` 2
+- **THEN** the result is OK with `Attempts == 3`
+
+#### Scenario: Not implemented is final
+- **WHEN** a GET gets 501
+- **THEN** it is sent once
+
+#### Scenario: Opt in to retry POST
+- **WHEN** `RetryOptions{Count: 1, RetryNonIdempotent: true}` is set and a POST gets 502 and then 201
+- **THEN** the fake server receives two POSTs
+
+#### Scenario: Bulk create is never resent
+- **WHEN** `RetryNonIdempotent` is true and a bulk create gets 500 with a `bulkRequest.fragmentType`
+- **THEN** the fake server receives exactly one `POST /inventory/managedObjects`
+
+### Requirement: Circuit breaker is opt-in and has an SDK error
+The circuit breaker SHALL be off unless `CircuitBreakerOptions.Enabled` is true. When it rejects a request, the error SHALL satisfy `errors.Is(err, api.ErrCircuitOpen)` and `api.IsTemporary(err)` SHALL be true.
+
+#### Scenario: Default client
+- **WHEN** a client with default options sends 20 requests that each get 502
+- **THEN** the fake server receives all of them (with their retries)
+
+#### Scenario: Breaker enabled
+- **WHEN** `CircuitBreakerOptions{Enabled: true, FailureThreshold: 3}` is set and 3 requests fail with 502
+- **THEN** the next request is not sent and its error satisfies `errors.Is(err, api.ErrCircuitOpen)`
+
+### Requirement: User-Agent names the SDK and its version
+Requests and websocket upgrades SHALL send `User-Agent: go-c8y/<module version> (<Go version>; <GOOS>/<GOARCH>)` unless `ClientOptions.UserAgent` is set, in which case they SHALL send exactly that value. `X-Application` SHALL stay `go-client`.
+
+#### Scenario: Default
+- **WHEN** a client with default options sends a request
+- **THEN** its `User-Agent` matches `^go-c8y/\S+ \(go\S+; \w+/\w+\)$`
+
+#### Scenario: Override
+- **WHEN** `ClientOptions{UserAgent: "go-client"}` is set
+- **THEN** HTTP requests and the realtime websocket upgrade send `User-Agent: go-client`
+
+### Requirement: Environment variables are documented and fixed
+Package `authentication` SHALL NOT export mutable variables. README.md SHALL list every environment variable the SDK reads, with its aliases in order of precedence and the constructor that reads it.
+
+#### Scenario: Table and code agree
+- **WHEN** the test that parses the README Configuration table runs
+- **THEN** the variables and their order match the lists `NewClientFromEnvironment` uses, and the test fails when one is added to only one side
