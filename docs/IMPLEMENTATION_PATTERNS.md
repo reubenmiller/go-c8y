@@ -429,7 +429,7 @@ func IsNotFound(err error) bool
 
 **Result error information:**
 ```go
-result := client.Operations.Create(ctx, op)
+result := client.Operations.Create(ctx, operations.CreateOptions{Body: op})
 if result.Err != nil {
     fmt.Printf("Error: %v\n", result.Err)
     fmt.Printf("HTTP Status: %d\n", result.HTTPStatus)
@@ -678,11 +678,10 @@ func WithHeaders(headers map[string]string) RequestOption
 func WithTimeout(timeout time.Duration) RequestOption
 func WithRetry(config RetryConfig) RequestOption
 
-// Usage
-result := client.Operations.Get(ctx, id, 
-    op.WithTenant("t12345"),
-    op.WithTimeout(5*time.Second),
-)
+// Usage (a proposal; today a service method takes one options struct and the
+// request switches are context helpers, see "Context-Based Execution Control"
+// in API_DESIGN.md)
+result := client.Operations.Get(ctx, id, operations.GetOptions{})
 ```
 
 **Status:** Partially implemented. Some services support options, but not standardized across all services.

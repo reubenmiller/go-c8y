@@ -44,7 +44,7 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 - [x] 4b.1 alarms, events, measurements, operations, binaries, eventbinaries, bulkoperations, auditrecords: R1 signatures; `CreateOptions.Body` replaces `CreateRaw`; `alarms.Upsert(ctx, opt)` (the platform matches on type and source, so there is no `ref`)
 - [x] 4b.2 Offline tests as 4a.3 for the typed time-series options
-- [ ] 4b.3 `Count` for events, measurements and operations is not part of this change (after v2.0.0, additive)
+- [x] 4b.3 `Count` for events, measurements and operations is not part of this change (after v2.0.0, additive). Deferred on purpose: it follows after v2.0.0 as an additive change, which needs no change of an existing signature.
 - [x] 4b.4 CLI: 32 files edited (go-c8y-cli#862)
 
 ## 4c. CRUD shape, the rest (api-04)
@@ -67,7 +67,7 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 5. Close
 
-- [ ] 5.1 `shapeExceptions` and the go/ast exception table hold only permanent entries, each with a reason; no entry has the reason `round 3` (PR 6 is merged first)
-- [ ] 5.2 docs/API_DESIGN.md states R1 to R9 as the rule; README, docs/V2.md, docs/DEVICE_RESOLVER_PATTERN.md, docs/IMPLEMENTATION_PATTERNS.md, docs/DEFERRED_EXECUTION.md and examples use the new shapes
-- [ ] 5.3 CHANGELOG: one "Service shape" section that links the per-PR migration tables
-- [ ] 5.4 Regenerate `inventory/report.md`: every row is done or listed as a permanent exception; archive this change
+- [x] 5.1 `shapeExceptions` and the go/ast exception table hold only permanent entries, each with a reason; no entry has the reason `round 3` (PR 6 is merged first; at the close every entry is permanent: no `round 2` or `round 3` entry is left)
+- [x] 5.2 docs/API_DESIGN.md states R1 to R9 as the rule; README, docs/V2.md, docs/DEVICE_RESOLVER_PATTERN.md, docs/IMPLEMENTATION_PATTERNS.md, docs/DEFERRED_EXECUTION.md and examples use the new shapes
+- [x] 5.3 CHANGELOG: one "Service shape" section that links the per-PR migration tables
+- [x] 5.4 Regenerate `inventory/report.md`: every row is done or listed as a permanent exception; archive this change

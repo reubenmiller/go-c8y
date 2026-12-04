@@ -7,7 +7,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Alarms.Get(ctx, "12345")
+//	result := client.Alarms.Get(ctx, "12345", alarms.GetOptions{})
 //	var apiErr *core.Error
 //	if errors.As(result.Err, &apiErr) {
 //		fmt.Println(apiErr.Error())

@@ -295,7 +295,7 @@ Prepare operations (including parameter resolution) without sending, then execut
 ```go
 // Prepare operation with full parameter resolution
 ctx := api.WithDeferredExecution(context.Background(), true)
-prepared := client.ManagedObjects.Delete(ctx, "name:my-device")
+prepared := client.ManagedObjects.Delete(ctx, "name:my-device", managedobjects.DeleteOptions{})
 
 // Inspect the prepared request (device name already resolved to ID)
 fmt.Printf("About to delete: %s\n", prepared.Request.URL.Path)
@@ -504,9 +504,9 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 }
 ```
 
-### The shape rule (target, being applied in round 2)
+### The shape rule
 
-> Status: **target, being applied**. The rules R1 to R9 below are the shape every service has at v2.0.0. Most services do not have it yet; the change `openspec/changes/one-crud-shape` applies it in place, package family by package family, before v2.0.0 is tagged. The tests `TestServiceShape` (reflection) and `TestAPISurfaceRules` (go/ast) in `pkg/c8y/api` check the rules today: what still differs is listed in their exception tables (`service_shape_exceptions_test.go`, `api_surface_exceptions_test.go`), each entry with the PR that removes it (`round 2: PR <n>`; the `round 3` entries for the request methods outside the core verbs are all removed). A new method which breaks a rule fails the tests unless it adds an entry, which a reviewer sees. Until a rule is applied, the signatures in the godoc and the examples of this file are the truth.
+The rules R1 to R9 below are the shape of every service. They were applied in place before v2.0.0 (change `one-crud-shape`, archived in `openspec/changes/archive`), so a signature in the godoc and in this file is the same everywhere. Two tests keep it so: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast) in `pkg/c8y/api`. What may differ is listed in their exception tables (`service_shape_exceptions_test.go`, `api_surface_exceptions_test.go`). Every entry is permanent and has a reason; an entry which matches nothing fails the test. A new method which breaks a rule fails the tests unless it adds an entry, which a reviewer sees. The migration from the shapes before v2.0.0 is in the "Service shape" section of the CHANGELOG.
 
 Every method which sends a request has one signature:
 
@@ -534,13 +534,13 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 **R3 One resolver signature and one ambiguity error.** `ResolveID(ctx context.Context, <parent string>..., ref string, meta map[string]any) (string, error)`; `meta` may be nil, the results are unnamed, the tenant (user groups, trusted certificates) comes from the context (`api.WithTenant`) or the client. The repository `Resolver` types are unexported. A reference which matches more than one resource returns `*core.AmbiguousError` (`errors.Is(err, core.ErrAmbiguous)`). Users, user roles, tenants and binaries resolve by name: a user or role name without a wildcard is its id and is returned without a request, a `*` wildcard (case-insensitive) is looked up and must match exactly one resource. Tenants are found by id, domain or company name, binaries by id or name; a not found error is a 404 `core.Error` (`core.IsNotFound`).
 
-**R4 One iterator type.** Every `ListAll` and `ListAll<Noun>` returns `*pagination.Iterator[T]`. No package declares an alias of it. `ManagedObjects.CreateBulkStream` and `UpdateBulkStream` also return it (they take their items in `opt.Items`, a sequence, and stream the created or updated objects batch by batch); they are permanent entries of the shape test.
+**R4 One iterator type.** Every `ListAll` and `ListAll<Noun>` returns `*pagination.Iterator[T]`, and no other method returns one except a method whose name ends in `Stream` (`ManagedObjects.CreateBulkStream` and `UpdateBulkStream` take their items in `opt.Items`, a sequence, and stream the created or updated objects batch by batch). A method whose name ends in `Stream` returns `*pagination.Iterator[T]`; the realtime `SubscribeStream` methods are the other streams and return a typed stream. No package declares an alias of the iterator.
 
 **R5 Same concept, same option field.** The tenant is `Tenant string`. Device filters keep the REST parameter names (`Source`, `DeviceID`, `AgentID`) and are strings; `ManagedObjectID` of the remote access configurations and the managed object of `Users.DevicePermissions.GetDevicePermissions` and `UpdateDevicePermissions` are resolved like them (`name:`, `ext:`, `query:`). A cascade flag is named after its query parameter and `ForceCascade` is `*bool`, where nil keeps the package default. A status filter uses the typed enum of package `types`.
 
 **R6 One home per concept.** Configuration dumps are managed by `Client.Repository.Configuration` only. Typed enums are declared once, in package `types`. Package `api/model` has no copy of a `jsonmodels` struct unless it is a request type a service uses.
 
-**R7 Method names.** A method which returns raw bytes is `Download`, `Download<Noun>` or `Export`. `All` appears only as the `ListAll` prefix (`Users.LogoutAllUsers`, the name of the platform operation, is a permanent entry of the shape test). Get-or-create and upsert are the two methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`; `ref` is the lookup (a reference form) and `opt` is what `Create` would send. Realtime subscriptions are `SubscribeStream`.
+**R7 Method names.** A method which returns raw bytes is `Download`, `Download<Noun>` or `Export`. `All` appears in the name of a list method only as the `ListAll` prefix. A method which is not a list (it is not named `List...` and does not return an iterator) may have `All` in its name when that is the name of the platform operation (`Users.LogoutAllUsers`, `logoutAllUsers` of the Cumulocity API, which ends every session of a tenant); the test checks that the method is not a list, the reviewer checks the operation name. Get-or-create and upsert are the two methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`; `ref` is the lookup (a reference form) and `opt` is what `Create` would send. A service with a single resource (`TrustedCertificates.CertificateAuthority`) has no `ref`. Four methods have none because the SDK has nothing to look up by a reference, and are permanent entries of the shape test: `Alarms.Upsert(ctx, opt)` (the platform matches the alarm by source and type in the body), `GetOrCreate` and `Upsert` of the digital twin definitions (`DigitalTwin.Definitions.Properties`, `Assets`, ...) (the definition is found by the identifier and, for property definitions, the contexts in `opt.Body`), and `SmartRestTemplates.Upsert` (the collection is found by its external id, which is `opt.Name`). Realtime subscriptions are `SubscribeStream`.
 
 **R8 Context helpers.** A boolean switch is `WithX(ctx, enabled bool)` with a getter `IsX(ctx) bool`. A value a wrapper needs to read back has `XFromContext(ctx) (T, bool)`, like `TenantFromContext`.
 
@@ -548,11 +548,11 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 The inventory family (managed objects, devices, agents, device groups, device profiles, smart groups, the child services and the repository services) has R1 and the get-or-create and upsert methods of R7: `Create(ctx, managedobjects.CreateOptions{Body: body})` is the raw form (typed `Name`, `Type` and `Fragments` go over the `Body`), and `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` take the lookup as `ref` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `softwareitems.ByName`, `firmwareversions.ByVersion`, ...) and what `Create` would send as `opt`.
 
-The time series and file services (alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records) have R1 too: `Get`, `Delete` and `Download` take an empty `GetOptions`, `DeleteOptions` or `DownloadOptions`, `Update` takes `UpdateOptions{Body: body}`, and the `CreateOptions` of alarms, events, measurements and operations have a `Body` over which the typed fields (`Source`, `Type`, `Text`, ...) are applied (`alarms.Upsert` takes the same options). The uploads of binaries and event binaries take `CreateOptions` and `UpdateOptions`, which have the fields of `core.UploadFileOptions`.
+The time series and file services (alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records) have R1 too: `Get`, `Delete` and `Download` take an empty `GetOptions`, `DeleteOptions` or `DownloadOptions`, `Update` takes `UpdateOptions{Body: body}`, and the `CreateOptions` of alarms, events, measurements and operations have a `Body` over which the typed fields (`Source`, `Type`, `Text`, ...) are applied (`alarms.Upsert(ctx, opt)` takes the same options and has no `ref`). The uploads of binaries and event binaries take `CreateOptions` and `UpdateOptions`, which have the fields of `core.UploadFileOptions`.
 
-The remaining core services have R1 too (users, user groups, user roles, trusted certificates, tenants and their options, identity, remote access configurations, applications, microservices, login options, UI plugins, Notification 2.0, features, retention rules, SMART REST templates, the data services and the digital twin manager). The identity moved out of the options into positional parameters: `Users.Get(ctx, "alice", users.GetOptions{})`, `UserGroups.Delete(ctx, usergroups.ByName("admins"), usergroups.DeleteOptions{})`, `TrustedCertificates.Get(ctx, fingerprint, opt)`, `Tenants.Options.Get(ctx, "c8y", "key1", opt)`, `Identity.Get(ctx, "c8y_Serial", "ABC-123", identity.GetOptions{})`, `RemoteAccess.Configurations.Get(ctx, device, configurationID, opt)`. The body is `opt.Body`: `Users.Create(ctx, users.CreateOptions{Body: body})`. The `CreateRaw`, `UpdateRaw`, `CreateTokenRaw` and `CreateCredentialsRaw` of device requests and Notification 2.0 are deleted: `Create(ctx, registration.CreateOptions{Body: body})` is the raw form, the typed fields which are set go over the `Body`, and a reference in the body (`groupId`, `source.id`) is still resolved. `Identity.Create` takes the fields of the request body (`ExternalID`, `Type`) as `identity.CreateOptions`, because they are the whole body. In `dtm`, `Assets.GetOrCreate` and `Assets.Upsert` take the external id as `externalID` and the annotations in `opt.Annotations` (`SubAssets.GetOrCreate` takes the parent and the external id). `Definitions.Get`, `Update` and `Delete` keep their `GetDefinitionOptions`, `UpdateDefinitionOptions` and `DeleteDefinitionOptions`, because the assets of the same package declare `GetOptions`, `UpdateOptions` and `DeleteOptions` with other fields; they are permanent entries of the exception table.
+The remaining core services have R1 too (users, user groups, user roles, trusted certificates, tenants and their options, identity, remote access configurations, applications, microservices, login options, UI plugins, Notification 2.0, features, retention rules, SMART REST templates, the data services and the digital twin manager). The identity moved out of the options into positional parameters: `Users.Get(ctx, "alice", users.GetOptions{})`, `UserGroups.Delete(ctx, usergroups.ByName("admins"), usergroups.DeleteOptions{})`, `TrustedCertificates.Get(ctx, fingerprint, opt)`, `Tenants.Options.Get(ctx, "c8y", "key1", opt)`, `Identity.Get(ctx, "c8y_Serial", "ABC-123", identity.GetOptions{})`, `RemoteAccess.Configurations.Get(ctx, device, configurationID, opt)`. The body is `opt.Body`: `Users.Create(ctx, users.CreateOptions{Body: body})`. The `CreateRaw`, `UpdateRaw`, `CreateTokenRaw` and `CreateCredentialsRaw` of device requests and Notification 2.0 are deleted: `Create(ctx, registration.CreateOptions{Body: body})` is the raw form, the typed fields which are set go over the `Body`, and a reference in the body (`groupId`, `source.id`) is still resolved. `Identity.Create` takes the fields of the request body (`ExternalID`, `Type`) as `identity.CreateOptions`, because they are the whole body. In `dtm`, `Assets.GetOrCreate` and `Assets.Upsert` take the external id as `externalID` and the annotations in `opt.Annotations` (`SubAssets.GetOrCreate` takes the parent and the external id). The definition services (`DigitalTwin.Definitions.Properties`, ...) keep their `GetDefinitionOptions`, `UpdateDefinitionOptions` and `DeleteDefinitionOptions`, because the assets (`AssetService`) of the same package declare `GetOptions`, `UpdateOptions` and `DeleteOptions` with other fields, and one type of one name cannot serve both; they are permanent entries of the exception table.
 
-Until the rules are applied to the other services, one fact about their methods holds:
+One fact about the other methods holds:
 
 * The software and firmware `CreateVersion` / `CreatePatch` are not duplicates of `Create`: `Create(ctx, parentID, opt)` adds a version or patch to an item that exists, while `CreateVersion` / `CreatePatch` first look up or create the item and upload the file.
 
@@ -648,12 +648,12 @@ cover. It is not covered by the v2 compatibility guarantee.
 The Result type tracks retry behavior:
 
 ```go
-result := client.Operations.Create(ctx, op)
+result := client.Operations.Create(ctx, operations.CreateOptions{Body: op})
 
 // Check if operation can be retried: a timeout, 429, 5xx or a connection failure
 if result.Err != nil && result.Retryable {
     // Safe to retry
-    result = client.Operations.Create(ctx, op)
+    result = client.Operations.Create(ctx, operations.CreateOptions{Body: op})
 }
 
 // Check if operation is idempotent (GET, PUT, DELETE, ... but not POST)
@@ -749,7 +749,7 @@ Likewise `api.WithConflictAsError(ctx, true)` keeps the 409 error of creates, as
 Results provide comprehensive error context:
 
 ```go
-result := client.Operations.Create(ctx, op)
+result := client.Operations.Create(ctx, operations.CreateOptions{Body: op})
 if result.Err != nil {
     fmt.Printf("Error: %v\n", result.Err)
     fmt.Printf("HTTP Status: %d\n", result.HTTPStatus)
@@ -1075,6 +1075,6 @@ Services:
 
 Advanced features:
 - [x] Composable services (Devices uses the client's ManagedObjects)
-- [x] Upsert operations (`Upsert*` and `UpsertBy*` on alarms and the repository services)
+- [x] Upsert operations (`Upsert` on alarms and the repository services)
 - [x] Middleware (`api.Middleware`)
 - [ ] Response streaming for large datasets

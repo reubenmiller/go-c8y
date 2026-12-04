@@ -6,8 +6,8 @@
 // method or a struct literal key counts. Run it from the root of the
 // go-c8y-cli checkout (it needs golang.org/x/tools, which go-c8y-cli requires):
 //
-//	GOWORK=off GOFLAGS=-mod=mod go run <go-c8y>/openspec/changes/one-crud-shape/inventory/callsites.go ./... \
-//	    > <go-c8y>/openspec/changes/one-crud-shape/inventory/cli-uses.tsv
+//	GOWORK=off GOFLAGS=-mod=mod go run <go-c8y>/openspec/changes/archive/2026-12-04-one-crud-shape/inventory/callsites.go ./... \
+//	    > <go-c8y>/openspec/changes/archive/2026-12-04-one-crud-shape/inventory/cli-uses.tsv
 //
 // Each output line is: key, count, first locations. Keys use the format of
 // shapes.go: <package>.<Receiver>.<Name>, <package>.<Type>.<Field> or

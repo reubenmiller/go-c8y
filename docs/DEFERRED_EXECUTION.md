@@ -25,7 +25,7 @@ A common pattern in go-c8y-cli is prompting users before destructive operations:
 ```go
 // 1. Prepare the operation (resolves parameters, builds request)
 ctx := api.WithDeferredExecution(context.Background(), true)
-prepared := client.ManagedObjects.Delete(ctx, "device-name")
+prepared := client.ManagedObjects.Delete(ctx, "device-name", managedobjects.DeleteOptions{})
 
 // 2. Inspect the prepared request
 if prepared.Request != nil {
@@ -86,7 +86,7 @@ Deferred execution still resolves parameters through the `source.Resolver` inter
 ```go
 // Device name will be resolved to ID during preparation
 ctx := api.WithDeferredExecution(context.Background(), true)
-prepared := client.ManagedObjects.Delete(ctx, "my-device-name")
+prepared := client.ManagedObjects.Delete(ctx, "my-device-name", managedobjects.DeleteOptions{})
 
 // The request URL contains the resolved ID
 fmt.Println(prepared.Request.URL.Path)
@@ -187,7 +187,7 @@ func main() {
 To cancel a deferred operation, simply don't call `.Execute()`:
 
 ```go
-prepared := client.ManagedObjects.Delete(ctx, deviceID, options)
+prepared := client.ManagedObjects.Delete(ctx, deviceID, managedobjects.DeleteOptions{})
 
 if !userConfirmed() {
     // Just return - operation is cancelled

@@ -321,7 +321,7 @@ func Expand[T, U any](items iter.Seq2[T, error], fn func(T) iter.Seq2[U, error])
 //	    if op.Status() == "SUCCESSFUL" {
 //	        return pipeline.Empty[jsonmodels.Operation]()  // Skip successful operations
 //	    }
-//	    return op.Single(client.Operations.Update(ctx, op.ID(), body))
+//	    return op.Single(client.Operations.Update(ctx, op.ID(), operations.UpdateOptions{Body: body}))
 //	})
 func Empty[T any]() iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {}
@@ -335,7 +335,7 @@ func Empty[T any]() iter.Seq2[T, error] {
 //	    if op.Status() == "SUCCESSFUL" {
 //	        return pipeline.EmptyOf(op)  // Skip - type inferred from op
 //	    }
-//	    return op.Single(client.Operations.Update(ctx, op.ID(), body))
+//	    return op.Single(client.Operations.Update(ctx, op.ID(), operations.UpdateOptions{Body: body}))
 //	})
 func EmptyOf[T any](_ T) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {}
@@ -348,7 +348,7 @@ func EmptyOf[T any](_ T) iter.Seq2[T, error] {
 //	    if op.Status() == "SUCCESSFUL" {
 //	        return pipeline.Single(op)  // Pass through unchanged
 //	    }
-//	    return op.Single(client.Operations.Update(ctx, op.ID(), body))
+//	    return op.Single(client.Operations.Update(ctx, op.ID(), operations.UpdateOptions{Body: body}))
 //	})
 func Single[T any](item T) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {

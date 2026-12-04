@@ -36,7 +36,7 @@ const (
 // For callers who only need the data and error, [Result.Unwrap] provides the
 // standard two-value form:
 //
-//	alarm, err := client.Alarms.Get(ctx, id).Unwrap()
+//	alarm, err := client.Alarms.Get(ctx, id, alarms.GetOptions{}).Unwrap()
 //
 // See docs/API_DESIGN.md §"Result Type" for the full design rationale.
 type Result[T any] struct {
@@ -201,7 +201,7 @@ func (r Result[T]) IsDeferred() bool {
 }
 
 // Execute runs the deferred operation if present, otherwise returns self
-// This allows: prepared := client.Delete(ctx, id); result := prepared.Execute(ctx)
+// This allows: prepared := client.Events.Delete(ctx, id, events.DeleteOptions{}); result := prepared.Execute(ctx)
 func (r Result[T]) Execute(ctx context.Context) Result[T] {
 	if r.executor != nil {
 		return r.executor(ctx)
@@ -216,7 +216,7 @@ func (r Result[T]) Execute(ctx context.Context) Result[T] {
 //
 // Example:
 //
-//	deleteResult := client.Delete(ctx, id).IgnoreNotFound()
+//	deleteResult := client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()
 //	if deleteResult.Err != nil {
 //	    // Only real errors, not 404s
 //	}
@@ -259,7 +259,7 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 
 // IgnoreStatusCodes clears the error if the HTTP status is one of codes.
 //
-//	result := client.Update(ctx, data).IgnoreStatusCodes(404, 409)
+//	result := client.Events.Update(ctx, id, events.UpdateOptions{Body: data}).IgnoreStatusCodes(404, 409)
 func (r Result[T]) IgnoreStatusCodes(codes ...int) Result[T] {
 	for _, code := range codes {
 		if r.HTTPStatus == code {
@@ -311,7 +311,7 @@ func (r Result[T]) IsNotFound() bool {
 // Unwrap returns the data and error in the standard Go two-value form,
 // allowing Result to be used with the familiar idiom:
 //
-//	value, err := client.Alarms.Get(ctx, id).Unwrap()
+//	value, err := client.Alarms.Get(ctx, id, alarms.GetOptions{}).Unwrap()
 //
 // Use this when you only need data and error and don't require the additional
 // metadata (HTTPStatus, Duration, Meta, etc.) carried by Result.
@@ -398,7 +398,7 @@ type Unwrapper interface {
 //
 // Example:
 //
-//	result := client.Operations.Update(ctx, id, data)
+//	result := client.Operations.Update(ctx, id, operations.UpdateOptions{Body: data})
 //	for op, err := range op.Single(result) {
 //	    if err != nil {
 //	        log.Printf("update failed: %v", err)
@@ -426,7 +426,7 @@ func Single[T any](r Result[T]) iter.Seq2[T, error] {
 // Example in a pipeline:
 //
 //	pipeline.Expand(ops, func(operation jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
-//	    result := client.Operations.Update(ctx, operation.ID(), updates)
+//	    result := client.Operations.Update(ctx, operation.ID(), operations.UpdateOptions{Body: updates})
 //	    // If update fails, 'operation' (not zero-value) will be available in OnError
 //	    return op.SingleWithItem(operation, result)
 //	})

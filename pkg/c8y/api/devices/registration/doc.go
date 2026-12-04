@@ -5,9 +5,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Devices.Registration.Register(ctx, registration.RegisterOptions{
-//		ExternalID: "ABC-123",
-//		Name:       "my-device",
-//	})
+//	result := client.Devices.Registration.Register(ctx, "c8y_Serial", "ABC-123", "my-device", registration.RegisterOptions{})
 //	fmt.Println(result.Err)
 package registration

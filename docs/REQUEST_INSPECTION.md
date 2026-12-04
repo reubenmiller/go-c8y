@@ -162,7 +162,7 @@ For go-c8y-cli, you can now:
 
 1. **Show request details before confirmation:**
    ```go
-   result := client.ManagedObjects.Delete(ctx, id, options)
+   result := client.ManagedObjects.Delete(ctx, id, managedobjects.DeleteOptions{})
    
    fmt.Println("About to execute:")
    fmt.Println(formatAsCurl(result.Request))

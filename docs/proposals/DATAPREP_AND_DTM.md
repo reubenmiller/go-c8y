@@ -261,7 +261,7 @@ A package can be tested without deploying it: `Tests.Run(ctx, dataprep.RunOption
 ### 4.6 Scenario: remove a rule (idempotent, safe in `defer`)
 
 ```go
-result := client.DataPreparation.Rules.Delete(ctx, "temperature")
+result := client.DataPreparation.Rules.Delete(ctx, "temperature", dataprep.DeleteOptions{})
 // result.Status: NoContent (deleted) or Skipped (did not exist)
 ```
 
@@ -341,7 +341,7 @@ for rule := range rules.Data.Items() {
 Read a single rule, including its code and tests:
 
 ```go
-rule := client.DataPreparation.Rules.Get(ctx, "tiny-edge-events")
+rule := client.DataPreparation.Rules.Get(ctx, "tiny-edge-events", dataprep.GetOptions{})
 if api.IsNotFound(rule.Err) {
     fmt.Println("not deployed")
 }
