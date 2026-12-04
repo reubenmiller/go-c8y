@@ -4,26 +4,36 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
-### Fixes found in round 2 of the service shape change
+### Service shape
 
-Not breaking: these fix behavior which was wrong. No signature changes.
+Every service method has one shape at v2.0.0, so the SDK reads the same everywhere. The change `openspec/changes/archive/2026-12-04-one-crud-shape` applied it in place, in rounds 1 and 2 (steps 1 to 4c) and round 3 (parts a to c), each round one SDK PR and one go-c8y-cli v3 PR. The rule is R1 to R9 in `docs/API_DESIGN.md`:
 
-* `configuration.Upsert` and `firmwareitems.Upsert` linked the binary which they upload for a `File` to the item with `ChildAdditions.Create`, which creates a new managed object from the JSON string of the binary id (so the link was never made, and the error was only noted in the `_childAdditionError` fragment). They now assign the binary as a child addition of the item with `ChildAdditions.Assign`, as `repoitem.LinkBinary` does for the create. The software and firmware version services were not affected.
-* `eventbinaries.Upsert` with a `Reader` sent an empty `PUT` after the `409` of the first `POST`, because the `POST` had consumed the reader. The reader is rewound when it is an `io.Seeker` which can seek and buffered in memory otherwise (a pipe such as `os.Stdin` cannot seek); a `FilePath` is opened again, as before.
-* The fake server coverage test (`TestFakeServerCoverage`) failed because the deployment manager endpoints were in neither the fake server nor the allowlist. They are in the allowlist now, and `docs/FAKESERVER_COVERAGE.md` is regenerated. `task test-ci` also runs `./internal/...` (about 5 seconds), so this test is part of the CI gate.
+* **R1** `Get`, `Create`, `Update`, `Delete`, `List`, `ListAll` and every other method which sends a request are `(ctx, <identity string>..., opt <Method>Options)`: the identity is positional, there is one options struct, last, and the body is `opt.Body`; there are no `...Raw` methods.
+* **R2, R3** A reference is a `string` (`managedobjects.ByName(...)` and the other `By*` functions return one). `ResolveID(ctx, [parent,] ref string, meta map[string]any) (string, error)` is the one resolver signature, and an ambiguous reference is a `*core.AmbiguousError`.
+* **R4** One iterator type: `*pagination.Iterator[T]`, returned by `ListAll` and by the methods whose name ends in `Stream`.
+* **R5, R6** The same concept has the same option field (`Tenant`, `ForceCascade *bool`, typed statuses), and one home (`Repository.Configuration`, the enums in `types`).
+* **R7** Method names: `Download`, `GetOrCreate`, `Upsert`, `SubscribeStream`, `All` only in `ListAll` (and in the name of a platform operation which is not a list).
+* **R8, R9** Context helpers are `WithX(ctx, enabled bool)` and `IsX(ctx)`; a nested service is a named pointer field, and the constructors are unexported.
 
-### Examples in CI and the last global slog calls
+`TestServiceShape` and `TestAPISurfaceRules` keep it so. Their exception tables hold only permanent entries, each with a reason. The migration tables (old call -> new call) are below, one subsection per PR; none of them was dropped. Use them in this order when you move a program from a pre-release: [Rule and drift tests](#rule-and-drift-tests), steps 1 to 4c, round 3 parts a to c.
 
-* The example modules under `examples/` (each has its own `go.mod` with a `replace` directive to this checkout) are built and checked in CI (`task check-examples`, job `examples`): `go build` and `go vet` read-only (no `GOFLAGS=-mod=mod`), and `go mod tidy -diff` must report no change. The `go.mod` and `go.sum` of `cli-demo`, `cli-login-preference` and `device-enrollment` are tidied.
-* No global `slog` calls are left in `pkg/c8y`, `pkg/microservice` and `pkg/tools` (`pkg/mapbuilder` still logs the jsonnet snippet with `slog.Info` when `C8Y_JSONNET_DEBUG=true`). Added (not breaking): `microservice.Configuration.Logger` (used by `InitConfiguration`; `microservice.New` and `NewMicroservice` set it to the logger of their options), `microservice_builder.BuildOptions.Logger` and `BuildImageOptions.Logger`; a nil logger uses `slog.Default()`, as before. The health endpoints of a microservice log to the logger of its client. These log lines are dropped, as they only repeated what the caller already knows: `authentication.HostFromLookup`/`HostFromEnvironment` ("Setting host from issuer") and the unreadable series definition of `MeasurementSeriesGroup.UnmarshalJSON` (the definition is still kept as an empty one). The `forbidigo` rule of the linter also forbids `slog.Default().Info(...)` and the other levels in `pkg/c8y`, `pkg/microservice` and `pkg/tools`.
+#### Closing the change
 
-### Service shape rule and drift tests
+No exported API changes in this step. It narrows two rules and ends the temporary exceptions:
 
-The shape every service method has at v2.0.0 is written down as rules R1 to R9 in `docs/API_DESIGN.md` (marked "target, being applied") and checked by two tests in `pkg/c8y/api`: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast). What still differs is listed in an exception table per test, each entry with the PR of the change `openspec/changes/one-crud-shape` which removes it; an entry which matches nothing fails the test. There is no API change in this step.
+* A method whose name ends in `Stream` may return `*pagination.Iterator[T]` (`ManagedObjects.CreateBulkStream` and `UpdateBulkStream`), and a method whose name ends in `Stream` must return one unless it is a `Subscribe*`. Before, only `ListAll` methods could return an iterator, and the two bulk streams were exceptions.
+* `All` may appear in the name of a method which is not a list (it is not named `List...` and does not return an iterator) when that is the name of the platform operation: `Users.LogoutAllUsers`. List methods keep the `ListAll` prefix. Before, `LogoutAllUsers` was an exception.
+* `GetOrCreate` and `Upsert` take a `ref`, except in the packages of a single resource (`TrustedCertificates.CertificateAuthority`). The permanent exceptions are `Alarms.Upsert(ctx, opt)` (the platform matches the alarm by source and type in the body), the `GetOrCreate` and `Upsert` of the digital twin definitions (found by the identifier and contexts in the body), and `SmartRestTemplates.Upsert` (found by its external id, `opt.Name`).
+* The digital twin definition services keep `GetDefinitionOptions`, `UpdateDefinitionOptions` and `DeleteDefinitionOptions` (permanent): the asset services of the package declare `GetOptions`, `UpdateOptions` and `DeleteOptions` with other fields.
+* No exception has the reason `round 2` or `round 3`; the reason of every entry is `permanent: ...`. `docs/API_DESIGN.md` says "rule", not "target", and the README, the docs and the package documentation use the new call shapes.
 
-### Service shape, step 1: names and aliases
+#### Rule and drift tests
 
-First step of the change `openspec/changes/one-crud-shape`. No request changes: every renamed method sends the same method, path, query, headers and body as before. go-c8y-cli v3 is updated in the same round.
+The shape every service method has at v2.0.0 is written down as rules R1 to R9 in `docs/API_DESIGN.md` and checked by two tests in `pkg/c8y/api`: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast). What differed was listed in an exception table per test, each entry with the PR of the change `openspec/changes/archive/2026-12-04-one-crud-shape` which removed it (only permanent entries remain, see "Closing the change"); an entry which matches nothing fails the test. There is no API change in this step.
+
+#### Step 1: names and aliases
+
+First step of the change `openspec/changes/archive/2026-12-04-one-crud-shape`. No request changes: every renamed method sends the same method, path, query, headers and body as before. go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: the 51 per-package iterator aliases are removed. `ListAll` and every `ListAll<Noun>` already returned `*pagination.Iterator[T]`; the alias names were another spelling of that type. The methods of the iterator are listed once in the `pagination` package documentation.
 
@@ -64,9 +74,9 @@ First step of the change `openspec/changes/one-crud-shape`. No request changes: 
   | the 76 `NewService(*httpcore.Service, ...)` constructors, `devices.NewServiceWithManagedObjects`, `microservices.NewServiceWithApplications` | unexported; `api.NewClient` is the entry point (no outside code could call them, `httpcore` is internal) |
 * The unexported constructors are registered in `pkg/c8y/internal/servicefactory` by the `init` function of each service package, because Go cannot call an unexported function of another package and the `api` package (and parent services) build the services of other packages.
 
-### Service shape, step 2: references and resolvers
+#### Step 2: references and resolvers
 
-Second step of the change `openspec/changes/one-crud-shape`. No request changes: every call sends the same method, path, query, headers and body as before, and the text of every error is unchanged. go-c8y-cli v3 is updated in the same round.
+Second step of the change `openspec/changes/archive/2026-12-04-one-crud-shape`. No request changes: every call sends the same method, path, query, headers and body as before, and the text of every error is unchanged. go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: a reference is a plain `string`: an id, or a resolver form (`name:`, `ext:<type>:<id>`, `query:`, or a prefix registered with `RegisterResolver`). The typed references and the empty `Ref` structs with `NewRef()` are removed; the `By*` functions are package functions which return `string`. Pass the string itself, there is nothing to convert.
 
@@ -103,9 +113,9 @@ Second step of the change `openspec/changes/one-crud-shape`. No request changes:
   | `client.Repository.Firmware.Get(ctx, ref, opt)`, `.Create`, `.List`, `.ResolveID`, ... | `client.Repository.Firmware.Items.Get(ctx, ref, opt)`, ... |
   | `client.Repository.Software.Get(ctx, ref, opt)`, `.UpsertByName`, ... | `client.Repository.Software.Items.Get(ctx, ref, opt)`, ... |
 
-### Service shape, step 3: option fields and one home per concept
+#### Step 3: option fields and one home per concept
 
-Third step of the change `openspec/changes/one-crud-shape`. Every other request is unchanged: the method, path, query, headers and body of each call are those of the step before, which `TestRepositoryConfigurationRequests` and `TestDeleteForceCascadeNilKeepsTheDefault` check. go-c8y-cli v3 is updated in the same round.
+Third step of the change `openspec/changes/archive/2026-12-04-one-crud-shape`. Every other request is unchanged: the method, path, query, headers and body of each call are those of the step before, which `TestRepositoryConfigurationRequests` and `TestDeleteForceCascadeNilKeepsTheDefault` check. go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: the tenant of an options struct is `Tenant` (27 fields named `TenantID`: `trustedcertificates` 12, `userroles` 6, `usergroups` 3, `applications` 2, and `loginoptions`, `microservices`, `devicestatistics`, `devicepermissions`). The value goes where it did before (the `{tenantId}` path parameter, or the `tenantId` query parameter of the login options). The generated field is renamed in the overlay (`fields: tenantId: name: Tenant`, new in `tools/c8ygen`):
 
@@ -157,9 +167,9 @@ Third step of the change `openspec/changes/one-crud-shape`. Every other request 
   | `model.RetentionRuleDataType`, `model.RetentionRuleDataTypeAlarm`, ... | `types.RetentionRuleDataType`, `types.RetentionRuleDataTypeAlarm`, ... |
   | `model.TrustedCertificateStatus`, `model.TrustedCertificateStatusEnabled`, `...Disabled` | `types.TrustedCertificateStatus`, `types.TrustedCertificateStatusEnabled`, `...Disabled` |
 
-### Service shape, step 4a: CRUD shape of the inventory family
+#### Step 4a: CRUD shape of the inventory family
 
-Fourth step of the change `openspec/changes/one-crud-shape`, for managed objects, devices, agents, device groups, device profiles, smart groups, the three child services and the repository services (software, firmware and configuration). Every call which exists before and after sends the same method, path, query, headers and body, and the options have `Body` first: `Create(ctx, CreateOptions{Body: body})` sends `body` as it is. go-c8y-cli v3 is updated in the same round.
+Fourth step of the change `openspec/changes/archive/2026-12-04-one-crud-shape`, for managed objects, devices, agents, device groups, device profiles, smart groups, the three child services and the repository services (software, firmware and configuration). Every call which exists before and after sends the same method, path, query, headers and body, and the options have `Body` first: `Create(ctx, CreateOptions{Body: body})` sends `body` as it is. go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: `Create` and `Update` of the managed-object family take the options, with the body in `opt.Body`. The options also have the typed fields `Name`, `Type` and `Fragments` (a `model.Fragment` is deep-merged under its key); they are applied over `Body` when they are set, and a `Body` which no typed field changes is sent unchanged. `CreateOptions.Document()` and `UpdateOptions.Document()` return the body which will be sent. `agents`, `devicegroups`, `deviceprofiles`, `smartgroups` and `devices` use the options of `managedobjects` (`type CreateOptions = managedobjects.CreateOptions`), and still add the fragments of their kind to a map body.
 * **Breaking**: `Update` of software items, software versions, firmware items, firmware versions and firmware patches takes `UpdateOptions` (the options of `managedobjects`); `softwareitems.Create` takes `CreateOptions{Body, Annotations}`; `firmwareitems.CreateOptions` has a `Body` and `CreateRaw` is removed (a `Body` is sent as it is, the typed fields go over it). The child services take `CreateOptions{Body}` to create and an empty `GetOptions` to get.
@@ -187,9 +197,9 @@ Fourth step of the change `openspec/changes/one-crud-shape`, for managed objects
 * The three child services (child additions, assets and devices) share one implementation (`managedobjects/internal/childrefs`), and the agents, device groups, device profiles and smart groups share their `Get`, `Update`, `Delete` and `Create` (`internal/lookup.Family`); the repository services share the update, get-or-create and upsert flows (`repository/internal/repoitem`). The public types and their method sets are unchanged.
 * `TestServiceShape` accepts the options of the service's own create (`CreateVersionOptions`, `CreatePatchOptions`) for `GetOrCreate` and `Upsert`, and `Name` of `managedobjects.UpdateOptions` is not an identity field.
 
-### Service shape, step 4b: CRUD shape of the time series and file services
+#### Step 4b: CRUD shape of the time series and file services
 
-Fifth step of the change `openspec/changes/one-crud-shape`, for alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records. Every call which exists before and after sends the same method, path, query, headers and body (`TestCRUDShape_TimeSeriesRequestsUnchanged` compares 45 calls with the requests recorded from the API before this step). go-c8y-cli v3 is updated in the same round.
+Fifth step of the change `openspec/changes/archive/2026-12-04-one-crud-shape`, for alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records. Every call which exists before and after sends the same method, path, query, headers and body (`TestCRUDShape_TimeSeriesRequestsUnchanged` compares 45 calls with the requests recorded from the API before this step). go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: `Get`, `Delete` and `Download` of these services take an options struct as the last parameter (`GetOptions`, `DeleteOptions`, `DownloadOptions`: empty, so that a later v2.x can add a field). The identity stays a positional `string`.
 * **Breaking**: `CreateRaw` of alarms, events, measurements and operations and `UpsertRaw` of alarms are removed. `CreateOptions` has a `Body` first: it is the base document of the request, the typed fields which are not empty (`Source`, `Type`, `Text`, `Severity`, `Status`, `Time`, `DeviceID`, `Description`, `Fragments`) are applied over it, and a `Body` which no typed field changes is sent as it is. A device reference in the body (`source.id`, `deviceId`, `agentId`) is still resolved, and a typed `Source` or `DeviceID` replaces the one of the body. Without a `Body` the typed options send what they sent before (an alarm without `Time` gets the time of now). `Upsert` of alarms takes the same `CreateOptions`.
@@ -210,9 +220,9 @@ Fifth step of the change `openspec/changes/one-crud-shape`, for alarms, events, 
 * `Count` for events, measurements and operations is not part of this change (it is added after v2.0.0).
 * `TestServiceShape` accepts `Name` of the upload options of the binaries (the file name of the multipart body) as it accepts the `Name` of `core.UploadFileOptions`. The create paths of alarms, events, measurements and operations share `internal/bodydoc` (the body of a create from `Body` and typed fields, and the metadata of the resolved source).
 
-### Service shape, step 4c: CRUD shape of the remaining services
+#### Step 4c: CRUD shape of the remaining services
 
-Sixth step of the change `openspec/changes/one-crud-shape`, for users, user groups, user roles, trusted certificates, tenants and their options, identity, remote access configurations, applications, microservices, login options, UI plugins, Notification 2.0, features, retention rules, SMART REST templates, the data broker, DataHub, Data Preparation, device requests (`Devices.Registration`) and the digital twin manager. Every call which exists before and after sends the same method, path, query, headers and body (`TestCRUDShape_RestRequestsUnchanged` compares 132 calls with the requests recorded from the API before this step). go-c8y-cli v3 is updated in the same round.
+Sixth step of the change `openspec/changes/archive/2026-12-04-one-crud-shape`, for users, user groups, user roles, trusted certificates, tenants and their options, identity, remote access configurations, applications, microservices, login options, UI plugins, Notification 2.0, features, retention rules, SMART REST templates, the data broker, DataHub, Data Preparation, device requests (`Devices.Registration`) and the digital twin manager. Every call which exists before and after sends the same method, path, query, headers and body (`TestCRUDShape_RestRequestsUnchanged` compares 132 calls with the requests recorded from the API before this step). go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: the identity of a resource is a positional `string` parameter, not an options field. The tenant stays `opt.Tenant`. The options of `Get`, `Update` and `Delete` have no `ID`, `Fingerprint`, `Category`, `Key`, `Name`, `ManagedObjectID` or `ConfigurationID` field any more.
 * **Breaking**: `Get`, `Delete` and `List` which took only a string take an options struct as the last parameter (`GetOptions`, `DeleteOptions`, `ListOptions`: empty, so that a later v2.x can add a field), and `Create` and `Update` take the body as `opt.Body` (`CreateOptions{Body: body}`, `UpdateOptions{Body: body}`).
@@ -257,9 +267,9 @@ Sixth step of the change `openspec/changes/one-crud-shape`, for users, user grou
 * The `Tenant` field is new in `users.CreateOptions` and `usergroups.CreateOptions` (as in the options of `Update` and `Delete`); it is empty by default, which sends the request as before. The new options of the requests with a body are `opt.Body`; the CHANGELOG entries of step 4a and 4b describe how the typed fields are applied over it.
 * The request of `Devices.Registration.CreateRaw` resolved a group reference in `groupId`; `Create` does the same when `opt.Body` is set, and sends the typed fields as before (no lookup) when it is not.
 
-### Service shape, round 3 part a: request methods of alarms, applications, DataHub, Data Preparation, devices and the digital twin manager
+#### Round 3, part a: request methods of alarms, applications, DataHub, Data Preparation, devices and the digital twin manager
 
-First part of round 3 of the change `openspec/changes/one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)`. The identity (and the name and the key of a hosted application, the external ID of a device) is a positional `string`, the options type is named `<Method>Options` and is the last parameter, and the body and the extra parameters (tags, items, series, the model) are fields of the options. A method without options takes an empty struct (`It has no fields yet.`). The requests are the same as before (method, path, query, headers, body; checked by `TestRound3a_RequestsUnchanged`), with one fix: `Applications.ListByName` no longer adds the query parameter `Name`, the name is only in the path of the request. go-c8y-cli v3 is updated in the same round.
+First part of round 3 of the change `openspec/changes/archive/2026-12-04-one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)`. The identity (and the name and the key of a hosted application, the external ID of a device) is a positional `string`, the options type is named `<Method>Options` and is the last parameter, and the body and the extra parameters (tags, items, series, the model) are fields of the options. A method without options takes an empty struct (`It has no fields yet.`). The requests are the same as before (method, path, query, headers, body; checked by `TestRound3a_RequestsUnchanged`), with one fix: `Applications.ListByName` no longer adds the query parameter `Name`, the name is only in the path of the request. go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: methods without options take an empty `<Method>Options{}`:
 
@@ -322,9 +332,9 @@ First part of round 3 of the change `openspec/changes/one-crud-shape`: the reque
   | `DigitalTwin.Plan(ctx, model, dtm.ApplyOptions{...})` | `DigitalTwin.Plan(ctx, dtm.PlanOptions{Body: model, ...})` (`PlanOptions` has the fields of `ApplyOptions`) |
 * The `round 3` entries of these services are removed from the exception table of `TestServiceShape`. The open decisions stay as they were: `Alarms.Upsert(ctx, opt)` has no reference, and the three options of `dtm.DefinitionService` keep their names.
 
-### Service shape, round 3 part b: request methods of features, inventory, login options, measurements, microservices, Notification 2.0 and the repository
+#### Round 3, part b: request methods of features, inventory, login options, measurements, microservices, Notification 2.0 and the repository
 
-Second part of round 3 of the change `openspec/changes/one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)` (see part a). No request changes: every changed call sends the same method, path, query, headers and body as before (`pkg/c8y/api/crud_shape_round3b_test.go` compares them with the requests recorded before the step). go-c8y-cli v3 is updated in the same round.
+Second part of round 3 of the change `openspec/changes/archive/2026-12-04-one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)` (see part a). No request changes: every changed call sends the same method, path, query, headers and body as before (`pkg/c8y/api/crud_shape_round3b_test.go` compares them with the requests recorded before the step). go-c8y-cli v3 is updated in the same round.
 
 * **Breaking**: methods without options take an empty `<Method>Options{}`:
 
@@ -374,9 +384,9 @@ Second part of round 3 of the change `openspec/changes/one-crud-shape`: the requ
 * `CreateBulkStream` and `UpdateBulkStream` return an iterator without being a `ListAll` method; they are permanent entries of the shape test (the rule "only `ListAll` returns an iterator" has two exceptions).
 * `pkg/microservice` calls the changed `Microservices.Current` methods; its own API does not change.
 
-### Service shape, round 3 part c: request methods of SmartREST templates, tenants, trusted certificates, the UI plugins, user groups, user roles and users
+#### Round 3, part c: request methods of SmartREST templates, tenants, trusted certificates, the UI plugins, user groups, user roles and users
 
-Last part of round 3 of the change `openspec/changes/one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)` (see parts a and b). No request changes: every changed call sends the same method, path, query, headers and body as before (`pkg/c8y/api/crud_shape_round3c_test.go` compares them with the requests recorded before the step). go-c8y-cli v3 is updated in the same round. With this part the shape test covers every request method; `ResolveID`, `Subscribe*` and the entries with a permanent reason are the only ones which stay out.
+Last part of round 3 of the change `openspec/changes/archive/2026-12-04-one-crud-shape`: the request methods outside the core verbs of these services have the general shape `(ctx, <identity string>..., opt <Method>Options)` (see parts a and b). No request changes: every changed call sends the same method, path, query, headers and body as before (`pkg/c8y/api/crud_shape_round3c_test.go` compares them with the requests recorded before the step). go-c8y-cli v3 is updated in the same round. With this part the shape test covers every request method; `ResolveID`, `Subscribe*` and the entries with a permanent reason are the only ones which stay out.
 
 * **Breaking**: methods without options take an empty `<Method>Options{}`:
 
@@ -441,8 +451,21 @@ Last part of round 3 of the change `openspec/changes/one-crud-shape`: the reques
   | `Users.ListGroupsWithUser(ctx, users.ListGroupsOptions{...})`, `ListAllGroupsWithUser` | `... ListGroupsWithUser(ctx, users.ListGroupsWithUserOptions{...})`, `ListAllGroupsWithUser(ctx, users.ListGroupsWithUserOptions{...})` (the same fields) |
   | `Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentOptions{...})`, `ListAllInventoryRoleAssignments` | `... devicepermissions.ListInventoryRoleAssignmentsOptions{...}` (the same fields) |
 * **Not breaking**: the managed object of `Users.DevicePermissions.GetDevicePermissions` and `UpdateDevicePermissions` is resolved like the `Source` of the other services: an ID is used as it is, `name:`, `ext:` and `query:` references are looked up first. `users.Service` and `devicepermissions.Service` take the managed objects service for it (`servicefactory.Register1`; `Client.Users` is built with it).
-* `Users.LogoutAllUsers` is a permanent entry of the shape test: the name is the operation of the Cumulocity API and the rule "`All` is only the prefix `ListAll`" does not apply to it.
+* `Users.LogoutAllUsers` keeps its name: it is the operation of the Cumulocity API, and the rule on `All` in names was narrowed to list methods (see "Closing the change").
 * The `round 3` entries are removed from the exception table of `TestServiceShape`: no entry has the reason `round 3` any more, and the test covers every request method.
+
+#### Fixes found in round 2
+
+Not breaking: these fix behavior which was wrong. No signature changes.
+
+* `configuration.Upsert` and `firmwareitems.Upsert` linked the binary which they upload for a `File` to the item with `ChildAdditions.Create`, which creates a new managed object from the JSON string of the binary id (so the link was never made, and the error was only noted in the `_childAdditionError` fragment). They now assign the binary as a child addition of the item with `ChildAdditions.Assign`, as `repoitem.LinkBinary` does for the create. The software and firmware version services were not affected.
+* `eventbinaries.Upsert` with a `Reader` sent an empty `PUT` after the `409` of the first `POST`, because the `POST` had consumed the reader. The reader is rewound when it is an `io.Seeker` which can seek and buffered in memory otherwise (a pipe such as `os.Stdin` cannot seek); a `FilePath` is opened again, as before.
+* The fake server coverage test (`TestFakeServerCoverage`) failed because the deployment manager endpoints were in neither the fake server nor the allowlist. They are in the allowlist now, and `docs/FAKESERVER_COVERAGE.md` is regenerated. `task test-ci` also runs `./internal/...` (about 5 seconds), so this test is part of the CI gate.
+
+### Examples in CI and the last global slog calls
+
+* The example modules under `examples/` (each has its own `go.mod` with a `replace` directive to this checkout) are built and checked in CI (`task check-examples`, job `examples`): `go build` and `go vet` read-only (no `GOFLAGS=-mod=mod`), and `go mod tidy -diff` must report no change. The `go.mod` and `go.sum` of `cli-demo`, `cli-login-preference` and `device-enrollment` are tidied.
+* No global `slog` calls are left in `pkg/c8y`, `pkg/microservice` and `pkg/tools` (`pkg/mapbuilder` still logs the jsonnet snippet with `slog.Info` when `C8Y_JSONNET_DEBUG=true`). Added (not breaking): `microservice.Configuration.Logger` (used by `InitConfiguration`; `microservice.New` and `NewMicroservice` set it to the logger of their options), `microservice_builder.BuildOptions.Logger` and `BuildImageOptions.Logger`; a nil logger uses `slog.Default()`, as before. The health endpoints of a microservice log to the logger of its client. These log lines are dropped, as they only repeated what the caller already knows: `authentication.HostFromLookup`/`HostFromEnvironment` ("Setting host from issuer") and the unreadable series definition of `MeasurementSeriesGroup.UnmarshalJSON` (the definition is still kept as an empty one). The `forbidigo` rule of the linter also forbids `slog.Default().Info(...)` and the other levels in `pkg/c8y`, `pkg/microservice` and `pkg/tools`.
 
 ### Removed deprecated API and cleanups
 

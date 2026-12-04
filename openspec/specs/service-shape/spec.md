@@ -1,5 +1,8 @@
-## ADDED Requirements
+# service-shape Specification
 
+## Purpose
+Defines the one signature of every service method of the SDK (identity, options, body, results), how references and resolvers look, the method names, iterator types, option field names, context helpers and sub-service fields, and the tests (`TestServiceShape`, `TestAPISurfaceRules`) that keep new code to the rule. Applied by the archived change one-crud-shape.
+## Requirements
 ### Requirement: Core verbs have one signature
 Every exported method named `Get`, `Create`, `Update`, `Delete`, `List`, `ListAll`, `Count`, `GetOrCreate`, `Upsert` or `Download`, or one of these followed by a noun, on a service reachable from `api.Client` SHALL have the parameters `(ctx context.Context, <identity string>..., opt <Name>Options)`, where every identity parameter has type `string`, and the options parameter is a struct value, is not variadic and is the last parameter. `Delete` SHALL return `op.Result[core.NoContent]`, `ListAll` methods SHALL return `*pagination.Iterator[T]`, and the other methods SHALL return `op.Result[T]`.
 
@@ -16,11 +19,11 @@ Every other exported method on a service reachable from `api.Client` that sends 
 
 #### Scenario: Method outside the core verbs
 - **WHEN** `TestServiceShape` walks a service with `func (s *Service) Assign(ctx context.Context, group string, device string) op.Result[T]`
-- **THEN** the test fails and names the method, unless its exception entry has the reason `round 3` before PR 6 lands
+- **THEN** the test fails and names the method, unless it has an exception entry
 
-#### Scenario: Round 3 is not permanent
+#### Scenario: Exceptions are permanent
 - **WHEN** the change is closed
-- **THEN** no entry of `shapeExceptions` has the reason `round 3`
+- **THEN** every entry of `shapeExceptions` has a reason that starts with `permanent:` and says why the method differs, and no entry has a temporary reason (`round 2`, `round 3`)
 
 ### Requirement: Identity is positional
 The parameters that name the addressed resource in the request path SHALL be positional `string` parameters, ordered from the outermost resource to the addressed one. No exported options struct of `Get`, `Update` or `Delete` SHALL have a field that holds the identity of the addressed resource. The tenant is not identity and SHALL stay an options field `Tenant` that defaults to the client tenant.
@@ -74,7 +77,15 @@ When a reference matches more than one resource, the SDK SHALL return an error f
 - **THEN** `errors.As` gives an `*core.AmbiguousError` with `Matches` `["1", "2"]`, `api.IsAmbiguous(err)` is true, and the error text is unchanged
 
 ### Requirement: Iterators have one type
-Every `ListAll` method SHALL return `*pagination.Iterator[T]`. No package SHALL declare an alias of `pagination.Iterator`.
+Every `ListAll` method SHALL return `*pagination.Iterator[T]`. A method whose name ends in `Stream` and is not a `Subscribe*` method SHALL return `*pagination.Iterator[T]`, and no other method SHALL return one. No package SHALL declare an alias of `pagination.Iterator`.
+
+#### Scenario: A stream returns an iterator
+- **WHEN** `TestServiceShape` reads `ManagedObjects.CreateBulkStream` and `UpdateBulkStream`
+- **THEN** both return `*pagination.Iterator[jsonmodels.ManagedObject]` and need no exception entry
+
+#### Scenario: An iterator from another method
+- **WHEN** a method which is neither `ListAll...` nor named `...Stream` returns `*pagination.Iterator[T]`
+- **THEN** `TestServiceShape` fails and names the method
 
 #### Scenario: No iterator aliases
 - **WHEN** `TestAPISurfaceRules` parses `pkg/c8y/api/...`
@@ -99,11 +110,15 @@ Configuration dumps SHALL be managed only by `Client.Repository.Configuration`. 
 - **THEN** the file is uploaded as a binary and the configuration `url` points to it, as `Client.Configuration.Update` did before
 
 ### Requirement: Method names
-A method that returns raw bytes SHALL be named `Download`, `Download<Noun>` or `Export`. `All` SHALL appear in a method name only as the prefix `ListAll`. Get-or-create and upsert SHALL be the methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`. An upsert which the platform matches on the body, with no lookup by the SDK, has no `ref`: `alarms.Upsert(ctx, opt CreateOptions)` (the platform matches an active alarm by its type and source).
+A method that returns raw bytes SHALL be named `Download`, `Download<Noun>` or `Export`. `All` SHALL appear in the name of a list method (one named `List...` or returning an iterator) only as the prefix `ListAll`. A method which is not a list MAY have `All` in its name when that is the name of the platform operation (`Users.LogoutAllUsers`, `logoutAllUsers`). Get-or-create and upsert SHALL be the methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`, with no `ref` in a package of a single resource. An upsert or get-or-create which has no lookup by a reference is a permanent exception with a reason: `alarms.Upsert(ctx, opt CreateOptions)` (the platform matches an active alarm by its type and source in the body), the `GetOrCreate` and `Upsert` of the digital twin definitions (found by the identifier and contexts in the body) and `smartresttemplates.Upsert` (found by its external id, `opt.Name`).
 
 #### Scenario: Binary download
 - **WHEN** a caller uses `client.Binaries.Download(ctx, "77", binaries.DownloadOptions{})` against a fake server
 - **THEN** the request is `GET /inventory/binaries/77` and the result holds the bytes
+
+#### Scenario: The operation name of a non-list method
+- **WHEN** `TestServiceShape` reads `Users.LogoutAllUsers(ctx, tenant, opt)`, which returns `op.Result[core.NoContent]`
+- **THEN** it needs no exception entry, while a method named `ListAllFooAll` or a `...All...` method that returns an iterator fails
 
 #### Scenario: Get or create by name
 - **WHEN** a caller uses `client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName("dev01"), managedobjects.CreateOptions{Name: "dev01"})` and no `dev01` exists
@@ -133,3 +148,4 @@ The tests `TestServiceShape` and `TestAPISurfaceRules` SHALL fail when an export
 #### Scenario: Stale exception
 - **WHEN** an exception entry names a method that now has the right shape or no longer exists
 - **THEN** the test fails and names the entry
+

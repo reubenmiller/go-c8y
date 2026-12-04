@@ -26,7 +26,7 @@ For the vendored core spec, every operation (method + path) SHALL either be impl
 - **THEN** `c8ygen lint` does not report that operation, but still reports a missing `GET` on the same path
 
 ### Requirement: Restricted roles
-The SDK SHALL provide `Tenants.RestrictedRoles` with `List(ctx, opts) op.Result[[]string]`, `Replace(ctx, opts, roles []string)`, `Add(ctx, opts, role string)`, and `Remove(ctx, opts, role string)`, where `opts` is `restrictedroles.Options` and its tenant defaults to the client tenant.
+The SDK SHALL provide `Tenants.RestrictedRoles` with `List(ctx, opt restrictedroles.Options) op.Result[[]string]`, `Replace(ctx, opt restrictedroles.ReplaceOptions)` (the roles are `opt.Roles`), `Add(ctx, role string, opt restrictedroles.AddOptions)`, and `Remove(ctx, role string, opt restrictedroles.RemoveOptions)`, where the tenant of every options struct defaults to the client tenant.
 
 #### Scenario: List
 - **WHEN** `Tenants.RestrictedRoles.List(ctx, restrictedroles.Options{})` is called on a client for tenant `t1`
@@ -41,10 +41,10 @@ The SDK SHALL provide `Tenants.RestrictedRoles` with `List(ctx, opts) op.Result[
 - **THEN** the SDK sends `POST` and then `DELETE` to `…/restricted-roles/ROLE_TENANT_ADMIN`
 
 ### Requirement: SmartREST template external ID
-The SDK SHALL provide `SmartRestTemplates.BindExternalID(ctx, globalID, xID string)`, which sends `POST /inventory/templates/globalId/{globalId}/externalId` with `type` `c8y_SmartRestDeviceIdentifier`.
+The SDK SHALL provide `SmartRestTemplates.BindExternalID(ctx, globalID, xID string, opt smartresttemplates.BindExternalIDOptions)`, which sends `POST /inventory/templates/globalId/{globalId}/externalId` with `type` `c8y_SmartRestDeviceIdentifier`.
 
 #### Scenario: Bind an X-Id
-- **WHEN** `BindExternalID(ctx, "123", "myTemplateXid")` is called
+- **WHEN** `BindExternalID(ctx, "123", "myTemplateXid", smartresttemplates.BindExternalIDOptions{})` is called
 - **THEN** the request body is `{"externalId":"myTemplateXid","type":"c8y_SmartRestDeviceIdentifier"}`
 
 ### Requirement: Trusted certificate bulk upload and chain check
@@ -59,14 +59,14 @@ The SDK SHALL provide `TrustedCertificates.CreateBulk` for `POST /tenant/tenants
 - **THEN** the SDK sends `POST /tenant/trusted-certificates/verify-cert-chain` and returns the platform's validation result
 
 ### Requirement: Operations found by method-level drift
-The SDK SHALL implement the operations that method-level drift detection found missing on paths it already used: removing several children at once (`ChildDevices`, `ChildAssets`, `ChildAdditions` `.UnassignMany`, `DELETE` with a reference collection body), reading the TOTP activity (`Users.Current.TOTP.GetActivity`), and downloading an application binary (`Applications.DownloadBinary`).
+The SDK SHALL implement the operations that method-level drift detection found missing on paths it already used: removing several children at once (`ChildDevices`, `ChildAssets`, `ChildAdditions` `.UnassignMany(ctx, parentID, opt)`, `DELETE` with a reference collection body), reading the TOTP activity (`Users.Current.TOTP.GetActivity(ctx, opt)`), and downloading an application binary (`Applications.DownloadBinary(ctx, id, binaryID, opt)`).
 
 #### Scenario: Remove several child devices
-- **WHEN** `ChildDevices.UnassignMany(ctx, "1", "2", "3")` is called
+- **WHEN** `ChildDevices.UnassignMany(ctx, "1", childdevices.UnassignManyOptions{ChildIDs: []string{"2", "3"}})` is called
 - **THEN** the SDK sends `DELETE /inventory/managedObjects/1/childDevices` with a body referencing managed objects `2` and `3`
 
 #### Scenario: TOTP activity
-- **WHEN** `TOTP.GetActivity(ctx)` is called and the platform answers `{"isActive":true}`
+- **WHEN** `TOTP.GetActivity(ctx, totp.GetActivityOptions{})` is called and the platform answers `{"isActive":true}`
 - **THEN** the result's `IsActive()` is true
 
 ### Requirement: Applications by owner use the owner endpoint

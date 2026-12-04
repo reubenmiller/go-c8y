@@ -1,0 +1,147 @@
+## ADDED Requirements
+
+### Requirement: Core verbs have one signature
+Every exported method named `Get`, `Create`, `Update`, `Delete`, `List`, `ListAll`, `Count`, `GetOrCreate`, `Upsert` or `Download`, or one of these followed by a noun, on a service reachable from `api.Client` SHALL have the parameters `(ctx context.Context, <identity string>..., opt <Name>Options)`, where every identity parameter has type `string`, and the options parameter is a struct value, is not variadic and is the last parameter. `Delete` SHALL return `op.Result[core.NoContent]`, `ListAll` methods SHALL return `*pagination.Iterator[T]`, and the other methods SHALL return `op.Result[T]`.
+
+#### Scenario: Reflection check over the client
+- **WHEN** `TestServiceShape` walks every service reachable from a new `api.Client`
+- **THEN** every core-verb method not listed in `shapeExceptions` has the signature above, and the test fails for the first one which does not
+
+#### Scenario: Empty options are valid
+- **WHEN** a caller uses `client.Alarms.Get(ctx, "123", alarms.GetOptions{})` against a fake server
+- **THEN** the request is `GET /alarm/alarms/123` and the result holds the alarm
+
+### Requirement: Other request methods have the general shape
+Every other exported method on a service reachable from `api.Client` that sends a request (it returns `op.Result[T]` or `*pagination.Iterator[T]`), for example `Assign`, `Unassign`, `Enable`, `Deploy`, `ListByTag` or `UpdateBulk`, SHALL have the parameters `(ctx context.Context, <identity string>..., opt <Method>Options)` under the same rules as the core verbs. `ResolveID` and `Subscribe*` are not request methods in this sense. A request method SHALL NOT be exempt from the rule because its name is not a core verb.
+
+#### Scenario: Method outside the core verbs
+- **WHEN** `TestServiceShape` walks a service with `func (s *Service) Assign(ctx context.Context, group string, device string) op.Result[T]`
+- **THEN** the test fails and names the method, unless it has an exception entry
+
+#### Scenario: Exceptions are permanent
+- **WHEN** the change is closed
+- **THEN** every entry of `shapeExceptions` has a reason that starts with `permanent:` and says why the method differs, and no entry has a temporary reason (`round 2`, `round 3`)
+
+### Requirement: Identity is positional
+The parameters that name the addressed resource in the request path SHALL be positional `string` parameters, ordered from the outermost resource to the addressed one. No exported options struct of `Get`, `Update` or `Delete` SHALL have a field that holds the identity of the addressed resource. The tenant is not identity and SHALL stay an options field `Tenant` that defaults to the client tenant.
+
+#### Scenario: User by positional id
+- **WHEN** a caller uses `client.Users.Get(ctx, "jdoe", users.GetOptions{Tenant: "t2"})`
+- **THEN** the request path is `/user/t2/users/jdoe`
+
+#### Scenario: Tenant option by category and key
+- **WHEN** a caller uses `client.Tenants.Options.Get(ctx, "c8y", "key1", tenantoptions.GetOptions{})`
+- **THEN** the request path is `/tenant/options/c8y/key1`
+
+### Requirement: The body is an options field
+A method that sends a request body SHALL take it as the field `Body any` of its options struct, next to any typed fields. With only `Body` set, the request body SHALL be identical to the JSON encoding of `Body`. Typed fields that are set SHALL be written over the keys of `Body`. The SDK SHALL NOT export methods with the suffix `Raw`.
+
+#### Scenario: Raw body passes through
+- **WHEN** a caller uses `client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "dev01", "c8y_IsDevice": map[string]any{}}})` in dry-run mode
+- **THEN** the request body is `{"c8y_IsDevice":{},"name":"dev01"}`
+
+#### Scenario: Typed fields win over the body
+- **WHEN** a caller creates an alarm with `alarms.CreateOptions{Body: map[string]any{"type": "a", "text": "x"}, Type: "b"}` in dry-run mode
+- **THEN** the request body has `"type":"b"` and `"text":"x"`
+
+#### Scenario: References in a raw body are resolved
+- **WHEN** a caller creates an operation with `Body` holding `"deviceId": "name:dev01"` and the fake server has one device named `dev01` with id 42
+- **THEN** the request body has `"deviceId":"42"`
+
+### Requirement: References are strings
+A parameter or option field that refers to a resource SHALL have type `string` and SHALL accept an id or a resolver form (`name:`, `ext:<type>:<id>`, `query:`, or a prefix registered with `RegisterResolver`). Packages SHALL provide the forms as functions that return `string` (`ByID`, `ByName`, `ByExternalID`, `ByQuery`, `ByVersion`, ...). The SDK SHALL NOT export types whose name ends in `Ref`, nor a function `NewRef`.
+
+#### Scenario: Name reference in a filter
+- **WHEN** a caller lists events with `events.ListOptions{Source: managedobjects.ByName("dev01")}` and the fake server has one device `dev01` with id 42
+- **THEN** the list request has the query parameter `source=42`
+
+#### Scenario: Version reference
+- **WHEN** a caller uses `client.Repository.Firmware.Versions.Get(ctx, firmwareversions.ByVersion("1.0.0", "100"), firmwareversions.GetOptions{})` and the fake server has that version with id 200
+- **THEN** the final request path is `/inventory/managedObjects/200`
+
+### Requirement: One resolver signature
+Every exported `ResolveID` method of a service SHALL have the signature `ResolveID(ctx context.Context, <parent string>..., ref string, meta map[string]any) (string, error)`. A resolver SHALL take the tenant from the context (`api.WithTenant`) or the client, not from a parameter.
+
+#### Scenario: Tenant from the context
+- **WHEN** a caller uses `client.UserGroups.ResolveID(api.WithTenant(ctx, "t2"), "name:admins", nil)` against a fake server
+- **THEN** the lookup request path starts with `/user/t2/groups`
+
+### Requirement: Ambiguous references have a typed error
+When a reference matches more than one resource, the SDK SHALL return an error for which `errors.Is(err, core.ErrAmbiguous)` is true and `errors.As(err, &*core.AmbiguousError)` gives the resource kind, the reference and the matched ids. The error text SHALL be the text the SDK returns for this case today.
+
+#### Scenario: Two devices with the same name
+- **WHEN** a caller gets `managedobjects.ByName("dev01")` and the fake server has two devices named `dev01` with ids 1 and 2
+- **THEN** `errors.As` gives an `*core.AmbiguousError` with `Matches` `["1", "2"]`, `api.IsAmbiguous(err)` is true, and the error text is unchanged
+
+### Requirement: Iterators have one type
+Every `ListAll` method SHALL return `*pagination.Iterator[T]`. A method whose name ends in `Stream` and is not a `Subscribe*` method SHALL return `*pagination.Iterator[T]`, and no other method SHALL return one. No package SHALL declare an alias of `pagination.Iterator`.
+
+#### Scenario: A stream returns an iterator
+- **WHEN** `TestServiceShape` reads `ManagedObjects.CreateBulkStream` and `UpdateBulkStream`
+- **THEN** both return `*pagination.Iterator[jsonmodels.ManagedObject]` and need no exception entry
+
+#### Scenario: An iterator from another method
+- **WHEN** a method which is neither `ListAll...` nor named `...Stream` returns `*pagination.Iterator[T]`
+- **THEN** `TestServiceShape` fails and names the method
+
+#### Scenario: No iterator aliases
+- **WHEN** `TestAPISurfaceRules` parses `pkg/c8y/api/...`
+- **THEN** it finds no `type X = pagination.Iterator[...]`
+
+### Requirement: Same concept, same option field
+Option structs SHALL name the tenant `Tenant string`. A cascade flag SHALL be named after its query parameter, and `ForceCascade` SHALL have type `*bool` where nil keeps the package default. A status filter SHALL use the typed enum of package `types`.
+
+#### Scenario: Software delete keeps its default
+- **WHEN** a caller deletes a software item with `softwareitems.DeleteOptions{}` in dry-run mode
+- **THEN** the request has `forceCascade=true`, as before the change
+
+#### Scenario: Tenant field on trusted certificates
+- **WHEN** a caller lists trusted certificates with `trustedcertificates.ListOptions{Tenant: "t2"}`
+- **THEN** the request path is `/tenant/tenants/t2/trusted-certificates`
+
+### Requirement: One service per resource
+Configuration dumps SHALL be managed only by `Client.Repository.Configuration`. Package `api/model` SHALL NOT declare a struct with the name of a `jsonmodels` type unless it is a request type used by a service. Typed enums SHALL be declared once, in package `types`.
+
+#### Scenario: Configuration update with a file
+- **WHEN** a caller uses `client.Repository.Configuration.Update(ctx, "55", configuration.UpdateOptions{File: <file>})` against a fake server
+- **THEN** the file is uploaded as a binary and the configuration `url` points to it, as `Client.Configuration.Update` did before
+
+### Requirement: Method names
+A method that returns raw bytes SHALL be named `Download`, `Download<Noun>` or `Export`. `All` SHALL appear in the name of a list method (one named `List...` or returning an iterator) only as the prefix `ListAll`. A method which is not a list MAY have `All` in its name when that is the name of the platform operation (`Users.LogoutAllUsers`, `logoutAllUsers`). Get-or-create and upsert SHALL be the methods `GetOrCreate(ctx, <parent string>..., ref string, opt CreateOptions)` and `Upsert(ctx, <parent string>..., ref string, opt CreateOptions)`, with no `ref` in a package of a single resource. An upsert or get-or-create which has no lookup by a reference is a permanent exception with a reason: `alarms.Upsert(ctx, opt CreateOptions)` (the platform matches an active alarm by its type and source in the body), the `GetOrCreate` and `Upsert` of the digital twin definitions (found by the identifier and contexts in the body) and `smartresttemplates.Upsert` (found by its external id, `opt.Name`).
+
+#### Scenario: Binary download
+- **WHEN** a caller uses `client.Binaries.Download(ctx, "77", binaries.DownloadOptions{})` against a fake server
+- **THEN** the request is `GET /inventory/binaries/77` and the result holds the bytes
+
+#### Scenario: The operation name of a non-list method
+- **WHEN** `TestServiceShape` reads `Users.LogoutAllUsers(ctx, tenant, opt)`, which returns `op.Result[core.NoContent]`
+- **THEN** it needs no exception entry, while a method named `ListAllFooAll` or a `...All...` method that returns an iterator fails
+
+#### Scenario: Get or create by name
+- **WHEN** a caller uses `client.ManagedObjects.GetOrCreate(ctx, managedobjects.ByName("dev01"), managedobjects.CreateOptions{Name: "dev01"})` and no `dev01` exists
+- **THEN** the SDK sends one lookup and one `POST /inventory/managedObjects`, and a second call sends only the lookup
+
+### Requirement: Context switches and getters
+Every boolean request switch in package `api` SHALL be `WithX(ctx, enabled bool) context.Context` with a getter `IsX(ctx) bool`. Value getters SHALL be named `XFromContext(ctx) (T, bool)`.
+
+#### Scenario: No-auth switch round trip
+- **WHEN** a context is created with `api.WithNoAuth(ctx, true)`
+- **THEN** `api.IsNoAuth(ctx)` is true and a request with it has no `Authorization` header
+
+### Requirement: Sub-service fields
+Every exported field of a service struct SHALL be a named pointer to a sub-service. Service structs SHALL NOT embed another service and SHALL NOT export resolver helpers. Service constructors that take internal types SHALL NOT be exported.
+
+#### Scenario: Firmware items
+- **WHEN** a caller uses `client.Repository.Firmware.Items.Get(ctx, "10", firmwareitems.GetOptions{})`
+- **THEN** the request path is `/inventory/managedObjects/10`
+
+### Requirement: Drift is caught by tests
+The tests `TestServiceShape` and `TestAPISurfaceRules` SHALL fail when an exported method, type or field breaks a requirement of this capability and is not listed in their exception table, and SHALL fail when an exception entry matches nothing.
+
+#### Scenario: New method with an old shape
+- **WHEN** a contributor adds `func (s *Service) Get(ctx context.Context, id string) op.Result[T]` to a service
+- **THEN** `go test ./pkg/c8y/api -run TestServiceShape` fails and names the method
+
+#### Scenario: Stale exception
+- **WHEN** an exception entry names a method that now has the right shape or no longer exists
+- **THEN** the test fails and names the entry

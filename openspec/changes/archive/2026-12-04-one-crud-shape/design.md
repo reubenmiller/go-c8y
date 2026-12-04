@@ -191,3 +191,10 @@ Why this order: the cheap, nearly compile-compatible changes first, then the typ
 ## Open Questions
 
 None. The four questions of the review are decided (see Decisions). Remaining detail for PR 6: whether a method which today takes a few scalar arguments (for example `Assign(ctx, deviceID, assetID)`) keeps them positional, which it does when they name resources in the path, or moves them into `opt` when they are body fields; the rule of R1 decides (path identity is positional, body fields go in options).
+
+## Decisions at close (2026-12-04)
+
+- `alarms.Upsert(ctx, opt)` keeps no reference string: the platform matches the alarm by source and type in the body, so there is nothing to look up. It is a permanent entry of `shapeExceptions`, as are the `GetOrCreate` and `Upsert` of the digital twin definitions (found by the identifier and contexts in `opt.Body`) and `smartresttemplates.Upsert` (found by its external id, `opt.Name`). The shape test now checks that `GetOrCreate` and `Upsert` take a `ref`, so these entries are needed; a package of a single resource has none.
+- `dtm.DefinitionService` keeps `GetDefinitionOptions`, `UpdateDefinitionOptions` and `DeleteDefinitionOptions` (permanent): the asset services of the same package declare `GetOptions`, `UpdateOptions` and `DeleteOptions` with other fields, so the plain names are taken.
+- The rules, not the exceptions, change for three methods. A method whose name ends in `Stream` may return `*pagination.Iterator[T]` (`CreateBulkStream`, `UpdateBulkStream`), and must return one unless it is a `Subscribe*`; no other non-`ListAll` method may. `All` may be in the name of a method which is not a list (not named `List...`, no iterator result) when it is the name of a platform operation (`Users.LogoutAllUsers`); the lists keep the `ListAll` prefix. Neither rule is a name allowlist.
+- The inventory report has a `Status` column read from `shapeExceptions`, and its generator fails while a row is open.

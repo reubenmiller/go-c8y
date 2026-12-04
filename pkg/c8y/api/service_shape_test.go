@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
@@ -76,7 +77,7 @@ func TestClient_DevicesShareManagedObjectsResolver(t *testing.T) {
 	assert.Equal(t, "/inventory/managedObjects/4242", paths[0])
 }
 
-// The shape rule (docs/API_DESIGN.md, R1 to R9; openspec/changes/one-crud-shape).
+// The shape rule (docs/API_DESIGN.md, R1 to R9; openspec/changes/archive/2026-12-04-one-crud-shape).
 //
 // TestServiceShape walks every service reachable from a new Client by
 // reflection and checks the signature of each exported method and the fields
@@ -226,8 +227,14 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 	if strings.HasSuffix(name, "Raw") {
 		v = append(v, "no Raw suffix: use Create(ctx, ..., opt CreateOptions{Body: body})")
 	}
-	if strings.Contains(strings.TrimPrefix(name, "ListAll"), "All") {
-		v = append(v, "All is only the prefix ListAll")
+	// R7: All is the prefix ListAll of the list iterators. A method which is
+	// not a list (it neither returns an iterator nor is named List...) may
+	// carry All when that is the name of the platform operation
+	// (Users.LogoutAllUsers); the test cannot check the operation name, the
+	// reviewer does.
+	if strings.Contains(strings.TrimPrefix(name, "ListAll"), "All") &&
+		(strings.HasPrefix(name, "List") || ft.NumOut() == 1 && isIterator(ft.Out(0))) {
+		v = append(v, "All is only the prefix ListAll in the names of list methods (an operation which is not a list may carry it, like LogoutAllUsers)")
 	}
 	if strings.HasPrefix(name, "GetOrCreate") && name != "GetOrCreate" || strings.HasPrefix(name, "Upsert") && name != "Upsert" {
 		v = append(v, "GetOrCreate and Upsert are the only names of these shapes")
@@ -304,8 +311,15 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 		if !isIterator(ft.Out(0)) {
 			v = append(v, "ListAll methods return *pagination.Iterator[T]")
 		}
-	} else if isIterator(ft.Out(0)) {
-		v = append(v, "only ListAll methods return an iterator")
+	} else if isIterator(ft.Out(0)) && !strings.HasSuffix(name, "Stream") {
+		v = append(v, "only ListAll methods and methods whose name ends in Stream return an iterator")
+	}
+	if strings.HasSuffix(name, "Stream") && !isIterator(ft.Out(0)) {
+		v = append(v, "a method whose name ends in Stream returns *pagination.Iterator[T] (realtime subscriptions are SubscribeStream)")
+	}
+	// R7: the lookup of GetOrCreate and Upsert is the ref parameter.
+	if (name == "GetOrCreate" || name == "Upsert") && in == 2 && !shapeSingletons[strings.TrimPrefix(strings.TrimPrefix(st.Elem().PkgPath(), apiModulePath), "/")] {
+		v = append(v, "GetOrCreate and Upsert take the lookup as ref string")
 	}
 	return v
 }
@@ -381,9 +395,9 @@ func checkExceptions(table map[string]string, found map[string][]string) (unlist
 	return
 }
 
-// shapeReasonPattern is the reason of an exception: a PR of round 2
-// (temporary) or a permanent reason.
-var shapeReasonPattern = regexp.MustCompile(`^(round 2: PR (1|2|3|4a|4b|4c)|permanent: .+)$`)
+// shapeReasonPattern is the reason of an exception: every entry is permanent
+// and says why.
+var shapeReasonPattern = regexp.MustCompile(`^permanent: .+$`)
 
 func TestServiceShape(t *testing.T) {
 	c := newShapeClient(t, func(http.ResponseWriter, *http.Request) {})
@@ -437,6 +451,12 @@ type GetOptions struct{ ID string }
 type DeleteOptions struct{}
 type DownloadOptions struct{}
 type OtherOptions struct{}
+type ListAllThingsAllOptions struct{}
+type PurgeStreamOptions struct{}
+type CreateBulkStreamOptions struct{}
+type LogoutAllUsersOptions struct{}
+type DrainIteratorOptions struct{}
+type CreateOptions struct{}
 type UploadOptions struct{ core.UploadFileOptions }
 type UpdateOptions = core.UploadFileOptions
 
@@ -468,6 +488,24 @@ func (*shapeProbe) Update(context.Context, string, UpdateOptions) op.Result[stri
 	return op.Result[string]{}
 }
 func (*shapeProbe) Name() string { return "" }
+func (*shapeProbe) ListAllThingsAll(context.Context, ListAllThingsAllOptions) *pagination.Iterator[string] {
+	return nil
+}
+func (*shapeProbe) PurgeStream(context.Context, PurgeStreamOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) CreateBulkStream(context.Context, CreateBulkStreamOptions) *pagination.Iterator[string] {
+	return nil
+}
+func (*shapeProbe) LogoutAllUsers(context.Context, string, LogoutAllUsersOptions) op.Result[core.NoContent] {
+	return op.Result[core.NoContent]{}
+}
+func (*shapeProbe) DrainIterator(context.Context, DrainIteratorOptions) *pagination.Iterator[string] {
+	return nil
+}
+func (*shapeProbe) Upsert(context.Context, CreateOptions) op.Result[string] {
+	return op.Result[string]{}
+}
 func (*shapeProbe) Download(context.Context, string, DownloadOptions) op.Result[core.BinaryResponse] {
 	return op.Result[core.BinaryResponse]{}
 }
@@ -485,6 +523,12 @@ func TestServiceShape_Rules(t *testing.T) {
 	assert.NotEmpty(t, got["Assign"], "a request method without options")
 	assert.NotEmpty(t, got["ListAllThings"], "ListAll without an iterator")
 	assert.NotEmpty(t, got["CreateRaw"], "Raw suffix")
+	assert.NotEmpty(t, got["ListAllThingsAll"], "All in the name of a list method")
+	assert.NotEmpty(t, got["PurgeStream"], "Stream without an iterator")
+	assert.NotEmpty(t, got["Upsert"], "Upsert without ref")
+	assert.Empty(t, got["CreateBulkStream"], "a method ending in Stream may return an iterator")
+	assert.Empty(t, got["LogoutAllUsers"], "All in the name of an operation which is not a list")
+	assert.NotEmpty(t, got["DrainIterator"], "an iterator from a method that is not ListAll or Stream")
 	assert.NotEmpty(t, got["ResolveID"], "resolver shape")
 	assert.Empty(t, got["Delete"], "the rule shape")
 	assert.Empty(t, got["SubscribeStream"], "subscriptions are not request methods")

@@ -19,7 +19,7 @@ import (
 // cannot see, by reading the source of pkg/c8y/api/... with go/ast: type
 // aliases, unexported constructors, option field names, parameter names, the
 // context helpers and where types live (docs/API_DESIGN.md, R2 to R9;
-// openspec/changes/one-crud-shape). What may differ is listed in
+// openspec/changes/archive/2026-12-04-one-crud-shape). What may differ is listed in
 // surfaceExceptions (api_surface_exceptions_test.go) with a reason; an entry
 // which matches nothing fails the test.
 //
@@ -333,7 +333,7 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 				add(key, msg)
 			}
 		}
-		// R7: a method is not named ...Raw, All only as ListAll prefix (exact names are checked by reflection);
+		// R7: a method is not named ...Raw (the other name rules are checked by reflection);
 		// option struct which is declared in another package
 		if f.recv != "" && strings.HasSuffix(f.recv, "Service") && ast.IsExported(f.recv) {
 			ps := f.decl.Type.Params.List

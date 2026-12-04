@@ -1,15 +1,15 @@
 package api
 
 // shapeExceptions lists what TestServiceShape accepts although it breaks the
-// shape rule (docs/API_DESIGN.md, R1 to R9). Each entry has a reason: "round 2:
-// PR <n>" (the PR of openspec/changes/one-crud-shape which fixes it and deletes
-// the entry) or "permanent: <why>". An entry which matches nothing fails the
-// test.
+// shape rule (docs/API_DESIGN.md, R1 to R9). Every entry is
+// permanent and has a reason "permanent: <why>". An entry which matches nothing
+// fails the test.
 var shapeExceptions = map[string]string{
-	"dtm.DefinitionService.Delete":                      "permanent: AssetService declares DeleteOptions in the same package with other fields; the options of a definition are DeleteDefinitionOptions",
-	"dtm.DefinitionService.Get":                         "permanent: AssetService declares GetOptions in the same package with other fields; the options of a definition are GetDefinitionOptions",
-	"dtm.DefinitionService.Update":                      "permanent: AssetService declares UpdateOptions in the same package with other fields; the options of a definition are UpdateDefinitionOptions",
-	"inventory/managedobjects.Service.CreateBulkStream": "permanent: streams the created managed objects of the opt.Items sequence batch by batch; it is not a list, so the result is an iterator",
-	"users.Service.LogoutAllUsers":                      "permanent: the name is the operation of the Cumulocity API (logoutAllUsers, POST /user/logout/{tenantId}/allUsers); it ends every session of a tenant and is not a list, so the All prefix rule does not apply",
-	"inventory/managedobjects.Service.UpdateBulkStream": "permanent: streams the updated managed objects of the opt.Items sequence batch by batch; it is not a list, so the result is an iterator",
+	"alarms.Service.Upsert":             "permanent: the platform matches the alarm by source and type in the body (POST /alarm/alarms/upsert), so the SDK looks nothing up and there is no reference to pass",
+	"dtm.DefinitionService.Delete":      "permanent: AssetService declares DeleteOptions in the same package with other fields; the options of a definition are DeleteDefinitionOptions",
+	"dtm.DefinitionService.Get":         "permanent: AssetService declares GetOptions in the same package with other fields; the options of a definition are GetDefinitionOptions",
+	"dtm.DefinitionService.GetOrCreate": "permanent: a definition is found by the identifier (and, for property definitions, the contexts) in opt.Body, which is read to do the lookup; there is no single reference string",
+	"dtm.DefinitionService.Update":      "permanent: AssetService declares UpdateOptions in the same package with other fields; the options of a definition are UpdateDefinitionOptions",
+	"dtm.DefinitionService.Upsert":      "permanent: a definition is found by the identifier (and, for property definitions, the contexts) in opt.Body, which is read to do the lookup; there is no single reference string",
+	"smartresttemplates.Service.Upsert": "permanent: the collection is found by its external id (type c8y_SmartRestTemplateCollection) which is opt.Name, a field of what Create sends; there is no separate reference",
 }

@@ -59,18 +59,18 @@ The cached token source SHALL refresh certificate tokens with the same transport
 - **THEN** the SDK performs a new exchange with the same transport before sending the request
 
 ### Requirement: Certificate opt-in helpers
-The SDK SHALL provide `Users.Current.SetRequiredAuthType(ctx, authType)`, `Applications.Current.SetAuthType(ctx, authType)`, `Applications.ResetAuthType(ctx, id)`, and `jsonmodels.User.RequiredAuthType()`, where `authType` is `NONE` or `CERTIFICATES`.
+The SDK SHALL provide `Users.Current.SetRequiredAuthType(ctx, authType, opt currentuser.SetRequiredAuthTypeOptions)`, `Applications.Current.SetAuthType(ctx, authType, opt currentapplication.SetAuthTypeOptions)`, `Applications.ResetAuthType(ctx, id, opt applications.ResetAuthTypeOptions)`, and `jsonmodels.User.RequiredAuthType()`, where `authType` is `NONE` or `CERTIFICATES`.
 
 #### Scenario: Regular user opts in
-- **WHEN** `Users.Current.SetRequiredAuthType(ctx, "CERTIFICATES")` is called
+- **WHEN** `Users.Current.SetRequiredAuthType(ctx, "CERTIFICATES", currentuser.SetRequiredAuthTypeOptions{})` is called
 - **THEN** the SDK sends `PUT /user/currentUser` with `{"requiredAuthType":"CERTIFICATES"}`
 
 #### Scenario: Service user opts in
-- **WHEN** `Applications.Current.SetAuthType(ctx, "CERTIFICATES")` is called
+- **WHEN** `Applications.Current.SetAuthType(ctx, "CERTIFICATES", currentapplication.SetAuthTypeOptions{})` is called
 - **THEN** the SDK sends `PUT /application/currentApplication/authType` with `{"requiredAuthType":"CERTIFICATES"}`
 
 #### Scenario: Admin resets a service user
-- **WHEN** `Applications.ResetAuthType(ctx, "42")` is called
+- **WHEN** `Applications.ResetAuthType(ctx, "42", applications.ResetAuthTypeOptions{})` is called
 - **THEN** the SDK sends `PUT /application/applications/42/authType` with `{"requiredAuthType":"NONE"}`
 
 ### Requirement: Lockout-safe opt-in
