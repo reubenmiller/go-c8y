@@ -117,7 +117,7 @@ func WithServiceUser(ctx context.Context, user model.ServiceUser) context.Contex
 // returned context.
 //
 //	ctx := api.WithNotFoundAsError(context.Background(), true)
-//	err := client.Events.Delete(ctx, id).Err // 404 error when the event is gone
+//	err := client.Events.Delete(ctx, id, events.DeleteOptions{}).Err // 404 error when the event is gone
 func WithNotFoundAsError(ctx context.Context, enabled bool) context.Context {
 	return ctxhelpers.WithNotFoundAsError(ctx, enabled)
 }

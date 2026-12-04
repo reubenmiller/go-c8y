@@ -212,7 +212,7 @@ func (s *Service) ByID(id string) string {
 // ByName creates a name-based reference string for microservice lookup.
 // Returns: "name:serviceName"
 // The actual lookup will be performed when this string is resolved via ResolveID
-// Example: service.Get(ctx, service.ByName("my-microservice"))
+// Example: service.Get(ctx, service.ByName("my-microservice"), GetOptions{})
 func (s *Service) ByName(name string) string {
 	return fmt.Sprintf("name:%s", name)
 }
@@ -220,7 +220,7 @@ func (s *Service) ByName(name string) string {
 // ByContextPath creates a contextPath-based reference string for microservice lookup.
 // Returns: "contextPath:/path"
 // The actual lookup will be performed when this string is resolved via ResolveID
-// Example: service.Get(ctx, service.ByContextPath("/my-microservice"))
+// Example: service.Get(ctx, service.ByContextPath("/my-microservice"), GetOptions{})
 func (s *Service) ByContextPath(contextPath string) string {
 	return fmt.Sprintf("contextPath:%s", contextPath)
 }
