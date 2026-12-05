@@ -45,25 +45,22 @@ type Config[M, T any] struct {
 	Cause func() error
 }
 
-// Stream delivers the messages of a subscription as typed values.
-//
-// Close ends the stream without an error, a cancelled context ends it with the
-// error of the context, and a client which stopped for good ends it with the
-// error of the client. Items yields that error once, then ends, and Err returns
-// it. Close is idempotent and safe to call from any goroutine. Items, Documents
-// and Next are for one consumer at a time.
-type Stream[M, T any] struct {
-	messages <-chan M
-	ack      <-chan error
+// core is the part of a stream which does not depend on the types of the
+// messages. Go compiles every method of a generic type once per instantiation
+// in every package that uses it (see pkg/c8y/internal/compilecost), so the
+// logic lives here and the generic Stream keeps only what needs its types.
+type core struct {
+	// source waits for the next raw message or for one of the wake channels.
+	source func(a, b, c <-chan struct{}) (raw any, open bool, woke bool)
+	ack    <-chan error
 	// parent is the caller's context; ctx is its child, which Close and the
 	// timeout of Documents cancel. A sender which stops because parent ended can
 	// close the messages before ctx knows, so the caller's context is asked too.
-	parent    context.Context
-	ctx       context.Context
-	cancel    context.CancelFunc
-	transform func(M) T
-	cleanup   func()
-	cause     func() error
+	parent  context.Context
+	ctx     context.Context
+	cancel  context.CancelFunc
+	cleanup func()
+	cause   func() error
 
 	// closed is closed by Close, before the cleanup runs, so that a consumer
 	// which wakes up sees a Close and not a cancelled context.
@@ -73,9 +70,35 @@ type Stream[M, T any] struct {
 	mu      sync.Mutex
 	opts    Options
 	err     error
-	current T
 	ackDone bool
 	ended   bool
+}
+
+// typedSource returns the wait function of a typed channel.
+func typedSource[M any](ch <-chan M) func(a, b, c <-chan struct{}) (any, bool, bool) {
+	return func(a, b, c <-chan struct{}) (any, bool, bool) {
+		select {
+		case msg, open := <-ch:
+			return msg, open, false
+		case <-a:
+		case <-b:
+		case <-c:
+		}
+		return nil, true, true
+	}
+}
+
+// Stream delivers the messages of a subscription as typed values.
+//
+// Close ends the stream without an error, a cancelled context ends it with the
+// error of the context, and a client which stopped for good ends it with the
+// error of the client. Items yields that error once, then ends, and Err returns
+// it. Close is idempotent and safe to call from any goroutine. Items, Documents
+// and Next are for one consumer at a time.
+type Stream[M, T any] struct {
+	c         *core
+	transform func(M) T
+	current   T
 }
 
 // New creates a stream.
@@ -86,28 +109,30 @@ func New[M, T any](cfg Config[M, T]) *Stream[M, T] {
 	}
 	ctx, cancel := context.WithCancel(parent)
 	return &Stream[M, T]{
-		messages:  cfg.Messages,
-		ack:       cfg.Ack,
-		parent:    parent,
-		ctx:       ctx,
-		cancel:    cancel,
+		c: &core{
+			source:  typedSource(cfg.Messages),
+			ack:     cfg.Ack,
+			parent:  parent,
+			ctx:     ctx,
+			cancel:  cancel,
+			cleanup: cfg.Cleanup,
+			cause:   cfg.Cause,
+			closed:  make(chan struct{}),
+		},
 		transform: cfg.Transform,
-		cleanup:   cfg.Cleanup,
-		cause:     cfg.Cause,
-		closed:    make(chan struct{}),
 	}
 }
 
 // ctxErr is the error of the caller's context, or of the context of the stream
 // (cancelled by the timeout of Documents).
-func (s *Stream[M, T]) ctxErr() error {
+func (s *core) ctxErr() error {
 	if err := s.parent.Err(); err != nil {
 		return err
 	}
 	return s.ctx.Err()
 }
 
-func (s *Stream[M, T]) isClosed() bool {
+func (s *core) isClosed() bool {
 	select {
 	case <-s.closed:
 		return true
@@ -117,7 +142,7 @@ func (s *Stream[M, T]) isClosed() bool {
 }
 
 // finish records the end of the stream. A nil err is a normal end.
-func (s *Stream[M, T]) finish(err error) {
+func (s *core) finish(err error) {
 	s.mu.Lock()
 	s.ended = true
 	if s.err == nil {
@@ -126,14 +151,14 @@ func (s *Stream[M, T]) finish(err error) {
 	s.mu.Unlock()
 }
 
-func (s *Stream[M, T]) isEnded() bool {
+func (s *core) isEnded() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.ended
 }
 
 // consumeAck waits, once, for the result of the subscription.
-func (s *Stream[M, T]) consumeAck() error {
+func (s *core) consumeAck() error {
 	s.mu.Lock()
 	wait := s.ack != nil && !s.ackDone
 	s.ackDone = true
@@ -153,56 +178,49 @@ func (s *Stream[M, T]) consumeAck() error {
 	return nil
 }
 
-// recv returns the next step of the stream: a message, or an error which ends
-// the stream (ok is true for both), or ok=false at a normal end.
-func (s *Stream[M, T]) recv() (item T, err error, ok bool) {
-	var zero T
+// step returns the next step of the stream: a raw message, or an error which
+// ends the stream (ok is true for both), or ok=false at a normal end.
+func (s *core) step() (raw any, err error, ok bool) {
 	if s.isEnded() || s.isClosed() {
-		return zero, nil, false
+		return nil, nil, false
 	}
 	if err := s.consumeAck(); err != nil {
 		s.finish(err)
-		return zero, err, true
+		return nil, err, true
 	}
 	for {
 		// Order matters: a Close wins over a cancelled context (Close cancels it
 		// too), and the context wins over a channel which the cancellation
 		// closed.
 		if s.isClosed() {
-			return zero, nil, false
+			return nil, nil, false
 		}
 		if err := s.ctxErr(); err != nil {
 			s.finish(err)
-			return zero, err, true
+			return nil, err, true
 		}
-		select {
-		case msg, open := <-s.messages:
-			if open {
-				s.mu.Lock()
-				s.current = s.transform(msg)
-				item = s.current
-				s.mu.Unlock()
-				return item, nil, true
-			}
-			if s.isClosed() {
-				return zero, nil, false
-			}
-			if err := s.ctxErr(); err != nil {
+		msg, open, woke := s.source(s.closed, s.ctx.Done(), s.parent.Done())
+		if woke {
+			continue
+		}
+		if open {
+			return msg, nil, true
+		}
+		if s.isClosed() {
+			return nil, nil, false
+		}
+		if err := s.ctxErr(); err != nil {
+			s.finish(err)
+			return nil, err, true
+		}
+		if s.cause != nil {
+			if err := s.cause(); err != nil {
 				s.finish(err)
-				return zero, err, true
+				return nil, err, true
 			}
-			if s.cause != nil {
-				if err := s.cause(); err != nil {
-					s.finish(err)
-					return zero, err, true
-				}
-			}
-			s.finish(nil)
-			return zero, nil, false
-		case <-s.closed:
-		case <-s.ctx.Done():
-		case <-s.parent.Done():
 		}
+		s.finish(nil)
+		return nil, nil, false
 	}
 }
 
@@ -212,9 +230,13 @@ func (s *Stream[M, T]) recv() (item T, err error, ok bool) {
 func (s *Stream[M, T]) Items() iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		for {
-			item, err, ok := s.recv()
+			raw, err, ok := s.c.step()
 			if !ok {
 				return
+			}
+			var item T
+			if err == nil {
+				item = s.transform(raw.(M))
 			}
 			if !yield(item, err) || err != nil {
 				return
@@ -238,19 +260,23 @@ func (s *Stream[M, T]) Seq() iter.Seq[T] {
 // Next advances to the next message and reports whether there is one. Value
 // returns it. When it returns false, Err tells why the stream ended.
 func (s *Stream[M, T]) Next() bool {
-	_, err, ok := s.recv()
-	return ok && err == nil
+	raw, err, ok := s.c.step()
+	if !ok || err != nil {
+		return false
+	}
+	s.current = s.transform(raw.(M))
+	return true
 }
 
 // Value returns the message of the last successful Next.
 func (s *Stream[M, T]) Value() T {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	return s.current
 }
 
 // Err returns the error which ended the stream, or nil.
-func (s *Stream[M, T]) Err() error {
+func (s *Stream[M, T]) Err() error { return s.c.errValue() }
+
+func (s *core) errValue() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.err
@@ -259,7 +285,9 @@ func (s *Stream[M, T]) Err() error {
 // Close ends the stream and releases its subscription. It never waits for the
 // consumer, is idempotent and safe to call from any goroutine; Items ends
 // without an error.
-func (s *Stream[M, T]) Close() error {
+func (s *Stream[M, T]) Close() error { return s.c.close() }
+
+func (s *core) close() error {
 	s.closeOnce.Do(func() {
 		close(s.closed)
 		s.cancel()
@@ -272,10 +300,14 @@ func (s *Stream[M, T]) Close() error {
 
 // WithOptions sets the limits Documents applies and returns the stream.
 func (s *Stream[M, T]) WithOptions(opts Options) *Stream[M, T] {
+	s.c.setOptions(opts)
+	return s
+}
+
+func (s *core) setOptions(opts Options) {
 	s.mu.Lock()
 	s.opts = opts
 	s.mu.Unlock()
-	return s
 }
 
 type actioner interface{ RealtimeAction() string }
@@ -285,8 +317,16 @@ type actioner interface{ RealtimeAction() string }
 // then closes the stream. Reaching the timeout or cancelling the context ends
 // the stream normally, without an error.
 func (s *Stream[M, T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
+	return s.c.documents(func(raw any) any { return s.transform(raw.(M)) })
+}
+
+// documents is not inlined: its closure (and the closures of its defers) would
+// be compiled again into every instantiation of Stream.Documents.
+//
+//go:noinline
+func (s *core) documents(convert func(raw any) any) iter.Seq2[jsondoc.JSONDoc, error] {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
-		defer s.Close()
+		defer s.close()
 		s.mu.Lock()
 		opts := s.opts
 		s.mu.Unlock()
@@ -301,7 +341,11 @@ func (s *Stream[M, T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
 			}
 		}
 		var count int64
-		for item, err := range s.Items() {
+		for {
+			raw, err, ok := s.step()
+			if !ok {
+				return
+			}
 			if err != nil {
 				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 					return
@@ -309,12 +353,13 @@ func (s *Stream[M, T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
 				yield(jsondoc.Empty(), err)
 				return
 			}
+			item := convert(raw)
 			if len(actions) > 0 {
-				if a, ok := any(item).(actioner); ok && !actions[strings.ToUpper(a.RealtimeAction())] {
+				if a, ok := item.(actioner); ok && !actions[strings.ToUpper(a.RealtimeAction())] {
 					continue
 				}
 			}
-			u, ok := any(item).(jsondoc.Unwrapper)
+			u, ok := item.(jsondoc.Unwrapper)
 			if !ok {
 				continue
 			}

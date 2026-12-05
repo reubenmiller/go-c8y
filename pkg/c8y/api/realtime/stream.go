@@ -129,6 +129,27 @@ func NewStream[T any](
 // when ctx is still running. When the client fails for good the stream ends
 // with the client's error.
 func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Message) T, patterns ...string) *Stream[T] {
+	p := c.subscribePatterns(ctx, patterns)
+	return streamcore.New(streamcore.Config[*Message, T]{
+		Ctx:       p.ctx,
+		Messages:  p.messages,
+		Ack:       p.ack,
+		Transform: transform,
+		Cause:     c.Err,
+		Cleanup:   p.close,
+	})
+}
+
+// patternSubscription is the part of a pattern stream which does not depend on
+// the type of its values (so it is compiled once, not once per type).
+type patternSubscription struct {
+	ctx      context.Context
+	messages <-chan *Message
+	ack      <-chan error
+	close    func()
+}
+
+func (c *Client) subscribePatterns(ctx context.Context, patterns []string) patternSubscription {
 	streamCtx, cancel := context.WithCancel(ctx)
 
 	out := make(chan *Message, 10)
@@ -161,13 +182,11 @@ func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Mes
 		}()
 	}
 
-	return streamcore.New(streamcore.Config[*Message, T]{
-		Ctx:       streamCtx,
-		Messages:  out,
-		Ack:       joinAcks(streamCtx, acks),
-		Transform: transform,
-		Cause:     c.Err,
-		Cleanup: func() {
+	return patternSubscription{
+		ctx:      streamCtx,
+		messages: out,
+		ack:      joinAcks(streamCtx, acks),
+		close: func() {
 			// release first: the hub may be waiting to deliver to this stream
 			for _, sub := range subs {
 				sub.release()
@@ -177,7 +196,7 @@ func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Mes
 			}
 			cancel()
 		},
-	})
+	}
 }
 
 // forward copies the messages of in to out until in is closed or ctx ends.
