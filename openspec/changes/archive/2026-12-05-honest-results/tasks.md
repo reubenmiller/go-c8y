@@ -31,9 +31,9 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 3b (CLI). Follow the types (CLI PR 3b, size S)
 
-- [ ] 3b.8 Build; convert with `string(...)` where a typed getter feeds a string (none found at 546df1ac; pkg/completion/deviceregistration.go:36 formats with `%s`)
-- [ ] 3b.9 Confirm in a test that `devices list` never passes an empty `Query` (`--orderBy` defaults to `name`); if `--orderBy ""` with no filter can produce one, compare with what v2.59.0 sent and keep that request
-- [ ] 3b.10 Offline suites with no expectation changes
+- [x] 3b.8 Build; convert with `string(...)` where a typed getter feeds a string (none found at 546df1ac; pkg/completion/deviceregistration.go:36 formats with `%s`)
+- [x] 3b.9 Confirm in a test that `devices list` never passes an empty `Query` (`--orderBy` defaults to `name`); if `--orderBy ""` with no filter can produce one, compare with what v2.59.0 sent and keep that request
+- [x] 3b.10 Offline suites with no expectation changes
 
 ## 3c. Close
 
