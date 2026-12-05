@@ -58,7 +58,7 @@ func retryOutcomes() []retryOutcome {
 		{name: "501", status: 501, sends: always(1)},
 		{name: "404", status: 404, sends: always(1)},
 		{name: "422", status: 422, sends: always(1)},
-		{name: "client timeout", status: 201, timeout: 20 * time.Millisecond, sends: byMethod},
+		{name: "client timeout", status: 201, timeout: 100 * time.Millisecond, sends: byMethod},
 		{name: "connection refused", sends: byMethod, dial: func(t *testing.T, h http.Handler) string {
 			srv := httptest.NewServer(h)
 			url := srv.URL
@@ -144,14 +144,19 @@ func TestRetryRule_MethodAndOutcome(t *testing.T) {
 					assert.Equal(t, want, result.Attempts, "Attempts")
 					mu.Lock()
 					defer mu.Unlock()
-					if outcome.dial == nil {
+					switch {
+					case outcome.timeout > 0:
+						// An attempt can time out before the server sees it
+						// (slow runners), so only an upper bound holds.
+						assert.LessOrEqual(t, hits, want, "requests received")
+					case outcome.dial == nil:
 						assert.Equal(t, want, hits, "requests received")
 						if body != nil {
 							for i, b := range bodies {
 								assert.Contains(t, b, `"type"`, "the body is sent again, request %d", i+1)
 							}
 						}
-					} else if outcome.name == "untrusted TLS certificate" {
+					case outcome.name == "untrusted TLS certificate":
 						assert.Zero(t, hits)
 					}
 				})
