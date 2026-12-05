@@ -4,9 +4,10 @@ package types
 // by the server and accepted by the password-reset API.
 type PasswordStrength string
 
-// The classifications of the strength of a password.
+// The classifications of the strength of a password. They are levels, not
+// credentials (the NOSONAR marks keep the "hard-coded password" rule quiet).
 const (
-	PasswordStrengthRed    PasswordStrength = "RED"
-	PasswordStrengthYellow PasswordStrength = "YELLOW"
-	PasswordStrengthGreen  PasswordStrength = "GREEN"
+	PasswordStrengthRed    PasswordStrength = "RED"    // NOSONAR
+	PasswordStrengthYellow PasswordStrength = "YELLOW" // NOSONAR
+	PasswordStrengthGreen  PasswordStrength = "GREEN"  // NOSONAR
 )

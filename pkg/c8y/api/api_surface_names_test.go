@@ -45,7 +45,7 @@ func nameWords(name string) []string {
 		switch {
 		case unicode.IsUpper(rs[i]):
 			// an initialism: stop before the upper-case letter which starts the next word
-			for j < len(rs) && unicode.IsUpper(rs[j]) && !(j+1 < len(rs) && unicode.IsLower(rs[j+1])) {
+			for j < len(rs) && unicode.IsUpper(rs[j]) && (j+1 >= len(rs) || !unicode.IsLower(rs[j+1])) {
 				j++
 			}
 			for j < len(rs) && !unicode.IsUpper(rs[j]) && rs[j] != '_' {

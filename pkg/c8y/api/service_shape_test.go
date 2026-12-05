@@ -207,6 +207,7 @@ func shapeQueryField(f reflect.StructField) bool {
 // in the options, whatever its tag.
 func shapePathFields(name string, last reflect.Type) []string {
 	filtersAllowed := isCoreVerb(name) && name != "Get" && name != "Update" && name != "Delete"
+	isFilter := func(f reflect.StructField) bool { return filtersAllowed && shapeQueryField(f) }
 	var names []string
 	seen := map[string]bool{}
 	add := func(n string) {
@@ -216,7 +217,7 @@ func shapePathFields(name string, last reflect.Type) []string {
 		}
 	}
 	for _, fn := range shapeIdentityFields {
-		if f, ok := last.FieldByName(fn); ok && !shapeOptionFieldOK(last, f) && !(filtersAllowed && shapeQueryField(f)) {
+		if f, ok := last.FieldByName(fn); ok && !shapeOptionFieldOK(last, f) && !isFilter(f) {
 			add(fn)
 		}
 	}
@@ -224,7 +225,7 @@ func shapePathFields(name string, last reflect.Type) []string {
 		if !f.IsExported() || f.Anonymous || f.Name == "Tenant" || f.Name == "Body" || f.Tag.Get("url") != "-" {
 			continue
 		}
-		if !shapeOptionFieldOK(last, f) && !(filtersAllowed && shapeQueryField(f)) {
+		if !shapeOptionFieldOK(last, f) && !isFilter(f) {
 			add(f.Name)
 		}
 	}

@@ -183,6 +183,8 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 	}), "operation", "createWithBinary"))
 }
 
+// Get gets a managed object. id is an id or a resolver form (name:, ext:<type>:<id>,
+// query:, or a prefix registered with RegisterResolver).
 func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
 	// Resolve ID (supports "name:device", "externalId:type:id", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
@@ -405,6 +407,8 @@ func (s *Service) createBulkSeq(ctx context.Context, opt CreateBulkStreamOptions
 	}
 }
 
+// Delete deletes a managed object. id is an id or a resolver form (name:,
+// ext:<type>:<id>, query:, or a prefix registered with RegisterResolver).
 func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:device", "externalId:type:id", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
