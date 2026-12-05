@@ -16,6 +16,7 @@ type MeasurementSeries struct {
 	DeviceName string // Name of the source device (if resolved)
 }
 
+// NewMeasurementSeries wraps the JSON document b as a MeasurementSeries.
 func NewMeasurementSeries(b []byte) MeasurementSeries {
 	return MeasurementSeries{
 		Facade:     jsondoc.Facade{JSONDoc: jsondoc.New(b)},
@@ -41,6 +42,7 @@ type Series struct {
 	Unit string `json:"unit"`
 }
 
+// GetSeries returns the series as "<type>.<name>".
 func (s *Series) GetSeries() string {
 	return s.Type + "." + s.Name
 }

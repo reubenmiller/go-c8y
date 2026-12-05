@@ -11,6 +11,7 @@ type UserTFA struct {
 	jsondoc.JSONDoc
 }
 
+// NewUserTFA wraps the JSON document b as an UserTFA.
 func NewUserTFA(b []byte) UserTFA {
 	return UserTFA{jsondoc.New(b)}
 }

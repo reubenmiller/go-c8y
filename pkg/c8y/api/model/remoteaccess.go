@@ -20,6 +20,8 @@ type RemoteAccessPassthrough struct {
 	remoteAccessBase
 }
 
+// MarshalJSON writes the configuration with the protocol PASSTHROUGH and the
+// credentials type NONE.
 func (r RemoteAccessPassthrough) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessPassthrough
 	return json.Marshal(struct {
@@ -40,6 +42,8 @@ type RemoteAccessSSHUserPass struct {
 	Password string `json:"password,omitempty"`
 }
 
+// MarshalJSON writes the configuration with the protocol SSH and the
+// credentials type USER_PASS.
 func (r RemoteAccessSSHUserPass) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessSSHUserPass
 	return json.Marshal(struct {
@@ -62,6 +66,8 @@ type RemoteAccessSSHKeyPair struct {
 	HostKey    string `json:"hostKey,omitempty"`
 }
 
+// MarshalJSON writes the configuration with the protocol SSH and the
+// credentials type KEY_PAIR.
 func (r RemoteAccessSSHKeyPair) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessSSHKeyPair
 	return json.Marshal(struct {
@@ -84,6 +90,7 @@ type RemoteAccessVNC struct {
 	Password        string                            `json:"password,omitempty"`
 }
 
+// MarshalJSON writes the configuration with the protocol VNC.
 func (r RemoteAccessVNC) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessVNC
 	return json.Marshal(struct {
@@ -104,6 +111,7 @@ type RemoteAccessTelnet struct {
 	Password        string                            `json:"password,omitempty"`
 }
 
+// MarshalJSON writes the configuration with the protocol TELNET.
 func (r RemoteAccessTelnet) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessTelnet
 	return json.Marshal(struct {

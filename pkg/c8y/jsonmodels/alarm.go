@@ -7,10 +7,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// Alarm is the response view of an alarm. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type Alarm struct {
 	jsondoc.Facade
 }
 
+// NewAlarm wraps the JSON document b as an Alarm.
 func NewAlarm(b []byte) Alarm {
 	return Alarm{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

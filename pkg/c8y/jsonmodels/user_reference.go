@@ -17,6 +17,7 @@ type UserReference struct {
 	jsondoc.Facade
 }
 
+// NewUserReference wraps the JSON document b as an UserReference.
 func NewUserReference(b []byte) UserReference {
 	return UserReference{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

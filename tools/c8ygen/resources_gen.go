@@ -295,7 +295,12 @@ func renderModel(doc *OAS, source string, m modelSpec, typed map[string]bool) (s
 		default:
 			continue // objects/arrays: kept hand-written
 		}
-		accessors = append(accessors, acc{Method: method, Body: body, GoType: goType, Comment: cleanComment(schema.Properties[propName].Description)})
+		comment := cleanComment(schema.Properties[propName].Description)
+		if comment == "" {
+			// every exported accessor has a doc comment (the doc test of the SDK checks it)
+			comment = fmt.Sprintf("returns the %q property.", propName)
+		}
+		accessors = append(accessors, acc{Method: method, Body: body, GoType: goType, Comment: comment})
 	}
 
 	var out strings.Builder

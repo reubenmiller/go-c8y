@@ -6,10 +6,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// Operation is the response view of an operation. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type Operation struct {
 	jsondoc.Facade
 }
 
+// NewOperation wraps the JSON document b as an Operation.
 func NewOperation(b []byte) Operation {
 	return Operation{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

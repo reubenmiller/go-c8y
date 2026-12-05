@@ -13,6 +13,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(role.Get("name").String())
+//		fmt.Println(role.Name())
 //	}
 package inventoryroles

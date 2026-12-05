@@ -17,6 +17,7 @@ import "time"
 // ID Unique identifier of the measurement.
 func (m Measurement) ID() string { return m.Get("id").String() }
 
+// Self returns the "self" property.
 func (m Measurement) Self() string { return m.Get("self").String() }
 
 // Time The date and time when the measurement is created.

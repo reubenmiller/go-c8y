@@ -15,6 +15,7 @@ type MicroserviceLogger struct {
 	jsondoc.Facade
 }
 
+// NewMicroserviceLogger wraps the JSON document b as a MicroserviceLogger.
 func NewMicroserviceLogger(b []byte) MicroserviceLogger {
 	return MicroserviceLogger{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

@@ -8,10 +8,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// Measurement is the response view of a measurement. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type Measurement struct {
 	jsondoc.Facade
 }
 
+// NewMeasurement wraps the JSON document b as a Measurement.
 func NewMeasurement(b []byte) Measurement {
 	return Measurement{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

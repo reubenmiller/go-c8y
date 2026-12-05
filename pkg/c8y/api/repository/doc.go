@@ -11,6 +11,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(sw.Get("name").String())
+//		fmt.Println(sw.Name())
 //	}
 package repository

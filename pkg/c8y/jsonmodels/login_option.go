@@ -2,10 +2,13 @@ package jsonmodels
 
 import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 
+// LoginOption is the response view of a login option of the tenant. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type LoginOption struct {
 	jsondoc.JSONDoc
 }
 
+// NewLoginOption wraps the JSON document b as a LoginOption.
 func NewLoginOption(b []byte) LoginOption {
 	return LoginOption{jsondoc.New(b)}
 }

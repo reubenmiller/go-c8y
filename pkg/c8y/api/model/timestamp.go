@@ -10,14 +10,14 @@ import (
 	"time"
 )
 
-// Timestamp represents a time that can be deserialized from a JSON string
-// formatted as either an RFC3339 or Unix timestamp. This is necessary for some
-// fields since the GitHub API is inconsistent in how it represents times. All
-// exported methods of time.Time can be called on Timestamp.
+// Timestamp is a time which can be decoded from a JSON string formatted as
+// RFC 3339, or from a Unix timestamp. All exported methods of time.Time can be
+// called on Timestamp.
 type Timestamp struct {
 	time.Time
 }
 
+// String returns the time as RFC 3339 with nanoseconds.
 func (t *Timestamp) String() string {
 	return t.Format(time.RFC3339Nano)
 }

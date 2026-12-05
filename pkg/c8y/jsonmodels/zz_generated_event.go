@@ -23,6 +23,7 @@ func (m Event) ID() string { return m.Get("id").String() }
 // LastUpdated The date and time when the event was last updated.
 func (m Event) LastUpdated() time.Time { return m.Get("lastUpdated").Time() }
 
+// Self returns the "self" property.
 func (m Event) Self() string { return m.Get("self").String() }
 
 // Text Description of the event.

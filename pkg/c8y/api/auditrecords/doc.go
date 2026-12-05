@@ -14,6 +14,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(record.Get("type").String(), record.Get("text").String())
+//		fmt.Println(record.Type(), record.Get("text").String())
 //	}
 package auditrecords

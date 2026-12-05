@@ -1,3 +1,11 @@
+// Command client-quickstart is a tour of the client: list and iterate
+// measurements and alarms, run a concurrent pipeline over devices with rill,
+// and upload and delete a binary.
+//
+// It runs against a real tenant: set C8Y_HOST, C8Y_TENANT, C8Y_USER and
+// C8Y_PASSWORD (or C8Y_TOKEN) and change the external id and the device
+// filter below to match your tenant. Set DEBUG=true to log every request.
+// For a first program of a few lines, read examples/create-measurement.
 package main
 
 import (
@@ -37,6 +45,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("Could not create the client: %v", err)
 	}
+	defer client.Close()
 
 	if enabledDebug, err := strconv.ParseBool(os.Getenv("DEBUG")); err == nil {
 		client.SetDebug(enabledDebug)

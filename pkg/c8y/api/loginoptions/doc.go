@@ -14,6 +14,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(option.Get("type").String())
+//		fmt.Println(option.Type())
 //	}
 package loginoptions

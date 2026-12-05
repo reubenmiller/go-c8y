@@ -144,6 +144,24 @@ Part 4a of the change `openspec/changes/shape-residue-and-docs` (round 4): the l
 | `microservice.NewMicroservice(host, func(o *api.ClientOptions) {...})` | `microservice.New(microservice.Options{Host: host, Transport: t})`; credentials from `C8Y_BOOTSTRAP_*` |
 | `microservice.Options{HTTPClient: &http.Client{Transport: t}}` | `microservice.Options{Transport: t}` |
 
+### Docs and examples
+
+Part 4b of the change `openspec/changes/shape-residue-and-docs` (round 4). No exported API of the SDK changes; the examples programs are renamed.
+
+* Package docs: `jsonmodels` and `jsondoc` have a `doc.go` (the Facade, `Get` and the gjson path syntax, `Decode`, `GetAs` and `Fragment[T]`, and when to use `model` for requests and `jsonmodels` for responses). `jsonmodels` has a compiled example which reads a custom fragment with `GetAs` and `Fragment[T]`. `certutil`, `microservice` and `password` have a package comment. Every exported type, function and method of `model`, `jsonmodels` and `jsondoc` has a doc comment (the c8ygen accessors of an OAS property without a description say `returns the "<property>" property`).
+* Fixed godoc which named another identifier or the wrong project: `certutil.MakeEllipticPrivateKeyWithCurvePEM`, `RsaPrivateKey.SignSHA256`, `model.BulkRegistrationRecordWriter`, `model.WriteCSV`, `model.Timestamp` (it spoke of the GitHub API), `microservices.NewOption`, `NewManifest`, `OptionFunc` and `ManifestOption`.
+* New doc test `TestAPISurfaceRules_Docs`: it fails for a public package with no package comment and for an exported type, function or method of `model`, `jsonmodels` or `jsondoc` with no doc comment. It has no exceptions.
+* The `Example` functions of the public packages create their client with `api.NewClientFromEnvironment(api.ClientOptions{})`, check the error and close the client, so the whole body can be copied. They have no `// Output:` comment, so `go test` compiles them and does not run them. The offline run is kept by a test in each package (`TestExample`, in `example_run_test.go`) which starts the internal fake server with `examplesetup.Env(t)`, calls the Example function and compares its output. `internal/pkg/examplesetup` gets `Env` and `CaptureStdout`.
+* README and package docs read fields with typed accessors (`mo.Name()` instead of `mo.Get("name").String()`) and check `Err`.
+* New example programs: `examples/create-measurement`, `examples/device-agent` (receives the operations of a device with `SubscribeStream` and reports `EXECUTING`, then `SUCCESSFUL` or `FAILED` with the typed update fields) and `examples/list-devices-by-query`. The README lists the examples.
+* `docs/OFFLINE_TESTING.md` no longer gives the number of passing and skipped tests, and says that the fake server is internal until the public test package after `v2.0.0` (`docs/ROADMAP_AFTER_V2.md`).
+
+| Before | After |
+|---|---|
+| `examples/client-simple-v2` | `examples/client-quickstart` |
+| `examples/cli-demo` (module `.../examples/cli-demo`) | `examples/alarms-cli` (it shows how the SDK option structs become cobra flags; it has no login, so it is not `cli-login`) |
+| `examples/issue2-realtime` | removed; `examples/realtime-client-simple` shows the same stream |
+
 ### Service shape
 
 Every service method has one shape at v2.0.0, so the SDK reads the same everywhere. The change `openspec/changes/archive/2026-12-04-one-crud-shape` applied it in place, in rounds 1 and 2 (steps 1 to 4c) and round 3 (parts a to c), each round one SDK PR and one go-c8y-cli v3 PR. The rule is R1 to R9 in `docs/API_DESIGN.md`:

@@ -7,6 +7,7 @@ type TOTPSecret struct {
 	jsondoc.JSONDoc
 }
 
+// NewTOTPSecret wraps the JSON document b as a TOTPSecret.
 func NewTOTPSecret(b []byte) TOTPSecret {
 	return TOTPSecret{jsondoc.New(b)}
 }

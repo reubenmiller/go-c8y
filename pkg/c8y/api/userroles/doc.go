@@ -16,6 +16,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(role.Get("id").String())
+//		fmt.Println(role.ID())
 //	}
 package userroles

@@ -15,7 +15,13 @@
 //	res := client.DeploymentManager.Deployments.Create(ctx, deployments.CreateOptions{
 //		Body: map[string]any{"key": "linux-fleet", "name": "Linux fleet", "gateController": "stepped"},
 //	})
+//	if res.Err != nil {
+//		return res.Err
+//	}
 //	ts := client.DeploymentManager.TargetStates.Create(ctx, "linux-fleet", targetstates.CreateOptions{
 //		Body: map[string]any{"version": "1.0.0", "modules": []any{}},
 //	})
+//	if ts.Err != nil {
+//		return ts.Err
+//	}
 package deploymentmanager

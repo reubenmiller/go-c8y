@@ -8,6 +8,7 @@ type ApplicationUser struct {
 	jsondoc.JSONDoc
 }
 
+// NewApplicationUser wraps the JSON document b as an ApplicationUser.
 func NewApplicationUser(b []byte) ApplicationUser {
 	return ApplicationUser{jsondoc.New(b)}
 }

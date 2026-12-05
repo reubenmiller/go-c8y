@@ -8,6 +8,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
+// BulkRegistrationRecord is one device of a bulk registration, as a row of the
+// CSV file which the platform reads.
 type BulkRegistrationRecord struct {
 	// External ID
 	ID string `json:"externalId,omitempty"`
@@ -79,7 +81,8 @@ var BulkRegistrationColumns = []string{
 	"com_cumulocity_model_Agent.active",
 }
 
-// WriteCSV the records to the give writer
+// BulkRegistrationRecordWriter writes the records to w as a tab separated file
+// with the columns of the bulk registration.
 func BulkRegistrationRecordWriter(w io.Writer, records ...BulkRegistrationRecord) error {
 	csvWriter := csv.NewWriter(w)
 	csvWriter.Comma = '\t'
@@ -121,6 +124,9 @@ var BulkRegistrationCertificateAuthorityColumns = []string{
 	"com_cumulocity_model_Agent.active",
 }
 
+// BulkRegistrationCertificateAuthorityWriter writes the records to w as a tab
+// separated file with the columns of the certificate authority bulk
+// registration.
 func BulkRegistrationCertificateAuthorityWriter(w io.Writer, records ...BulkRegistrationRecord) error {
 	csvWriter := csv.NewWriter(w)
 	csvWriter.Comma = '\t'

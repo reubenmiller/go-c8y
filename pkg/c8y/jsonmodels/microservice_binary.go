@@ -2,10 +2,13 @@ package jsonmodels
 
 import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 
+// MicroserviceBinary is the response view of the binary of a microservice. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type MicroserviceBinary struct {
 	jsondoc.JSONDoc
 }
 
+// NewMicroserviceBinary wraps the JSON document b as a MicroserviceBinary.
 func NewMicroserviceBinary(b []byte) MicroserviceBinary {
 	return MicroserviceBinary{jsondoc.New(b)}
 }

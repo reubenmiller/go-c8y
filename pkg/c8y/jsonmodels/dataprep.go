@@ -16,25 +16,38 @@ type DataPrepRule struct {
 	jsondoc.Facade
 }
 
+// NewDataPrepRule wraps the JSON document b as a DataPrepRule.
 func NewDataPrepRule(b []byte) DataPrepRule {
 	return DataPrepRule{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
 // Name returns the rule name. The API keys rules by name rather than
 // including it in the rule, so the SDK adds it.
-func (r DataPrepRule) Name() string        { return r.Get("name").String() }
+func (r DataPrepRule) Name() string { return r.Get("name").String() }
+
+// Description returns the "config.description" property.
 func (r DataPrepRule) Description() string { return r.Get("config.description").String() }
-func (r DataPrepRule) Tags() []string      { return dpStrings(r.Get("config.tags")) }
-func (r DataPrepRule) Disabled() bool      { return r.Get("config.disabled").Bool() }
+
+// Tags returns the tags of the rule.
+func (r DataPrepRule) Tags() []string { return dpStrings(r.Get("config.tags")) }
+
+// Disabled returns the "config.disabled" property.
+func (r DataPrepRule) Disabled() bool { return r.Get("config.disabled").Bool() }
 
 // Transport, TopicPattern, ClientIDPattern and TransportID read
 // config.source, which holds the "input" block of the package's
 // data-prep.yaml.
-func (r DataPrepRule) Transport() string    { return r.Get("config.source.transport").String() }
+func (r DataPrepRule) Transport() string { return r.Get("config.source.transport").String() }
+
+// TopicPattern returns the "config.source.topicPattern" property.
 func (r DataPrepRule) TopicPattern() string { return r.Get("config.source.topicPattern").String() }
+
+// ClientIDPattern returns the "config.source.clientIDPattern" property.
 func (r DataPrepRule) ClientIDPattern() string {
 	return r.Get("config.source.clientIDPattern").String()
 }
+
+// TransportID returns the "config.source.transportID" property.
 func (r DataPrepRule) TransportID() string { return r.Get("config.source.transportID").String() }
 
 // JSCode returns the bundled smart function. Only present in the response
@@ -82,9 +95,13 @@ func (s DataPrepDeploymentStatus) Disabled() bool { return s.v.Get("deploymentDi
 func (s DataPrepDeploymentStatus) Version() string { return s.v.Get("deploymentVersion").String() }
 
 // Error is the deployment error, or empty when the last deployment worked.
-func (s DataPrepDeploymentStatus) Error() string   { return s.v.Get("error").String() }
+func (s DataPrepDeploymentStatus) Error() string { return s.v.Get("error").String() }
+
+// Time returns the time of the deployment status.
 func (s DataPrepDeploymentStatus) Time() time.Time { return s.v.Get("time").Time() }
-func (s DataPrepDeploymentStatus) User() string    { return s.v.Get("user").String() }
+
+// User returns the user who caused the deployment status.
+func (s DataPrepDeploymentStatus) User() string { return s.v.Get("user").String() }
 
 // DataPrepTestResults is the response of the run-tests endpoint: for each
 // test name, one result per input message, in input order.
@@ -92,6 +109,7 @@ type DataPrepTestResults struct {
 	jsondoc.Facade
 }
 
+// NewDataPrepTestResults wraps the JSON document b as a DataPrepTestResults.
 func NewDataPrepTestResults(b []byte) DataPrepTestResults {
 	return DataPrepTestResults{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
@@ -151,7 +169,9 @@ func (r DataPrepTestResult) Failed() bool { return r.Get("error").Exists() }
 // ErrorMessage and ErrorStack describe the JavaScript exception, when
 // Failed.
 func (r DataPrepTestResult) ErrorMessage() string { return r.Get("error.message").String() }
-func (r DataPrepTestResult) ErrorStack() string   { return r.Get("error.stack").String() }
+
+// ErrorStack returns the "error.stack" property.
+func (r DataPrepTestResult) ErrorStack() string { return r.Get("error.stack").String() }
 
 // Logs returns the lines written with console.log.
 func (r DataPrepTestResult) Logs() []string { return dpStrings(r.Get("logs")) }

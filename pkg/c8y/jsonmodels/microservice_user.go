@@ -5,10 +5,13 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// MicroserviceUser is the response view of the service user of a microservice. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type MicroserviceUser struct {
 	jsondoc.JSONDoc
 }
 
+// NewMicroserviceUser wraps the JSON document b as a MicroserviceUser.
 func NewMicroserviceUser(b []byte) MicroserviceUser {
 	return MicroserviceUser{jsondoc.New(b)}
 }
@@ -28,6 +31,8 @@ func (u MicroserviceUser) Tenant() string {
 	return u.Get("tenant").String()
 }
 
+// MicroserviceSetting is the response view of a setting of a microservice. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type MicroserviceSetting struct {
 	jsondoc.JSONDoc
 }
@@ -63,6 +68,7 @@ type MicroserviceSettings struct {
 	jsondoc.JSONDoc
 }
 
+// NewMicroserviceSettings wraps the JSON document b as a MicroserviceSettings.
 func NewMicroserviceSettings(b []byte) MicroserviceSettings {
 	return MicroserviceSettings{jsondoc.New(b)}
 }

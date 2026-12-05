@@ -9,7 +9,7 @@
 //
 //	items := client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{}).Items()
 //	named := pipeline.Filter(items, func(mo jsonmodels.ManagedObject) bool {
-//		return mo.Get("name").String() != ""
+//		return mo.Name() != ""
 //	})
 //	for batch, err := range pipeline.Batch(named, 10) {
 //		if err != nil {

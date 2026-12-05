@@ -63,7 +63,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		fmt.Println(alarm.Get("id").String(), alarm.Get("text").String())
+		fmt.Println(alarm.ID(), alarm.Text())
 	}
 }
 ```
@@ -151,6 +151,10 @@ client, err := api.NewClient(api.ClientOptions{
 	Logger:  slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})),
 	Debug:   true, // log every request and response (credentials are redacted unless ShowSensitive is set)
 })
+if err != nil {
+	return err
+}
+defer client.Close()
 ```
 
 Protocol traces (the realtime frames, token handling) are logged at debug level; connection state and failures at info level and above. The warning about credentials sent over plain HTTP is logged once per client. Set `C8Y_LOGGER_HIDE_SENSITIVE=false` to show sensitive values in the debug output. `microservice.Options.Logger` does the same for microservices.
@@ -168,7 +172,7 @@ for mo, err := range client.ManagedObjects.ListAll(ctx, opts).Items() {
 	if err != nil {
 		return err // a failed page request ends the iteration
 	}
-	fmt.Println(mo.Get("id").String(), mo.Get("name").String())
+	fmt.Println(mo.ID(), mo.Name())
 }
 ```
 
@@ -218,6 +222,9 @@ ctx = api.WithRequestHook(ctx, func(req *http.Request) error {
 	return nil
 })
 result := client.Request(ctx, api.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects/12345"})
+if result.Err != nil {
+	return result.Err
+}
 ```
 
 A body which is too large to buffer is streamed with `RequestOptions.Output`: a successful (below 400) response body is copied to the writer as it is read, `Result.Response` stays empty, and an error response is still buffered, so the error keeps its message:
@@ -234,6 +241,9 @@ result := client.Request(ctx, api.RequestOptions{
 	Accept: "application/octet-stream",
 	Output: f,
 })
+if result.Err != nil {
+	return result.Err
+}
 ```
 
 There is no way to reach the HTTP library of the client: use `Middleware` (a `RoundTripper` wrapper), the `RequestOptions` hooks and `RequestOptions.Output` instead.
@@ -300,7 +310,7 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 
 ## Examples
 
-Every service package has a package comment with a usage snippet (see [pkg.go.dev](https://pkg.go.dev/github.com/reubenmiller/go-c8y/v2/pkg/c8y/api)). These `Example` functions run offline against the fake server as part of `go test`:
+Every service package has a package comment with a usage snippet (see [pkg.go.dev](https://pkg.go.dev/github.com/reubenmiller/go-c8y/v2/pkg/c8y/api)). Each `Example` function creates its client with `api.NewClientFromEnvironment`, so its whole body can be copied into a program. It has no `// Output:` comment, so `go test` compiles it and does not run it; a test of the package (`TestExample`) runs it offline against the in-process fake server and checks what it prints:
 
 - [managed objects](./pkg/c8y/api/inventory/managedobjects/example_test.go): create, get, `ListAll`, `ResolveID`
 - [alarms](./pkg/c8y/api/alarms/example_test.go), [events](./pkg/c8y/api/events/example_test.go), [measurements](./pkg/c8y/api/measurements/example_test.go), [operations](./pkg/c8y/api/operations/example_test.go)
@@ -313,7 +323,20 @@ Every service package has a package comment with a usage snippet (see [pkg.go.de
 - [realtime under dry run](./pkg/c8y/api/example_websocket_test.go)
 - [authentication](./pkg/c8y/api/example_oauth2_test.go)
 
-Complete programs can be found under the [examples](./examples) folder. An example with its own `go.mod` points at this checkout with a `replace` directive; `task check-examples` builds all of them and checks that their `go.mod` and `go.sum` are tidy (CI runs it).
+Complete programs are under the [examples](./examples) folder. Start with the first three:
+
+- [create-measurement](./examples/create-measurement): send one measurement for a device (an id or a `name:` reference), with `-dry-run`
+- [list-devices-by-query](./examples/list-devices-by-query): list the devices which match an inventory query with `ListAll`
+- [device-agent](./examples/device-agent): receive the operations of a device with `SubscribeStream` and report `EXECUTING`, then `SUCCESSFUL` or `FAILED`
+- [client-quickstart](./examples/client-quickstart): a tour of lists, iterators, a concurrent pipeline and a binary upload
+- [realtime-client-simple](./examples/realtime-client-simple) and [notification2-client-cli](./examples/notification2-client-cli): realtime and Notification 2.0 streams
+- [dry-run](./examples/dry-run), [pipeline](./examples/pipeline), [cached-client](./examples/cached-client) and [measurement-series](./examples/measurement-series): one feature each
+- [alarms-cli](./examples/alarms-cli): a [cobra](https://github.com/spf13/cobra) CLI whose flags come from the SDK option structs
+- [certificate-login](./examples/certificate-login), [cli-login-preference](./examples/cli-login-preference) and [device-enrollment](./examples/device-enrollment): login and enrollment
+- [software-uploader](./examples/software-uploader) and [tenant-sync](./examples/tenant-sync): larger tools
+- [microservice](./examples/microservice): three microservices
+
+An example with its own `go.mod` points at this checkout with a `replace` directive; `task check-examples` builds all of them and checks that their `go.mod` and `go.sum` are tidy (CI runs it).
 
 ## Development
 

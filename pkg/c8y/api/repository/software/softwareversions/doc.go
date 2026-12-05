@@ -14,6 +14,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(version.Get("c8y_Software.version").String())
+//		fmt.Println(version.Version())
 //	}
 package softwareversions

@@ -33,6 +33,7 @@ func (m Alarm) ID() string { return m.Get("id").String() }
 // LastUpdated The date and time when the alarm was last updated.
 func (m Alarm) LastUpdated() time.Time { return m.Get("lastUpdated").Time() }
 
+// Self returns the "self" property.
 func (m Alarm) Self() string { return m.Get("self").String() }
 
 // Severity The severity of the alarm.

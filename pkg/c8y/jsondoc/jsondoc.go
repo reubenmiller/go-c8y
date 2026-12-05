@@ -9,19 +9,26 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// JSONDoc is a JSON document which is read with gjson paths and changed with
+// sjson. It keeps the bytes of the response and does not decode them into a
+// struct. A JSONDoc is a value: Set and Delete return a new document.
 type JSONDoc struct {
 	raw []byte
 }
 
+// New wraps raw as a JSONDoc. It does not copy raw, so the caller must not
+// change it afterwards.
 func New(raw []byte) JSONDoc {
 	return JSONDoc{raw: raw}
 	// return JSONDoc{raw: append([]byte(nil), raw...)}
 }
 
+// Empty returns the document {}.
 func Empty() JSONDoc {
 	return JSONDoc{raw: []byte(`{}`)}
 }
 
+// Bytes returns a copy of the document. Use Raw to avoid the copy.
 func (d JSONDoc) Bytes() []byte {
 	return append([]byte(nil), d.raw...)
 }
@@ -45,6 +52,9 @@ func (d *JSONDoc) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// Get returns the value at the gjson path, for example "c8y_Battery.level".
+// Without a path, or with an empty one, it returns the whole document. A
+// missing path returns a result for which Exists is false.
 func (d JSONDoc) Get(path ...string) gjson.Result {
 	if len(path) == 0 || path[0] == "" {
 		return gjson.ParseBytes(d.raw)
@@ -52,14 +62,18 @@ func (d JSONDoc) Get(path ...string) gjson.Result {
 	return gjson.GetBytes(d.raw, path[0])
 }
 
+// Exists reports whether the gjson path is present in the document.
 func (d JSONDoc) Exists(path string) bool {
 	return d.Get(path).Exists()
 }
 
+// GetJSONDoc returns the document itself. It lets a JSONDoc satisfy Unwrapper.
 func (d JSONDoc) GetJSONDoc() JSONDoc {
 	return d
 }
 
+// Length returns the number of items of an array document, 1 for any other
+// document and 0 for an empty one.
 func (d JSONDoc) Length() int {
 	if len(d.raw) == 0 {
 		return 0
@@ -71,6 +85,8 @@ func (d JSONDoc) Length() int {
 	return 1
 }
 
+// Set returns a copy of the document with the value set at the sjson path. The
+// receiver is not changed.
 func (d JSONDoc) Set(path string, value any) (JSONDoc, error) {
 	out, err := sjson.SetBytes(d.raw, path, value)
 	if err != nil {
@@ -79,6 +95,8 @@ func (d JSONDoc) Set(path string, value any) (JSONDoc, error) {
 	return JSONDoc{raw: out}, nil
 }
 
+// Delete returns a copy of the document without the value at the sjson path.
+// The receiver is not changed.
 func (d JSONDoc) Delete(path string) (JSONDoc, error) {
 	out, err := sjson.DeleteBytes(d.raw, path)
 	if err != nil {
@@ -87,6 +105,8 @@ func (d JSONDoc) Delete(path string) (JSONDoc, error) {
 	return JSONDoc{raw: out}, nil
 }
 
+// Iter yields each item of an array document, or the document itself for an
+// object. Any other document yields nothing.
 func (d JSONDoc) Iter() iter.Seq[JSONDoc] {
 	root := gjson.ParseBytes(d.raw)
 
@@ -218,6 +238,9 @@ func IterWithErr[F Unwrapper, T any](seq iter.Seq[F], constructor func([]byte) (
 	}
 }
 
+// IterToChan sends the values of seq on the returned channel and closes it
+// when seq ends. The goroutine which feeds the channel ends only when the
+// caller has read every value, so read the channel to the end.
 func IterToChan[T any](seq iter.Seq[T]) <-chan T {
 	ch := make(chan T)
 
@@ -231,6 +254,8 @@ func IterToChan[T any](seq iter.Seq[T]) <-chan T {
 	return ch
 }
 
+// Facade is embedded in the response views of package jsonmodels. It adds the
+// JSONDoc methods (Get, Exists, Decode, GetAs and the others) to each view.
 type Facade struct {
 	JSONDoc
 }

@@ -9,6 +9,7 @@ type CertificateAccessToken struct {
 	jsondoc.JSONDoc
 }
 
+// NewCertificateAccessToken wraps the JSON document b as a CertificateAccessToken.
 func NewCertificateAccessToken(b []byte) CertificateAccessToken {
 	return CertificateAccessToken{jsondoc.New(b)}
 }

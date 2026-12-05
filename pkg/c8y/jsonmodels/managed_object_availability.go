@@ -6,10 +6,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// ManagedObjectAvailability is the response view of the availability of a device. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type ManagedObjectAvailability struct {
 	jsondoc.Facade
 }
 
+// NewManagedObjectAvailability wraps the JSON document b as a ManagedObjectAvailability.
 func NewManagedObjectAvailability(b []byte) ManagedObjectAvailability {
 	return ManagedObjectAvailability{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

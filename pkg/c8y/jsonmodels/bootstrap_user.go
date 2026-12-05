@@ -2,10 +2,13 @@ package jsonmodels
 
 import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 
+// BootstrapUser is the response view of the bootstrap user of a microservice. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type BootstrapUser struct {
 	jsondoc.JSONDoc
 }
 
+// NewBootstrapUser wraps the JSON document b as a BootstrapUser.
 func NewBootstrapUser(b []byte) BootstrapUser {
 	return BootstrapUser{jsondoc.New(b)}
 }

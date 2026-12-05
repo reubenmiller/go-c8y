@@ -10,6 +10,9 @@
 //	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 //	defer cancel()
 //	result := client.Realtime().SubscribeStream(ctx, []string{realtime.Alarms("*")}, realtime.SubscribeStreamOptions{})
+//	if result.Err != nil {
+//		return result.Err
+//	}
 //
 // The client starts no goroutine before the first connect, and Close stops them
 // all (also a reconnect which waits for its next try) and ends the streams. It

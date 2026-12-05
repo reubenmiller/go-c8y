@@ -34,17 +34,21 @@ type ManagedObject struct {
 	ChildAssets     *ManagedObjectReferenceCollection `json:"childAssets,omitempty"`
 }
 
+// ManagedObjectCollection is the response of a managed object list.
 type ManagedObjectCollection struct {
 	*BaseResponse
 
 	ManagedObjects []ManagedObject `json:"managedObjects"`
 }
 
+// ManagedObjectReferenceCollection is a list of references to managed objects,
+// for example the child devices of a device.
 type ManagedObjectReferenceCollection struct {
 	Self       string                   `json:"self,omitempty"`
 	References []ManagedObjectReference `json:"references,omitempty"`
 }
 
+// ManagedObjectReference is a reference to a managed object.
 type ManagedObjectReference struct {
 	Self          string        `json:"self,omitempty"`
 	ManagedObject ManagedObject `json:"managedObject,omitempty"`
@@ -60,6 +64,9 @@ func NewManagedObjectReference(id string) *ManagedObjectReference {
 	}
 }
 
+// FromManagedObjectChildReferences returns the media type and the body to add
+// children: an id becomes one reference, a list of ids becomes a collection,
+// any other value is sent as a managed object.
 func FromManagedObjectChildReferences(value any) (string, any) {
 	switch v := value.(type) {
 	case string:
@@ -77,6 +84,8 @@ func FromManagedObjectChildReferences(value any) (string, any) {
 	}
 }
 
+// ToManagedObjectChildReferences returns the references for an id or a list of
+// ids.
 func ToManagedObjectChildReferences(value any) *ManagedObjectReferenceCollection {
 	data := &ManagedObjectReferenceCollection{
 		References: []ManagedObjectReference{},

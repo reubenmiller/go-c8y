@@ -38,6 +38,6 @@
 //		if err != nil {
 //			return err
 //		}
-//		fmt.Println(mo.Get("id").String())
+//		fmt.Println(mo.ID())
 //	}
 package pagination

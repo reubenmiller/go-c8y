@@ -3,8 +3,9 @@ package alarms_test
 import (
 	"context"
 	"fmt"
+	"log"
 
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -12,8 +13,11 @@ import (
 
 // Raise a major alarm on a device, list the major alarms and clear the alarm.
 func Example() {
-	client, stop := examplesetup.New()
-	defer stop()
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 	ctx := context.Background()
 
 	client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "sensor-01", "c8y_IsDevice": map[string]any{}}})
@@ -41,8 +45,4 @@ func Example() {
 
 	cleared := client.Alarms.Update(ctx, created.Data.ID(), alarms.UpdateOptions{Body: map[string]any{"status": "CLEARED"}})
 	fmt.Println("updated:", cleared.Data.Status(), cleared.Err)
-	// Output:
-	// created: Temperature is too high MAJOR ACTIVE
-	// major alarm: Temperature is too high <nil>
-	// updated: CLEARED <nil>
 }

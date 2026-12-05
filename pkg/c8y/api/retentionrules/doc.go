@@ -13,6 +13,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(rule.Get("dataType").String(), rule.Get("maximumAge").Int())
+//		fmt.Println(rule.DataType(), rule.MaximumAge())
 //	}
 package retentionrules

@@ -10,5 +10,5 @@
 // Example, with a client and ctx in scope:
 //
 //	result := client.Tenants.Options.Get(ctx, "access.control", "allow.origin", tenantoptions.GetOptions{})
-//	fmt.Println(result.Data.Get("value").String(), result.Err)
+//	fmt.Println(result.Data.Value(), result.Err)
 package tenantoptions

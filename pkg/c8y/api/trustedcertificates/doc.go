@@ -12,5 +12,5 @@
 // Example, with a client and ctx in scope:
 //
 //	result := client.TrustedCertificates.Get(ctx, "ab12cd34", trustedcertificates.GetOptions{})
-//	fmt.Println(result.Data.Get("name").String(), result.Err)
+//	fmt.Println(result.Data.Name(), result.Err)
 package trustedcertificates

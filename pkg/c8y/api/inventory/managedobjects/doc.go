@@ -16,6 +16,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(mo.Get("id").String(), mo.Get("name").String())
+//		fmt.Println(mo.ID(), mo.Name())
 //	}
 package managedobjects

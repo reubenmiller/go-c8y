@@ -6,5 +6,5 @@
 // Example, with a client and ctx in scope:
 //
 //	result := client.Tenants.Current.Get(ctx, currenttenant.GetOptions{})
-//	fmt.Println(result.Data.Get("name").String(), result.Err)
+//	fmt.Println(result.Data.Name(), result.Err)
 package currenttenant

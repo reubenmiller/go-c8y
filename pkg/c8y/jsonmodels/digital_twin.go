@@ -41,16 +41,28 @@ type DigitalTwinAsset struct {
 	jsondoc.Facade
 }
 
+// NewDigitalTwinAsset wraps the JSON document b as a DigitalTwinAsset.
 func NewDigitalTwinAsset(b []byte) DigitalTwinAsset {
 	return DigitalTwinAsset{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
-func (a DigitalTwinAsset) ID() string              { return a.Get("id").String() }
-func (a DigitalTwinAsset) Name() string            { return a.Get("name").String() }
-func (a DigitalTwinAsset) Type() string            { return a.Get("type").String() }
-func (a DigitalTwinAsset) Owner() string           { return a.Get("owner").String() }
+// ID returns the "id" property.
+func (a DigitalTwinAsset) ID() string { return a.Get("id").String() }
+
+// Name returns the "name" property.
+func (a DigitalTwinAsset) Name() string { return a.Get("name").String() }
+
+// Type returns the "type" property.
+func (a DigitalTwinAsset) Type() string { return a.Get("type").String() }
+
+// Owner returns the "owner" property.
+func (a DigitalTwinAsset) Owner() string { return a.Get("owner").String() }
+
+// CreationTime returns the "creationTime" property.
 func (a DigitalTwinAsset) CreationTime() time.Time { return a.Get("creationTime").Time() }
-func (a DigitalTwinAsset) LastUpdated() time.Time  { return a.Get("lastUpdated").Time() }
+
+// LastUpdated returns the "lastUpdated" property.
+func (a DigitalTwinAsset) LastUpdated() time.Time { return a.Get("lastUpdated").Time() }
 
 // ExternalID returns the c8y_ExternalId fragment (identity type c8y_Asset).
 func (a DigitalTwinAsset) ExternalID() string { return a.Get("c8y_ExternalId").String() }
@@ -115,13 +127,19 @@ type DigitalTwinLinkedSeries struct {
 	jsondoc.Facade
 }
 
+// NewDigitalTwinLinkedSeries wraps the JSON document b as a DigitalTwinLinkedSeries.
 func NewDigitalTwinLinkedSeries(b []byte) DigitalTwinLinkedSeries {
 	return DigitalTwinLinkedSeries{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
+// Fragment returns the "fragment" property.
 func (s DigitalTwinLinkedSeries) Fragment() string { return s.Get("fragment").String() }
-func (s DigitalTwinLinkedSeries) Series() string   { return s.Get("series").String() }
-func (s DigitalTwinLinkedSeries) Label() string    { return s.Get("label").String() }
+
+// Series returns the "series" property.
+func (s DigitalTwinLinkedSeries) Series() string { return s.Get("series").String() }
+
+// Label returns the "label" property.
+func (s DigitalTwinLinkedSeries) Label() string { return s.Get("label").String() }
 
 // HasSource reports whether the linked series points to a device series.
 func (s DigitalTwinLinkedSeries) HasSource() bool { return s.Get("source.id").Exists() }
@@ -136,15 +154,22 @@ type DigitalTwinSeriesSource struct {
 	jsondoc.Facade
 }
 
+// NewDigitalTwinSeriesSource wraps the JSON document b as a DigitalTwinSeriesSource.
 func NewDigitalTwinSeriesSource(b []byte) DigitalTwinSeriesSource {
 	return DigitalTwinSeriesSource{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
 // ID returns the id of the device (managed object) providing the series.
-func (s DigitalTwinSeriesSource) ID() string       { return s.Get("id").String() }
-func (s DigitalTwinSeriesSource) Name() string     { return s.Get("name").String() }
+func (s DigitalTwinSeriesSource) ID() string { return s.Get("id").String() }
+
+// Name returns the "name" property.
+func (s DigitalTwinSeriesSource) Name() string { return s.Get("name").String() }
+
+// Fragment returns the "fragment" property.
 func (s DigitalTwinSeriesSource) Fragment() string { return s.Get("fragment").String() }
-func (s DigitalTwinSeriesSource) Series() string   { return s.Get("series").String() }
+
+// Series returns the "series" property.
+func (s DigitalTwinSeriesSource) Series() string { return s.Get("series").String() }
 
 // Type returns the measurement type of the source series, when known.
 func (s DigitalTwinSeriesSource) Type() string { return s.Get("type").String() }
@@ -155,16 +180,21 @@ type DigitalTwinLinkedAsset struct {
 	jsondoc.Facade
 }
 
+// NewDigitalTwinLinkedAsset wraps the JSON document b as a DigitalTwinLinkedAsset.
 func NewDigitalTwinLinkedAsset(b []byte) DigitalTwinLinkedAsset {
 	return DigitalTwinLinkedAsset{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
 // Fragment and Series name the device series.
 func (l DigitalTwinLinkedAsset) Fragment() string { return l.Get("fragment").String() }
-func (l DigitalTwinLinkedAsset) Series() string   { return l.Get("series").String() }
+
+// Series returns the "series" property.
+func (l DigitalTwinLinkedAsset) Series() string { return l.Get("series").String() }
 
 // Type is the measurement type of the device series.
 func (l DigitalTwinLinkedAsset) Type() string { return l.Get("type").String() }
+
+// Name returns the "name" property.
 func (l DigitalTwinLinkedAsset) Name() string { return l.Get("name").String() }
 
 // AssetID returns the id of the asset that links to the device series.
@@ -172,8 +202,12 @@ func (l DigitalTwinLinkedAsset) AssetID() string { return l.Get("asset.id").Stri
 
 // AssetFragment and AssetSeries name the series on the asset side.
 func (l DigitalTwinLinkedAsset) AssetFragment() string { return l.Get("asset.fragment").String() }
-func (l DigitalTwinLinkedAsset) AssetSeries() string   { return l.Get("asset.series").String() }
-func (l DigitalTwinLinkedAsset) AssetLabel() string    { return l.Get("asset.label").String() }
+
+// AssetSeries returns the "asset.series" property.
+func (l DigitalTwinLinkedAsset) AssetSeries() string { return l.Get("asset.series").String() }
+
+// AssetLabel returns the "asset.label" property.
+func (l DigitalTwinLinkedAsset) AssetLabel() string { return l.Get("asset.label").String() }
 
 // DigitalTwinDefinition is a DTM definition: a property, asset, measurement,
 // event or alarm definition. All kinds share identifier, jsonSchema and tags;
@@ -182,16 +216,28 @@ type DigitalTwinDefinition struct {
 	jsondoc.Facade
 }
 
+// NewDigitalTwinDefinition wraps the JSON document b as a DigitalTwinDefinition.
 func NewDigitalTwinDefinition(b []byte) DigitalTwinDefinition {
 	return DigitalTwinDefinition{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
-func (d DigitalTwinDefinition) Identifier() string      { return d.Get("identifier").String() }
-func (d DigitalTwinDefinition) Title() string           { return d.Get("jsonSchema.title").String() }
-func (d DigitalTwinDefinition) Description() string     { return d.Get("jsonSchema.description").String() }
-func (d DigitalTwinDefinition) Tags() []string          { return stringsOf(d.Get("tags")) }
+// Identifier returns the "identifier" property.
+func (d DigitalTwinDefinition) Identifier() string { return d.Get("identifier").String() }
+
+// Title returns the "jsonSchema.title" property.
+func (d DigitalTwinDefinition) Title() string { return d.Get("jsonSchema.title").String() }
+
+// Description returns the "jsonSchema.description" property.
+func (d DigitalTwinDefinition) Description() string { return d.Get("jsonSchema.description").String() }
+
+// Tags returns the tags of the definition.
+func (d DigitalTwinDefinition) Tags() []string { return stringsOf(d.Get("tags")) }
+
+// CreationTime returns the "creationTime" property.
 func (d DigitalTwinDefinition) CreationTime() time.Time { return d.Get("creationTime").Time() }
-func (d DigitalTwinDefinition) LastUpdated() time.Time  { return d.Get("lastUpdated").Time() }
+
+// LastUpdated returns the "lastUpdated" property.
+func (d DigitalTwinDefinition) LastUpdated() time.Time { return d.Get("lastUpdated").Time() }
 
 // JSONSchema returns the stored JSON schema, including the fields the server
 // adds ($schema, definitions, required, additionalProperties).
@@ -217,9 +263,13 @@ func (d DigitalTwinDefinition) IsShared() bool { return d.Get("c8y_SharedDefinit
 func (d DigitalTwinDefinition) CanEdit() bool {
 	return d.Get("c8y_AvailableActions.editAllowed").Bool()
 }
+
+// CanEditMetadata returns the "c8y_AvailableActions.editMetadataAllowed" property.
 func (d DigitalTwinDefinition) CanEditMetadata() bool {
 	return d.Get("c8y_AvailableActions.editMetadataAllowed").Bool()
 }
+
+// CanDelete returns the "c8y_AvailableActions.deleteAllowed" property.
 func (d DigitalTwinDefinition) CanDelete() bool {
 	return d.Get("c8y_AvailableActions.deleteAllowed").Bool()
 }
@@ -239,6 +289,8 @@ func (d DigitalTwinDefinition) AllowedSubAssets() []DigitalTwinAllowedItem {
 func (d DigitalTwinDefinition) AdditionalProperties() bool {
 	return d.Get("composition.additionalProperties").Bool()
 }
+
+// AdditionalSubAssets returns the "composition.additionalSubAssets" property.
 func (d DigitalTwinDefinition) AdditionalSubAssets() bool {
 	return d.Get("composition.additionalSubAssets").Bool()
 }
