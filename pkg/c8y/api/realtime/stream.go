@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/streamcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
 // StreamData wraps a realtime message with its action type and typed data payload.
@@ -22,100 +22,31 @@ type StreamData[T any] struct {
 	Data T
 }
 
-// Stream provides an iterator pattern for realtime subscriptions with automatic type conversion.
-// It allows consumers to iterate over typed messages from a realtime subscription.
-//
-// The methods are Items, Seq, Next and Value to read, Err to ask why the stream
-// ended, Close, Documents and WithOptions.
-//
-// IMPORTANT: Resource Management
-// Always call Close() when done with the stream, typically via defer.
-// While the subscription will eventually be cleaned up when the context times out,
-// defer stream.Close() ensures immediate cleanup when your code exits early.
-// Close never waits for the consumer, is idempotent and safe to call from any
-// goroutine.
-//
-// How a stream ends:
-//   - Close (or the end of a Documents loop): Items ends without an error.
-//   - the caller's context ends: Items yields the context's error once.
-//   - the realtime client fails for good (for example a rejected handshake):
-//     Items yields the client's error once (errors.Is(err, ErrHandshakeFailed))
-//     and Err returns it.
-//
-// Messages which the server publishes while the client reconnects after a lost
-// connection are not delivered.
-//
-// REQUIRED pattern (consistent with Go best practices):
-//
-// Using range with Items() (with error handling):
-//
-//	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-//	defer cancel()
-//
-//	streamResult := client.Events.SubscribeStream(ctx, deviceID)
-//	if streamResult.Err != nil {
-//	    return streamResult.Err
-//	}
-//	stream := streamResult.Data
-//	defer stream.Close() // Required: ensures cleanup
-//
-//	for event, err := range stream.Items() {
-//	    if err != nil {
-//	        return err
-//	    }
-//	    if event.Type() == "targetType" {
-//	        break // Safe: defer stream.Close() will cleanup
-//	    }
-//	}
-//
-// Using range with Seq() (errors stop iteration):
-//
-//	for event := range stream.Seq() {
-//	    log.Printf("Event: %s", event.Type())
-//	}
-//	if err := stream.Err(); err != nil {
-//	    return err
-//	}
-//
-// Using Next() (traditional iterator):
-//
-//	for stream.Next() {
-//	    event := stream.Value()
-//	    log.Printf("Event: %s", event.Type())
-//	}
-//	if err := stream.Err(); err != nil {
-//	    return err
-//	}
-//
-// Cleanup happens via:
-// 1. defer stream.Close() - immediate cleanup (recommended)
-// 2. defer cancel() - cleanup when context cancelled
-// 3. Context timeout - cleanup as safety fallback
-type Stream[T any] = streamcore.Stream[*Message, T]
+// SubscribeStreamOptions filter and limit a realtime stream: Actions and
+// MaxMessages, applied by Items and Documents. It is [stream.Options].
+type SubscribeStreamOptions = stream.Options
 
-// StreamOptions limit how long a stream is read by Documents.
-type StreamOptions = streamcore.Options
-
-// NewStream creates a new typed stream from a realtime subscription.
-// The transform function converts each Message to the desired type T.
-// The ackChan is optionally used to wait for initial subscription acknowledgment.
-// The cleanup function is called when Close() is invoked for explicit resource cleanup.
+// NewStream creates a stream from a channel of realtime messages. The transform
+// function converts each Message to the desired type T. ackChan is optionally
+// used to wait for the acknowledgement of the subscription. The cleanup function
+// is called when Close is invoked.
 //
-// If the provided context has a cancel function, you can optionally call stream.Close()
-// to explicitly trigger cleanup before the context timeout.
+// The streams of the SubscribeStream methods are made by [NewPatternStream];
+// use NewStream when you deliver the messages yourself.
 func NewStream[T any](
 	ctx context.Context,
 	messages <-chan *Message,
 	ackChan <-chan error,
 	transform func(*Message) T,
 	cleanup func(),
-) *Stream[T] {
-	return streamcore.New(streamcore.Config[*Message, T]{
-		Ctx:       ctx,
-		Messages:  messages,
-		Ack:       ackChan,
-		Transform: transform,
-		Cleanup:   cleanup,
+	opt SubscribeStreamOptions,
+) *stream.Stream[T] {
+	return stream.New(stream.Config[T]{
+		Ctx:     ctx,
+		Source:  stream.Chan(messages, transform),
+		Ack:     ackChan,
+		Cleanup: cleanup,
+		Options: opt,
 	})
 }
 
@@ -128,15 +59,15 @@ func NewStream[T any](
 // stream uses it, and stops the goroutines which merge several patterns, even
 // when ctx is still running. When the client fails for good the stream ends
 // with the client's error.
-func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Message) T, patterns ...string) *Stream[T] {
+func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Message) T, opt SubscribeStreamOptions, patterns ...string) *stream.Stream[T] {
 	p := c.subscribePatterns(ctx, patterns)
-	return streamcore.New(streamcore.Config[*Message, T]{
-		Ctx:       p.ctx,
-		Messages:  p.messages,
-		Ack:       p.ack,
-		Transform: transform,
-		Cause:     c.Err,
-		Cleanup:   p.close,
+	return stream.New(stream.Config[T]{
+		Ctx:     p.ctx,
+		Source:  stream.Chan(p.messages, transform),
+		Ack:     p.ack,
+		Cause:   c.Err,
+		Cleanup: p.close,
+		Options: opt,
 	})
 }
 

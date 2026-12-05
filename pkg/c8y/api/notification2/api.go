@@ -22,6 +22,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"resty.dev/v3"
 )
 
@@ -485,7 +486,24 @@ func (s *Service) NormalizedConsumer(v string) string {
 
 type MessageStream = notification2.Stream[notification2.StreamData[jsondoc.JSONDoc]]
 
-func (s *Service) SubscribeStream(ctx context.Context, opt ClientOptions) op.Result[*MessageStream] {
+// SubscribeStreamOptions are the options of [Service.SubscribeStream]: the
+// ClientOptions of the connection (consumer, token, logger, connection
+// options) and the [stream.Options] of the stream (Actions, MaxMessages).
+//
+// A message which Actions drops never reaches the consumer, so it is not
+// acknowledged and the server delivers it again on the next connection. To
+// acknowledge every message, leave Actions empty and filter in the loop.
+type SubscribeStreamOptions struct {
+	ClientOptions
+	stream.Options
+}
+
+// SubscribeStream creates a Notification 2.0 client for the subscription of
+// opt, connects it and returns the stream of its messages. Close the stream (or
+// cancel ctx) to unsubscribe and stop the client. Items and Documents keep only
+// the messages with one of opt.Actions and end after opt.MaxMessages.
+func (s *Service) SubscribeStream(ctx context.Context, so SubscribeStreamOptions) op.Result[*MessageStream] {
+	opt := so.ClientOptions
 	client, err := s.CreateClient(ctx, opt)
 	if err != nil {
 		return op.Failed[*MessageStream](err, false)
@@ -521,7 +539,7 @@ func (s *Service) SubscribeStream(ctx context.Context, opt ClientOptions) op.Res
 		}
 	}()
 
-	stream := notification2.NewStream(streamCtx, client, messages, func(msg *notification2.Message) notification2.StreamData[jsondoc.JSONDoc] {
+	st := notification2.NewStream(streamCtx, client, messages, func(msg *notification2.Message) notification2.StreamData[jsondoc.JSONDoc] {
 		return notification2.StreamData[jsondoc.JSONDoc]{
 			Action:      msg.Action,
 			Identifier:  msg.Identifier,
@@ -536,9 +554,9 @@ func (s *Service) SubscribeStream(ctx context.Context, opt ClientOptions) op.Res
 			s.log(opt).Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = client.Close()
-	})
+	}, so.Options)
 
-	return op.OK(stream)
+	return op.OK(st)
 }
 
 func init() { servicefactory.Register1(newService) }

@@ -7,10 +7,15 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	notification2api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -591,6 +596,32 @@ func TestAPISurfaceRules_SignalImportIsFound(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "b_test.go"), []byte("package a\n\nimport _ \"os/signal\"\n"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "c.go"), []byte("package a\n\nimport _ \"os\"\n"), 0o644))
 	assert.Len(t, signalImports(t, dir), 1, "only the non-test file which imports os/signal")
+}
+
+// Streams have one way to read (Items), and the options are given when
+// subscribing: Seq, Next, Value and WithOptions are gone (a call of one of them
+// does not compile).
+func TestAPISurfaceRules_StreamsHaveNoRemovedMethods(t *testing.T) {
+	removed := []string{"Seq", "Next", "Value", "WithOptions"}
+	streams := map[string]reflect.Type{
+		"stream.Stream":      reflect.TypeOf(&stream.Stream[string]{}),
+		"alarms.AlarmStream": reflect.TypeOf(&alarms.AlarmStream{}),
+		"MessageStream":      reflect.TypeOf(&notification2api.MessageStream{}),
+	}
+	for name, typ := range streams {
+		for _, m := range removed {
+			_, has := typ.MethodByName(m)
+			assert.False(t, has, "%s has no %s method", name, m)
+		}
+		for _, m := range []string{"Items", "Err", "Close", "Documents"} {
+			_, has := typ.MethodByName(m)
+			assert.True(t, has, "%s has %s", name, m)
+		}
+	}
+	_, ok := streams["MessageStream"].MethodByName("AcknowledgeMessage")
+	assert.True(t, ok, "the Notification 2.0 stream adds AcknowledgeMessage")
+	_, ok = reflect.TypeOf(&realtime.StreamData[string]{}).MethodByName("RealtimeAction")
+	assert.True(t, ok)
 }
 
 // ResolveID names, on small declarations.

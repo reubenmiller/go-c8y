@@ -384,7 +384,7 @@ func Test_Close_NewWebsocketFailsWithErrClientClosed(t *testing.T) {
 
 	assert.ErrorIs(t, client.Realtime().ConnectContext(t.Context()), ErrClientClosed)
 
-	stream := client.Alarms.SubscribeStream(t.Context(), "*")
+	stream := client.Alarms.SubscribeStream(t.Context(), "*", alarms.SubscribeStreamOptions{})
 	require.Error(t, stream.Err)
 	assert.ErrorIs(t, stream.Err, ErrClientClosed)
 }

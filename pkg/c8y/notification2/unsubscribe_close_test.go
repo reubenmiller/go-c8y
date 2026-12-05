@@ -16,11 +16,30 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// lockedBuffer is a log sink which the test reads while the goroutines of the
+// client may still be logging.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
 // Closing the client right after Unsubscribe must deliver the message to the
 // server, and must not log a warning about a message that could not be sent
 // because the connection was already closed.
 func Test_UnsubscribeThenClose_SendsMessageWithoutWarning(t *testing.T) {
-	var logs bytes.Buffer
+	var logs lockedBuffer
 	previous := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	defer slog.SetDefault(previous)

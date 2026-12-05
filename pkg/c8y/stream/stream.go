@@ -1,7 +1,4 @@
-// Package streamcore is the lifecycle of the realtime and Notification 2.0
-// streams: one way to read (Items), one way to end (Close, the caller's context
-// or the failure of the client) and one place that says why a stream ended.
-package streamcore
+package stream
 
 import (
 	"context"
@@ -9,77 +6,39 @@ import (
 	"iter"
 	"strings"
 	"sync"
-	"time"
+	"sync/atomic"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
-// Options limit what Documents reads.
+// Options filter and limit a stream. They are given when subscribing (the
+// SubscribeStreamOptions of the services are this type), and Items and
+// Documents both apply them.
 type Options struct {
 	// Actions keeps only messages with one of these realtime actions
 	// (case-insensitive, e.g. "CREATE", "UPDATE", "DELETE"). Empty keeps all.
 	Actions []string
-	// MaxMessages stops the stream after this many messages. 0 is unlimited.
+	// MaxMessages ends the stream, normally and without an error, after this
+	// many messages were delivered (it also closes the stream). 0 is unlimited.
 	MaxMessages int64
-	// Timeout stops the stream after this duration. 0 is unlimited.
-	Timeout time.Duration
 }
 
-// Config creates a Stream.
-type Config[M, T any] struct {
-	// Ctx is the caller's context. When it ends, Items yields its error once.
-	Ctx context.Context
-	// Messages delivers the raw messages. The sender closes it when the
-	// subscription ends.
-	Messages <-chan M
-	// Ack, when set, delivers the result of the subscription once; Items waits
-	// for it before the first message and yields its error.
-	Ack <-chan error
-	// Transform converts a raw message.
-	Transform func(M) T
-	// Cleanup runs once, when Close is called. It must not wait for the consumer.
-	Cleanup func()
-	// Cause, when set, tells why the client ended the subscription (the channel
-	// of Messages closed without a Close of the stream): a non-nil error is
-	// yielded by Items and returned by Err.
-	Cause func() error
-}
+// Source waits for the next message of a subscription or for one of the three
+// wake channels. It returns woke=true when a wake channel fired, and open=false
+// when the subscription ended (the channel of the messages is closed). Make one
+// with [Chan].
+type Source func(a, b, c <-chan struct{}) (msg any, open bool, woke bool)
 
-// core is the part of a stream which does not depend on the types of the
-// messages. Go compiles every method of a generic type once per instantiation
-// in every package that uses it (see pkg/c8y/internal/compilecost), so the
-// logic lives here and the generic Stream keeps only what needs its types.
-type core struct {
-	// source waits for the next raw message or for one of the wake channels.
-	source func(a, b, c <-chan struct{}) (raw any, open bool, woke bool)
-	ack    <-chan error
-	// parent is the caller's context; ctx is its child, which Close and the
-	// timeout of Documents cancel. A sender which stops because parent ended can
-	// close the messages before ctx knows, so the caller's context is asked too.
-	parent  context.Context
-	ctx     context.Context
-	cancel  context.CancelFunc
-	cleanup func()
-	cause   func() error
-
-	// closed is closed by Close, before the cleanup runs, so that a consumer
-	// which wakes up sees a Close and not a cancelled context.
-	closed    chan struct{}
-	closeOnce sync.Once
-
-	mu      sync.Mutex
-	opts    Options
-	err     error
-	ackDone bool
-	ended   bool
-}
-
-// typedSource returns the wait function of a typed channel.
-func typedSource[M any](ch <-chan M) func(a, b, c <-chan struct{}) (any, bool, bool) {
+// Chan returns the [Source] of a channel of raw messages. transform converts a
+// raw message to the value T of the stream.
+func Chan[M, T any](ch <-chan M, transform func(M) T) Source {
 	return func(a, b, c <-chan struct{}) (any, bool, bool) {
 		select {
 		case msg, open := <-ch:
-			return msg, open, false
+			if !open {
+				return nil, false, false
+			}
+			return transform(msg), true, false
 		case <-a:
 		case <-b:
 		case <-c:
@@ -88,43 +47,99 @@ func typedSource[M any](ch <-chan M) func(a, b, c <-chan struct{}) (any, bool, b
 	}
 }
 
+// Config creates a Stream.
+type Config[T any] struct {
+	// Ctx is the caller's context. When it ends, Items yields its error once.
+	Ctx context.Context
+	// Source delivers the messages, see [Chan]. It reports a closed channel
+	// when the subscription ends.
+	Source Source
+	// Ack, when set, delivers the result of the subscription once; Items waits
+	// for it before the first message and yields its error.
+	Ack <-chan error
+	// Cleanup runs once, when Close is called. It must not wait for the consumer.
+	Cleanup func()
+	// Cause, when set, tells why the client ended the subscription (the channel
+	// of the messages closed without a Close of the stream): a non-nil error is
+	// yielded by Items and returned by Err.
+	Cause func() error
+	// Options filter and limit the stream.
+	Options Options
+}
+
+// core is the part of a stream which does not depend on the type of its
+// values. Go compiles every method of a generic type once per instantiation
+// in every package that uses it (see pkg/c8y/internal/compilecost), so the
+// logic lives here and the generic Stream keeps only what needs its type.
+type core struct {
+	source Source
+	ack    <-chan error
+	// parent is the caller's context; ctx is its child, which Close cancels. A
+	// sender which stops because parent ended can close the messages before ctx
+	// knows, so the caller's context is asked too.
+	parent  context.Context
+	ctx     context.Context
+	cancel  context.CancelFunc
+	cleanup func()
+	cause   func() error
+
+	actions     map[string]bool
+	maxMessages int64
+	delivered   atomic.Int64
+
+	// closed is closed by Close, before the cleanup runs, so that a consumer
+	// which wakes up sees a Close and not a cancelled context.
+	closed    chan struct{}
+	closeOnce sync.Once
+
+	mu      sync.Mutex
+	err     error
+	ackDone bool
+	ended   bool
+}
+
 // Stream delivers the messages of a subscription as typed values.
 //
 // Close ends the stream without an error, a cancelled context ends it with the
 // error of the context, and a client which stopped for good ends it with the
 // error of the client. Items yields that error once, then ends, and Err returns
-// it. Close is idempotent and safe to call from any goroutine. Items, Documents
-// and Next are for one consumer at a time.
-type Stream[M, T any] struct {
-	c         *core
-	transform func(M) T
-	current   T
+// it. Close is idempotent and safe to call from any goroutine. Items and
+// Documents are for one consumer at a time.
+type Stream[T any] struct {
+	c *core
 }
 
 // New creates a stream.
-func New[M, T any](cfg Config[M, T]) *Stream[M, T] {
+func New[T any](cfg Config[T]) *Stream[T] {
 	parent := cfg.Ctx
 	if parent == nil {
 		parent = context.Background()
 	}
 	ctx, cancel := context.WithCancel(parent)
-	return &Stream[M, T]{
-		c: &core{
-			source:  typedSource(cfg.Messages),
-			ack:     cfg.Ack,
-			parent:  parent,
-			ctx:     ctx,
-			cancel:  cancel,
-			cleanup: cfg.Cleanup,
-			cause:   cfg.Cause,
-			closed:  make(chan struct{}),
-		},
-		transform: cfg.Transform,
+	c := &core{
+		source:      cfg.Source,
+		ack:         cfg.Ack,
+		parent:      parent,
+		ctx:         ctx,
+		cancel:      cancel,
+		cleanup:     cfg.Cleanup,
+		cause:       cfg.Cause,
+		maxMessages: cfg.Options.MaxMessages,
+		closed:      make(chan struct{}),
 	}
+	for _, a := range cfg.Options.Actions {
+		if a = strings.TrimSpace(a); a != "" {
+			if c.actions == nil {
+				c.actions = map[string]bool{}
+			}
+			c.actions[strings.ToUpper(a)] = true
+		}
+	}
+	return &Stream[T]{c: c}
 }
 
 // ctxErr is the error of the caller's context, or of the context of the stream
-// (cancelled by the timeout of Documents).
+// (cancelled by Close).
 func (s *core) ctxErr() error {
 	if err := s.parent.Err(); err != nil {
 		return err
@@ -224,57 +239,62 @@ func (s *core) step() (raw any, err error, ok bool) {
 	}
 }
 
-// Items returns an iterator over the messages. The first error ends the
-// iteration: it is the error of the subscription, of the caller's context or of
-// the client. A stream closed with Close ends without an error.
-func (s *Stream[M, T]) Items() iter.Seq2[T, error] {
+// next returns the next message which passes the options, or an error which
+// ends the stream (ok is true for both), or ok=false at the end.
+func (s *core) next() (raw any, err error, ok bool) {
+	for {
+		raw, err, ok = s.step()
+		if !ok || err != nil {
+			return raw, err, ok
+		}
+		if len(s.actions) > 0 {
+			if a, isAction := raw.(actioner); isAction && !s.actions[strings.ToUpper(a.RealtimeAction())] {
+				continue
+			}
+		}
+		return raw, nil, true
+	}
+}
+
+// afterDelivery counts a message handed to the consumer and, at MaxMessages, closes
+// the stream. It reports whether the stream is over.
+func (s *core) afterDelivery() bool {
+	if s.maxMessages > 0 && s.delivered.Add(1) >= s.maxMessages {
+		_ = s.close()
+		return true
+	}
+	return false
+}
+
+type actioner interface{ RealtimeAction() string }
+
+// Items returns an iterator over the messages which pass the Actions of the
+// options, up to MaxMessages. The first error ends the iteration: it is the
+// error of the subscription, of the caller's context or of the client. A stream
+// closed with Close, or one which reached MaxMessages, ends without an error.
+func (s *Stream[T]) Items() iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		for {
-			raw, err, ok := s.c.step()
+			raw, err, ok := s.c.next()
 			if !ok {
 				return
 			}
 			var item T
 			if err == nil {
-				item = s.transform(raw.(M))
+				item = raw.(T)
 			}
 			if !yield(item, err) || err != nil {
 				return
 			}
-		}
-	}
-}
-
-// Seq returns an iterator over the messages which stops at the first error;
-// Err tells which.
-func (s *Stream[M, T]) Seq() iter.Seq[T] {
-	return func(yield func(T) bool) {
-		for item, err := range s.Items() {
-			if err != nil || !yield(item) {
+			if s.c.afterDelivery() {
 				return
 			}
 		}
 	}
 }
 
-// Next advances to the next message and reports whether there is one. Value
-// returns it. When it returns false, Err tells why the stream ended.
-func (s *Stream[M, T]) Next() bool {
-	raw, err, ok := s.c.step()
-	if !ok || err != nil {
-		return false
-	}
-	s.current = s.transform(raw.(M))
-	return true
-}
-
-// Value returns the message of the last successful Next.
-func (s *Stream[M, T]) Value() T {
-	return s.current
-}
-
 // Err returns the error which ended the stream, or nil.
-func (s *Stream[M, T]) Err() error { return s.c.errValue() }
+func (s *Stream[T]) Err() error { return s.c.errValue() }
 
 func (s *core) errValue() error {
 	s.mu.Lock()
@@ -285,7 +305,7 @@ func (s *core) errValue() error {
 // Close ends the stream and releases its subscription. It never waits for the
 // consumer, is idempotent and safe to call from any goroutine; Items ends
 // without an error.
-func (s *Stream[M, T]) Close() error { return s.c.close() }
+func (s *Stream[T]) Close() error { return s.c.close() }
 
 func (s *core) close() error {
 	s.closeOnce.Do(func() {
@@ -298,51 +318,23 @@ func (s *core) close() error {
 	return nil
 }
 
-// WithOptions sets the limits Documents applies and returns the stream.
-func (s *Stream[M, T]) WithOptions(opts Options) *Stream[M, T] {
-	s.c.setOptions(opts)
-	return s
-}
-
-func (s *core) setOptions(opts Options) {
-	s.mu.Lock()
-	s.opts = opts
-	s.mu.Unlock()
-}
-
-type actioner interface{ RealtimeAction() string }
-
-// Documents reads the stream as JSON documents (see op.DocumentSource) until
-// the subscription ends, MaxMessages documents were read or Timeout passed,
-// then closes the stream. Reaching the timeout or cancelling the context ends
-// the stream normally, without an error.
-func (s *Stream[M, T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
-	return s.c.documents(func(raw any) any { return s.transform(raw.(M)) })
+// Documents reads the stream as JSON documents (see op.DocumentSource), with
+// the same options as Items, until the subscription ends or MaxMessages
+// documents were read, then closes the stream. A cancelled context ends it
+// normally, without an error.
+func (s *Stream[T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
+	return s.c.documents()
 }
 
 // documents is not inlined: its closure (and the closures of its defers) would
 // be compiled again into every instantiation of Stream.Documents.
 //
 //go:noinline
-func (s *core) documents(convert func(raw any) any) iter.Seq2[jsondoc.JSONDoc, error] {
+func (s *core) documents() iter.Seq2[jsondoc.JSONDoc, error] {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
 		defer s.close()
-		s.mu.Lock()
-		opts := s.opts
-		s.mu.Unlock()
-		if opts.Timeout > 0 {
-			timer := time.AfterFunc(opts.Timeout, s.cancel)
-			defer timer.Stop()
-		}
-		actions := map[string]bool{}
-		for _, a := range opts.Actions {
-			if a = strings.TrimSpace(a); a != "" {
-				actions[strings.ToUpper(a)] = true
-			}
-		}
-		var count int64
 		for {
-			raw, err, ok := s.step()
+			raw, err, ok := s.next()
 			if !ok {
 				return
 			}
@@ -353,21 +345,11 @@ func (s *core) documents(convert func(raw any) any) iter.Seq2[jsondoc.JSONDoc, e
 				yield(jsondoc.Empty(), err)
 				return
 			}
-			item := convert(raw)
-			if len(actions) > 0 {
-				if a, ok := item.(actioner); ok && !actions[strings.ToUpper(a.RealtimeAction())] {
-					continue
-				}
-			}
-			u, ok := item.(jsondoc.Unwrapper)
+			u, ok := raw.(jsondoc.Unwrapper)
 			if !ok {
 				continue
 			}
-			if !yield(u.GetJSONDoc(), nil) {
-				return
-			}
-			count++
-			if opts.MaxMessages > 0 && count >= opts.MaxMessages {
+			if !yield(u.GetJSONDoc(), nil) || s.afterDelivery() {
 				return
 			}
 		}

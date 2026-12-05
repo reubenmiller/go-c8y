@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/goroutines"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -47,7 +48,7 @@ func publish(t *testing.T, conn *fakeserver.RealtimeConnection, channel string) 
 	require.NoError(t, conn.PushData(channel, "CREATE", map[string]any{"id": "1"}))
 }
 
-func nextItem(t *testing.T, s *Stream[StreamData[jsondoc.JSONDoc]]) error {
+func nextItem(t *testing.T, s *stream.Stream[StreamData[jsondoc.JSONDoc]]) error {
 	t.Helper()
 	out := make(chan error, 1)
 	go func() {
@@ -85,7 +86,7 @@ func TestStream_EndsWithTheErrorOfTheClient(t *testing.T) {
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
 
-	s := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"))
+	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 
 	srv.Realtime.RejectHandshakes(true)
@@ -112,7 +113,7 @@ func TestReconnect_RestoresTheSubscriptionOnce(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	s := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"))
+	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 	require.Equal(t, 1, srv.Realtime.Handshakes())
 
@@ -151,7 +152,7 @@ func TestClose_DuringTheBackoff(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	s := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"))
+	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 
 	srv.Realtime.DropConnections()
@@ -184,7 +185,7 @@ func TestClose_ThenConnectAgain(t *testing.T) {
 	defer cancel()
 	for i := 0; i < 2; i++ {
 		require.NoError(t, c.ConnectContext(ctx))
-		s := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"))
+		s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
 		conn := waitConn(t, srv, "/alarms/*")
 		publish(t, conn, "/alarms/1")
 		require.NoError(t, nextItem(t, s))
@@ -209,7 +210,7 @@ func TestSubscribeCloseCycles_LeaveNoGoroutine(t *testing.T) {
 			// a stream of two patterns has forwarders, which stop with the stream
 			patterns = append(patterns, Events("*"))
 		}
-		s := NewPatternStream(ctx, c, jsonStreamData, patterns...)
+		s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, patterns...)
 		require.NoError(t, s.Close())
 	}
 	// the context of every stream is still running
@@ -229,7 +230,7 @@ func TestStream_ContextCancelled_YieldsCanceledOnce(t *testing.T) {
 
 	for i := 0; i < 200; i++ {
 		ctx, cancel := context.WithCancel(context.Background())
-		s := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"), Events("*"))
+		s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"), Events("*"))
 		got := make(chan []error, 1)
 		go func() {
 			var errs []error
@@ -257,7 +258,7 @@ func TestStream_CloseFromAnotherGoroutine(t *testing.T) {
 	require.NoError(t, c.ConnectContext(context.Background()))
 
 	for i := 0; i < 200; i++ {
-		s := NewPatternStream(context.Background(), c, jsonStreamData, Alarms("*"))
+		s := NewPatternStream(context.Background(), c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
 		got := make(chan []error, 1)
 		go func() {
 			var errs []error
@@ -294,8 +295,8 @@ func TestStreams_SamePattern_AreIndependent(t *testing.T) {
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
 
-	first := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"))
-	second := NewPatternStream(ctx, c, jsonStreamData, Alarms("*"))
+	first := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	second := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
 	conn := waitConn(t, srv, "/alarms/*")
 
 	require.NoError(t, first.Close())

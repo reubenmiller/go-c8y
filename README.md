@@ -239,7 +239,7 @@ There is no way to reach the HTTP library of the client: use `Middleware` (a `Ro
 `SubscribeStream` on alarms, events, measurements, operations and managed objects connects to the realtime API and returns a typed stream. Notification 2.0 has its own service (`client.Notification2`) for subscriptions and tokens, and a stream for consuming them. Remote access is the REST API for the configurations (`client.RemoteAccess.Configurations`) plus the websocket proxy in `pkg/remoteaccess`:
 
 ```go
-result := client.Alarms.SubscribeStream(ctx, "12345") // a device id
+result := client.Alarms.SubscribeStream(ctx, "12345", alarms.SubscribeStreamOptions{}) // a device id
 if result.Err != nil {
 	return result.Err
 }
@@ -252,6 +252,8 @@ for message, err := range stream.Items() {
 	fmt.Println(message.Action, message.Data.Text())
 }
 ```
+
+Streams are `stream.Stream[T]` (package `pkg/c8y/stream`; the Notification 2.0 stream embeds it and adds `AcknowledgeMessage`), and `Items` is the one way to read them. The options are given when subscribing and apply to `Items` and `Documents`: `alarms.SubscribeStreamOptions{Actions: []string{"CREATE"}, MaxMessages: 10}` keeps the CREATE messages and ends after ten. For a time limit use `context.WithTimeout`. `client.Realtime().SubscribeStream(ctx, patterns, realtime.SubscribeStreamOptions{})` merges several channel patterns into one stream, and `client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: ...})` takes the client options and the stream options in one struct.
 
 A stream ends in one of three ways, and `Items` tells which: `stream.Close()` ends it without an error, a cancelled context yields the error of the context once, and a client which stopped for good (for example a rejected handshake after a lost connection) yields the client's error once (`errors.Is(err, realtime.ErrHandshakeFailed)`), which `stream.Err()` returns too. `Close` never waits for the consumer, is safe to call twice and from any goroutine, and closing one stream does not end another stream on the same channel. The SDK does not handle signals: end a stream with your own context (`signal.NotifyContext`) or with `Close`. The realtime client reconnects by itself after a lost connection and restores the subscriptions, but messages that the server publishes meanwhile are lost.
 

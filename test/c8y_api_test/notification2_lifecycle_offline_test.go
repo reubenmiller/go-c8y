@@ -36,10 +36,10 @@ func TestNotification2Offline_SubscribeStreamDelivers(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	res := client.Notification2.SubscribeStream(ctx, notif.ClientOptions{
+	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
 		Consumer: "streamConsumer",
 		Options:  notif.CreateTokenOptions{Subscription: "streamSub"},
-	})
+	}})
 	require.NoError(t, res.Err)
 	stream := res.Data
 	defer stream.Close()

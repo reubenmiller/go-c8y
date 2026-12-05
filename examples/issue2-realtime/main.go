@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 )
 
 func main() {
@@ -38,7 +39,7 @@ func main() {
 	defer stop()
 
 	// Subscribe to all measurements
-	result := client.Measurements.SubscribeStream(ctx, deviceID)
+	result := client.Measurements.SubscribeStream(ctx, deviceID, measurements.SubscribeStreamOptions{})
 	if result.Err != nil {
 		log.Fatalf("Failed to setup subscription. %s", result.Err)
 	}

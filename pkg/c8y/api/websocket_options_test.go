@@ -225,7 +225,7 @@ func TestWebsocketClientsLogThroughClientLogger(t *testing.T) {
 	require.NoError(t, <-rt.Subscribe(ctx, "/alarms/*", out))
 	require.NoError(t, rt.Close())
 
-	res := client.Notification2.SubscribeStream(ctx, notification2.ClientOptions{Consumer: "c", Options: notification2.CreateTokenOptions{Subscription: "sub"}})
+	res := client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: notification2.ClientOptions{Consumer: "c", Options: notification2.CreateTokenOptions{Subscription: "sub"}}})
 	require.NoError(t, res.Err)
 	require.NoError(t, res.Data.Close())
 

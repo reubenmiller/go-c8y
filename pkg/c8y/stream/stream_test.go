@@ -1,4 +1,4 @@
-package streamcore
+package stream
 
 import (
 	"context"
@@ -7,17 +7,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func newTestStream(ctx context.Context, messages <-chan string, cause func() error, cleanup func()) *Stream[string, string] {
-	return New(Config[string, string]{
-		Ctx:       ctx,
-		Messages:  messages,
-		Transform: func(s string) string { return s },
-		Cleanup:   cleanup,
-		Cause:     cause,
+func ident(s string) string { return s }
+
+func newTestStream(ctx context.Context, messages <-chan string, cause func() error, cleanup func()) *Stream[string] {
+	return New(Config[string]{
+		Ctx:     ctx,
+		Source:  Chan(messages, ident),
+		Cleanup: cleanup,
+		Cause:   cause,
 	})
 }
 
@@ -141,8 +143,8 @@ func TestAckError_EndsTheStream(t *testing.T) {
 	ack := make(chan error, 1)
 	ack <- errors.New("subscribe refused")
 	close(ack)
-	s := New(Config[string, string]{
-		Ctx: context.Background(), Messages: make(chan string), Ack: ack, Transform: func(s string) string { return s },
+	s := New(Config[string]{
+		Ctx: context.Background(), Source: Chan(make(chan string), ident), Ack: ack,
 	})
 	var errs []error
 	for _, err := range s.Items() {
@@ -152,16 +154,54 @@ func TestAckError_EndsTheStream(t *testing.T) {
 	assert.EqualError(t, s.Err(), "subscribe refused")
 }
 
-func TestNextValueSeq(t *testing.T) {
-	ch := make(chan string, 3)
-	ch <- "a"
-	ch <- "b"
-	close(ch)
-	s := newTestStream(context.Background(), ch, nil, nil)
-	var got []string
-	for s.Next() {
-		got = append(got, s.Value())
+// doc is a message with a realtime action and a payload, like StreamData.
+type doc struct{ action, id string }
+
+func (d doc) RealtimeAction() string { return d.action }
+func (d doc) GetJSONDoc() jsondoc.JSONDoc {
+	return jsondoc.New([]byte(`{"id":"` + d.id + `"}`))
+}
+
+func optionsStream(opt Options) *Stream[doc] {
+	ch := make(chan doc, 10)
+	for _, d := range []doc{{"UPDATE", "u1"}, {"CREATE", "c1"}, {"create", "c2"}, {"CREATE", "c3"}} {
+		ch <- d
 	}
-	assert.Equal(t, []string{"a", "b"}, got)
+	return New(Config[doc]{Ctx: context.Background(), Source: Chan(ch, func(d doc) doc { return d }), Options: opt})
+}
+
+// Items and Documents apply the same Actions and MaxMessages.
+func TestOptions_ItemsAndDocumentsAgree(t *testing.T) {
+	opt := Options{Actions: []string{" create "}, MaxMessages: 2}
+
+	s := optionsStream(opt)
+	var ids []string
+	for d, err := range s.Items() {
+		require.NoError(t, err)
+		ids = append(ids, d.id)
+	}
+	assert.Equal(t, []string{"c1", "c2"}, ids)
 	assert.NoError(t, s.Err())
+	for range s.Items() {
+		t.Fatal("a stream at MaxMessages is closed")
+	}
+
+	var docs []string
+	for d, err := range optionsStream(opt).Documents() {
+		require.NoError(t, err)
+		docs = append(docs, d.Get("id").String())
+	}
+	assert.Equal(t, ids, docs)
+}
+
+func TestOptions_Empty_KeepsAll(t *testing.T) {
+	n := 0
+	s := optionsStream(Options{})
+	for _, err := range s.Items() {
+		require.NoError(t, err)
+		if n++; n == 4 {
+			break
+		}
+	}
+	assert.Equal(t, 4, n)
 }

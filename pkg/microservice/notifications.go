@@ -46,7 +46,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 
 	for ctx.Err() == nil {
 		tenantCtx := m.WithServiceUser(ctx, tenant)
-		res := m.Client.Notification2.SubscribeStream(tenantCtx, opts)
+		res := m.Client.Notification2.SubscribeStream(tenantCtx, notification2api.SubscribeStreamOptions{ClientOptions: opts})
 		if res.Err != nil {
 			m.Client.Logger().Warn("Notification subscription failed, retrying", "tenant", tenant, "err", res.Err, "retryIn", backoff)
 			if !wait() {

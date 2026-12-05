@@ -37,13 +37,15 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	result := client.Notification2.SubscribeStream(ctx, api_notification2.ClientOptions{
-		Token:    os.Getenv("NOTIFICATION2_TOKEN"),
-		Consumer: *consumer,
-		Options: api_notification2.CreateTokenOptions{
-			ExpiresInMinutes: 2,
-			Subscription:     *subscription,
-			Subscriber:       *subscriber,
+	result := client.Notification2.SubscribeStream(ctx, api_notification2.SubscribeStreamOptions{
+		ClientOptions: api_notification2.ClientOptions{
+			Token:    os.Getenv("NOTIFICATION2_TOKEN"),
+			Consumer: *consumer,
+			Options: api_notification2.CreateTokenOptions{
+				ExpiresInMinutes: 2,
+				Subscription:     *subscription,
+				Subscriber:       *subscriber,
+			},
 		},
 	})
 

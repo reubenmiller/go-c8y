@@ -23,8 +23,13 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 	"github.com/stretchr/testify/assert"
@@ -514,35 +519,39 @@ func TestRealtimeDryRunSubscribeStream(t *testing.T) {
 	}
 
 	t.Run("alarms", func(t *testing.T) {
-		res := client.Alarms.SubscribeStream(ctx, "123")
+		res := client.Alarms.SubscribeStream(ctx, "123", alarms.SubscribeStreamOptions{})
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/alarms/123")
-		assert.False(t, res.Data.Next())
+		for range res.Data.Items() {
+			t.Fatal("dry run streams are empty")
+		}
 		assert.NoError(t, res.Data.Err())
 		assert.NoError(t, res.Data.Close())
 	})
 	t.Run("events", func(t *testing.T) {
-		res := client.Events.SubscribeStream(ctx, "123")
+		res := client.Events.SubscribeStream(ctx, "123", events.SubscribeStreamOptions{})
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/events/123")
-		for range res.Data.Seq() {
+		for range res.Data.Items() {
 			t.Fatal("dry run streams are empty")
 		}
 	})
 	t.Run("operations", func(t *testing.T) {
-		res := client.Operations.SubscribeStream(ctx, "123")
+		res := client.Operations.SubscribeStream(ctx, "123", operations.SubscribeStreamOptions{})
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/operations/123")
 	})
 	t.Run("measurements", func(t *testing.T) {
-		res := client.Measurements.SubscribeStream(ctx, "123")
+		res := client.Measurements.SubscribeStream(ctx, "123", measurements.SubscribeStreamOptions{})
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/measurements/123")
 	})
 	t.Run("managed objects", func(t *testing.T) {
-		res := client.ManagedObjects.SubscribeStream(ctx, "123")
+		res := client.ManagedObjects.SubscribeStream(ctx, "123", managedobjects.SubscribeStreamOptions{})
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/managedobjects/123")
 	})
 	t.Run("several channels", func(t *testing.T) {
-		res := client.Realtime().SubscribeStream(ctx, realtime.Alarms("1"), realtime.Events("*"))
+		res := client.Realtime().SubscribeStream(ctx, []string{realtime.Alarms("1"), realtime.Events("*")}, realtime.SubscribeStreamOptions{})
 		check(t, string(res.Status), res.Err, res.Request, res.Meta, "/alarms/1", "/events/*")
-		assert.False(t, res.Data.Next())
+		for range res.Data.Items() {
+			t.Fatal("dry run streams are empty")
+		}
 	})
 
 	assert.Len(t, handled, 6, "one upgrade request per dry run")
@@ -639,7 +648,7 @@ func TestNotification2UsesClientSettings(t *testing.T) {
 	opt := notification2.ClientOptions{Consumer: "my-consumer", Options: notification2.CreateTokenOptions{Subscription: "sub"}}
 
 	t.Run("connects with the TLS settings and middleware headers", func(t *testing.T) {
-		res := client.Notification2.SubscribeStream(context.Background(), opt)
+		res := client.Notification2.SubscribeStream(context.Background(), notification2.SubscribeStreamOptions{ClientOptions: opt})
 		require.NoError(t, res.Err)
 		defer res.Data.Close()
 
@@ -678,7 +687,7 @@ func TestNotification2UsesClientSettings(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 		defer cancel()
 		started := time.Now()
-		res := c.Notification2.SubscribeStream(ctx, opt)
+		res := c.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: opt})
 		require.Error(t, res.Err)
 		assert.True(t, errors.Is(res.Err, context.DeadlineExceeded), res.Err)
 		assert.Less(t, time.Since(started), 5*time.Second)
@@ -688,7 +697,7 @@ func TestNotification2UsesClientSettings(t *testing.T) {
 		before := len(srv.Records())
 		var handled []*http.Request
 		ctx := WithDryRunHandler(WithDryRun(context.Background(), true), func(r *http.Request) { handled = append(handled, r) })
-		res := client.Notification2.SubscribeStream(ctx, opt)
+		res := client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: opt})
 		require.NoError(t, res.Err)
 		assert.Equal(t, "Skipped", string(res.Status))
 		require.NotNil(t, res.Request)
@@ -701,7 +710,9 @@ func TestNotification2UsesClientSettings(t *testing.T) {
 		require.GreaterOrEqual(t, len(handled), 2)
 		assert.Equal(t, http.MethodPost, handled[0].Method)
 		assert.Equal(t, res.Request.URL.String(), handled[len(handled)-1].URL.String())
-		assert.False(t, res.Data.Next())
+		for range res.Data.Items() {
+			t.Fatal("dry run streams are empty")
+		}
 		assert.NoError(t, res.Data.Err())
 		assert.Equal(t, before, len(srv.Records()), "no websocket connection")
 	})
