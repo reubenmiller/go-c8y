@@ -222,8 +222,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// Create creates a subscription. A 409 (the subscription exists) is not an
-// error. With opt.Body, the request body is the body with the typed fields
+// Create creates a subscription. A 409 (the subscription exists) is an
+// error; add .IgnoreConflict() to treat it as a duplicate. With opt.Body, the request body is the body with the typed fields
 // written over it, and a device reference in "source.id" that is not an id
 // (e.g. "dev01", "name:dev01") is resolved to the device id first.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Notification2Subscription] {
@@ -244,7 +244,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			return op.Failed[jsonmodels.Notification2Subscription](err, false)
 		}
 	}
-	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewNotification2Subscription).IgnoreConflict()
+	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewNotification2Subscription)
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -260,9 +260,10 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 // DeleteOptions are the options to delete a notification 2 subscription. It has no fields yet.
 type DeleteOptions struct{}
 
-// Delete removes a subscription. id is the id of the subscription.
+// Delete removes a subscription. id is the id of the subscription. A 404 is an
+// error; add .IgnoreNotFound() to treat it as done.
 func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(id string) *httpcore.TryRequest {

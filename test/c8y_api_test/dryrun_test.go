@@ -19,7 +19,7 @@ func Test_DryRun_ManagedObject_Get(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// Get a managed object (will return mock response)
 	result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
@@ -41,7 +41,7 @@ func Test_DryRun_ManagedObject_List(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// List managed objects (will return mock collection)
 	result := client.ManagedObjects.List(ctx, managedobjects.ListOptions{})
@@ -64,7 +64,7 @@ func Test_DryRun_ManagedObject_Create(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// Create a managed object (will return mock response)
 	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{
@@ -87,7 +87,7 @@ func Test_DryRun_ManagedObject_Delete(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// Delete a managed object (will return mock response)
 	result := client.ManagedObjects.Delete(ctx, "12345", managedobjects.DeleteOptions{})
@@ -103,7 +103,7 @@ func Test_DryRun_Alarm_Get(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// Get an alarm (will return mock response)
 	result := client.Alarms.Get(ctx, "54321", alarms.GetOptions{})
@@ -121,7 +121,7 @@ func Test_DryRun_Alarm_List(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// List alarms (will return mock collection)
 	result := client.Alarms.List(ctx, alarms.ListOptions{})
@@ -137,7 +137,7 @@ func Test_DryRun_Event_Get(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// Get an event (will return mock response)
 	result := client.Events.Get(ctx, "98765", events.GetOptions{})
@@ -154,7 +154,7 @@ func Test_DryRun_Event_List(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// List events (will return mock collection)
 	result := client.Events.List(ctx, events.ListOptions{})
@@ -170,7 +170,7 @@ func Test_DryRun_Operation_Get(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// Get an operation (will return mock response)
 	result := client.Operations.Get(ctx, "11111", operations.GetOptions{})
@@ -187,7 +187,7 @@ func Test_DryRun_Operation_List(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	// List operations (will return mock collection)
 	result := client.Operations.List(ctx, operations.ListOptions{})

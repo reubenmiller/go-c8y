@@ -617,7 +617,8 @@ func (s *Service) prune(ctx context.Context, m *Model, opt ApplyOptions, write b
 				Method: http.MethodDelete, Path: "/service/dtm/definitions/" + string(group.svc.kind) + "/" + d.Identifier,
 			}
 			if write {
-				res := group.svc.Delete(ctx, d.Identifier, DeleteDefinitionOptions{Contexts: d.Contexts})
+				// a definition removed since it was listed is the state asked for
+				res := group.svc.Delete(ctx, d.Identifier, DeleteDefinitionOptions{Contexts: d.Contexts}).IgnoreNotFound()
 				it.Status, it.Err = res.Status, res.Err
 			}
 			items = append(items, it)

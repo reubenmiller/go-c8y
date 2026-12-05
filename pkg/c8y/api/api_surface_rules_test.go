@@ -351,6 +351,19 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 		}
 	}
 
+	// R10: a service method does not turn a 404, a 409 or another status into
+	// a success on its own: the caller adds .IgnoreNotFound(), .IgnoreConflict()
+	// or .IgnoreStatusCodes(...). An internal step of a composite method may
+	// (it assigns the result instead of returning it).
+	for _, f := range src.funcs {
+		if f.recv == "" || !ast.IsExported(f.recv) || !ast.IsExported(f.name) || f.decl.Body == nil {
+			continue
+		}
+		for _, msg := range swallowedStatus(f.decl) {
+			add(f.key(), msg)
+		}
+	}
+
 	// R8: context helpers
 	for name, f := range apiFuncs {
 		ps := f.decl.Type.Params.List
@@ -395,6 +408,55 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 		add("dtm.ErrAmbiguousAssetRef", "dtm returns core.AmbiguousError")
 	}
 	return out
+}
+
+// swallowedStatus returns what an exported method does to hide a status from
+// its caller (rule R10): a return which ends with .IgnoreNotFound(),
+// .IgnoreConflict() or .IgnoreStatusCodes(...), and a call of op.Skipped with
+// the reason "not found".
+func swallowedStatus(fd *ast.FuncDecl) []string {
+	var msgs []string
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.ReturnStmt:
+			for _, r := range x.Results {
+				call, ok := r.(*ast.CallExpr)
+				if !ok {
+					continue
+				}
+				if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+					switch sel.Sel.Name {
+					case "IgnoreNotFound", "IgnoreConflict", "IgnoreStatusCodes":
+						msgs = append(msgs, "returns a result of ."+sel.Sel.Name+"(): leave it to the caller (rule R10)")
+					}
+				}
+			}
+		case *ast.CallExpr:
+			if sel, ok := x.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Skipped" && len(x.Args) == 2 {
+				if lit, ok := x.Args[1].(*ast.BasicLit); ok && lit.Value == `"not found"` {
+					msgs = append(msgs, `calls op.Skipped(..., "not found"): a missing resource is a not-found error (rule R10)`)
+				}
+			}
+		}
+		return true
+	})
+	return msgs
+}
+
+func TestAPISurfaceRules_FindsSwallowedStatus(t *testing.T) {
+	parse := func(body string) *ast.FuncDecl {
+		f, err := parser.ParseFile(token.NewFileSet(), "x.go", "package x\nfunc (s *Service) Delete() {\n"+body+"\n}", 0)
+		require.NoError(t, err)
+		return f.Decls[0].(*ast.FuncDecl)
+	}
+	assert.NotEmpty(t, swallowedStatus(parse(`return httpcore.ExecuteNoContent(ctx, req).IgnoreNotFound()`)))
+	assert.NotEmpty(t, swallowedStatus(parse(`return httpcore.Execute(ctx, req, f).IgnoreConflict()`)))
+	assert.NotEmpty(t, swallowedStatus(parse(`return httpcore.Execute(ctx, req, f).IgnoreStatusCodes(404, 409)`)))
+	assert.NotEmpty(t, swallowedStatus(parse(`return op.Skipped(core.NoContent{}, "not found")`)))
+	assert.NotEmpty(t, swallowedStatus(parse(`return func() op.Result { return exec().IgnoreNotFound() }()`)), "a call whose result is returned from a function literal")
+	assert.Empty(t, swallowedStatus(parse(`return httpcore.ExecuteNoContent(ctx, req)`)))
+	assert.Empty(t, swallowedStatus(parse(`result := s.Update(ctx).IgnoreConflict(); return result`)), "an internal step assigns the result")
+	assert.Empty(t, swallowedStatus(parse(`return op.Skipped(data, "no changes detected")`)))
 }
 
 // surfaceVarNames returns the package-level var and const names, as pkg.Name.

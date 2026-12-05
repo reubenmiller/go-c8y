@@ -204,7 +204,7 @@ type DeleteOptions struct{}
 
 // Delete removes a device request
 func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(id string) *httpcore.TryRequest {

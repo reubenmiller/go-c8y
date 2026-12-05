@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
@@ -59,6 +60,12 @@ type Result[T any] struct {
 	// Request details for inspection (e.g., dry run, debugging)
 	Request *http.Request // The HTTP request that was (or would be) sent
 
+	// DryRun is true when the request was prepared in dry-run mode
+	// (api.WithDryRun) and not sent. Without api.WithMockResponses the result
+	// has Status StatusSkipped and the zero value as Data; with mock responses
+	// Data holds the mock response. Request holds the request.
+	DryRun bool
+
 	// Response is the raw response body exactly as received from the server.
 	// It is retained for collection results so callers can access the full
 	// envelope (items array, statistics, paging links) rather than the plucked
@@ -68,13 +75,6 @@ type Result[T any] struct {
 	// Header holds the response headers. It is set by Client.Request, which
 	// returns the response as is; typed service methods leave it nil.
 	Header http.Header
-
-	// keepNotFound makes IgnoreNotFound keep the 404 error. Set from the request
-	// context (see WithKeepNotFound).
-	keepNotFound bool
-
-	// keepConflict makes IgnoreConflict keep the 409 error (see WithKeepConflict).
-	keepConflict bool
 
 	// Deferred execution support
 	executor func(context.Context) Result[T] // Function to execute the actual operation
@@ -209,10 +209,14 @@ func (r Result[T]) Execute(ctx context.Context) Result[T] {
 	return r // Already executed
 }
 
-// IgnoreNotFound clears any error if the HTTP status is 404 Not Found.
-// This is useful for DELETE operations where a 404 indicates the resource
-// is already absent (desired state achieved).
-// The result will have StatusSkipped and Idempotent: true.
+// IgnoreNotFound clears the error if the request got a 404 Not Found, or if
+// the reference of the request resolved to nothing (a name, an external id or
+// a query which matches no resource: core.IsNotFound is true for the error).
+// This is the opt-in for idempotent DELETE, unassign and unsubscribe calls
+// where a missing resource means the desired state is reached. A service
+// method never does this on its own (rule R10).
+// The result will have StatusSkipped and Idempotent: true, and keeps its
+// HTTPStatus and Request.
 //
 // Example:
 //
@@ -220,11 +224,8 @@ func (r Result[T]) Execute(ctx context.Context) Result[T] {
 //	if deleteResult.Err != nil {
 //	    // Only real errors, not 404s
 //	}
-//
-// A request made with a context from api.WithNotFoundAsError keeps its 404
-// error: IgnoreNotFound then returns the result unchanged.
 func (r Result[T]) IgnoreNotFound() Result[T] {
-	if r.HTTPStatus == 404 && !r.keepNotFound {
+	if r.HTTPStatus == 404 || (r.Err != nil && core.IsNotFound(r.Err)) {
 		r.Err = nil
 		r.Status = StatusSkipped
 		r.Idempotent = true
@@ -233,9 +234,10 @@ func (r Result[T]) IgnoreNotFound() Result[T] {
 	return r
 }
 
-// IgnoreConflict clears any error if the HTTP status is 409 Conflict.
-// This is useful for create/subscribe operations where a 409 indicates the resource
-// already exists (desired state achieved).
+// IgnoreConflict clears the error if the request got a 409 Conflict.
+// This is the opt-in for idempotent create, assign and subscribe calls where a
+// 409 means the resource already exists (desired state achieved). A service
+// method never does this on its own (rule R10).
 // The result will have StatusDuplicate and Idempotent: true.
 //
 // Example:
@@ -244,11 +246,8 @@ func (r Result[T]) IgnoreNotFound() Result[T] {
 //	if subscribeResult.Err != nil {
 //	    // Only real errors, not 409s
 //	}
-//
-// A request made with a context from api.WithConflictAsError keeps its 409
-// error: IgnoreConflict then returns the result unchanged.
 func (r Result[T]) IgnoreConflict() Result[T] {
-	if r.HTTPStatus == 409 && !r.keepConflict {
+	if r.HTTPStatus == 409 {
 		r.Err = nil
 		r.Status = StatusDuplicate
 		r.Idempotent = true

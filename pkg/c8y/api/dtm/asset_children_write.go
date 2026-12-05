@@ -2,7 +2,6 @@ package dtm
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -96,19 +95,17 @@ func (s *SubAssetService) Assign(ctx context.Context, parent, child string, opt 
 	return httpcore.Execute(ctx, s.assets.linkB(resty.MethodPost, apiSubAsset, paramSubAssetID, parentID, childID), jsonmodels.NewDigitalTwinAsset, meta)
 }
 
-// Unassign removes child from parent without deleting it. A child that is
-// not assigned, or a parent or child that does not exist, returns
-// StatusSkipped without an error.
+// Unassign removes child from parent without deleting it. A parent or child
+// that does not exist is a not-found error (use result.IgnoreNotFound() to
+// treat it as done). A child that is not assigned is an error too: the platform
+// answers 422 "is not a child".
 func (s *SubAssetService) Unassign(ctx context.Context, parent, child string, opt UnassignOptions) op.Result[core.NoContent] {
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
-	return unassignResult(httpcore.ExecuteNoContent(ctx, s.assets.linkB(resty.MethodDelete, apiSubAsset, paramSubAssetID, parentID, childID), meta))
+	return httpcore.ExecuteNoContent(ctx, s.assets.linkB(resty.MethodDelete, apiSubAsset, paramSubAssetID, parentID, childID), meta)
 }
 
 // Assign assigns device to asset. device accepts the device resolver
@@ -123,30 +120,17 @@ func (s *AssetDeviceService) Assign(ctx context.Context, asset string, device st
 	return httpcore.Execute(ctx, s.assets.linkB(resty.MethodPost, apiAssetDevice, paramDeviceID, assetID, deviceID), jsonmodels.NewDigitalTwinAsset, meta)
 }
 
-// Unassign removes device from asset without deleting it. A device that is
-// not assigned, or an asset or device that does not exist, returns
-// StatusSkipped without an error.
+// Unassign removes device from asset without deleting it. An asset or device
+// that does not exist is a not-found error (use result.IgnoreNotFound() to
+// treat it as done). A device that is not assigned is an error too: the
+// platform answers 422 "is not a child".
 func (s *AssetDeviceService) Unassign(ctx context.Context, asset string, device string, opt UnassignOptions) op.Result[core.NoContent] {
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
-	return unassignResult(httpcore.ExecuteNoContent(ctx, s.assets.linkB(resty.MethodDelete, apiAssetDevice, paramDeviceID, assetID, deviceID), meta))
-}
-
-// unassignResult maps "already unassigned" responses to StatusSkipped: the
-// 422 "is not a child of object" the server returns for a child that is not
-// assigned, and a 404 for a parent or child that does not exist.
-func unassignResult(r op.Result[core.NoContent]) op.Result[core.NoContent] {
-	if isNotAChild(r.Err) {
-		r.HTTPStatus = http.StatusUnprocessableEntity
-		return skippedFrom(r, "not assigned")
-	}
-	return skipIfNotFound(r)
+	return httpcore.ExecuteNoContent(ctx, s.assets.linkB(resty.MethodDelete, apiAssetDevice, paramDeviceID, assetID, deviceID), meta)
 }
 
 func (s *AssetService) linkB(method, path, childParam, assetID, childID string) *httpcore.TryRequest {

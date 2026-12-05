@@ -180,8 +180,6 @@ func Test_ContextOptions_BooleanSwitches(t *testing.T) {
 	}{
 		{"NoAuth", WithNoAuth, IsNoAuth},
 		{"NoAccept", WithNoAccept, IsNoAccept},
-		{"ConflictAsError", WithConflictAsError, IsConflictAsError},
-		{"NotFoundAsError", WithNotFoundAsError, IsNotFoundAsError},
 		{"ApprovalScope", WithApprovalScope, IsApprovalScope},
 	}
 	for _, sw := range switches {

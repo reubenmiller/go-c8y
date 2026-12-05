@@ -210,14 +210,11 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	meta["identifier"] = ID
 	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 	meta["id"] = id
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
 // ResolveID resolves a firmware patch identifier to an ID using the resolver.
@@ -542,7 +539,7 @@ func (s *Service) deleteBinaryFromURL(ctx context.Context, url string) {
 		return
 	}
 
-	deleteResult := s.binaries.Delete(ctxhelpers.InternalStep(ctx), binaryID, binaries.DeleteOptions{})
+	deleteResult := s.binaries.Delete(ctx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound()
 	if deleteResult.Err != nil {
 		s.svc.Log().Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)
 	}

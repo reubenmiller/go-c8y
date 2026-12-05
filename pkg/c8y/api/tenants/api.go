@@ -166,7 +166,7 @@ type DeleteOptions struct{}
 // Important: Deleting a subtenant cannot be reverted. For security reasons, it is therefore only available in the management tenant. You cannot delete tenants from any tenant but the management tenant.
 // Administrators in Enterprise Tenants are only allowed to suspend active subtenants, but not to delete them.
 func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID, opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID, opt))
 }
 
 func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
@@ -243,10 +243,11 @@ type UnsubscribeApplicationOptions struct{}
 
 // UnsubscribeApplication unsubscribes (disables) an application from a tenant.
 // The applicationID must already be resolved (the CLI resolves a name reference
-// to an id first). Returns no content; a 404 (not subscribed) is ignored.
+// to an id first). Returns no content; a 404 (not subscribed) is an error (add
+// .IgnoreNotFound() to ignore it).
 // Note: Can only be called from the management tenant.
 func (s *Service) UnsubscribeApplication(ctx context.Context, tenantID string, applicationID string, opt UnsubscribeApplicationOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.unsubscribeApplicationB(tenantID, applicationID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.unsubscribeApplicationB(tenantID, applicationID))
 }
 
 func (s *Service) unsubscribeApplicationB(tenantID string, applicationID string) *httpcore.TryRequest {

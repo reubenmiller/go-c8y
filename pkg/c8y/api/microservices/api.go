@@ -345,7 +345,8 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 type DeleteOptions = applications.DeleteOptions
 
 // Delete a microservice by ID or resolver string.
-// A 404 response (already deleted) is treated as skipped (StatusSkipped, Idempotent: true).
+// A 404 response (already deleted) is an error; add .IgnoreNotFound() to treat
+// it as skipped (StatusSkipped, Idempotent: true).
 // Examples:
 //   - Delete(ctx, "12345", opts) - direct ID
 //   - Delete(ctx, "name:my-microservice", opts) - lookup by name
@@ -356,13 +357,10 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)
 }
 
 func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
@@ -376,13 +374,14 @@ func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
 }
 
 // Subscribe a microservice to a tenant.
-// A 409 response (already subscribed) is treated as a duplicate (StatusDuplicate, Idempotent: true).
+// A 409 response (already subscribed) is an error; add .IgnoreConflict() to
+// treat it as a duplicate (StatusDuplicate, Idempotent: true).
 func (s *Service) Subscribe(ctx context.Context, tenantID string, selfURL string) op.Result[jsonmodels.Microservice] {
 	return httpcore.Execute(ctx, s.subscribeB(tenantID, selfURL), func(b []byte) jsonmodels.Microservice {
 		// Extract application from MicroserviceReference wrapper
 		doc := jsondoc.New(b)
 		return jsonmodels.NewMicroservice([]byte(doc.Get("application").Raw))
-	}).IgnoreConflict()
+	})
 }
 
 func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryRequest {
@@ -401,7 +400,8 @@ func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryReque
 type UnsubscribeOptions struct{}
 
 // Unsubscribe a microservice from a tenant by ID or resolver string.
-// A 404 response (not subscribed) is treated as skipped (StatusSkipped, Idempotent: true).
+// A 404 response (not subscribed) is an error; add .IgnoreNotFound() to treat
+// it as skipped (StatusSkipped, Idempotent: true).
 // Examples:
 //   - Unsubscribe(ctx, tenantID, "12345") - direct ID
 //   - Unsubscribe(ctx, tenantID, "name:my-microservice") - lookup by name
@@ -412,13 +412,10 @@ func (s *Service) Unsubscribe(ctx context.Context, tenantID string, id string, o
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.unsubscribeB(tenantID, resolvedID), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.unsubscribeB(tenantID, resolvedID), meta)
 }
 
 func (s *Service) unsubscribeB(tenantID string, ID string) *httpcore.TryRequest {

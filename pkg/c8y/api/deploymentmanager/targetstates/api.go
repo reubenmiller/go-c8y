@@ -177,9 +177,10 @@ func (s *Service) updateB(deploymentKey, version string, opt UpdateOptions) *htt
 type DeleteOptions struct{}
 
 // Delete deletes a target state which is not the active one. A target state
-// which does not exist is skipped (op.StatusSkipped).
+// which does not exist is a not-found error; add .IgnoreNotFound() to skip it
+// (op.StatusSkipped).
 func (s *Service) Delete(ctx context.Context, deploymentKey string, version string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(deploymentKey, version)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(deploymentKey, version))
 }
 
 func (s *Service) deleteB(deploymentKey, version string) *httpcore.TryRequest {

@@ -1,6 +1,7 @@
 package smartresttemplates
 
 import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"context"
 	"encoding/json"
 	"io"
@@ -242,13 +243,16 @@ func TestNormalizeTemplateOrder(t *testing.T) {
 	assert.Equal(t, passthrough, normalizeTemplateOrder(passthrough))
 }
 
-func TestDeleteMissingCollectionIsSkipped(t *testing.T) {
+func TestDeleteMissingCollectionIsNotFound(t *testing.T) {
 	ts := newTestServer(nil)
 	defer ts.server.Close()
 
 	result := ts.service().Delete(context.Background(), "does-not-exist", DeleteOptions{})
-	require.NoError(t, result.Err)
-	assert.Equal(t, op.StatusSkipped, result.Status)
+	require.Error(t, result.Err)
+	assert.True(t, core.IsNotFound(result.Err))
+	ignored := result.IgnoreNotFound()
+	require.NoError(t, ignored.Err)
+	assert.Equal(t, op.StatusSkipped, ignored.Status)
 	assert.False(t, ts.deletedMO)
 }
 

@@ -194,7 +194,7 @@ func (s *Syncer) syncTrustedCertificate(ctx context.Context, spec TrustedCertifi
 
 	current, found := existing[strings.ToLower(cert.Fingerprint)]
 	if !found {
-		result := s.Client.TrustedCertificates.Create(ctx, trustedcertificates.CreateOptions{Body: cert})
+		result := s.Client.TrustedCertificates.Create(ctx, trustedcertificates.CreateOptions{Body: cert}).IgnoreConflict()
 		action := ActionCreated
 		if result.Status == op.StatusDuplicate {
 			// 409: already trusted (e.g. by the platform or a parent tenant)

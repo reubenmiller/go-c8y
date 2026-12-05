@@ -18,7 +18,7 @@ import (
 
 func Test_InventoryRoles_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.UserRoles.Inventory.List(ctx, inventoryroles.ListOptions{})
 
@@ -65,7 +65,7 @@ func Test_InventoryRoles_List_Pagination(t *testing.T) {
 
 func Test_InventoryRoles_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.UserRoles.Inventory.Get(ctx, "1", inventoryroles.GetOptions{})
 
@@ -160,7 +160,7 @@ func Test_InventoryRoles_Update_RequestInspection(t *testing.T) {
 
 func Test_InventoryRoles_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.UserRoles.Inventory.Delete(ctx, "42", inventoryroles.DeleteOptions{})
 

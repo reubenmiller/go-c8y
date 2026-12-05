@@ -122,7 +122,7 @@ func (m *Microservice) DeleteMicroserviceAgent() error {
 		m.ServiceUserContext(),
 		m.AgentID,
 		managedobjects.DeleteOptions{},
-	)
+	).IgnoreNotFound()
 	if result.Err != nil {
 		m.Client.Logger().Error("Could not delete microservice's agent managed object", "err", result.Err)
 	}

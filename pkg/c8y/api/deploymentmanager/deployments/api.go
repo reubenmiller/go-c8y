@@ -178,9 +178,10 @@ func (s *Service) updateB(key string, opt UpdateOptions) *httpcore.TryRequest {
 type DeleteOptions struct{}
 
 // Delete deletes a deployment and its target states. A deployment which does
-// not exist is skipped (op.StatusSkipped).
+// not exist is a not-found error; add .IgnoreNotFound() to skip it
+// (op.StatusSkipped).
 func (s *Service) Delete(ctx context.Context, key string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(key)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(key))
 }
 
 func (s *Service) deleteB(key string) *httpcore.TryRequest {

@@ -36,8 +36,10 @@ func TestResultMap(t *testing.T) {
 func TestResultMap_KeepsDryRunRequest(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodPost, "https://example.com/inventory/managedObjects", nil)
 	dryRun := op.WithRequest(op.Created(jsonmodels.NewManagedObject(nil)), req)
+	dryRun.DryRun = true
 	mapped := dryRun.Map(func(jsonmodels.ManagedObject) json.RawMessage { return json.RawMessage(`{"id":"1"}`) })
 	assert.Same(t, req, mapped.Request)
+	assert.True(t, mapped.DryRun)
 	n := 0
 	for range mapped.Documents() {
 		n++

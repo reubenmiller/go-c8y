@@ -95,7 +95,7 @@ type DeleteOptions struct{}
 
 // Delete removes the feature toggle override for the current tenant.
 func (s *Service) Delete(ctx context.Context, key string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(key)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(key))
 }
 
 func (s *Service) deleteB(key string) *httpcore.TryRequest {
@@ -155,7 +155,7 @@ type DeleteForTenantOptions struct{}
 // DeleteForTenant removes the feature toggle override for a specific tenant.
 // Requires management tenant.
 func (s *Service) DeleteForTenant(ctx context.Context, key string, tenantID string, opt DeleteForTenantOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteForTenantB(key, tenantID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteForTenantB(key, tenantID))
 }
 
 func (s *Service) deleteForTenantB(key string, tenantID string) *httpcore.TryRequest {

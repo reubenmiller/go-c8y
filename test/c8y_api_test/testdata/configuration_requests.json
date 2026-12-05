@@ -81,14 +81,6 @@
       "Accept": "application/json",
       "Type": "application/json",
       "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
-    },
-    {
-      "Method": "DRY POST",
-      "Path": "/inventory/managedObjects/12345/childAdditions",
-      "Query": "",
-      "Accept": "",
-      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
-      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
     }
   ],
   "delete by id with forceCascade true": [
@@ -253,7 +245,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump') $orderby=name",
+      "Query": "query=$filter=(type eq 'c8y_ConfigurationDump') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -273,7 +265,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=2000\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
+      "Query": "query=$filter=(type eq 'c8y_ConfigurationDump')",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -293,7 +285,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump')",
+      "Query": "query=$filter=(type eq 'c8y_ConfigurationDump')",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -333,7 +325,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=5\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')) $orderby=_id asc",
+      "Query": "pageSize=5\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')",
       "Accept": "",
       "Type": "",
       "Body": ""

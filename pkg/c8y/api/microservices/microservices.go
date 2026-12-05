@@ -166,7 +166,7 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 
 	if !opt.SkipSubscription {
 		s.svc.Log().Info("subscribing to microservice", "id", id)
-		if sub := s.Subscribe(ctxhelpers.InternalStep(ctx), opt.Tenant, app.Data.Self()); sub.Err != nil {
+		if sub := s.Subscribe(ctx, opt.Tenant, app.Data.Self()).IgnoreConflict(); sub.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to subscribe to the microservice. %w", sub.Err), false)
 		}
 	}

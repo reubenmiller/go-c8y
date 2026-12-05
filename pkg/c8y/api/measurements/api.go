@@ -211,7 +211,7 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 
 // Delete removes a single measurement by ID
 func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID))
 }
 
 func (s *Service) deleteB(ID string) *httpcore.TryRequest {

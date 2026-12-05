@@ -424,14 +424,11 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	meta["identifier"] = ID
 	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 	meta["id"] = id
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
 type UploadFileOptions = core.UploadFileOptions
@@ -517,7 +514,7 @@ type DeleteAndCreateOptions CreateVersionOptions
 func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt DeleteAndCreateOptions) op.Result[jsonmodels.SoftwareVersion] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.SoftwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.SoftwareVersion] {
 		// Step 1: Delete any existing version (if it exists)
-		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{})
+		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{}).IgnoreNotFound()
 		if deleteResult.Err != nil {
 			return op.Failed[jsonmodels.SoftwareVersion](
 				fmt.Errorf("failed to delete existing version: %w", deleteResult.Err),
@@ -663,7 +660,7 @@ func (s *Service) deleteBinaryFromURL(ctx context.Context, url string) {
 	}
 
 	// Delete the binary
-	deleteResult := s.binaries.Delete(ctxhelpers.InternalStep(ctx), binaryID, binaries.DeleteOptions{})
+	deleteResult := s.binaries.Delete(ctx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound()
 	if deleteResult.Err != nil {
 		// Log warning but continue - the binary might already be deleted
 		s.svc.Log().Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)

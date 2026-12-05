@@ -394,5 +394,17 @@ func (c *Client) Request(ctx context.Context, options RequestOptions) op.Result[
 	}
 	result = op.WithRequest(result, raw.request)
 	result = op.WithResponse(result, raw.body)
+	dryRun := ctxhelpers.IsDryRun(ctx)
+	if options.DryRun != nil {
+		dryRun = *options.DryRun
+	}
+	if dryRun {
+		result.DryRun = true
+		if result.Err == nil && !ctxhelpers.IsMockResponses(ctx) {
+			// not sent and not answered with mock data: the status code is that of
+			// the synthetic response, which is not an outcome
+			result.Status = op.StatusSkipped
+		}
+	}
 	return result
 }

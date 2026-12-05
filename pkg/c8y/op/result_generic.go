@@ -26,6 +26,7 @@ func errorResult[T, R any](r Result[T]) Result[R] {
 		RequestID:  r.RequestID,
 		Timestamp:  r.Timestamp,
 		Request:    r.Request,
+		DryRun:     r.DryRun,
 	}
 }
 

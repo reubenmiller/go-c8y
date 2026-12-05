@@ -107,7 +107,7 @@ func (s *Syncer) resolveServiceUserCredentials(ctx context.Context, targets []Ta
 		if target.Current || target.Auth != nil {
 			continue
 		}
-		result := s.Client.Microservices.Subscribe(ctx, target.TenantID, selfLink)
+		result := s.Client.Microservices.Subscribe(ctx, target.TenantID, selfLink).IgnoreConflict()
 		if result.Err != nil {
 			return fmt.Errorf("failed to subscribe credentials application %q to tenant %s: %w", name, target.TenantID, result.Err)
 		}

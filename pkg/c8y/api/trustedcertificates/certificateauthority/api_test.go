@@ -99,22 +99,59 @@ func TestUpdate(t *testing.T) {
 
 func TestCreate_AppliesSettingsThatDiffer(t *testing.T) {
 	disabled := false
-	for _, conflict := range []bool{false, true} {
-		ca := &caServer{conflict: conflict}
-		svc, closeFn := testService(ca.handler)
+	ca := &caServer{}
+	svc, closeFn := testService(ca.handler)
 
-		res := svc.Create(context.Background(), CreateOptions{Tenant: "t123", AutoRegistrationEnabled: &disabled})
-		closeFn()
-		if res.Err != nil {
-			t.Fatalf("Create (conflict=%v): %v", conflict, res.Err)
-		}
-		want := []string{"POST /certificate-authority", "PUT /tenant/tenants/t123/trusted-certificates/" + fingerprintA}
-		if strings.Join(ca.requests, ",") != strings.Join(want, ",") {
-			t.Errorf("conflict=%v: requests = %v, want %v", conflict, ca.requests, want)
-		}
-		if !strings.Contains(ca.bodies[1], `"autoRegistrationEnabled":false`) || strings.Contains(ca.bodies[1], "status") {
-			t.Errorf("conflict=%v: update body = %s", conflict, ca.bodies[1])
-		}
+	res := svc.Create(context.Background(), CreateOptions{Tenant: "t123", AutoRegistrationEnabled: &disabled})
+	closeFn()
+	if res.Err != nil {
+		t.Fatalf("Create: %v", res.Err)
+	}
+	want := []string{"POST /certificate-authority", "PUT /tenant/tenants/t123/trusted-certificates/" + fingerprintA}
+	if strings.Join(ca.requests, ",") != strings.Join(want, ",") {
+		t.Errorf("requests = %v, want %v", ca.requests, want)
+	}
+	if !strings.Contains(ca.bodies[1], `"autoRegistrationEnabled":false`) || strings.Contains(ca.bodies[1], "status") {
+		t.Errorf("update body = %s", ca.bodies[1])
+	}
+}
+
+// A 409 is an error (rule R10); the caller opts in with IgnoreConflict.
+func TestCreate_ConflictIsAnError(t *testing.T) {
+	ca := &caServer{conflict: true}
+	svc, closeFn := testService(ca.handler)
+	defer closeFn()
+
+	res := svc.Create(context.Background(), CreateOptions{Tenant: "t123"})
+	if res.Err == nil || res.HTTPStatus != http.StatusConflict {
+		t.Fatalf("Create: err=%v status=%d, want the 409 error", res.Err, res.HTTPStatus)
+	}
+	if got := strings.Join(ca.requests, ","); got != "POST /certificate-authority" {
+		t.Errorf("requests = %s, want only the create", got)
+	}
+	if ignored := res.IgnoreConflict(); ignored.Err != nil || ignored.Status != "Duplicate" {
+		t.Errorf("IgnoreConflict: err=%v status=%s", ignored.Err, ignored.Status)
+	}
+}
+
+// GetOrCreate returns the existing certificate authority after a 409, and
+// applies the settings which differ.
+func TestGetOrCreate_AppliesSettingsToTheExisting(t *testing.T) {
+	disabled := false
+	ca := &caServer{conflict: true}
+	svc, closeFn := testService(ca.handler)
+	defer closeFn()
+
+	res := svc.GetOrCreate(context.Background(), CreateOptions{Tenant: "t123", AutoRegistrationEnabled: &disabled})
+	if res.Err != nil {
+		t.Fatalf("GetOrCreate: %v", res.Err)
+	}
+	want := []string{"POST /certificate-authority", "PUT /tenant/tenants/t123/trusted-certificates/" + fingerprintA}
+	if strings.Join(ca.requests, ",") != strings.Join(want, ",") {
+		t.Errorf("requests = %v, want %v", ca.requests, want)
+	}
+	if !strings.Contains(ca.bodies[1], `"autoRegistrationEnabled":false`) {
+		t.Errorf("update body = %s", ca.bodies[1])
 	}
 }
 

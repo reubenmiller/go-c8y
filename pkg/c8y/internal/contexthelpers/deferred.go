@@ -27,12 +27,12 @@ func IsDeferredExecution(ctx context.Context) bool {
 // surrounding request is a dry run or is deferred: the lookup HTTP call must
 // fire so the resolved ID is available to embed in the request those modes
 // report or prepare. ResolutionContext therefore clears the dry-run and
-// deferred-execution flags, the mock responses that dry run enabled implicitly,
-// and any request approver (lookups are reads and never need approval).
+// deferred-execution flags and any request approver (lookups are reads and
+// never need approval).
 //
 // Everything else on ctx is kept: authentication, tenant, extra headers and
 // query parameters, processing mode, cancellation and deadlines. A caller that
-// has explicitly enabled mock responses keeps them, so tests still work.
+// has enabled mock responses keeps them, so tests still work.
 //
 // Usage:
 //
@@ -44,9 +44,6 @@ func ResolutionContext(ctx context.Context) context.Context {
 	}
 	if IsDryRun(ctx) {
 		ctx = context.WithValue(ctx, dryRunKey{}, false)
-	}
-	if IsMockResponsesAuto(ctx) {
-		ctx = WithMockResponses(ctx, false)
 	}
 	if GetRequestApprover(ctx) != nil {
 		ctx = WithRequestApprover(ctx, nil)

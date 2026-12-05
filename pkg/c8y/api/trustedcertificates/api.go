@@ -103,9 +103,10 @@ type CreateOptions struct {
 }
 
 // Create a trusted certificate.
-// A 409 response (certificate already trusted) is treated as a duplicate (StatusDuplicate, Idempotent: true).
+// A 409 response (certificate already trusted) is an error; add .IgnoreConflict()
+// to treat it as a duplicate (StatusDuplicate, Idempotent: true).
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
-	return httpcore.Execute(ctx, s.createB(opt, opt.Body), jsonmodels.NewTrustedCertificate).IgnoreConflict()
+	return httpcore.Execute(ctx, s.createB(opt, opt.Body), jsonmodels.NewTrustedCertificate)
 }
 
 func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
@@ -252,7 +253,7 @@ type DeleteOptions struct {
 
 // Delete a trusted certificate
 func (s *Service) Delete(ctx context.Context, fingerprint string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(fingerprint, opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(fingerprint, opt))
 }
 
 func (s *Service) deleteB(fingerprint string, opt DeleteOptions) *httpcore.TryRequest {

@@ -272,7 +272,7 @@ type DeleteByVersionOptions struct{}
 
 // DeleteByVersion removes a specific version of an application by version string
 func (s *Service) DeleteByVersion(ctx context.Context, applicationID string, version string, opt DeleteByVersionOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteByVersionB(applicationID, version)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteByVersionB(applicationID, version))
 }
 
 func (s *Service) deleteByVersionB(applicationID string, version string) *httpcore.TryRequest {
@@ -290,7 +290,7 @@ type DeleteByTagOptions struct{}
 
 // DeleteByTag removes a specific version of an application by tag
 func (s *Service) DeleteByTag(ctx context.Context, applicationID string, tag string, opt DeleteByTagOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteByTagB(applicationID, tag)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteByTagB(applicationID, tag))
 }
 
 func (s *Service) deleteByTagB(applicationID string, tag string) *httpcore.TryRequest {

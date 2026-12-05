@@ -255,7 +255,7 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt))
 }
 
 func (s *Service) deleteB(id string, opt DeleteOptions) *httpcore.TryRequest {

@@ -1,6 +1,7 @@
 package targetstates_test
 
 import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"context"
 	"io"
 	"net/http"
@@ -138,6 +139,9 @@ func TestCreateUpdateDelete(t *testing.T) {
 	del := svc.Delete(context.Background(), "linux-fleet", "2.0.0", targetstates.DeleteOptions{})
 	require.NoError(t, del.Err)
 	del = svc.Delete(context.Background(), "linux-fleet", "9.9.9", targetstates.DeleteOptions{})
+	require.Error(t, del.Err)
+	assert.True(t, core.IsNotFound(del.Err))
+	del = del.IgnoreNotFound()
 	require.NoError(t, del.Err)
 	assert.Equal(t, op.StatusSkipped, del.Status)
 }

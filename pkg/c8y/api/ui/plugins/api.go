@@ -327,12 +327,9 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID), meta)
 }
 
 func (s *Service) deleteB(id string) *httpcore.TryRequest {

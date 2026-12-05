@@ -143,8 +143,8 @@ func (s *RuleService) Exists(ctx context.Context, name string) (bool, error) {
 type DeleteOptions struct{}
 
 // Delete removes the rule, including its draft and deployment state. It
-// cannot be undone. A rule that does not exist returns StatusSkipped
-// without an error, so Delete is safe in defer.
+// cannot be undone. A rule that does not exist is a not-found error; use
+// result.IgnoreNotFound() to make Delete safe in defer.
 func (s *RuleService) Delete(ctx context.Context, name string, opt DeleteOptions) op.Result[core.NoContent] {
 	if name == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("empty rule name"), false)
@@ -153,14 +153,7 @@ func (s *RuleService) Delete(ctx context.Context, name string, opt DeleteOptions
 		SetMethod(resty.MethodDelete).
 		SetPathParam(paramRuleName, name).
 		SetURL(apiRule)
-	res := httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), map[string]any{"rule": name})
-	if core.IsNotFound(res.Err) {
-		skipped := op.Skipped(core.NoContent{}, "not found")
-		skipped.HTTPStatus = res.HTTPStatus
-		skipped.Request = res.Request
-		return skipped
-	}
-	return res
+	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), map[string]any{"rule": name})
 }
 
 // WaitDeployedOptions controls waiting for a deployment to finish.
@@ -286,7 +279,9 @@ func (s *RuleService) deploy(ctx context.Context, name string, body []byte, exis
 		SetURL(apiRuleDeployed)
 	put := httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req))
 	if put.Err != nil {
-		return op.WithRequest(op.WithHTTPStatus(op.Failed[jsonmodels.DataPrepRule](put.Err, false), put.HTTPStatus), put.Request)
+		failed := op.WithRequest(op.WithHTTPStatus(op.Failed[jsonmodels.DataPrepRule](put.Err, false), put.HTTPStatus), put.Request)
+		failed.DryRun = put.DryRun
+		return failed
 	}
 
 	data := jsonmodels.NewDataPrepRule(withName([]byte(`{}`), name))
@@ -306,7 +301,9 @@ func (s *RuleService) deploy(ctx context.Context, name string, body []byte, exis
 	if existed {
 		result = op.Updated(data)
 	}
-	return op.WithDuration(op.WithRequest(op.WithHTTPStatus(result, put.HTTPStatus), put.Request), put.Duration)
+	result = op.WithDuration(op.WithRequest(op.WithHTTPStatus(result, put.HTTPStatus), put.Request), put.Duration)
+	result.DryRun = put.DryRun
+	return result
 }
 
 // WaitDeployed polls the rule until its deployment is no longer in

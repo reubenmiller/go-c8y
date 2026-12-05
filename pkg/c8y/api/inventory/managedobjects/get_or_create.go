@@ -9,7 +9,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
-	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -271,7 +270,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		// The external id is bound to another managed object when this is a 409:
 		// keep the error whatever options the caller set, so the conflict
 		// branch below removes the new managed object and returns the existing one.
-		identResult := st.service.identityService.Create(ctxhelpers.WithConflictAsError(ctx, true), moID, identity.CreateOptions{
+		identResult := st.service.identityService.Create(ctx, moID, identity.CreateOptions{
 			ExternalID: st.externalID,
 			Type:       st.externalIDType,
 		})
@@ -285,7 +284,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		if identResult.HTTPStatus == 409 {
 			// Conflict: identity already exists
 			// Delete the newly created MO
-			_ = st.service.Delete(ctxhelpers.InternalStep(ctx), moID, DeleteOptions{})
+			_ = st.service.Delete(ctx, moID, DeleteOptions{})
 
 			// Fetch the existing managed object
 			lookupResult := st.service.identityService.Get(ctx, st.externalIDType, st.externalID, identity.GetOptions{})
@@ -310,7 +309,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		}
 
 		// Other failure - cleanup the created managed object
-		deleteResult := st.service.Delete(ctxhelpers.InternalStep(ctx), moID, DeleteOptions{})
+		deleteResult := st.service.Delete(ctx, moID, DeleteOptions{}).IgnoreNotFound()
 		if deleteResult.Err != nil {
 			st.err = fmt.Errorf("failed to assign identity and cleanup failed: identity error: %w, delete error: %v", identResult.Err, deleteResult.Err) //nolint:errorlint // the second error is described, not wrapped
 		} else {

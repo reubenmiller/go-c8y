@@ -53,7 +53,7 @@ func ExecuteResponseOnly(ctx context.Context, req *TryRequest) (*resty.Response,
 // Execute sends the request and returns the typed result, with the metadata of
 // the request (see withRequestMetadata).
 func Execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
-	return withRequestMetadata(execute(ctx, req, fromBytes, extraMeta...), req)
+	return withRequestMetadata(ctx, execute(ctx, req, fromBytes, extraMeta...), req)
 }
 
 func execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
@@ -68,7 +68,7 @@ func execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte)
 	httpReq := dryRunRequest(ctx, resp)
 
 	if err != nil {
-		result := keepIgnorable(ctx, failedWithStatus[T](err, resp))
+		result := failedWithStatus[T](err, resp)
 		mergeMeta(&result, meta)
 		return op.WithRequest(result, httpReq)
 	}
@@ -96,7 +96,7 @@ func execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte)
 // arrayPath is the JSON path to the array (e.g., "managedObjects")
 // metaPath is the JSON path to pagination metadata (e.g., "statistics")
 func ExecuteCollection[T any](ctx context.Context, req *TryRequest, arrayPath, metaPath string, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
-	return withRequestMetadata(executeCollection(ctx, req, arrayPath, metaPath, fromBytes, extraMeta...), req)
+	return withRequestMetadata(ctx, executeCollection(ctx, req, arrayPath, metaPath, fromBytes, extraMeta...), req)
 }
 
 func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, metaPath string, fromBytes func([]byte) T, extraMeta ...map[string]any) op.Result[T] {
@@ -113,11 +113,19 @@ func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 		return op.WithRequest(failedWithStatus[T](err, resp), httpReq)
 	}
 
+	if isPureDryRun(ctx) {
+		return dryRunResult(ctx, fromBytes(nil), resp, firstMeta(extraMeta))
+	}
+
 	// The envelope is scanned once for the array and the metadata; the array
 	// is then handed on as its own document, so each item is parsed lazily by
 	// the typed model. Avoiding the copy of the array would need the models to
 	// accept a slice of the response, which is not worth the added aliasing risk.
 	doc := jsondoc.New(resp.Bytes())
+
+	if isPureDryRun(ctx) {
+		return dryRunResult(ctx, fromBytes(nil), resp, firstMeta(extraMeta))
+	}
 
 	// Extract the array as the main data
 	arrayResult := doc.Get(arrayPath)
@@ -165,7 +173,7 @@ func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 
 // Execute a request which expects a binary response which allows the user to read the body
 func ExecuteBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryResponse] {
-	return withRequestMetadata(executeBinary(ctx, req), req)
+	return withRequestMetadata(ctx, executeBinary(ctx, req), req)
 }
 
 func executeBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryResponse] {
@@ -209,7 +217,7 @@ func executeBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryRe
 
 // Execute a request that doesn't any result only if there was an error or not
 func ExecuteNoContent(ctx context.Context, req *TryRequest, extraMeta ...map[string]any) op.Result[core.NoContent] {
-	return withRequestMetadata(executeNoContent(ctx, req, extraMeta...), req)
+	return withRequestMetadata(ctx, executeNoContent(ctx, req, extraMeta...), req)
 }
 
 func executeNoContent(ctx context.Context, req *TryRequest, extraMeta ...map[string]any) op.Result[core.NoContent] {
@@ -239,7 +247,6 @@ func executeNoContent(ctx context.Context, req *TryRequest, extraMeta ...map[str
 				result = op.WithHTTPStatus(result, code)
 			}
 		}
-		result = keepIgnorable(ctx, result)
 		return op.WithRequest(result, httpReq)
 	}
 	var empty core.NoContent

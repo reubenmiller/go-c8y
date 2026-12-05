@@ -128,7 +128,7 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 
 		// Step 3: Link binary as child addition if requested and binary was uploaded
 		if binaryID != "" && opt.AddChildAddition {
-			additionResult := s.ChildAdditions.Assign(ctxhelpers.InternalStep(execCtx), createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID})
+			additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
 			if additionResult.IsError() {
 				if opt.FailOnChildAdditionError {
 					// Cleanup: Attempt to delete all created resources
@@ -136,14 +136,14 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 					var cleanupErrors []error
 
 					// Try to delete the managed object
-					deleteResult := s.Delete(ctxhelpers.InternalStep(execCtx), createResult.Data.ID(), DeleteOptions{})
+					deleteResult := s.Delete(execCtx, createResult.Data.ID(), DeleteOptions{}).IgnoreNotFound()
 					if deleteResult.IsError() {
 						cleanupErrors = append(cleanupErrors, fmt.Errorf("managed object cleanup failed: %w", deleteResult.Err))
 					}
 
 					// Try to delete the binary
 					if binaryID != "" {
-						binaryDeleteResult := s.binariesService.Delete(ctxhelpers.InternalStep(execCtx), binaryID, binaries.DeleteOptions{})
+						binaryDeleteResult := s.binariesService.Delete(execCtx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound()
 						if binaryDeleteResult.IsError() {
 							cleanupErrors = append(cleanupErrors, fmt.Errorf("binary cleanup failed: %w", binaryDeleteResult.Err))
 						}
@@ -414,13 +414,10 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)
 }
 
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {

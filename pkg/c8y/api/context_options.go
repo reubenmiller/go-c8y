@@ -32,8 +32,12 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 )
 
-// WithDryRun returns a context with dry run enabled
-// Dry run mode logs requests for inspection/validation without sending them
+// WithDryRun returns a context with dry run enabled.
+//
+// A dry run is pure: the request is prepared and reported, but not sent. The
+// result has Status == op.StatusSkipped, DryRun == true, the zero value as
+// Data and the request in Request. To get canned data back instead, also set
+// WithMockResponses.
 func WithDryRun(ctx context.Context, enabled bool) context.Context {
 	return ctxhelpers.WithDryRun(ctx, enabled)
 }
@@ -46,7 +50,8 @@ func IsDryRun(ctx context.Context) bool {
 // WithMockResponses returns a context with mock responses enabled
 // When enabled, HTTP requests will return mock data from embedded JSON files
 // instead of making real API calls. Useful for unit testing without network dependencies.
-// Can be combined with WithDryRun for logging + mock data, or used independently.
+// Can be combined with WithDryRun for logging + mock data (the result then has
+// DryRun == true and the mock data), or used independently.
 func WithMockResponses(ctx context.Context, enabled bool) context.Context {
 	return ctxhelpers.WithMockResponses(ctx, enabled)
 }
@@ -102,52 +107,6 @@ func WithServiceUser(ctx context.Context, user model.ServiceUser) context.Contex
 		Username: user.Username,
 		Password: user.Password,
 	})
-}
-
-// WithNotFoundAsError returns a context that makes deletes of a resource that
-// does not exist return the 404 error.
-//
-// By default deletes are idempotent: a 404 is not an error, and the result has
-// Status == op.StatusSkipped and HTTPStatus == 404. With this option the result
-// keeps its original error (api.IsNotFound reports true, errors.Is matches
-// api.ErrNotFound) and Status stays failed. It applies to every method that
-// ignores a 404, such as the Delete, Unassign and Unsubscribe methods.
-//
-// Pass false to switch the option off again for the calls made with the
-// returned context.
-//
-//	ctx := api.WithNotFoundAsError(context.Background(), true)
-//	err := client.Events.Delete(ctx, id, events.DeleteOptions{}).Err // 404 error when the event is gone
-func WithNotFoundAsError(ctx context.Context, enabled bool) context.Context {
-	return ctxhelpers.WithNotFoundAsError(ctx, enabled)
-}
-
-// IsNotFoundAsError reports whether WithNotFoundAsError is enabled in the context.
-func IsNotFoundAsError(ctx context.Context) bool {
-	return ctxhelpers.NotFoundAsError(ctx)
-}
-
-// WithConflictAsError returns a context that makes creates, assigns and
-// subscribes of a resource that already exists return the 409 error.
-//
-// By default these calls are idempotent: a 409 is not an error, and the result
-// has Status == op.StatusDuplicate and HTTPStatus == 409. With this option the
-// result keeps its original error (api.StatusCode(err) reports 409). It
-// applies to every method that ignores a 409, such as identity Create, child
-// Assign and Subscribe.
-//
-// Pass false to switch the option off again for the calls made with the
-// returned context.
-//
-//	ctx := api.WithConflictAsError(context.Background(), true)
-//	err := client.Identity.Create(ctx, id, opts).Err // 409 error when it exists
-func WithConflictAsError(ctx context.Context, enabled bool) context.Context {
-	return ctxhelpers.WithConflictAsError(ctx, enabled)
-}
-
-// IsConflictAsError reports whether WithConflictAsError is enabled in the context.
-func IsConflictAsError(ctx context.Context) bool {
-	return ctxhelpers.ConflictAsError(ctx)
 }
 
 // WithTenant returns a context that overrides the {tenantId} path parameter for

@@ -1,6 +1,7 @@
 package deployments_test
 
 import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"context"
 	"io"
 	"net/http"
@@ -176,6 +177,9 @@ func TestDelete(t *testing.T) {
 	require.NoError(t, res.Err)
 
 	res = svc.Delete(context.Background(), "missing", deployments.DeleteOptions{})
+	require.Error(t, res.Err)
+	assert.True(t, core.IsNotFound(res.Err))
+	res = res.IgnoreNotFound()
 	require.NoError(t, res.Err)
 	assert.Equal(t, op.StatusSkipped, res.Status)
 }

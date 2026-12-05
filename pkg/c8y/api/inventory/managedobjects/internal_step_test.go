@@ -7,18 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
 // TestGetOrCreateByExternalIDIdentityConflict verifies that, in the fallback
 // for platforms without the externalIds field, a 409 on binding the external
-// id removes the new managed object and returns the existing one, whatever
-// options the caller set.
+// id removes the new managed object and returns the existing one.
 func TestGetOrCreateByExternalIDIdentityConflict(t *testing.T) {
 	for name, ctx := range map[string]context.Context{
 		"default": context.Background(),
-		"strict":  ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background(), true), true),
 	} {
 		t.Run(name, func(t *testing.T) {
 			deletes := 0

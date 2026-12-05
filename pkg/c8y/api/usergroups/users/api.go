@@ -97,9 +97,10 @@ type AssignUserOptions struct {
 // AssignUser adds a user to a user group. The body (opt.Body) is the user
 // reference document ({ "user": { "self": "<user self link>" } }); the created
 // reference is returned.
-// An already-assigned user (409 Conflict) is reported as a duplicate, not an error.
+// An already-assigned user (409 Conflict) is an error; add .IgnoreConflict() to
+// treat it as a duplicate.
 func (s *Service) AssignUser(ctx context.Context, opt AssignUserOptions) op.Result[jsonmodels.UserReference] {
-	return httpcore.Execute(ctx, s.assignUserB(opt), jsonmodels.NewUserReference).IgnoreConflict()
+	return httpcore.Execute(ctx, s.assignUserB(opt), jsonmodels.NewUserReference)
 }
 
 func (s *Service) assignUserB(opt AssignUserOptions) *httpcore.TryRequest {
@@ -121,9 +122,9 @@ type UnassignUserOptions struct {
 }
 
 // UnassignUser removes a user from a user group. A missing membership (404) is
-// reported as skipped, not an error.
+// an error; add .IgnoreNotFound() to treat it as done.
 func (s *Service) UnassignUser(ctx context.Context, opt UnassignUserOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.unassignUserB(opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.unassignUserB(opt))
 }
 
 func (s *Service) unassignUserB(opt UnassignUserOptions) *httpcore.TryRequest {
