@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // Create a restart operation for a device, then mark it as successful as the device would.
@@ -29,7 +30,7 @@ func Example() {
 	}
 	fmt.Println("created:", created.Data.Status(), created.Data.Description())
 
-	done := client.Operations.Update(ctx, created.Data.ID(), operations.UpdateOptions{Body: map[string]any{"status": "SUCCESSFUL"}})
+	done := client.Operations.Update(ctx, created.Data.ID(), operations.UpdateOptions{Status: types.OperationStatusSuccessful})
 	fmt.Println("updated:", done.Data.Status(), done.Err)
 	// Output:
 	// created: PENDING Restart device

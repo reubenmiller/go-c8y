@@ -9,7 +9,11 @@
 
 package jsonmodels
 
-import "time"
+import (
+	"time"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+)
 
 // Generated façade accessors for the "alarm" schema. Nested-object and non-derivable
 // accessors (e.g. SourceID) and constructors are hand-written in alarm.go.
@@ -32,10 +36,10 @@ func (m Alarm) LastUpdated() time.Time { return m.Get("lastUpdated").Time() }
 func (m Alarm) Self() string { return m.Get("self").String() }
 
 // Severity The severity of the alarm.
-func (m Alarm) Severity() string { return m.Get("severity").String() }
+func (m Alarm) Severity() types.AlarmSeverity { return types.AlarmSeverity(m.Get("severity").String()) }
 
 // Status The status of the alarm. If not specified, a new alarm will be created as ACTIVE.
-func (m Alarm) Status() string { return m.Get("status").String() }
+func (m Alarm) Status() types.AlarmStatus { return types.AlarmStatus(m.Get("status").String()) }
 
 // Text Description of the alarm.
 func (m Alarm) Text() string { return m.Get("text").String() }

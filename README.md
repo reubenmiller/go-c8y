@@ -72,6 +72,8 @@ Every call returns an `op.Result[T]` with the data, the error, the HTTP status, 
 
 A response which is not 2xx is always an error: `Delete` of something missing returns the 404, `Create` of something that exists returns the 409. To make a call idempotent, say so at the call site: `client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()` (or `.IgnoreConflict()`). A dry run (`api.WithDryRun`) sends nothing and returns a `Skipped` result with no data and `DryRun == true`; mock data needs `api.WithMockResponses`.
 
+A `List` returns one page: the `Data` of its result is the page as a JSON array, not an item (`result.Data.ID()` is empty). Read the page with `result.Items()` or `result.Collect()`, and use `ListAll` for every page. `Iterator.Collect()` reads a `ListAll` into a slice and returns the items read before the first error together with that error; `Iterator.Seq()` stops at the first error, so check `Err()` after the loop.
+
 ## Client lifecycle
 
 `api.NewClient` and `api.NewClientFromEnvironment` send no request and start no goroutine, so they work without a server and an unreachable server is not an error of the constructor. What the client needs is done when it is first needed:

@@ -69,7 +69,10 @@ type ListOptions struct {
 	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
 	Ids []string `url:"ids,omitempty"`
 
-	// Note: This must be always set to ensure that only devices are returned
+	// Query is the device query ("q"): the platform adds the device criterion
+	// (fragmentType c8y_IsDevice) to it, so that only devices are returned. It
+	// is sent as it is. When it is empty, List and ListAll send
+	// "$filter=(has(c8y_IsDevice))" instead of an empty "q".
 	Query string `url:"q"`
 
 	managedobjects.GetOptions
@@ -78,7 +81,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// List managed objects
+// emptyQuery is the device query which List and ListAll send when
+// ListOptions.Query is empty: an empty "q" has no defined meaning.
+var emptyQuery = "$filter=(has(" + FragmentIsDevice + "))"
+
+// List devices. The Data of the result is the page as a JSON array: read it
+// with Items() or Collect(), or use ListAll for every page. With an empty
+// opt.Query the request has q=$filter=(has(c8y_IsDevice)), never an empty q.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
@@ -107,6 +116,9 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 }
 
 func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
+	if opt.Query == "" {
+		opt.Query = emptyQuery
+	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

@@ -21,13 +21,13 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 3b. Typed reads and writes, lists, iterators (SDK PR 3b, size M)
 
-- [ ] 3b.1 c8ygen type-map rule for typed enum getters; regenerate; review the diff (at least `Alarm.Severity`, `Alarm.Status`, `Operation.Status`); compile test
-- [ ] 3b.2 Typed fields in `operations.UpdateOptions` and `alarms.UpdateOptions` over `Body`; dry-run body tests; operations/example_test.go uses `types.OperationStatusSuccessful`
-- [ ] 3b.3 `Devices.List` and `ListAll` send `q=$filter=(has(c8y_IsDevice))` for an empty `Query`; tests with zero options, a user query and the `_id` cursor; add the live check of design.md D5 to the manual live suite (not run by this PR)
-- [ ] 3b.4 `MergeFragments` keeps nulls (top level and nested); `model.RemoveFragment`; tests
-- [ ] 3b.5 Remove `Result.IsRetryable()`; `op.NoMatch` keeps its meta; correct API_DESIGN.md (`IsSuccess`, `Meta`, the `StatusNoMatch` example)
-- [ ] 3b.6 `Iterator.Seq` stops at and records the first error (also `NewIterator`); `Iterator.Collect`; tests for both iterator scenarios
-- [ ] 3b.7 One sentence on list results in each service doc.go, pagination/doc.go and API_DESIGN.md; CHANGELOG
+- [x] 3b.1 c8ygen type-map rule for typed enum getters; regenerate; review the diff (at least `Alarm.Severity`, `Alarm.Status`, `Operation.Status`); compile test
+- [x] 3b.2 Typed fields in `operations.UpdateOptions` and `alarms.UpdateOptions` over `Body`; dry-run body tests; operations/example_test.go uses `types.OperationStatusSuccessful`
+- [x] 3b.3 `Devices.List` and `ListAll` send `q=$filter=(has(c8y_IsDevice))` for an empty `Query`; tests with zero options, a user query and the `_id` cursor; add the live check of design.md D5 as a go-c8y live test (`TestLive_DevicesList_QueryCombinedWithFilters`; the test-live job of the PR runs it, nothing is run against a tenant by hand)
+- [x] 3b.4 `MergeFragments` keeps nulls (top level and nested); `model.RemoveFragment`; tests
+- [x] 3b.5 Remove `Result.IsRetryable()`; `op.NoMatch` keeps its meta; correct API_DESIGN.md (`IsSuccess`, `Meta`, the `StatusNoMatch` example)
+- [x] 3b.6 `Iterator.Seq` stops at and records the first error (also `NewIterator`); `Iterator.Collect`; tests for both iterator scenarios
+- [x] 3b.7 One sentence on list results in each service doc.go, pagination/doc.go and API_DESIGN.md; CHANGELOG
 
 ## 3b (CLI). Follow the types (CLI PR 3b, size S)
 
@@ -37,4 +37,4 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 3c. Close
 
-- [ ] 3c.1 Both PR pairs merged; the drift tables hold only `permanent:` entries; archive this change (the service-shape delta becomes part of the main spec)
+- [x] 3c.1 Both PR pairs merged; the drift tables hold only `permanent:` entries; archive this change (the service-shape delta becomes part of the main spec)

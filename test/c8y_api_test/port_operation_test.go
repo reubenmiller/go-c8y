@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -80,7 +81,7 @@ func Test_UpdateOperation(t *testing.T) {
 	require.NoError(t, op2.Err)
 	assert.Equal(t, 200, op2.HTTPStatus)
 	assert.Equal(t, op1.Data.ID(), op2.Data.ID())
-	assert.Equal(t, "EXECUTING", op2.Data.Status())
+	assert.Equal(t, types.OperationStatusExecuting, op2.Data.Status())
 
 	// Update operation status to FAILED with failure reason
 	updateBody2 := map[string]any{
@@ -92,7 +93,7 @@ func Test_UpdateOperation(t *testing.T) {
 	require.NoError(t, op3.Err)
 	assert.Equal(t, 200, op3.HTTPStatus)
 	assert.Equal(t, op2.Data.ID(), op3.Data.ID())
-	assert.Equal(t, "FAILED", op3.Data.Status())
+	assert.Equal(t, types.OperationStatusFailed, op3.Data.Status())
 	assert.Equal(t, "Got bored of waiting", op3.Data.Get("failureReason").String())
 }
 

@@ -3,6 +3,10 @@
 // reference (an id, name:, ext: or query: reference) and Upsert de-duplicates
 // on source, type and status.
 //
+// List returns one page: the Data of its result is the page as a JSON array, so
+// Data.ID() is empty. Read the page with Items() or Collect(), and use ListAll
+// to read every page.
+//
 // Reach it from a client with client.Alarms.
 //
 // Example, with a client and ctx in scope:

@@ -166,14 +166,16 @@ func TestRenderModelAccessors(t *testing.T) {
 	doc.Components.Schemas = map[string]Schema{
 		"desc_self": {Type: "string"},
 		"alarm": {Properties: map[string]Schema{
-			"id":     {Type: "string"},
-			"count":  {Type: "integer"},
-			"time":   {Type: "string", Format: "date-time"},
-			"self":   {Ref: "#/components/schemas/desc_self"},
-			"source": {Type: "object"}, // skipped (nested + SkipProps)
+			"id":       {Type: "string"},
+			"count":    {Type: "integer"},
+			"time":     {Type: "string", Format: "date-time"},
+			"self":     {Ref: "#/components/schemas/desc_self"},
+			"source":   {Type: "object"}, // skipped (nested + SkipProps)
+			"severity": {Type: "string", Enum: []any{"CRITICAL", "MAJOR"}},
+			"status":   {Type: "string", Enum: []any{"ACTIVE"}}, // no types.AlarmStatus in this test
 		}},
 	}
-	out, err := renderModel(doc, "test", modelSpec{TypeName: "Alarm", Schema: "alarm", SkipProps: map[string]bool{"source": true}})
+	out, err := renderModel(doc, "test", modelSpec{TypeName: "Alarm", Schema: "alarm", SkipProps: map[string]bool{"source": true}}, map[string]bool{"AlarmSeverity": true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,6 +184,8 @@ func TestRenderModelAccessors(t *testing.T) {
 		"func (m Alarm) Count() int64 { return m.Get(\"count\").Int() }",
 		"func (m Alarm) Time() time.Time { return m.Get(\"time\").Time() }",
 		"func (m Alarm) Self() string { return m.Get(\"self\").String() }",
+		"func (m Alarm) Severity() types.AlarmSeverity { return types.AlarmSeverity(m.Get(\"severity\").String()) }",
+		"func (m Alarm) Status() string { return m.Get(\"status\").String() }",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("model output missing:\n  %s", want)

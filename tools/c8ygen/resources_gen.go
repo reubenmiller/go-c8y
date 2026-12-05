@@ -2,6 +2,9 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"path/filepath"
 	"strings"
 )
@@ -17,6 +20,10 @@ type ResourcesResult struct {
 // models) for every resource in the overlay, rooted at repo dir `root`.
 func GenerateResources(doc *OAS, source, root string, resources []resource) (ResourcesResult, error) {
 	res := ResourcesResult{}
+	typed, err := typedEnumNames(root)
+	if err != nil {
+		return res, err
+	}
 	for _, r := range resources {
 		if len(r.Options) > 0 {
 			path := filepath.Join(root, "pkg", "c8y", "api", r.Pkg, "zz_generated_options.go")
@@ -32,7 +39,7 @@ func GenerateResources(doc *OAS, source, root string, resources []resource) (Res
 		}
 		for _, m := range r.Models {
 			path := filepath.Join(root, "pkg", "c8y", "jsonmodels", "zz_generated_"+strings.ToLower(m.Schema)+".go")
-			src, err := renderModel(doc, source, m)
+			src, err := renderModel(doc, source, m, typed)
 			if err != nil {
 				return res, err
 			}
@@ -211,14 +218,46 @@ func writeDoc(b *strings.Builder, doc string) {
 	}
 }
 
-// renderModel builds a façade-accessor file for a response schema.
-func renderModel(doc *OAS, source string, m modelSpec) (string, error) {
+// typedEnumNames returns the names of the string types declared in pkg/c8y/api/types
+// (for example "AlarmSeverity"). A model property whose OAS schema has an enum and whose
+// derived enum name (schema + property, as collectEnums names it) is in this set is
+// generated with that type as the return type of its getter.
+func typedEnumNames(root string) (map[string]bool, error) {
+	dir := filepath.Join(root, "pkg", "c8y", "api", "types")
+	pkgs, err := parser.ParseDir(token.NewFileSet(), dir, nil, 0)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", dir, err)
+	}
+	names := map[string]bool{}
+	for _, pkg := range pkgs {
+		for _, f := range pkg.Files {
+			for _, d := range f.Decls {
+				gd, ok := d.(*ast.GenDecl)
+				if !ok || gd.Tok != token.TYPE {
+					continue
+				}
+				for _, sp := range gd.Specs {
+					ts := sp.(*ast.TypeSpec)
+					if id, ok := ts.Type.(*ast.Ident); ok && id.Name == "string" && !ts.Assign.IsValid() {
+						names[ts.Name.Name] = true
+					}
+				}
+			}
+		}
+	}
+	return names, nil
+}
+
+// renderModel builds a façade-accessor file for a response schema. typed is the set of
+// enum types of package types (see typedEnumNames).
+func renderModel(doc *OAS, source string, m modelSpec, typed map[string]bool) (string, error) {
 	schema, ok := doc.Components.Schemas[m.Schema]
 	if !ok {
 		return "", fmt.Errorf("schema %q not found", m.Schema)
 	}
 
 	needTime := false
+	needTypes := false
 	type acc struct {
 		Method, Body, GoType, Comment string
 	}
@@ -235,6 +274,11 @@ func renderModel(doc *OAS, source string, m modelSpec) (string, error) {
 			goType, body, needTime = "time.Time", fmt.Sprintf("m.Get(%q).Time()", propName), true
 		case prop.Type == "string":
 			goType, body = "string", fmt.Sprintf("m.Get(%q).String()", propName)
+			if _, isEnum := stringEnum(prop); isEnum {
+				if name := pascalAll(m.Schema) + method; typed[name] {
+					goType, body, needTypes = "types."+name, fmt.Sprintf("types.%s(m.Get(%q).String())", name, propName), true
+				}
+			}
 		case prop.Type == "integer":
 			goType, body = "int64", fmt.Sprintf("m.Get(%q).Int()", propName)
 		case prop.Type == "number":
@@ -249,8 +293,13 @@ func renderModel(doc *OAS, source string, m modelSpec) (string, error) {
 
 	var out strings.Builder
 	out.WriteString(generatedHeader("jsonmodels", source))
-	if needTime {
+	switch {
+	case needTime && needTypes:
+		out.WriteString("\nimport (\n\t\"time\"\n\n\t\"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types\"\n)\n")
+	case needTime:
 		out.WriteString("\nimport \"time\"\n")
+	case needTypes:
+		out.WriteString("\nimport \"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types\"\n")
 	}
 	fmt.Fprintf(&out, "\n// Generated façade accessors for the %q schema. Nested-object and non-derivable\n", m.Schema)
 	fmt.Fprintf(&out, "// accessors (e.g. SourceID) and constructors are hand-written in %s.go.\n", strings.ToLower(m.Schema))

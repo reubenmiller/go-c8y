@@ -179,6 +179,9 @@ func NoMatch[T any](meta ...map[string]any) Result[T] {
 		Timestamp:  time.Now(),
 		Meta:       make(map[string]any),
 	}
+	if len(meta) > 0 && meta[0] != nil {
+		r.Meta = meta[0]
+	}
 	return r
 }
 
@@ -288,13 +291,6 @@ func (r Result[T]) IsSuccess() bool {
 		return true
 	}
 	return false
-}
-
-// IsRetryable reports whether the HTTP status indicates a retryable error:
-// server errors (5xx) and rate limiting (429). For 429 responses, clients
-// should respect the Retry-After header.
-func (r Result[T]) IsRetryable() bool {
-	return r.HTTPStatus >= 500 || r.HTTPStatus == 429
 }
 
 // IsError returns true if the result contains an error

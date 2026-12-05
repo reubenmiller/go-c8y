@@ -59,7 +59,7 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusCreated, alarm.HTTPStatus)
-	assert.Equal(t, "CRITICAL", updatedAlarm1.Data.Severity())
+	assert.Equal(t, types.AlarmSeverityCritical, updatedAlarm1.Data.Severity())
 
 	// Update Text
 	updatedAlarm1 = client.Alarms.Update(
@@ -81,7 +81,7 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusOK, updatedAlarm1.HTTPStatus)
-	testingutils.Equals(t, "ACKNOWLEDGED", updatedAlarm1.Data.Status())
+	testingutils.Equals(t, types.AlarmStatusAcknowledged, updatedAlarm1.Data.Status())
 
 	// Update all fields at once
 	updatedAlarm1 = client.Alarms.Update(
@@ -94,8 +94,8 @@ func TestAlarmService_UpdateAlarm(t *testing.T) {
 
 	assert.NoError(t, updatedAlarm1.Err)
 	assert.Equal(t, http.StatusOK, updatedAlarm1.HTTPStatus)
-	testingutils.Equals(t, "CLEARED", updatedAlarm1.Data.Status())
-	testingutils.Equals(t, "MINOR", updatedAlarm1.Data.Severity())
+	testingutils.Equals(t, types.AlarmStatusCleared, updatedAlarm1.Data.Status())
+	testingutils.Equals(t, types.AlarmSeverityMinor, updatedAlarm1.Data.Severity())
 	testingutils.Equals(t, "Alarm is cleared", updatedAlarm1.Data.Text())
 }
 

@@ -5,14 +5,15 @@ import (
 	"fmt"
 )
 
-// MergePatch performs a deep merge of two JSON objects following RFC 7386 (JSON Merge Patch) rules:
-// - If both values are objects, merge them recursively
-// - If the patch value is null, remove the key from the result
-// - Otherwise, the patch value replaces the base value
+// Merge performs a deep merge of two JSON objects:
+//   - If both values are objects, merge them recursively
+//   - Otherwise, the patch value replaces the base value, also a null: unlike an
+//     RFC 7386 merge patch it does not delete the key, because Cumulocity removes
+//     a fragment when it receives "key": null
 //
 // Both base and patch should be valid JSON objects (not arrays or primitives).
 // Returns the merged JSON bytes.
-func MergePatch(base, patch []byte) ([]byte, error) {
+func Merge(base, patch []byte) ([]byte, error) {
 	if len(base) == 0 {
 		base = []byte("{}")
 	}
@@ -40,7 +41,7 @@ func MergePatch(base, patch []byte) ([]byte, error) {
 	return result, nil
 }
 
-// mergeMaps recursively merges two maps following JSON Merge Patch rules
+// mergeMaps recursively merges two maps keeping nulls
 func mergeMaps(base, patch map[string]any) map[string]any {
 	result := make(map[string]any)
 
@@ -51,12 +52,6 @@ func mergeMaps(base, patch map[string]any) map[string]any {
 
 	// Apply patch
 	for k, patchValue := range patch {
-		// If patch value is nil, remove the key
-		if patchValue == nil {
-			delete(result, k)
-			continue
-		}
-
 		// If both are maps, merge recursively
 		if patchMap, ok := patchValue.(map[string]any); ok {
 			if baseMap, ok := result[k].(map[string]any); ok {
