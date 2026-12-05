@@ -98,24 +98,21 @@ func (s *Service) getB(opt GetOptions) *httpcore.TryRequest {
 }
 
 // Create certificate authority.
-// A 409 response (already exists) is treated as a duplicate (StatusDuplicate,
-// Idempotent: true) and returns the existing certificate authority. Status
-// and AutoRegistrationEnabled are then applied with Update when they differ
-// (not in a dry run, where nothing was created).
+// A 409 response (already exists) is an error; add .IgnoreConflict() to accept
+// it. Status and AutoRegistrationEnabled are applied with Update when the
+// created certificate authority differs (not in a dry run, where nothing was
+// created).
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
-	result := httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewTrustedCertificate).IgnoreConflict()
+	result := httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewTrustedCertificate)
 	if result.Err != nil || ctxhelpers.IsDryRun(ctx) || ctxhelpers.IsDeferredExecution(ctx) {
 		return result
 	}
-	if result.Status == op.StatusDuplicate {
-		existing := s.Get(ctx, GetOptions{Tenant: opt.Tenant})
-		if existing.Err != nil {
-			return existing
-		}
-		existing.Status = op.StatusDuplicate
-		existing.Idempotent = true
-		result = existing
-	}
+	return s.applySettings(ctx, opt, result)
+}
+
+// applySettings updates the certificate authority with the Status and
+// AutoRegistrationEnabled of opt when current differs.
+func (s *Service) applySettings(ctx context.Context, opt CreateOptions, result op.Result[jsonmodels.TrustedCertificate]) op.Result[jsonmodels.TrustedCertificate] {
 	changes := map[string]any{}
 	if opt.Status != "" && !strings.EqualFold(string(opt.Status), result.Data.Status()) {
 		changes["status"] = opt.Status
@@ -179,7 +176,12 @@ func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[
 	if result.IsError() && !core.ErrHasStatus(result.Err, http.StatusConflict) {
 		return result
 	}
-	return s.Get(ctx, GetOptions{Tenant: opt.Tenant})
+	existing := s.Get(ctx, GetOptions{Tenant: opt.Tenant})
+	if result.IsError() && existing.Err == nil && !ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsDeferredExecution(ctx) {
+		// The certificate authority exists: apply the settings as Create does
+		return s.applySettings(ctx, opt, existing)
+	}
+	return existing
 }
 
 // DeleteOptions options to delete the tenant CA certificate
@@ -190,19 +192,13 @@ type DeleteOptions struct {
 // Delete removes the tenant's CA certificate from the trusted certificates repository.
 // It first fetches the CA certificate to obtain its fingerprint, then deletes it via
 // the trusted-certificates API.
-// If no CA certificate exists the call is a no-op and returns successfully.
+// If no CA certificate exists the result is the not-found error of the lookup;
+// add .IgnoreNotFound() to accept it.
 func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.NoContent] {
 	// Step 1: get the CA certificate so we can extract the fingerprint. The
 	// lookup is always sent, also in a dry run, so the delete is complete.
 	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
 	if cert.IsError() {
-		// No CA present — intent is already fulfilled, but surface the fact as metadata
-		if cert.HTTPStatus == 404 {
-			return op.Result[core.NoContent]{
-				Status: op.StatusSkipped,
-				Meta:   map[string]any{"message": "no certificate authority found; nothing to delete"},
-			}
-		}
 		return op.Result[core.NoContent]{
 			Err:        cert.Err,
 			Status:     cert.Status,
@@ -214,7 +210,7 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 		}
 	}
 	// Step 2: delete by fingerprint
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt, cert.Data.Fingerprint())).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt, cert.Data.Fingerprint()))
 }
 
 func (s *Service) deleteB(opt DeleteOptions, fingerprint string) *httpcore.TryRequest {

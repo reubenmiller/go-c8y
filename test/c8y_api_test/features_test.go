@@ -53,7 +53,7 @@ func Test_Features_List_RequestInspection(t *testing.T) {
 
 func Test_Features_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Features.Get(ctx, "my-feature", features.GetOptions{})
 
@@ -107,7 +107,7 @@ func Test_Features_Disable_RequestInspection(t *testing.T) {
 
 func Test_Features_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Features.Delete(ctx, "my-feature", features.DeleteOptions{})
 
@@ -133,7 +133,7 @@ func Test_Features_Delete_RequestInspection(t *testing.T) {
 
 func Test_Features_Tenants_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Features.Tenants.List(ctx, "my-feature", tenantoverrides.ListOptions{})
 
@@ -191,7 +191,7 @@ func Test_Features_Tenants_Disable_RequestInspection(t *testing.T) {
 
 func Test_Features_Tenants_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Features.Tenants.Delete(ctx, "my-feature", tenantoverrides.DeleteOptions{})
 
@@ -245,7 +245,7 @@ func Test_Features_Tenants_DisableForTenant_RequestInspection(t *testing.T) {
 
 func Test_Features_Tenants_DeleteForTenant_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Features.Tenants.DeleteForTenant(ctx, "my-feature", "t07007007", tenantoverrides.DeleteForTenantOptions{})
 

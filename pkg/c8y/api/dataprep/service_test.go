@@ -195,7 +195,11 @@ func TestDelete(t *testing.T) {
 	svc := f.client()
 
 	wantStatus(t, svc.Rules.Delete(context.Background(), "tiny-edge-events", dataprep.DeleteOptions{}), op.StatusNoContent)
-	wantStatus(t, svc.Rules.Delete(context.Background(), "gone", dataprep.DeleteOptions{}), op.StatusSkipped)
+	gone := svc.Rules.Delete(context.Background(), "gone", dataprep.DeleteOptions{})
+	if gone.Err == nil || !core.IsNotFound(gone.Err) {
+		t.Errorf("Delete(gone) err = %v, want a not-found error", gone.Err)
+	}
+	wantStatus(t, gone.IgnoreNotFound(), op.StatusSkipped)
 }
 
 // --- deploy ---

@@ -271,7 +271,7 @@ func (s *Service) listInventoryRoleAssignmentsB(opt ListInventoryRoleAssignments
 //	  "roles": []map[string]any{{"id": 1}},
 //	}
 func (s *Service) AssignInventoryRole(ctx context.Context, opt AssignInventoryRoleOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
-	return httpcore.Execute(ctx, s.assignInventoryRoleB(opt.UserScopedOptions, opt.Body), jsonmodels.NewInventoryRoleAssignment).IgnoreConflict()
+	return httpcore.Execute(ctx, s.assignInventoryRoleB(opt.UserScopedOptions, opt.Body), jsonmodels.NewInventoryRoleAssignment)
 }
 
 func (s *Service) assignInventoryRoleB(opt UserScopedOptions, body any) *httpcore.TryRequest {
@@ -327,7 +327,7 @@ func (s *Service) updateInventoryRoleAssignmentB(id string, opt UserScopedOption
 
 // DeleteInventoryRoleAssignment removes an inventory-role assignment.
 func (s *Service) DeleteInventoryRoleAssignment(ctx context.Context, id string, opt DeleteInventoryRoleAssignmentOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteInventoryRoleAssignmentB(id, opt.UserScopedOptions)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteInventoryRoleAssignmentB(id, opt.UserScopedOptions))
 }
 
 func (s *Service) deleteInventoryRoleAssignmentB(id string, opt UserScopedOptions) *httpcore.TryRequest {

@@ -49,6 +49,7 @@ func DryRunStream[T any](ctx context.Context, client *Client, err error, channel
 		return zero
 	}, nil, SubscribeStreamOptions{})
 	result = op.Skipped(dry, "dry run: websocket not connected")
+	result.DryRun = true
 	fillDryRun(ctx, client, &result.Request, result.Meta, err, channels)
 	return result, true
 }
@@ -65,6 +66,7 @@ func DryRunSubscribe(ctx context.Context, client *Client, err error, out chan<- 
 	acks := make(chan error)
 	close(acks)
 	result = op.Skipped(acks, "dry run: websocket not connected")
+	result.DryRun = true
 	fillDryRun(ctx, client, &result.Request, result.Meta, err, channels)
 	return result, true
 }

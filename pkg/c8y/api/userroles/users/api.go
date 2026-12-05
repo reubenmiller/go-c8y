@@ -88,9 +88,9 @@ type AssignRoleOptions struct {
 // AssignRole assigns a role to a user. The body (opt.Body) is the role
 // reference document ({ "role": { "self": "<role self link>" } }); the created
 // reference is returned.
-// An already-assigned role (409 Conflict) is reported as a duplicate, not an error.
+// Assigning a role twice is a 409 error of the user; .IgnoreConflict() accepts it as a duplicate.
 func (s *Service) AssignRole(ctx context.Context, opt AssignRoleOptions) op.Result[jsonmodels.RoleReference] {
-	return httpcore.Execute(ctx, s.assignRoleB(opt), jsonmodels.NewRoleReference).IgnoreConflict()
+	return httpcore.Execute(ctx, s.assignRoleB(opt), jsonmodels.NewRoleReference)
 }
 
 func (s *Service) assignRoleB(opt AssignRoleOptions) *httpcore.TryRequest {
@@ -112,9 +112,9 @@ type UnassignRoleOptions struct {
 }
 
 // UnassignRole removes a role from a user. A missing role reference (404) is
-// reported as skipped, not an error.
+// an error; add .IgnoreNotFound() to treat it as done.
 func (s *Service) UnassignRole(ctx context.Context, opt UnassignRoleOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.unassignRoleB(opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.unassignRoleB(opt))
 }
 
 func (s *Service) unassignRoleB(opt UnassignRoleOptions) *httpcore.TryRequest {

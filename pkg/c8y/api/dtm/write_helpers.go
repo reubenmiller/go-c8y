@@ -5,10 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"strings"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -44,29 +41,6 @@ func skippedFrom[T any](r op.Result[T], reason string) op.Result[T] {
 		}
 	}
 	return s
-}
-
-// skipIfNotFound maps a 404 error to StatusSkipped. Use it for deletes:
-// a missing resource is the desired state.
-func skipIfNotFound[T any](r op.Result[T]) op.Result[T] {
-	if core.IsNotFound(r.Err) {
-		return skippedFrom(r, "not found")
-	}
-	return r
-}
-
-// isNotAChild reports whether err is the 422 the DTM returns when removing a
-// sub-asset or device that is not assigned to the asset.
-func isNotAChild(err error) bool {
-	if !core.ErrHasStatus(err, http.StatusUnprocessableEntity) {
-		return false
-	}
-	// The platform reports the reason only in the text of the response.
-	var apiErr *core.Error
-	if errors.As(err, &apiErr) {
-		return strings.Contains(apiErr.Message, "is not a child")
-	}
-	return strings.Contains(err.Error(), "is not a child")
 }
 
 // toMap converts a request body (map, struct, or anything that marshals to a

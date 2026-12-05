@@ -39,7 +39,9 @@ func TestResultDocuments(t *testing.T) {
 		{"no content", nil, 0, func() ([]string, []error) { return collect(NoContent(struct{}{})) }},
 		{"dry run", nil, 0, func() ([]string, []error) {
 			req, _ := http.NewRequest(http.MethodPost, "http://x", nil)
-			return collect(WithRequest(OK(map[string]string{}), req))
+			r := WithRequest(OK(map[string]string{}), req)
+			r.DryRun = true
+			return collect(r)
 		}},
 		{"deferred", nil, 0, func() ([]string, []error) {
 			return collect(WithExecutor(Result[docModel]{}, func(context.Context) Result[docModel] { return Result[docModel]{} }))

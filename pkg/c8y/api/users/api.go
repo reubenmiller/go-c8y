@@ -280,7 +280,7 @@ type DeleteOptions struct {
 
 // Delete a user. id is the id (the user name) of the user.
 func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt))
 }
 
 func (s *Service) deleteB(id string, opt DeleteOptions) *httpcore.TryRequest {

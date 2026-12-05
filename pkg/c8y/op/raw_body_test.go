@@ -7,6 +7,12 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+func dryRun(r Result[docModel], req *http.Request) Result[docModel] {
+	r = WithRequest(r, req)
+	r.DryRun = true
+	return r
+}
+
 func TestResultRawBody(t *testing.T) {
 	arr := docModel{jsondoc.New([]byte(`[{"id":"1"},{"id":"2"}]`))}
 	items := docModel{jsondoc.New([]byte(`[{"id":"1"}]`))}
@@ -34,7 +40,7 @@ func TestResultRawBody(t *testing.T) {
 		{"error", Failed[docModel](http.ErrAbortHandler, false).RawBody(), "", BodyNone, false},
 		{"no content", NoContent(docModel{}).RawBody(), "", BodyNone, false},
 		{"zero result", Result[docModel]{}.RawBody(), "", BodyNone, false},
-		{"dry run", WithRequest(withResp(items, envelope), dry).RawBody(), "", BodyNone, false},
+		{"dry run", dryRun(withResp(items, envelope), dry).RawBody(), "", BodyNone, false},
 		{"non-unwrapper data", OK(map[string]string{"a": "b"}).RawBody(), "", BodyNone, false},
 	}
 	for _, c := range cases {

@@ -398,14 +398,11 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	meta["identifier"] = ID
 	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 	meta["id"] = id
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
 // find returns the lookup of the software item a reference names.

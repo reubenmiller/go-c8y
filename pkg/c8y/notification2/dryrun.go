@@ -44,6 +44,7 @@ func DryRunStream[T any](ctx context.Context, client *Client, err error) (result
 		return zero
 	}, nil, stream.Options{})
 	result = op.Skipped(dry, "dry run: websocket not connected")
+	result.DryRun = true
 	result.Request = wsdial.DryRunRequest(err)
 	result.Meta[DryRunMetaConsumer] = client.Subscription.Consumer
 	result.Meta[DryRunMetaURL] = client.URL(true)

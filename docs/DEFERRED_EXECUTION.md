@@ -16,7 +16,7 @@ When deferred execution is enabled, operations will:
 2. ✅ Build the complete HTTP request
 3. ⏸️ **Not send the request** - execution is deferred until you explicitly call `.Execute()`
 
-This differs from dry run mode, which mocks the HTTP call entirely. Deferred execution prepares everything for a real request but waits for your confirmation.
+This differs from dry run mode, which never sends the request and returns a `Skipped` result with no data (mock data only with `api.WithMockResponses`). Deferred execution prepares everything for a real request but waits for your confirmation.
 
 ## Use Case: Confirmation Prompts
 
@@ -102,10 +102,10 @@ result := prepared.Execute(context.Background())
 |---------|---------|-------------------|
 | **Parameter Resolution** | ✅ Yes | ✅ Yes |
 | **HTTP Request Building** | ✅ Yes | ✅ Yes |
-| **HTTP Call** | ❌ Mocked (returns mock data) | ⏸️ Deferred (waits for `.Execute()`) |
-| **Response** | Mock response | Real response after execution |
+| **HTTP Call** | ❌ Never sent (`Skipped`, `DryRun == true`, no data) | ⏸️ Deferred (waits for `.Execute()`) |
+| **Response** | None (mock data only with `api.WithMockResponses`) | Real response after execution |
 | **Use Case** | Testing, debugging | User confirmation prompts |
-| **Can be cancelled** | N/A (already mocked) | ✅ Just don't call `.Execute()` |
+| **Can be cancelled** | N/A (nothing is sent) | ✅ Just don't call `.Execute()` |
 
 ## Complete Example: Delete with Confirmation
 

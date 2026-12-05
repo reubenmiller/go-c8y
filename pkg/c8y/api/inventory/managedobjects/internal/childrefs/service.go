@@ -97,7 +97,8 @@ func (s *Service) Create(ctx context.Context, parentID string, body any) op.Resu
 }
 
 // Assign an existing managed object to the parent. A 409 response (already
-// assigned) is treated as a duplicate (StatusDuplicate, Idempotent: true).
+// assigned) is an error; add .IgnoreConflict() to treat it as a duplicate
+// (StatusDuplicate, Idempotent: true).
 func (s *Service) Assign(ctx context.Context, parentID string, childRef any) op.Result[core.NoContent] {
 	contentType, body := model.FromManagedObjectChildReferences(childRef)
 	req := s.svc.Client.R().
@@ -106,18 +107,19 @@ func (s *Service) Assign(ctx context.Context, parentID string, childRef any) op.
 		SetBody(body).
 		SetPathParam(paramID, parentID).
 		SetURL(s.collectionPath())
-	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req)).IgnoreConflict()
+	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req))
 }
 
 // Unassign removes a single child reference from the parent. A 404 response
-// (already unassigned) is treated as skipped (StatusSkipped, Idempotent: true).
+// (already unassigned) is an error; add .IgnoreNotFound() to treat it as
+// skipped (StatusSkipped, Idempotent: true).
 func (s *Service) Unassign(ctx context.Context, parentID, childID string) op.Result[core.NoContent] {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(paramID, parentID).
 		SetPathParam(paramChild, childID).
 		SetURL(s.itemPath())
-	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req))
 }
 
 // UnassignMany removes several child references from the parent in one request

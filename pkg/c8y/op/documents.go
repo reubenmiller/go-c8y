@@ -30,7 +30,7 @@ func (r Result[T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
 			yield(jsondoc.Empty(), r.Err)
 			return
 		}
-		if r.Request != nil || r.IsDeferred() {
+		if r.DryRun || r.IsDeferred() {
 			return // dry run or deferred: nothing was received
 		}
 		switch r.Status {

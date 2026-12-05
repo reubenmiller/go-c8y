@@ -14,7 +14,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"sort"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -245,35 +244,34 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection] {
 	created := s.managedObjects.Create(ctx, managedobjects.CreateOptions{Body: opt.annotate(opt.desiredBody())})
 	if created.Err != nil {
-		return op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.IsRetryable())
+		return op.WithHTTPStatus(op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.IsRetryable()), created.HTTPStatus)
+	}
+	if ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsMockResponses(ctx) {
+		// nothing was created, so there is no id to register the name for
+		dry := op.Skipped(jsonmodels.SmartRestTemplateCollection{}, httpcore.DryRunReason)
+		dry.DryRun = true
+		dry.Request = created.Request
+		return dry
 	}
 
-	// A 409 means the name is bound to another collection: always keep it as an
-	// error here (not ignored as a duplicate), so the new managed object is
-	// removed instead of being returned as if it was registered.
-	identityResult := s.identity.Create(ctxhelpers.WithConflictAsError(ctx, true), created.Data.ID(), identity.CreateOptions{
+	// A 409 means the name is bound to another collection: the new managed
+	// object is removed again and the caller gets the 409 error (add
+	// .IgnoreConflict() to accept it).
+	identityResult := s.identity.Create(ctx, created.Data.ID(), identity.CreateOptions{
 		Type:       ExternalIDType,
 		ExternalID: opt.Name,
 	})
 	if identityResult.Err != nil {
 		// Best-effort rollback so a retry does not create a duplicate
-		s.managedObjects.Delete(ctxhelpers.InternalStep(ctx), created.Data.ID(), managedobjects.DeleteOptions{})
-		if identityResult.HTTPStatus == http.StatusConflict && !ctxhelpers.ConflictAsError(ctx) {
-			// Another client registered the name first: return its collection
-			existing := s.Get(ctxhelpers.InternalStep(ctx), opt.Name, GetOptions{})
-			if existing.Err == nil {
-				result := op.Duplicate(existing.Data)
-				result.Meta["name"] = opt.Name
-				return result
-			}
-		}
-		return op.Failed[jsonmodels.SmartRestTemplateCollection](
+		s.managedObjects.Delete(ctx, created.Data.ID(), managedobjects.DeleteOptions{})
+		return op.WithHTTPStatus(op.Failed[jsonmodels.SmartRestTemplateCollection](
 			fmt.Errorf("failed to register external identity %s/%s: %w", ExternalIDType, opt.Name, identityResult.Err),
-			identityResult.IsRetryable())
+			identityResult.IsRetryable()), identityResult.HTTPStatus)
 	}
 
 	result := op.Created(jsonmodels.NewSmartRestTemplateCollection(created.Data.Bytes()))
 	result.HTTPStatus = created.HTTPStatus
+	result.DryRun = created.DryRun
 	return result
 }
 
@@ -326,16 +324,13 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // DeleteOptions are the options to delete a template collection. It has no fields yet.
 type DeleteOptions struct{}
 
-// Delete removes a template collection by name. A missing collection counts
-// as the desired state being reached. The external identity is removed
-// together with the managed object.
+// Delete removes a template collection by name. A missing collection is a
+// not-found error (add .IgnoreNotFound() to accept it). The external identity
+// is removed together with the managed object.
 func (s *Service) Delete(ctx context.Context, name string, opt DeleteOptions) op.Result[core.NoContent] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[core.NoContent]{}, func(execCtx context.Context) op.Result[core.NoContent] {
 		ref := s.identity.Get(execCtx, ExternalIDType, name, identity.GetOptions{})
 		if ref.Err != nil {
-			if core.IsNotFound(ref.Err) {
-				return op.Skipped(core.NoContent{}, "not found")
-			}
 			return op.Failed[core.NoContent](ref.Err, ref.IsRetryable())
 		}
 		return s.managedObjects.Delete(execCtx, ref.Data.ManagedObjectID(), managedobjects.DeleteOptions{})

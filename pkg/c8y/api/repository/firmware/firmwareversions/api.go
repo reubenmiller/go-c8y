@@ -402,14 +402,11 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	meta["identifier"] = ID
 	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 	meta["id"] = id
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
 type UploadFileOptions = core.UploadFileOptions
@@ -492,7 +489,7 @@ type DeleteAndCreateOptions CreateVersionOptions
 func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt DeleteAndCreateOptions) op.Result[jsonmodels.FirmwareVersion] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
 		// Step 1: Delete any existing version (if it exists)
-		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{})
+		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{}).IgnoreNotFound()
 		if deleteResult.Err != nil {
 			return op.Failed[jsonmodels.FirmwareVersion](
 				fmt.Errorf("failed to delete existing version: %w", deleteResult.Err),
@@ -542,7 +539,7 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 
 		// Delete old binary if we're uploading a new one
 		if opt.File.FilePath != "" || opt.URL != "" {
-			s.deleteBinaryFromURL(ctx, existing.Data.URL())
+			repoitem.DeleteBinaryAt(ctx, s.binaries, s.svc.Log(), existing.Data.URL())
 		}
 
 		// Upload new binary if needed
@@ -575,30 +572,6 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 	}
 }
 
-// extractBinaryID extracts the binary ID from a Cumulocity binary URL
-// Returns empty string if the URL is external or invalid
-func extractBinaryID(url string) string {
-	// Handle relative URLs: /inventory/binaries/{id}
-	if strings.HasPrefix(url, "/inventory/binaries/") {
-		parts := strings.Split(url, "/")
-		if len(parts) >= 4 {
-			return parts[3]
-		}
-	}
-
-	// Handle full URLs: https://tenant.cumulocity.com/inventory/binaries/{id}
-	if strings.Contains(url, "/inventory/binaries/") {
-		parts := strings.Split(url, "/inventory/binaries/")
-		if len(parts) == 2 {
-			// Remove any query parameters
-			binaryID := strings.Split(parts[1], "?")[0]
-			return binaryID
-		}
-	}
-
-	return ""
-}
-
 // uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL
 // Returns the binary URL and any error encountered
 func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt UploadFileOptions) (string, error) {
@@ -622,27 +595,6 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 	}
 
 	return binaryResult.Data.Self(), nil
-}
-
-// deleteBinaryFromURL deletes a binary from a Cumulocity binary URL if it's hosted on the same tenant
-// Logs warnings but does not return errors, allowing the operation to continue
-func (s *Service) deleteBinaryFromURL(ctx context.Context, url string) {
-	if url == "" {
-		return
-	}
-
-	// Extract binary ID if it's from the same tenant
-	binaryID := extractBinaryID(url)
-	if binaryID == "" {
-		return
-	}
-
-	// Delete the binary
-	deleteResult := s.binaries.Delete(ctxhelpers.InternalStep(ctx), binaryID, binaries.DeleteOptions{})
-	if deleteResult.Err != nil {
-		// Log warning but continue - the binary might already be deleted
-		s.svc.Log().Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)
-	}
 }
 
 // Builder methods

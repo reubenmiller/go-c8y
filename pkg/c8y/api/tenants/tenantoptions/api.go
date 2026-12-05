@@ -166,7 +166,7 @@ type DeleteOptions struct{}
 
 // Delete a tenant option
 func (s *Service) Delete(ctx context.Context, category, key string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(category, key, opt)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(category, key, opt))
 }
 
 func (s *Service) deleteB(category, key string, opt DeleteOptions) *httpcore.TryRequest {

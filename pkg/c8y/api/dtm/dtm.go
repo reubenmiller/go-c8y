@@ -3,8 +3,9 @@
 // (the Asset API), and property, asset, measurement, event and alarm
 // definitions (the Definition API).
 //
-// Writes follow the v2 idempotency rules: Delete and Unassign return
-// StatusSkipped when the target is already gone, GetOrCreate returns
+// Writes follow the v2 rules: a response that is not 2xx is an error (rule
+// R10), so Delete and Unassign of a target which is already gone return a
+// not-found error unless the caller adds .IgnoreNotFound(). GetOrCreate returns
 // StatusOK for an existing resource, and Upsert returns StatusSkipped when
 // the existing resource already matches the desired state. See
 // docs/proposals/DATAPREP_AND_DTM.md.

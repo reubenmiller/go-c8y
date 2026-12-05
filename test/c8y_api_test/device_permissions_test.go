@@ -18,7 +18,7 @@ import (
 
 func Test_DevicePermissions_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Users.DevicePermissions.GetDevicePermissions(ctx, "12345", devicepermissions.GetDevicePermissionsOptions{})
 
@@ -90,7 +90,7 @@ func Test_DevicePermissions_Update_RequestInspection(t *testing.T) {
 
 func Test_DevicePermissions_ListAssignments_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentsOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
@@ -188,7 +188,7 @@ func Test_DevicePermissions_AssignRole_RequestInspection(t *testing.T) {
 
 func Test_DevicePermissions_GetAssignment_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, "1", devicepermissions.GetInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},
@@ -257,7 +257,7 @@ func Test_DevicePermissions_UpdateAssignment_RequestInspection(t *testing.T) {
 
 func Test_DevicePermissions_DeleteAssignment_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, "42", devicepermissions.DeleteInventoryRoleAssignmentOptions{
 		UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "testuser"},

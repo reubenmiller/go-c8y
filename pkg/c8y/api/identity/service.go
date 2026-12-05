@@ -39,9 +39,10 @@ type CreateOptions struct {
 }
 
 // Create creates a new external identity for a managed object. id is the id
-// of the managed object. A 409 (the external id exists) is not an error.
+// of the managed object. A 409 (the external id exists) is an error; add .IgnoreConflict()
+// to treat it as a duplicate.
 func (s *Service) Create(ctx context.Context, id string, opt CreateOptions) op.Result[jsonmodels.Identity] {
-	return httpcore.Execute(ctx, s.createB(id, IdentityOptions(opt)), jsonmodels.NewIdentity).IgnoreConflict()
+	return httpcore.Execute(ctx, s.createB(id, IdentityOptions(opt)), jsonmodels.NewIdentity)
 }
 
 // DeleteOptions are the options to delete an external identity. It has no
@@ -49,9 +50,10 @@ func (s *Service) Create(ctx context.Context, id string, opt CreateOptions) op.R
 type DeleteOptions struct{}
 
 // Delete removes an external identity. externalType is the type of the
-// external id; empty is [DefaultType].
+// external id; empty is [DefaultType]. A 404 is an error; add .IgnoreNotFound()
+// to treat it as done.
 func (s *Service) Delete(ctx context.Context, externalType, externalID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(IdentityOptions{Type: externalType, ExternalID: externalID})).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(IdentityOptions{Type: externalType, ExternalID: externalID}))
 }
 
 // Search looks up the global identifiers matching a list of external identifiers

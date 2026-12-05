@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -313,12 +314,32 @@ func TestRequest_FormData(t *testing.T) {
 	assert.Equal(t, 201, result.HTTPStatus)
 }
 
+// A dry run without mock responses is pure: the request is not sent, the
+// result is skipped and has no body.
+func TestRequest_DryRun_IsPure(t *testing.T) {
+	client := testcore.CreateTestClient(t)
+
+	dryRun := true
+	result := client.Request(context.TODO(), api.RequestOptions{
+		Method: "GET",
+		Path:   "/inventory/managedObjects/12345",
+		DryRun: &dryRun,
+	})
+
+	require.NoError(t, result.Err)
+	assert.True(t, result.DryRun)
+	assert.Equal(t, op.StatusSkipped, result.Status)
+	assert.Empty(t, result.Response)
+	require.NotNil(t, result.Request)
+	assert.Equal(t, "/inventory/managedObjects/12345", result.Request.URL.Path)
+}
+
 func TestRequest_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Enable dry run using the RequestOptions.DryRun field (v1 compatibility)
 	dryRun := true
-	result := client.Request(context.TODO(), api.RequestOptions{
+	result := client.Request(api.WithMockResponses(context.TODO(), true), api.RequestOptions{
 		Method: "GET",
 		Path:   "/inventory/managedObjects/12345",
 		DryRun: &dryRun,
@@ -355,7 +376,7 @@ func TestRequest_PathAndQueryEncoding(t *testing.T) {
 
 	// Test that query parameters from path and Query field are properly merged
 	// and that special characters are handled correctly
-	result := client.Request(context.TODO(), api.RequestOptions{
+	result := client.Request(api.WithMockResponses(context.TODO(), true), api.RequestOptions{
 		Method: "GET",
 		Path:   "/inventory/managedObjects?pageSize=5",
 		Query:  "type=c8y_Device&withChildren=false",
@@ -405,7 +426,7 @@ func TestRequest_MultipleBodyReads(t *testing.T) {
 
 	// Use dry run to avoid authentication issues
 	dryRun := true
-	result := client.Request(context.TODO(), api.RequestOptions{
+	result := client.Request(api.WithMockResponses(context.TODO(), true), api.RequestOptions{
 		Method: "GET",
 		Path:   "/inventory/managedObjects/12345",
 		DryRun: &dryRun,

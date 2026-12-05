@@ -333,7 +333,7 @@ func (s *Service) Delete(ctx context.Context, device, configurationID string, op
 	if err != nil {
 		return op.Failed[core.NoContent](err, true)
 	}
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, configurationID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, configurationID))
 }
 
 func (s *Service) deleteB(managedObjectID, configurationID string) *httpcore.TryRequest {

@@ -160,9 +160,9 @@ type DeleteDefinitionOptions struct {
 	Contexts []string
 }
 
-// Delete deletes a definition. A definition that does not exist returns
-// StatusSkipped without an error, so Delete is safe in defer. A definition
-// still referenced by another (HTTP 409) returns an error wrapping
+// Delete deletes a definition. A definition that does not exist is a
+// not-found error; use result.IgnoreNotFound() to make Delete safe in defer. A
+// definition still referenced by another (HTTP 409) returns an error wrapping
 // ErrDefinitionInUse.
 func (s *DefinitionService) Delete(ctx context.Context, identifier string, opt DeleteDefinitionOptions) op.Result[core.NoContent] {
 	if identifier == "" {
@@ -177,7 +177,7 @@ func (s *DefinitionService) Delete(ctx context.Context, identifier string, opt D
 		req.SetQueryParamsFromValues(httpcore.QueryParameters(contextsQuery(opt)))
 	}
 	res := httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), map[string]any{"identifier": identifier})
-	return skipIfNotFound(classifyDefinitionError(res))
+	return classifyDefinitionError(res)
 }
 
 // Find returns the definition with the identifier and contexts of body, as

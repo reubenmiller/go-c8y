@@ -169,13 +169,16 @@ func Test_RequestApprover_DeferredAsksOnExecute(t *testing.T) {
 	assert.Len(t, srv.sent(), 1)
 }
 
-func Test_WithDryRun_MockOrderIndependent(t *testing.T) {
+func Test_WithDryRun_MockIsASeparateSwitch(t *testing.T) {
 	a := WithMockResponses(WithDryRun(context.Background(), true), false)
 	b := WithDryRun(WithMockResponses(context.Background(), false), true)
 	c := WithDryRun(context.Background(), true)
 	assert.False(t, IsMockResponses(a))
 	assert.False(t, IsMockResponses(b), "an explicit WithMockResponses(false) must survive a later WithDryRun")
-	assert.True(t, IsMockResponses(c), "dry run alone still enables mocks (backward compatible)")
+	assert.False(t, IsMockResponses(c), "dry run alone is pure: it does not enable mocks")
+	d := WithMockResponses(WithDryRun(context.Background(), true), true)
+	assert.True(t, IsMockResponses(d))
+	assert.True(t, IsDryRun(d))
 }
 
 func Test_ResolutionContext_KeepsRequestOptions(t *testing.T) {

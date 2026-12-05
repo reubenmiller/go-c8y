@@ -14,7 +14,7 @@ import (
 
 func Test_UserRoles_Users_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.UserRoles.Users.List(ctx, users.ListOptions{
 		Tenant: "t12345",

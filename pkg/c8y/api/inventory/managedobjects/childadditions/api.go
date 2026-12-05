@@ -72,14 +72,16 @@ func (s *Service) Create(ctx context.Context, parentID string, opt CreateOptions
 }
 
 // Assign an existing managed object as a child addition of the parent. A 409 response
-// (already assigned) is treated as a duplicate (StatusDuplicate, Idempotent: true).
+// (already assigned) is an error; add .IgnoreConflict() to treat it as a
+// duplicate (StatusDuplicate, Idempotent: true).
 func (s *Service) Assign(ctx context.Context, parentID string, opt AssignOptions) op.Result[core.NoContent] {
 	return s.additions.Assign(ctx, parentID, opt.Body)
 }
 
 // Unassign removes a single child addition reference from the parent
-// (DELETE …/childAdditions/{child}). A 404 response (already unassigned) is treated
-// as skipped (StatusSkipped, Idempotent: true).
+// (DELETE …/childAdditions/{child}). A 404 response (already unassigned) is an
+// error; add .IgnoreNotFound() to treat it as skipped (StatusSkipped,
+// Idempotent: true).
 func (s *Service) Unassign(ctx context.Context, parentID, childID string, opt UnassignOptions) op.Result[core.NoContent] {
 	return s.additions.Unassign(ctx, parentID, childID)
 }

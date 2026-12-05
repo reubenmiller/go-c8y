@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deploymentmanager/deployments"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -176,6 +177,9 @@ func TestDelete(t *testing.T) {
 	require.NoError(t, res.Err)
 
 	res = svc.Delete(context.Background(), "missing", deployments.DeleteOptions{})
+	require.Error(t, res.Err)
+	assert.True(t, core.IsNotFound(res.Err))
+	res = res.IgnoreNotFound()
 	require.NoError(t, res.Err)
 	assert.Equal(t, op.StatusSkipped, res.Status)
 }

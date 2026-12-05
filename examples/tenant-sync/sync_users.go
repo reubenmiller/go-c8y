@@ -126,7 +126,7 @@ func (s *Syncer) ensureGroupRoles(ctx context.Context, groupID string, created b
 			Body: map[string]any{
 				"role": map[string]any{"self": selfLink},
 			},
-		})
+		}).IgnoreConflict()
 		if result.Err != nil {
 			return nil, fmt.Errorf("role %q: %w", roleName, result.Err)
 		}
@@ -243,7 +243,7 @@ func (s *Syncer) ensureUserGroups(ctx context.Context, userID, userSelf string, 
 			Body: map[string]any{
 				"user": map[string]any{"self": userSelf},
 			},
-		})
+		}).IgnoreConflict()
 		if result.Err != nil {
 			return nil, fmt.Errorf("group %q: %w", groupName, result.Err)
 		}

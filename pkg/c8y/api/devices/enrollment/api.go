@@ -140,9 +140,13 @@ func executeWithCertParse(ctx context.Context, req *httpcore.TryRequest) op.Resu
 		return op.WithRequest(result, httpReq)
 	}
 
-	// In dry run mode, skip certificate parsing and return a placeholder result
+	// In dry run mode, skip certificate parsing: the request was not sent, so
+	// the result is skipped and has no certificate
 	if ctxhelpers.IsDryRun(ctx) {
-		return op.WithRequest(op.WithHTTPStatus(op.WithDuration(op.OK(X509Certificate{}), resp.Duration()), resp.StatusCode()), httpReq)
+		result := op.Skipped(X509Certificate{}, httpcore.DryRunReason)
+		result.DryRun = true
+		result.Duration = resp.Duration()
+		return op.WithRequest(result, httpReq)
 	}
 
 	cert, parseErr := parsePKCS7Response(resp.Bytes(), resp.Header())

@@ -343,7 +343,9 @@ type DeleteOptions struct {
 	Force bool `url:"force,omitempty"`
 }
 
-// Delete an application by ID or resolver string
+// Delete an application by ID or resolver string. An application which does not
+// exist (a 404, or a name which matches nothing) is a not-found error; add
+// .IgnoreNotFound() to treat it as skipped.
 // Examples:
 //   - Delete(ctx, "12345", opts) - direct ID
 //   - Delete(ctx, "name:cockpit", opts) - lookup by name
@@ -354,13 +356,10 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)
 }
 
 func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
@@ -407,9 +406,10 @@ func (s *Service) copyB(ID string, opt CopyOptions) *httpcore.TryRequest {
 }
 
 // Subscribe an application to a tenant.
-// A 409 response (already subscribed) is treated as a duplicate (StatusDuplicate, Idempotent: true).
+// A 409 response (already subscribed) is an error; add .IgnoreConflict() to
+// treat it as a duplicate (StatusDuplicate, Idempotent: true).
 func (s *Service) Subscribe(ctx context.Context, tenantID string, selfLink string) op.Result[jsonmodels.Application] {
-	return httpcore.Execute(ctx, s.subscribeB(tenantID, selfLink), jsonmodels.NewApplication, nil).IgnoreConflict()
+	return httpcore.Execute(ctx, s.subscribeB(tenantID, selfLink), jsonmodels.NewApplication, nil)
 }
 
 func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryRequest {
@@ -425,7 +425,9 @@ func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryReque
 // UnsubscribeOptions are the options of [Service.Unsubscribe]. It has no fields yet.
 type UnsubscribeOptions struct{}
 
-// Unsubscribe an application from a tenant by ID or resolver string
+// Unsubscribe an application from a tenant by ID or resolver string. The
+// not-found error of a missing application or subscription can be accepted with
+// .IgnoreNotFound().
 // Examples:
 //   - Unsubscribe(ctx, "tenant01", "12345", applications.UnsubscribeOptions{}) - direct ID
 //   - Unsubscribe(ctx, "tenant01", "name:cockpit", applications.UnsubscribeOptions{}) - lookup by name
@@ -436,13 +438,10 @@ func (s *Service) Unsubscribe(ctx context.Context, tenantID string, id string, o
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.unsubscribeB(tenantID, resolvedID), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.unsubscribeB(tenantID, resolvedID), meta)
 }
 
 func (s *Service) unsubscribeB(tenantID string, ID string) *httpcore.TryRequest {
@@ -512,16 +511,15 @@ func (s *Service) listBinariesB(id string) *httpcore.TryRequest {
 type DeleteBinaryOptions struct{}
 
 // DeleteBinary deletes a binary attachment of an application by binary id. The
-// application id may be a plain id or a resolver string ("name:appName").
+// application id may be a plain id or a resolver string ("name:appName"). A
+// missing binary is a not-found error; add .IgnoreNotFound() to treat it as
+// skipped.
 func (s *Service) DeleteBinary(ctx context.Context, id string, binaryID string, opt DeleteBinaryOptions) op.Result[core.NoContent] {
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, nil)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
-	return httpcore.ExecuteNoContent(ctx, s.deleteBinaryB(resolvedID, binaryID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteBinaryB(resolvedID, binaryID))
 }
 
 func (s *Service) deleteBinaryB(id string, binaryID string) *httpcore.TryRequest {

@@ -19,7 +19,7 @@ import (
 
 func Test_DeviceStatistics_Monthly_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
@@ -91,7 +91,7 @@ func Test_DeviceStatistics_Monthly_Pagination(t *testing.T) {
 
 func Test_DeviceStatistics_Daily_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant: "t123",

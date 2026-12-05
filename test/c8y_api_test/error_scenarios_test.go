@@ -68,15 +68,21 @@ func TestManagedObject_Update_NotFound(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
 }
 
-// Deleting a resource that does not exist is not an error: the desired state
-// is reached, so the result is Skipped with the 404 kept in HTTPStatus.
+// Deleting a resource that does not exist is an error (rule R10). A caller
+// who wants an idempotent delete opts in with IgnoreNotFound: the result is
+// then Skipped with the 404 kept in HTTPStatus.
 func TestManagedObject_Delete_NotFound(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	result := client.ManagedObjects.Delete(context.Background(), "99999999", managedobjects.DeleteOptions{})
-	assert.NoError(t, result.Err)
-	assert.Equal(t, op.StatusSkipped, result.Status)
+	assert.Error(t, result.Err)
+	assert.Equal(t, op.StatusFailed, result.Status)
 	assert.Equal(t, http.StatusNotFound, result.HTTPStatus)
-	assert.Equal(t, 404, result.Meta["ignoredStatus"])
+
+	ignored := result.IgnoreNotFound()
+	assert.NoError(t, ignored.Err)
+	assert.Equal(t, op.StatusSkipped, ignored.Status)
+	assert.Equal(t, http.StatusNotFound, ignored.HTTPStatus)
+	assert.Equal(t, 404, ignored.Meta["ignoredStatus"])
 }
 
 // --- 401 Unauthorised scenarios ---

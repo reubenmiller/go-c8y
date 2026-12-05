@@ -145,7 +145,7 @@ type DeleteOptions struct{}
 
 // Delete an event binary
 func (s *Service) Delete(ctx context.Context, eventID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(eventID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(eventID))
 }
 
 func (s *Service) deleteB(eventID string) *httpcore.TryRequest {

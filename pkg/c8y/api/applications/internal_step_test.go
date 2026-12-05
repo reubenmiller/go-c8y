@@ -10,18 +10,14 @@ import (
 	"sync"
 	"testing"
 
-	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
-func strictCtx() context.Context {
-	return ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background(), true), true)
-}
-
-// TestDeployHostedAlreadyActiveWithConflictAsError verifies that the 409 of
-// activating an already active version is not an error when the caller set
-// WithConflictAsError: the option applies to the deploy, not to its steps.
-func TestDeployHostedAlreadyActiveWithConflictAsError(t *testing.T) {
+// TestDeployHostedAlreadyActive verifies that the 409 of activating an
+// already active version is not an error of the deploy: the step opts in to
+// ignoring the conflict.
+func TestDeployHostedAlreadyActive(t *testing.T) {
 	zip := filepath.Join(t.TempDir(), "myapp.zip")
 	if err := os.WriteFile(zip, []byte("PK\x03\x04 dummy zip"), 0o600); err != nil {
 		t.Fatal(err)
@@ -56,7 +52,7 @@ func TestDeployHostedAlreadyActiveWithConflictAsError(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.DeployHosted(strictCtx(), "", "", DeployHostedOptions{Path: zip, KeepBinaries: 1})
+	res := svc.DeployHosted(context.Background(), "", "", DeployHostedOptions{Path: zip, KeepBinaries: 1})
 	if res.Err != nil {
 		t.Fatalf("DeployHosted: %v", res.Err)
 	}
@@ -71,30 +67,31 @@ func TestDeployHostedAlreadyActiveWithConflictAsError(t *testing.T) {
 	}
 }
 
-// TestRotateBinariesMissingBinaryWithNotFoundAsError verifies the cleanup
-// step of a deploy ignores a binary which is already gone.
-func TestRotateBinariesMissingBinaryWithNotFoundAsError(t *testing.T) {
+// TestRotateBinariesMissingBinary verifies the cleanup step of a deploy
+// ignores a binary which is already gone.
+func TestRotateBinariesMissingBinary(t *testing.T) {
 	b := newBinaryServer(3, "b3")
 	b.missing = map[string]bool{"b1": true}
 	svc, closeFn := testService(b.handler)
 	defer closeFn()
-	res := svc.rotateBinaries(strictCtx(), "123", RotateBinariesOptions{Keep: 1})
+	res := svc.rotateBinaries(context.Background(), "123", RotateBinariesOptions{Keep: 1})
 	if res.Err != nil {
 		t.Fatalf("rotateBinaries: %v", res.Err)
 	}
 }
 
-// TestDeleteBinaryKeepsNotFoundWithOption verifies a direct DeleteBinary still
-// keeps WithNotFoundAsError.
-func TestDeleteBinaryKeepsNotFoundWithOption(t *testing.T) {
+// TestDeleteBinaryNotFoundIsAnError verifies a direct DeleteBinary of a missing
+// binary is an error (rule R10) and that the caller opts in with IgnoreNotFound.
+func TestDeleteBinaryNotFoundIsAnError(t *testing.T) {
 	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 	})
 	defer closeFn()
-	if res := svc.DeleteBinary(strictCtx(), "123", "b1", DeleteBinaryOptions{}); res.Err == nil {
-		t.Error("DeleteBinary with WithNotFoundAsError returned no error for 404")
+	res := svc.DeleteBinary(context.Background(), "123", "b1", DeleteBinaryOptions{})
+	if res.Err == nil || !core.IsNotFound(res.Err) {
+		t.Errorf("DeleteBinary returned %v for 404, want a not-found error", res.Err)
 	}
-	if res := svc.DeleteBinary(context.Background(), "123", "b1", DeleteBinaryOptions{}); res.Err != nil {
-		t.Errorf("DeleteBinary without option: %v", res.Err)
+	if res := res.IgnoreNotFound(); res.Err != nil || res.Status != op.StatusSkipped {
+		t.Errorf("IgnoreNotFound: err=%v status=%s", res.Err, res.Status)
 	}
 }

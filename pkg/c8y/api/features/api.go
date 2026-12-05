@@ -119,7 +119,7 @@ type DeleteOptions struct{}
 
 // Delete removes the feature override for the current tenant.
 func (s *Service) Delete(ctx context.Context, key string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(key)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(key))
 }
 
 func (s *Service) deleteB(key string) *httpcore.TryRequest {

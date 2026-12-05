@@ -139,18 +139,15 @@ type deleteQuery struct {
 }
 
 // Delete deletes an asset. An asset that does not exist (including a name:
-// or query: reference that matches nothing) returns StatusSkipped without
-// an error, so Delete is safe to call in defer.
+// or query: reference that matches nothing) is a not-found error; use
+// result.IgnoreNotFound() to make Delete safe to call in defer.
 func (s *AssetService) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	meta := map[string]any{"cascade": opt.Cascade}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
-	return skipIfNotFound(httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta))
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
 func (s *AssetService) deleteB(id string, opt DeleteOptions) *httpcore.TryRequest {

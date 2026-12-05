@@ -8,18 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
-func strictCtx() context.Context {
-	return ctxhelpers.WithConflictAsError(ctxhelpers.WithNotFoundAsError(context.Background(), true), true)
-}
-
-// TestDeployAlreadySubscribedWithConflictAsError verifies that redeploying an
-// already subscribed microservice succeeds when the caller set
-// WithConflictAsError: the 409 of the subscribe step is not an error.
-func TestDeployAlreadySubscribedWithConflictAsError(t *testing.T) {
+// TestDeployAlreadySubscribed verifies that redeploying an already subscribed
+// microservice succeeds: the subscribe step opts in to ignoring the 409.
+func TestDeployAlreadySubscribed(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "my-svc.zip")
 	if err := os.WriteFile(file, []byte("PK\x03\x04 dummy zip"), 0o600); err != nil {
 		t.Fatal(err)
@@ -45,7 +39,7 @@ func TestDeployAlreadySubscribedWithConflictAsError(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Deploy(strictCtx(), "", "", DeployOptions{File: file, Tenant: "t100"})
+	res := svc.Deploy(context.Background(), "", "", DeployOptions{File: file, Tenant: "t100"})
 	if res.Err != nil {
 		t.Fatalf("Deploy: %v", res.Err)
 	}
@@ -57,9 +51,10 @@ func TestDeployAlreadySubscribedWithConflictAsError(t *testing.T) {
 	}
 }
 
-// TestSubscribeAndDeleteKeepErrorsWithOptions verifies direct calls still
-// keep WithConflictAsError and WithNotFoundAsError.
-func TestSubscribeAndDeleteKeepErrorsWithOptions(t *testing.T) {
+// TestSubscribeAndUnsubscribeReturnTheStatus verifies direct calls return the
+// 409 and the 404 as errors (rule R10), and that the caller opts in with
+// IgnoreConflict and IgnoreNotFound.
+func TestSubscribeAndUnsubscribeReturnTheStatus(t *testing.T) {
 	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			w.WriteHeader(http.StatusConflict)
@@ -69,13 +64,18 @@ func TestSubscribeAndDeleteKeepErrorsWithOptions(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Subscribe(strictCtx(), "t100", "https://x/application/applications/5"); res.Err == nil {
-		t.Error("Subscribe with WithConflictAsError returned no error for 409")
+	sub := svc.Subscribe(context.Background(), "t100", "https://x/application/applications/5")
+	if sub.Err == nil || sub.HTTPStatus != http.StatusConflict {
+		t.Errorf("Subscribe returned %v for 409, want an error", sub.Err)
 	}
-	if res := svc.Subscribe(context.Background(), "t100", "https://x/application/applications/5"); res.Err != nil || res.Status != op.StatusDuplicate {
-		t.Errorf("Subscribe without option: err=%v status=%s", res.Err, res.Status)
+	if res := sub.IgnoreConflict(); res.Err != nil || res.Status != op.StatusDuplicate {
+		t.Errorf("IgnoreConflict: err=%v status=%s", res.Err, res.Status)
 	}
-	if res := svc.Unsubscribe(strictCtx(), "t100", "5", UnsubscribeOptions{}); res.Err == nil {
-		t.Error("Unsubscribe with WithNotFoundAsError returned no error for 404")
+	unsub := svc.Unsubscribe(context.Background(), "t100", "5", UnsubscribeOptions{})
+	if unsub.Err == nil {
+		t.Error("Unsubscribe returned no error for 404")
+	}
+	if res := unsub.IgnoreNotFound(); res.Err != nil || res.Status != op.StatusSkipped {
+		t.Errorf("IgnoreNotFound: err=%v status=%s", res.Err, res.Status)
 	}
 }

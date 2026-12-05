@@ -52,9 +52,11 @@ func isPureDryRun(ctx context.Context) bool {
 }
 
 // dryRunResult builds the result of a request which was not sent: Status
-// Skipped, no error, the request in Request and the reason in Meta.
+// Skipped, no error, the zero value as Data, DryRun true, the request in
+// Request and the reason in Meta.
 func dryRunResult[T any](ctx context.Context, data T, resp *resty.Response, meta map[string]any) op.Result[T] {
 	result := op.Skipped(data, DryRunReason)
+	result.DryRun = true
 	result.Request = dryRunRequest(ctx, resp)
 	if resp != nil {
 		result.Duration = resp.Duration()
@@ -111,19 +113,6 @@ func addCacheMeta[T any](result *op.Result[T], resp *resty.Response) {
 	}
 }
 
-// keepIgnorable marks a failed result so that IgnoreNotFound and
-// IgnoreConflict keep their error when the caller asked for it with
-// api.WithNotFoundAsError or api.WithConflictAsError.
-func keepIgnorable[T any](ctx context.Context, r op.Result[T]) op.Result[T] {
-	if ctxhelpers.NotFoundAsError(ctx) {
-		r = op.WithKeepNotFound(r, true)
-	}
-	if ctxhelpers.ConflictAsError(ctx) {
-		r = op.WithKeepConflict(r, true)
-	}
-	return r
-}
-
 // recordSent remembers what the request reports about itself once it was
 // sent: how many attempts it took and the X-Request-ID of the response. Nothing
 // is recorded for a dry run: the request is not sent (a mock response is not
@@ -158,9 +147,14 @@ func idempotentMethod(method string) bool {
 //   - RequestID: the X-Request-ID header of the response, when the server sent one
 //   - Retryable: for a failed result, sending the request again may succeed
 //     (see core.IsTemporary); never for the error of a batch request
-func withRequestMetadata[T any](result op.Result[T], req *TryRequest) op.Result[T] {
+func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *TryRequest) op.Result[T] {
 	if req == nil || req.Request == nil {
 		return result
+	}
+	if ctxhelpers.IsDryRun(ctx) {
+		// also a dry run with mock responses: Data is the mock, but the
+		// request was not sent
+		result.DryRun = true
 	}
 	if result.Attempts == 0 {
 		result.Attempts = req.attempts

@@ -179,7 +179,7 @@ type DeleteOptions struct{}
 
 // Delete a specific login option in the tenant by a given type or ID
 func (s *Service) Delete(ctx context.Context, typeOrID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(typeOrID)).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(typeOrID))
 }
 
 func (s *Service) deleteB(typeOrID string) *httpcore.TryRequest {

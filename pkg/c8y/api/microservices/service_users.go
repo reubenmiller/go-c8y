@@ -38,6 +38,7 @@ func (s *Service) ListServiceUsers(ctx context.Context, id string, opt ListServi
 			HTTPStatus: user.HTTPStatus,
 			Retryable:  user.Retryable,
 			Request:    user.Request,
+			DryRun:     user.DryRun,
 		}
 	}
 	ctx = authentication.WithAuth(ctx, authentication.AuthOptions{

@@ -87,12 +87,20 @@ func TestAssetDelete(t *testing.T) {
 	t.Run("already gone", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodDelete, "/service/dtm/assets/1", reply(http.StatusNotFound, `{"messages":["Asset with id '1' not found."]}`))
-		wantStatus(t, f.client().Assets.Delete(context.Background(), "1", dtm.DeleteOptions{}), op.StatusSkipped)
+		res := f.client().Assets.Delete(context.Background(), "1", dtm.DeleteOptions{})
+		if !core.IsNotFound(res.Err) {
+			t.Errorf("err = %v, want a not-found error", res.Err)
+		}
+		wantStatus(t, res.IgnoreNotFound(), op.StatusSkipped)
 	})
 	t.Run("unknown external id sends no delete", func(t *testing.T) {
 		f := newFakeDTM(t)
 		f.handle(http.MethodGet, "/service/dtm/assets/externalIds/gone", reply(http.StatusNotFound, `{"messages":["Asset with externalId 'gone' not found."]}`))
-		wantStatus(t, f.client().Assets.Delete(context.Background(), dtm.ByExternalID("gone"), dtm.DeleteOptions{}), op.StatusSkipped)
+		res := f.client().Assets.Delete(context.Background(), dtm.ByExternalID("gone"), dtm.DeleteOptions{})
+		if !core.IsNotFound(res.Err) {
+			t.Errorf("err = %v, want a lookup error which is not found", res.Err)
+		}
+		wantStatus(t, res.IgnoreNotFound(), op.StatusSkipped)
 		for _, r := range f.reqs() {
 			if r.Method == http.MethodDelete {
 				t.Error("DELETE sent for a missing asset")
@@ -229,8 +237,8 @@ func TestUnassign(t *testing.T) {
 		err    bool
 	}{
 		{"removed", http.StatusNoContent, "", op.StatusNoContent, false},
-		{"not assigned", http.StatusUnprocessableEntity, errNotAChild, op.StatusSkipped, false},
-		{"missing", http.StatusNotFound, `{"messages":["not found"]}`, op.StatusSkipped, false},
+		{"not assigned is an error", http.StatusUnprocessableEntity, errNotAChild, "", true},
+		{"missing is an error", http.StatusNotFound, `{"messages":["not found"]}`, "", true},
 		{"other 422 is an error", http.StatusUnprocessableEntity, `{"messages":["managedObject with id: 1 is not an asset"]}`, "", true},
 	}
 	for _, tt := range tests {
@@ -371,7 +379,11 @@ func TestLinkedSeriesDeleteAndLabel(t *testing.T) {
 	f.handle(http.MethodPut, "/service/dtm/assets/1/linkedSeries/c8y_Flow/F/label", reply(http.StatusOK, `{"fragment":"c8y_Flow","series":"F","label":"Flow"}`))
 	svc := f.client()
 
-	wantStatus(t, svc.Assets.LinkedSeries.Delete(context.Background(), "1", "c8y_Flow", "F", dtm.DeleteOptions{}), op.StatusSkipped)
+	deleted := svc.Assets.LinkedSeries.Delete(context.Background(), "1", "c8y_Flow", "F", dtm.DeleteOptions{})
+	if !core.IsNotFound(deleted.Err) {
+		t.Errorf("err = %v, want a not-found error", deleted.Err)
+	}
+	wantStatus(t, deleted.IgnoreNotFound(), op.StatusSkipped)
 	q := f.last("/service/dtm/assets/1/linkedSeries").URL.Query()
 	if q.Get("fragment") != "c8y_Flow" || q.Get("series") != "F" {
 		t.Errorf("delete query = %v", q)
@@ -403,7 +415,11 @@ func TestDefinitionErrors(t *testing.T) {
 		t.Errorf("contexts = %q", got)
 	}
 
-	wantStatus(t, svc.Definitions.Assets.Delete(context.Background(), "gone", dtm.DeleteDefinitionOptions{}), op.StatusSkipped)
+	gone := svc.Definitions.Assets.Delete(context.Background(), "gone", dtm.DeleteDefinitionOptions{})
+	if !core.IsNotFound(gone.Err) {
+		t.Errorf("err = %v, want a not-found error", gone.Err)
+	}
+	wantStatus(t, gone.IgnoreNotFound(), op.StatusSkipped)
 
 	res2 := svc.Definitions.Properties.Create(context.Background(), dtm.CreateOptions{Body: dtm.Definition{Identifier: "newId", JSONSchema: map[string]any{"title": "Maximum flow"}}})
 	if !errors.Is(res2.Err, dtm.ErrDuplicateTitle) {

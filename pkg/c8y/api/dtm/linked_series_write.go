@@ -83,8 +83,9 @@ type seriesKey struct {
 }
 
 // Delete removes the linked series fragment.series from asset. A linked
-// series or asset that does not exist returns StatusSkipped. The options are
-// those of the assets; Cascade is not used.
+// series or asset that does not exist is a not-found error (use
+// result.IgnoreNotFound() to accept it). The options are those of the assets;
+// Cascade is not used.
 func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment, series string, opt DeleteOptions) op.Result[core.NoContent] {
 	if fragment == "" || series == "" {
 		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
@@ -92,9 +93,6 @@ func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 	req := s.svc.Client.R().
@@ -102,7 +100,7 @@ func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment
 		SetPathParam(paramAssetID, id).
 		SetQueryParamsFromValues(httpcore.QueryParameters(seriesKey{fragment, series})).
 		SetURL(apiAssetLinkedSeries)
-	return skipIfNotFound(httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), meta))
+	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), meta)
 }
 
 // SetSourceOptions are the options of [LinkedSeriesService.SetSource].
@@ -155,9 +153,6 @@ func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fr
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		if core.IsNotFound(err) {
-			return op.Skipped(core.NoContent{}, "not found")
-		}
 		return op.Failed[core.NoContent](err, false)
 	}
 	req := s.svc.Client.R().
@@ -166,7 +161,7 @@ func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fr
 		SetPathParam(paramFragment, fragment).
 		SetPathParam(paramSeries, series).
 		SetURL(apiLinkedSeriesSource)
-	return skipIfNotFound(httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), meta))
+	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req), meta)
 }
 
 // SetLabelOptions are the options of [LinkedSeriesService.SetLabel]. It has no

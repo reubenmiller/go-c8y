@@ -20,7 +20,7 @@ import (
 
 func Test_BulkOperations_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.BulkOperations.List(ctx, bulkoperations.ListOptions{})
 
@@ -67,7 +67,7 @@ func Test_BulkOperations_List_Pagination(t *testing.T) {
 
 func Test_BulkOperations_Get_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.BulkOperations.Get(ctx, "11111", bulkoperations.GetOptions{})
 
@@ -171,7 +171,7 @@ func Test_BulkOperations_Update_RequestInspection(t *testing.T) {
 
 func Test_BulkOperations_Delete_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
 	result := client.BulkOperations.Delete(ctx, "42", bulkoperations.DeleteOptions{})
 

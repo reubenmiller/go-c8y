@@ -81,7 +81,7 @@ type RawBodySource interface {
 func (r Result[T]) RawBody() Body {
 	// the logic is in a function which is not generic, so that it is compiled
 	// once and not for every instantiation of Result (see the package doc)
-	return rawBody(r.Err != nil || r.Request != nil || r.IsDeferred(), any(r.Data), r.Response)
+	return rawBody(r.Err != nil || r.DryRun || r.IsDeferred(), any(r.Data), r.Response)
 }
 
 func rawBody(skip bool, data any, response []byte) Body {

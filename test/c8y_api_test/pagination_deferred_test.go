@@ -204,11 +204,11 @@ func Test_ContextOptions_Combinations(t *testing.T) {
 			expectsLogging: false,
 		},
 		{
-			name: "DryRun only - logs + mock (backward compat)",
+			name: "DryRun only - logs, no data",
 			setupCtx: func(ctx context.Context) context.Context {
 				return api.WithDryRun(ctx, true)
 			},
-			expectedCount:  2, // Mock data
+			expectedCount:  0, // Nothing is sent and nothing is mocked
 			expectsLogging: true,
 		},
 		{

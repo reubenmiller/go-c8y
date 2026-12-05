@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificateauthority"
@@ -22,8 +23,11 @@ func Test_TrustedCertificatesCertificateAuthority(t *testing.T) {
 	assert.NotEqual(t, 0, cert.Data.Length())
 	assert.Equal(t, cert.Data.TenantCertificateAuthority(), true)
 
-	// create (IgnoreConflict masks the 409 error; verify duplicate status instead)
+	// create: the 409 is an error, and IgnoreConflict turns it into a duplicate
 	cert2 := client.TrustedCertificates.CertificateAuthority.Create(context.Background(), certificateauthority.CreateOptions{})
+	assert.Error(t, cert2.Err)
+	assert.Equal(t, http.StatusConflict, cert2.HTTPStatus)
+	cert2 = cert2.IgnoreConflict()
 	assert.NoError(t, cert2.Err)
 	assert.Equal(t, op.StatusDuplicate, cert2.Status)
 	assert.True(t, cert2.Idempotent)

@@ -606,8 +606,8 @@ func withDefaults(body any) any {
 }
 
 // Delete a configuration. The ID is an id or a resolver form (name:, query:); a
-// reference which matches no configuration is an error, a configuration which
-// is already deleted (404) is not.
+// reference which matches no configuration is an error, and so is a 404 for a
+// configuration which is gone; .IgnoreNotFound() accepts both.
 func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:...", "query:...", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
@@ -622,7 +622,7 @@ func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.R
 	}
 	meta["id"] = id
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta).IgnoreNotFound()
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
 // find returns the lookup of the configuration a reference names.
@@ -684,7 +684,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					// URL format: https://.../inventory/binaries/{id}
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
-						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{Body: binaryID})
+						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
 						if additionResult.IsError() {
 							// Don't fail the update if child addition fails, just note in meta
 							updateBody["_childAdditionError"] = additionResult.Err.Error()
