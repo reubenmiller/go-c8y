@@ -591,8 +591,11 @@ func newRestyClient(opts ClientOptions, targetBaseURL *url.URL) *resty.Client {
 		SetLogger(newRestyLogger(opts.Logger))
 
 	// The SDK decides which requests are retried (see shouldRetry), so resty
-	// must not skip POST and PATCH on its own.
+	// must not skip POST and PATCH on its own, and its default conditions
+	// (which retry a temporary network error such as a timeout for any method
+	// once POST and PATCH are allowed) must not run.
 	rclient.SetRetryAllowNonIdempotent(true)
+	rclient.SetRetryDefaultConditions(false)
 
 	cb := CircuitBreakerOptions{}
 	if r := opts.Retry; r != nil && r.CircuitBreaker != nil {

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +26,10 @@ type retryOutcome struct {
 	// dial prepares the server and returns the base URL, for the outcomes
 	// which are not an HTTP status.
 	dial func(t *testing.T, handler http.Handler) string
+
+	// timeout is ClientOptions.Timeout, and the server answers only after
+	// it has passed (a request which may have been processed).
+	timeout time.Duration
 
 	// sends reports how often a request of this method is sent when it keeps
 	// failing and Retry.Count is 2.
@@ -53,6 +58,7 @@ func retryOutcomes() []retryOutcome {
 		{name: "501", status: 501, sends: always(1)},
 		{name: "404", status: 404, sends: always(1)},
 		{name: "422", status: 422, sends: always(1)},
+		{name: "client timeout", status: 201, timeout: 20 * time.Millisecond, sends: byMethod},
 		{name: "connection refused", sends: byMethod, dial: func(t *testing.T, h http.Handler) string {
 			srv := httptest.NewServer(h)
 			url := srv.URL
@@ -102,6 +108,12 @@ func TestRetryRule_MethodAndOutcome(t *testing.T) {
 						n, _ := r.Body.Read(buf)
 						bodies = append(bodies, string(buf[:n]))
 						mu.Unlock()
+						if outcome.timeout > 0 {
+							select {
+							case <-time.After(10 * outcome.timeout):
+							case <-r.Context().Done():
+							}
+						}
 						if outcome.retryAfter != "" {
 							w.Header().Set("Retry-After", outcome.retryAfter)
 						}
@@ -119,6 +131,7 @@ func TestRetryRule_MethodAndOutcome(t *testing.T) {
 						BaseURL: baseURL,
 						Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
 						Retry:   &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond, RetryNonIdempotent: nonIdempotent},
+						Timeout: outcome.timeout,
 					})
 					var body any
 					if m.method == http.MethodPost || m.method == http.MethodPatch || m.method == http.MethodPut {
@@ -263,4 +276,31 @@ func TestRetryRule_CancelledContextIsNotRetried(t *testing.T) {
 	result := client.Request(ctx, RequestOptions{Method: http.MethodGet, Path: "/alarm/alarms"})
 	require.Error(t, result.Err)
 	assert.LessOrEqual(t, result.Attempts, 1)
+}
+
+// A request whose error response names a batch item ("bulkRequest") is never
+// sent again, also when its builder does not turn the retries off and the
+// method would be retried (PUT, or POST with RetryNonIdempotent).
+func TestRetryRule_BulkRequestErrorIsNotRetried(t *testing.T) {
+	for _, method := range []string{http.MethodPut, http.MethodPost} {
+		t.Run(method, func(t *testing.T) {
+			var hits atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(`{"error":"inventory/Internal Server Error","message":"failed","bulkRequest":{"failedIndex":1,"batchId":"c8y_BatchId_abc"}}`))
+			}))
+			t.Cleanup(srv.Close)
+			client := mustNewClient(ClientOptions{
+				BaseURL: srv.URL,
+				Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+				Retry:   &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: time.Millisecond, RetryNonIdempotent: true},
+			})
+			result := client.Request(context.Background(), RequestOptions{Method: method, Path: "/inventory/managedObjects", Body: map[string]any{"managedObjects": []any{}}})
+			require.Error(t, result.Err)
+			assert.Equal(t, int32(1), hits.Load())
+			assert.Equal(t, 1, result.Attempts)
+		})
+	}
 }
