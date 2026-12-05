@@ -110,8 +110,7 @@ func writeJSON(w http.ResponseWriter, status int, body string) {
 
 func (f *fakeDTM) client() *dtm.Service {
 	c := testclient.Must(api.ClientOptions{
-		BaseURL:          f.server.URL,
-		SkipTenantLookup: true,
+		BaseURL: f.server.URL,
 		Auth: authentication.AuthOptions{
 			Tenant:   "t100",
 			Username: "user",

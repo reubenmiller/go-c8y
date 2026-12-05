@@ -2,15 +2,15 @@
 # Fails when a public package exposes a resty type in an exported signature or
 # field, embeds the internal HTTP core (which would promote its client), or
 # gives a service method type parameters (services must stay mockable). Comment lines (indented by 4 spaces in `go doc` output) are ignored.
-# The only allowed exception is Client.Resty(), the documented escape hatch.
+# There is no exception: Client.Resty() was removed, so no exported signature,
+# field or error value names resty.
 set -euo pipefail
 
 status=0
 for pkg in $(go list ./pkg/... | grep -v '/internal/'); do
 	matches=$(go doc -all "$pkg" 2>/dev/null \
 		| grep -E 'resty\.' \
-		| grep -vE '^    ' \
-		| grep -vE '^func \(c \*Client\) Resty\(\) \*resty\.Client$' || true)
+		| grep -vE '^    ' || true)
 	if [ -n "$matches" ]; then
 		echo "resty type in public API of $pkg:"
 		echo "$matches" | sed 's/^/  /'

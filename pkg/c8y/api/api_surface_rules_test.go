@@ -376,6 +376,10 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 		have[f.key()] = true
 	}
 	varNames := surfaceVarNames(src)
+	// http-client-contract: no exported variable (an error value) is a resty value
+	for _, name := range surfaceRestyVars(src) {
+		add(name, "an exported variable must not be, or be built from, a resty value (wrap it in an SDK error)")
+	}
 	if !have["core.AmbiguousError"] {
 		add("core.AmbiguousError", "ambiguous references return *core.AmbiguousError")
 	}
@@ -417,6 +421,79 @@ func surfaceVarNames(src *surfaceSource) map[string]bool {
 		}
 	}
 	return out
+}
+
+// surfaceRestyVars returns the exported package-level variables (pkg.Name)
+// whose type or value names the resty package, for example
+// `var ErrX = resty.ErrX`. An SDK sentinel which wraps a resty one is built
+// with errors.New and does not name it.
+func surfaceRestyVars(src *surfaceSource) []string {
+	var out []string
+	for pkg := range src.packages {
+		dir := pkg
+		if pkg == "api" {
+			dir = "."
+		}
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
+				continue
+			}
+			f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, e.Name()), nil, parser.SkipObjectResolution)
+			if err != nil {
+				continue
+			}
+			for _, d := range f.Decls {
+				g, ok := d.(*ast.GenDecl)
+				if !ok || g.Tok != token.VAR {
+					continue
+				}
+				for _, sp := range g.Specs {
+					vs := sp.(*ast.ValueSpec)
+					if !namesResty(vs) {
+						continue
+					}
+					for _, n := range vs.Names {
+						if ast.IsExported(n.Name) {
+							out = append(out, pkg+"."+n.Name)
+						}
+					}
+				}
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// namesResty reports whether a var spec mentions resty.<Name>.
+func namesResty(vs *ast.ValueSpec) bool {
+	found := false
+	check := func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Name == "resty" {
+				found = true
+			}
+		}
+		return !found
+	}
+	if vs.Type != nil {
+		ast.Inspect(vs.Type, check)
+	}
+	for _, v := range vs.Values {
+		ast.Inspect(v, check)
+	}
+	return found
+}
+
+func TestAPISurfaceRules_RestyVarsAreFound(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "x.go", "package x\nvar ErrA = resty.ErrCircuitBreakerOpen\nvar ErrB = errors.New(\"x\")\nvar C *resty.Client", 0)
+	require.NoError(t, err)
+	var got []bool
+	for _, d := range f.Decls {
+		got = append(got, namesResty(d.(*ast.GenDecl).Specs[0].(*ast.ValueSpec)))
+	}
+	assert.Equal(t, []bool{true, false, true}, got)
 }
 
 // resolveIDNames checks the parts of ResolveID(ctx, <parent string>..., ref string,

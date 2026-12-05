@@ -135,10 +135,9 @@ func Test_Enrollment_Register(t *testing.T) {
 	require.NotNil(t, enrollResult.Data)
 
 	// Create client which uses the device certificate
-	// It requests a token to use for API calls (EagerLogin: at construction)
+	// It requests a token to use for API calls (Login)
 	deviceClient := testclient.Must(api.ClientOptions{
-		EagerLogin:    true,
-		BaseURL:       client.Resty().BaseURL(),
+		BaseURL:       client.BaseURL().String(),
 		Debug:         true,
 		ShowSensitive: true,
 		Auth: authentication.AuthOptions{
@@ -146,6 +145,8 @@ func Test_Enrollment_Register(t *testing.T) {
 			Certificate:    string(certutil.MarshalCertificateToPEM(enrollResult.Data.Raw)),
 		},
 	})
+	_, err = deviceClient.Login(ctx)
+	require.NoError(t, err)
 	assert.NotEmpty(t, deviceClient.Auth().Token)
 
 	// Query data
@@ -169,12 +170,13 @@ func Test_Enrollment_Register(t *testing.T) {
 
 	// Open another client using the newly issued certificate
 	deviceClient2 := testclient.Must(api.ClientOptions{
-		EagerLogin: true,
-		BaseURL:    client.Resty().BaseURL(),
+		BaseURL: client.BaseURL().String(),
 		Auth: authentication.AuthOptions{
 			CertificateKey: string(keyPem),
 			Certificate:    string(secondCertPEM),
 		},
 	})
+	_, err = deviceClient2.Login(ctx)
+	require.NoError(t, err)
 	assert.NotEmpty(t, deviceClient2.Auth().Token)
 }

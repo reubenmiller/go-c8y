@@ -106,13 +106,12 @@ func setupRecorder(t *testing.T) *fakeserver.RecordingTransport {
 func CreateTestClient(t *testing.T) *api.Client {
 	t.Setenv("C8Y_TOKEN", "")
 	setupFakeServer(t)
-	opts := api.ClientOptions{}
+	opts := api.ClientOptions{Retry: &api.RetryOptions{Count: 1}}
 	if rec := setupRecorder(t); rec != nil {
 		opts.Transport = rec
 	}
 	client, err := api.NewClientFromEnvironment(opts)
 	require.NoError(t, err)
-	client.Resty().SetRetryCount(1)
 	return client
 }
 
@@ -127,6 +126,7 @@ func CreateTestClientBasicAuth(t *testing.T) *api.Client {
 	opts := api.ClientOptions{
 		BaseURL: authentication.HostFromEnvironment(),
 		Auth:    authentication.FromEnvironment(),
+		Retry:   &api.RetryOptions{Count: 1},
 	}
 	opts.Auth.AuthType = []authentication.AuthType{authentication.AuthTypeBasic}
 	if rec := setupRecorder(t); rec != nil {
@@ -134,7 +134,6 @@ func CreateTestClientBasicAuth(t *testing.T) *api.Client {
 	}
 	client, err := api.NewClient(opts)
 	require.NoError(t, err)
-	client.Resty().SetRetryCount(1)
 	return client
 }
 
@@ -144,13 +143,12 @@ func CreateTestClientBasicAuth(t *testing.T) *api.Client {
 func CreateTestClientWithFakeServer(t *testing.T) (*api.Client, *fakeserver.FakeServer) {
 	t.Setenv("C8Y_TOKEN", "")
 	srv := setupFakeServer(t)
-	opts := api.ClientOptions{}
+	opts := api.ClientOptions{Retry: &api.RetryOptions{Count: 1}}
 	if rec := setupRecorder(t); rec != nil {
 		opts.Transport = rec
 	}
 	client, err := api.NewClientFromEnvironment(opts)
 	require.NoError(t, err)
-	client.Resty().SetRetryCount(1)
 	return client, srv
 }
 

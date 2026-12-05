@@ -20,10 +20,9 @@ func identityHeadersClient(t *testing.T, seen *http.Header) *Client {
 	}))
 	t.Cleanup(srv.Close)
 	return mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Agent:            "my-agent",
-		Auth:             authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		BaseURL: srv.URL,
+		Agent:   "my-agent",
+		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
 	})
 }
 
@@ -49,7 +48,7 @@ func TestClient_IdentityHeadersDefaultAgent(t *testing.T) {
 		_, _ = w.Write([]byte(`{"managedObjects":[]}`))
 	}))
 	t.Cleanup(srv.Close)
-	client := mustNewClient(ClientOptions{BaseURL: srv.URL, SkipTenantLookup: true})
+	client := mustNewClient(ClientOptions{BaseURL: srv.URL})
 	_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
 	assert.Equal(t, "go-client-v2", seen.Get("User-Agent"))
 	assert.Equal(t, "go-client", seen.Get("X-Application"))

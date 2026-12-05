@@ -56,8 +56,7 @@ func (s *approvalServer) sent() []string {
 
 func (s *approvalServer) client() *Client {
 	return mustNewClient(ClientOptions{
-		BaseURL:          s.server.URL,
-		SkipTenantLookup: true,
+		BaseURL: s.server.URL,
 		Auth: authentication.AuthOptions{
 			Tenant:   "t100",
 			Username: "user",

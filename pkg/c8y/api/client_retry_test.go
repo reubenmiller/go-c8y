@@ -24,10 +24,9 @@ func retryTestClient(t *testing.T, retry *RetryOptions) (*Client, *atomic.Int32)
 	}))
 	t.Cleanup(srv.Close)
 	client := mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
-		Retry:            retry,
+		BaseURL: srv.URL,
+		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		Retry:   retry,
 	})
 	return client, &attempts
 }

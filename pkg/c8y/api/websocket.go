@@ -241,6 +241,9 @@ func (c *Client) DialWebsocketWith(ctx context.Context, rawURL string, header ht
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	if c.closed.Load() {
+		return nil, nil, ErrClientClosed
+	}
 	opts = opts.merge(c.websocket)
 	if opts.IgnoreDryRun {
 		ctx = WithDryRun(ctx, false)

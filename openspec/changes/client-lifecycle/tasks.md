@@ -2,21 +2,21 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 1a. Pure constructor, lazy realtime, Close, no Resty() (SDK PR 1a, size M)
 
-- [ ] 1a.1 Add the goroutine leak helper (internal, stdlib only) and a test that records the baseline; add the request-recording option to the fake server if it is missing
-- [ ] 1a.2 Delete the tenant lookup and the eager login from `NewClient` (client.go:794-804); remove `ClientOptions.SkipTenantLookup` and `EagerLogin`; update the godoc of `NewClient`, `ResolveTenant` and `Login`
-- [ ] 1a.3 Add the lazy tenant middleware with singleflight; tests: no request at construction, one lookup before the first `{tenantId}` request, 20 concurrent first requests share one lookup, failed lookup is not cached, cancelled context cancels the lookup, no lookup for a path without `{tenantId}`, a context tenant wins without a lookup (microservice case)
-- [ ] 1a.4 Create the realtime client lazily (first `Realtime()`, `SubscribeStream` or `Connector` use); add `Client.Close()` (idempotent, `sync.Once`); tests: 100 clients plus Close return to the baseline, concurrent Close under `-race`, a subscription after Close fails with `ErrClientClosed`
-- [ ] 1a.5 Remove `Client.Resty()`; drop the exception from tools/scripts/check-api-surface.sh and from the Taskfile description; add the go/ast rule for exported resty error values to `TestAPISurfaceRules`
-- [ ] 1a.6 Add `RequestOptions.Output io.Writer` to `Client.Request`; tests for a streamed 2xx body and a buffered error body
-- [ ] 1a.7 pkg/microservice keeps its transport and uses it in `httpClientForValidation`; test that validation keeps the TLS settings and sends no `Authorization`
-- [ ] 1a.8 Move the 7 test files that call `Resty()` to `ClientOptions.Retry` or `Client.Request`
-- [ ] 1a.9 Docs: README (client lifecycle, `defer client.Close()`), docs/API_DESIGN.md:641-644 (raw requests, no escape hatch), docs/V2.md; CHANGELOG with the note that v2.0.0 depends on `resty.dev/v3 v3.0.0-rc.4` internally and no exported API names it
+- [x] 1a.1 Add the goroutine leak helper (internal, stdlib only) and a test that records the baseline; add the request-recording option to the fake server if it is missing
+- [x] 1a.2 Delete the tenant lookup and the eager login from `NewClient` (client.go:794-804); remove `ClientOptions.SkipTenantLookup` and `EagerLogin`; update the godoc of `NewClient`, `ResolveTenant` and `Login`
+- [x] 1a.3 Add the lazy tenant middleware with singleflight; tests: no request at construction, one lookup before the first `{tenantId}` request, 20 concurrent first requests share one lookup, failed lookup is not cached, cancelled context cancels the lookup, no lookup for a path without `{tenantId}`, a context tenant wins without a lookup (microservice case)
+- [x] 1a.4 Create the realtime client lazily (first `Realtime()`, `SubscribeStream` or `Connector` use); add `Client.Close()` (idempotent, `sync.Once`); tests: 100 clients plus Close return to the baseline, concurrent Close under `-race`, a subscription after Close fails with `ErrClientClosed`. The "client that used realtime returns to the baseline" check moves to realtime-streams PR 2a, which stops the hub and write handler goroutines (see design.md, Implementation notes)
+- [x] 1a.5 Remove `Client.Resty()`; drop the exception from tools/scripts/check-api-surface.sh and from the Taskfile description; add the go/ast rule for exported resty error values to `TestAPISurfaceRules`
+- [x] 1a.6 Add `RequestOptions.Output io.Writer` to `Client.Request`; tests for a streamed 2xx body and a buffered error body
+- [x] 1a.7 pkg/microservice keeps its transport and uses it in `httpClientForValidation`; test that validation keeps the TLS settings and sends no `Authorization`
+- [x] 1a.8 Move the 7 test files that call `Resty()` to `ClientOptions.Retry` or `Client.Request`
+- [x] 1a.9 Docs: README (client lifecycle, `defer client.Close()`), docs/API_DESIGN.md:641-644 (raw requests, no escape hatch), docs/V2.md; CHANGELOG with the note that v2.0.0 depends on `resty.dev/v3 v3.0.0-rc.4` internally and no exported API names it
 
 ## 1a (CLI). Remove SkipTenantLookup (CLI PR 1a, size S)
 
-- [ ] 1a.10 Delete `SkipTenantLookup` in pkg/extsdk/client.go:90, pkg/c8ylogin/loginv2.go:215, pkg/cmd/sessions/create/create.manual.go:218, pkg/testing/mocksession/mocksession.go:90, pkg/cmdutil/wsconnector_test.go:48,178, and the comments that explain it
-- [ ] 1a.11 Check the commands that create a client in a long-running process (`mcp serve`, the subscribe commands) and close the clients they create per request; the one-shot commands need no `Close`
-- [ ] 1a.12 Check that no offline expectation listed the hidden `GET /tenant/currentTenant` (session without a tenant, `devices enroll`); v2.59.0 did not send it
+- [x] 1a.10 Delete `SkipTenantLookup` in pkg/extsdk/client.go:90, pkg/c8ylogin/loginv2.go:215, pkg/cmd/sessions/create/create.manual.go:218, pkg/testing/mocksession/mocksession.go:90, pkg/cmdutil/wsconnector_test.go:48,178, and the comments that explain it
+- [x] 1a.11 Check the commands that create a client in a long-running process (`mcp serve`, the subscribe commands) and close the clients they create per request; the one-shot commands need no `Close`
+- [x] 1a.12 Check that no offline expectation listed the hidden `GET /tenant/currentTenant` (session without a tenant, `devices enroll`); v2.59.0 did not send it
 
 ## 1b. Retry rule, breaker, User-Agent, configuration docs (SDK PR 1b, size S)
 

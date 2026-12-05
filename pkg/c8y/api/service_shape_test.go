@@ -28,8 +28,7 @@ func newShapeClient(t *testing.T, h http.HandlerFunc) *Client {
 	ts := httptest.NewServer(h)
 	t.Cleanup(ts.Close)
 	return mustNewClient(ClientOptions{
-		BaseURL:          ts.URL,
-		SkipTenantLookup: true,
+		BaseURL: ts.URL,
 		Auth: authentication.AuthOptions{
 			Tenant: "t100", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

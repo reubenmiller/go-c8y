@@ -23,8 +23,7 @@ func exampleClient() (*api.Client, func()) {
 		_, _ = w.Write([]byte(`{"id":"1","name":"firmware.bin"}`))
 	}))
 	client := testclient.Must(api.ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
+		BaseURL: srv.URL,
 		Auth: authentication.AuthOptions{
 			Tenant: "t1", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

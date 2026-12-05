@@ -84,6 +84,24 @@ type RequestOptions struct {
 	// is a copy of the buffered body, so reading it does not affect the
 	// result. An error is returned as the result's error.
 	OnResponse func(response *http.Response) error
+
+	// Output receives the body of a successful (below 400) response as it is
+	// read, instead of the result: use it for a body which is too large to
+	// buffer, for example a binary download. [op.Result.Response] and the data
+	// of the result stay empty, and OnResponse sees an empty body. A failed
+	// write is the error of the result. The body of an error response is
+	// still buffered, so the error keeps its message and Output receives
+	// nothing.
+	//
+	//	f, _ := os.Create("firmware.bin")
+	//	defer f.Close()
+	//	result := client.Request(ctx, api.RequestOptions{
+	//	    Method: "GET",
+	//	    Path:   "/inventory/binaries/" + id,
+	//	    Accept: "application/octet-stream",
+	//	    Output: f,
+	//	})
+	Output io.Writer
 }
 
 // rawResponse is the outcome of a request made by Client.Request. Response and
@@ -224,6 +242,11 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 		fullURL = strings.TrimSuffix(fullURL, "/") + path
 	}
 
+	if options.Output != nil {
+		// Leave the body unread, so it can be streamed to Output
+		req.SetResponseDoNotParse(true)
+	}
+
 	// Send request (use full URL if host override was set)
 	var resp *resty.Response
 	var err error
@@ -251,15 +274,24 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 		return result
 	}
 
-	// Buffer the body so it can be read more than once.
-	if resp.Body != nil {
+	if options.Output != nil && resp.Body != nil && httpResp.StatusCode < 400 {
+		// Stream the body; nothing is buffered
+		if _, copyErr := io.Copy(options.Output, resp.Body); copyErr != nil {
+			result.err = fmt.Errorf("write the response body: %w", copyErr)
+		}
+		resp.Body.Close()
+		httpResp.Body = http.NoBody
+	} else if resp.Body != nil {
+		// Buffer the body so it can be read more than once.
 		body, readErr := io.ReadAll(resp.Body)
 		if readErr == nil {
 			result.body = body
 		}
 		resp.Body.Close()
 	}
-	httpResp.Body = io.NopCloser(bytes.NewReader(result.body))
+	if httpResp.Body != http.NoBody {
+		httpResp.Body = io.NopCloser(bytes.NewReader(result.body))
+	}
 
 	if httpResp.StatusCode >= 400 {
 		apiErr := responseError(resp, &httpResp, result.body)

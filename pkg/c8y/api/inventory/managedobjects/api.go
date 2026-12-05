@@ -471,16 +471,16 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Man
 		ID = resolvedID
 	}
 	pattern := realtime.ManagedObjects(ID)
-	err := s.svc.RealtimeClient.ConnectContext(ctx)
+	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.ManagedObject]](ctx, s.svc.RealtimeClient, err, pattern); ok {
+		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.ManagedObject]](ctx, s.svc.Realtime(), err, pattern); ok {
 			return dry
 		}
 		return op.Failed[*ManagedObjectStream](err, false)
 	}
 
 	messages := make(chan *realtime.Message, 10)
-	errorChan := s.svc.RealtimeClient.Subscribe(ctx, pattern, messages)
+	errorChan := s.svc.Realtime().Subscribe(ctx, pattern, messages)
 	stream := realtime.NewStream(ctx, messages, errorChan, func(msg *realtime.Message) realtime.StreamData[jsonmodels.ManagedObject] {
 		return realtime.StreamData[jsonmodels.ManagedObject]{
 			Action:  msg.Payload.RealtimeAction,
@@ -489,7 +489,7 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Man
 		}
 	}, func() {
 		// Cleanup: unsubscribe from the realtime channel
-		s.svc.RealtimeClient.Unsubscribe(pattern)
+		s.svc.Realtime().Unsubscribe(pattern)
 	})
 
 	return op.OK(stream)

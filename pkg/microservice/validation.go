@@ -300,8 +300,8 @@ func (m *Microservice) currentUser(r *http.Request, auth authentication.AuthOpti
 // httpClientForValidation sends validation requests with the platform
 // client's transport (TLS settings), but without its credentials.
 func (m *Microservice) httpClientForValidation() *http.Client {
-	if m.Client != nil && m.Client.Resty() != nil {
-		return &http.Client{Transport: m.Client.Resty().Client().Transport}
+	if m.transport != nil {
+		return &http.Client{Transport: m.transport}
 	}
 	return http.DefaultClient
 }

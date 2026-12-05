@@ -185,7 +185,6 @@ func wsTestClient(url string, auth authentication.AuthOptions, insecure bool, mw
 		BaseURL:            url,
 		Auth:               auth,
 		InsecureSkipVerify: insecure,
-		SkipTenantLookup:   true,
 		Middleware:         mw,
 	})
 }
@@ -219,10 +218,19 @@ func TestWebsocketTLSInsecureSkipVerify(t *testing.T) {
 		h2 := newWSTestServer(t, true, func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte("{}"))
 		}, func(s *httptest.Server) { s.EnableHTTP2 = true })
-		client := wsTestClient(h2.URL, wsBasicAuth(), true)
-		resp, err := client.Resty().R().Get("/inventory/managedObjects")
-		require.NoError(t, err)
-		assert.Equal(t, "HTTP/2.0", resp.Proto())
+		var proto string
+		client := wsTestClient(h2.URL, wsBasicAuth(), true, func(next http.RoundTripper) http.RoundTripper {
+			return RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				resp, err := next.RoundTrip(r)
+				if resp != nil {
+					proto = resp.Proto
+				}
+				return resp, err
+			})
+		})
+		result := client.Request(context.Background(), RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
+		require.NoError(t, result.Err)
+		assert.Equal(t, "HTTP/2.0", proto)
 
 		conn, _, err := client.DialWebsocket(context.Background(), h2.URL+"/service/remoteaccess/x", nil)
 		require.NoError(t, err)
@@ -267,7 +275,6 @@ func TestWebsocketDialerUsesTransportSettings(t *testing.T) {
 		BaseURL:            "https://example.invalid",
 		Transport:          transport,
 		InsecureSkipVerify: true,
-		SkipTenantLookup:   true,
 		Auth:               authentication.AuthOptions{Tenant: "t1", Username: "u", Password: "p", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}, Certificate: certPEM, CertificateKey: keyPEM},
 	})
 	dialer := client.WebsocketDialer()

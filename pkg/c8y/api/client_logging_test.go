@@ -42,12 +42,11 @@ func TestClientLogsThroughOptionsLogger(t *testing.T) {
 	// a transport which is not an *http.Transport can not take TLS settings:
 	// that is expected and not worth a message
 	client := mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
-		Logger:           slog.New(slog.NewTextHandler(&own, &slog.HandlerOptions{Level: slog.LevelDebug})),
-		Transport:        RoundTripperFunc(http.DefaultTransport.RoundTrip),
-		Retry:            &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
+		BaseURL:   srv.URL,
+		Auth:      authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		Logger:    slog.New(slog.NewTextHandler(&own, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		Transport: RoundTripperFunc(http.DefaultTransport.RoundTrip),
+		Retry:     &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
 	})
 	assert.Same(t, client.logger, client.Logger())
 	_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
@@ -70,11 +69,10 @@ func TestClientWarnsOnceAboutPlainHTTPCredentials(t *testing.T) {
 
 	var buf bytes.Buffer
 	client := mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
-		Logger:           slog.New(slog.NewTextHandler(&buf, nil)),
-		Retry:            &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
+		BaseURL: srv.URL,
+		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		Logger:  slog.New(slog.NewTextHandler(&buf, nil)),
+		Retry:   &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
 	})
 	for range 2 {
 		_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
@@ -88,10 +86,9 @@ func TestClientDryRunLogsThroughOptionsLogger(t *testing.T) {
 	global := swapDefaultLogger(t)
 	var own bytes.Buffer
 	client := mustNewClient(ClientOptions{
-		BaseURL:          "https://example.invalid",
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
-		Logger:           slog.New(slog.NewTextHandler(&own, nil)),
+		BaseURL: "https://example.invalid",
+		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		Logger:  slog.New(slog.NewTextHandler(&own, nil)),
 	})
 	result := client.ManagedObjects.List(WithDryRun(context.Background(), true), managedobjects.ListOptions{})
 	require.NoError(t, result.Err)

@@ -2,6 +2,7 @@ package microservice
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -77,6 +78,7 @@ func New(opts Options) (*Microservice, error) {
 	if opts.HTTPClient != nil {
 		bootstrapOpts.Transport = opts.HTTPClient.Transport
 	}
+	ms.transport = ensureTransport(&bootstrapOpts)
 	client, err := NewBootstrapClient(bootstrapOpts)
 	if err != nil {
 		return nil, err
@@ -122,6 +124,7 @@ func NewMicroservice(host string, clientOpts ...func(*api.ClientOptions)) (*Micr
 	if host != "" {
 		opts.BaseURL = host
 	}
+	transport := ensureTransport(&opts)
 	client, err := NewBootstrapClient(opts)
 	if err != nil {
 		return nil, err
@@ -131,12 +134,26 @@ func NewMicroservice(host string, clientOpts ...func(*api.ClientOptions)) (*Micr
 	config.Logger = opts.Logger
 	ms := &Microservice{
 		Client:              client,
+		transport:           transport,
 		Config:              config,
 		RealtimeClientCache: NewRealtimeClientCache(host),
 	}
 	ms.RealtimeClientCache.Logger = opts.Logger
 	ms.installClientMiddleware()
 	return ms, nil
+}
+
+// ensureTransport returns the transport the client of opts sends requests
+// with: opts.Transport, or, when it is nil, a copy of the default transport with
+// the TLS settings of opts, which is set as opts.Transport. The microservice
+// keeps it to send the validation requests the way its client sends requests.
+func ensureTransport(opts *api.ClientOptions) http.RoundTripper {
+	if opts.Transport == nil {
+		t := http.DefaultTransport.(*http.Transport).Clone()
+		t.TLSClientConfig = &tls.Config{InsecureSkipVerify: opts.InsecureSkipVerify}
+		opts.Transport = t
+	}
+	return opts.Transport
 }
 
 // NewBootstrapClient returns an *api.Client pre-configured for use inside a
@@ -175,6 +192,10 @@ type Microservice struct {
 
 	// Config holds the microservice configuration (backed by Viper).
 	Config *Configuration
+
+	// transport is the transport the Client was given (see ensureTransport);
+	// nil when the Client was set by hand.
+	transport http.RoundTripper
 
 	// Client is the single shared API client authenticated with the bootstrap
 	// credentials. Pass a context from ServiceUserContext() to make calls on

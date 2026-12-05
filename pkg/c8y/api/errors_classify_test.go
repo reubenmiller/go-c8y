@@ -45,10 +45,9 @@ func Test_ErrorText_EmptyFieldsAreLeftOut(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	client := testclient.Must(api.ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:            &api.RetryOptions{},
+		BaseURL: srv.URL,
+		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
+		Retry:   &api.RetryOptions{},
 	})
 	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	assert.Equal(t, "GET /alarm/alarms/1: [429]: slow down", err.Error())
@@ -69,10 +68,9 @@ func Test_ErrorText_TransportErrorHasNoFakeCode(t *testing.T) {
 	require.NoError(t, l.Close())
 
 	client := testclient.Must(api.ClientOptions{
-		BaseURL:          "http://" + addr,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:            &api.RetryOptions{},
+		BaseURL: "http://" + addr,
+		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
+		Retry:   &api.RetryOptions{},
 	})
 	got := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	require.Error(t, got)
@@ -161,10 +159,9 @@ func Test_ErrorRetryAfterAndHeader(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	client := testclient.Must(api.ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:            &api.RetryOptions{},
+		BaseURL: srv.URL,
+		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
+		Retry:   &api.RetryOptions{},
 	})
 	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	require.True(t, api.IsRateLimited(err))
@@ -203,10 +200,9 @@ func Test_ResultMetadata(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	client := testclient.Must(api.ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Auth:             authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:            &api.RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
+		BaseURL: srv.URL,
+		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
+		Retry:   &api.RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
 	})
 	ctx := context.Background()
 

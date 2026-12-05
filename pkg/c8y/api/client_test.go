@@ -10,7 +10,6 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/stretchr/testify/assert"
@@ -102,38 +101,29 @@ func newTenantServer(t *testing.T, status int) (*httptest.Server, *atomic.Int32)
 	return srv, &calls
 }
 
-func tenantTestOptions(baseURL string, skip bool) ClientOptions {
+func tenantTestOptions(baseURL string) ClientOptions {
 	return ClientOptions{
-		BaseURL:          baseURL,
-		SkipTenantLookup: skip,
+		BaseURL: baseURL,
 		Auth: authentication.AuthOptions{
 			Token: "static-token",
 		},
 	}
 }
 
-func Test_NewClient_TenantLookup(t *testing.T) {
+func Test_ResolveTenant_StoresTheTenant(t *testing.T) {
 	srv, calls := newTenantServer(t, http.StatusOK)
-	client := mustNewClient(tenantTestOptions(srv.URL, false))
-	assert.Equal(t, int32(1), calls.Load())
-	assert.Equal(t, "t123", client.Auth().Tenant)
-}
-
-func Test_NewClient_SkipTenantLookup(t *testing.T) {
-	srv, calls := newTenantServer(t, http.StatusOK)
-	client := mustNewClient(tenantTestOptions(srv.URL, true))
+	client := mustNewClient(tenantTestOptions(srv.URL))
 	assert.Equal(t, int32(0), calls.Load())
 	assert.Empty(t, client.Auth().Tenant)
 
 	require.NoError(t, client.ResolveTenant(context.Background()))
 	assert.Equal(t, int32(1), calls.Load())
 	assert.Equal(t, "t123", client.Auth().Tenant)
-	assert.Equal(t, "t123", client.httpClient.PathParams()[core.PathParamTenantID])
 }
 
 func Test_ResolveTenant_Error(t *testing.T) {
 	srv, _ := newTenantServer(t, http.StatusUnauthorized)
-	client := mustNewClient(tenantTestOptions(srv.URL, true))
+	client := mustNewClient(tenantTestOptions(srv.URL))
 	assert.Error(t, client.ResolveTenant(context.Background()))
 	assert.Empty(t, client.Auth().Tenant)
 }
@@ -143,7 +133,7 @@ func Test_NewClient_InvalidBaseURL_ReturnsError(t *testing.T) {
 		var client *Client
 		var err error
 		assert.NotPanics(t, func() {
-			client, err = NewClient(ClientOptions{BaseURL: baseURL, SkipTenantLookup: true})
+			client, err = NewClient(ClientOptions{BaseURL: baseURL})
 		}, baseURL)
 		assert.Nil(t, client, baseURL)
 		assert.ErrorIs(t, err, ErrInvalidBaseURL, baseURL)
@@ -157,7 +147,7 @@ func Test_NewClientFromEnvironment_MissingHost_ReturnsError(t *testing.T) {
 	for _, name := range authentication.EnvironmentToken {
 		t.Setenv(name, "")
 	}
-	client, err := NewClientFromEnvironment(ClientOptions{SkipTenantLookup: true})
+	client, err := NewClientFromEnvironment(ClientOptions{})
 	assert.Nil(t, client)
 	assert.ErrorIs(t, err, ErrInvalidBaseURL)
 }
@@ -172,9 +162,8 @@ func Test_NewClientFromEnvironment_KeepsCallerOptions(t *testing.T) {
 
 	t.Run("caller host and credentials win", func(t *testing.T) {
 		client, err := NewClientFromEnvironment(ClientOptions{
-			BaseURL:          "caller.example.com",
-			Auth:             authentication.AuthOptions{Username: "caller-user", Password: "caller-password"},
-			SkipTenantLookup: true,
+			BaseURL: "caller.example.com",
+			Auth:    authentication.AuthOptions{Username: "caller-user", Password: "caller-password"},
 		})
 		require.NoError(t, err)
 		assert.Equal(t, "caller.example.com", client.BaseURL().Host)
@@ -185,7 +174,7 @@ func Test_NewClientFromEnvironment_KeepsCallerOptions(t *testing.T) {
 	})
 
 	t.Run("the environment fills an empty host and empty credentials", func(t *testing.T) {
-		client, err := NewClientFromEnvironment(ClientOptions{SkipTenantLookup: true})
+		client, err := NewClientFromEnvironment(ClientOptions{})
 		require.NoError(t, err)
 		assert.Equal(t, "env.example.com", client.BaseURL().Host)
 		auth := client.Auth()
@@ -198,7 +187,7 @@ func Test_NewClientFromEnvironment_KeepsCallerOptions(t *testing.T) {
 // BaseURL and Auth are read while SetBaseURL, SetAuth and SetToken change
 // them; run with -race.
 func Test_Client_StateAccessors_AreRaceFree(t *testing.T) {
-	client := mustNewClient(ClientOptions{BaseURL: "http://127.0.0.1:1", SkipTenantLookup: true})
+	client := mustNewClient(ClientOptions{BaseURL: "http://127.0.0.1:1"})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -216,7 +205,7 @@ func Test_Client_StateAccessors_AreRaceFree(t *testing.T) {
 }
 
 func Test_Client_BaseURL_ReturnsCopy(t *testing.T) {
-	client := mustNewClient(ClientOptions{BaseURL: "http://127.0.0.1:1", SkipTenantLookup: true})
+	client := mustNewClient(ClientOptions{BaseURL: "http://127.0.0.1:1"})
 	client.BaseURL().Host = "changed.example.com"
 	assert.Equal(t, "127.0.0.1:1", client.BaseURL().Host)
 }
