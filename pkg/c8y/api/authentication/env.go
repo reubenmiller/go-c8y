@@ -6,13 +6,13 @@ import (
 )
 
 var (
-	EnvironmentHost               = []string{"C8Y_BASEURL", "C8Y_URL", "C8Y_HOST"}
-	EnvironmentTenant             = []string{"C8Y_TENANT"}
-	EnvironmentToken              = []string{"C8Y_TOKEN"}
-	EnvironmentPassword           = []string{"C8Y_PASSWORD"}
-	EnvironmentUsername           = []string{"C8Y_USERNAME", "C8Y_USER"}
-	EnvironmentCertificateKeyFile = []string{"C8Y_CERTIFICATE_KEY_FILE"}
-	EnvironmentCertificateFile    = []string{"C8Y_CERTIFICATE_FILE"}
+	environmentHost               = []string{"C8Y_BASEURL", "C8Y_URL", "C8Y_HOST"}
+	environmentTenant             = []string{"C8Y_TENANT"}
+	environmentToken              = []string{"C8Y_TOKEN"}
+	environmentPassword           = []string{"C8Y_PASSWORD"}
+	environmentUsername           = []string{"C8Y_USERNAME", "C8Y_USER"}
+	environmentCertificateKeyFile = []string{"C8Y_CERTIFICATE_KEY_FILE"}
+	environmentCertificateFile    = []string{"C8Y_CERTIFICATE_FILE"}
 )
 
 // LookupFunc resolves a setting by key, e.g. os.LookupEnv or a lookup over a
@@ -37,16 +37,16 @@ func HostFromEnvironment() string {
 
 // HostFromLookup returns the Cumulocity host using the same rules as
 // HostFromEnvironment, but reading the Environment* settings from lookup.
-// The first non-empty value of EnvironmentHost wins; otherwise the issuer of
+// The first non-empty value of environmentHost wins; otherwise the issuer of
 // the token is used when the token carries both an XSRF token and an issuer.
 func HostFromLookup(lookup LookupFunc) string {
 	// Prefer host instead of the token's Issuer, so it works well in situations
 	// where the issuer might be from a URL which is not reachable for the device
-	host := lookupValue(lookup, EnvironmentHost...)
+	host := lookupValue(lookup, environmentHost...)
 	if host != "" {
 		return host
 	}
-	if token := lookupValue(lookup, EnvironmentToken...); token != "" {
+	if token := lookupValue(lookup, environmentToken...); token != "" {
 		if tok, err := ParseToken(token); err == nil && tok.XSRFToken != "" && tok.Issuer != "" {
 			return tok.Issuer
 		}
@@ -68,13 +68,13 @@ func FromEnvironment() AuthOptions {
 // parsed) takes precedence over the tenant setting.
 func FromLookup(lookup LookupFunc) AuthOptions {
 	auth := AuthOptions{
-		Tenant:   lookupValue(lookup, EnvironmentTenant...),
-		Username: lookupValue(lookup, EnvironmentUsername...),
-		Password: lookupValue(lookup, EnvironmentPassword...),
-		Token:    lookupValue(lookup, EnvironmentToken...),
+		Tenant:   lookupValue(lookup, environmentTenant...),
+		Username: lookupValue(lookup, environmentUsername...),
+		Password: lookupValue(lookup, environmentPassword...),
+		Token:    lookupValue(lookup, environmentToken...),
 
-		CertificateKey: lookupValue(lookup, EnvironmentCertificateKeyFile...),
-		Certificate:    lookupValue(lookup, EnvironmentCertificateFile...),
+		CertificateKey: lookupValue(lookup, environmentCertificateKeyFile...),
+		Certificate:    lookupValue(lookup, environmentCertificateFile...),
 	}
 
 	if strings.Contains(auth.Username, "/") {

@@ -403,7 +403,7 @@ func (c *Client) websocketRequest(ctx context.Context, rawURL string, extra http
 
 	ua := c.userAgent
 	if ua == "" {
-		ua = defaultUserAgent
+		ua = defaultUserAgent()
 	}
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("X-APPLICATION", defaultApplication)

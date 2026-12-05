@@ -20,9 +20,9 @@ func identityHeadersClient(t *testing.T, seen *http.Header) *Client {
 	}))
 	t.Cleanup(srv.Close)
 	return mustNewClient(ClientOptions{
-		BaseURL: srv.URL,
-		Agent:   "my-agent",
-		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		BaseURL:   srv.URL,
+		UserAgent: "my-agent",
+		Auth:      authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
 	})
 }
 
@@ -32,13 +32,13 @@ func TestClient_IdentityHeadersDefaults(t *testing.T) {
 	var seen http.Header
 	client := identityHeadersClient(t, &seen)
 	_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
-	// ClientOptions.Agent is the User-Agent (not the resty default "go-resty/...")
+	// ClientOptions.UserAgent is the User-Agent (not the resty default "go-resty/...")
 	assert.Equal(t, "my-agent", seen.Get("User-Agent"))
 	assert.Equal(t, "go-client", seen.Get("X-Application"))
 	assert.Equal(t, "my-agent", client.UserAgent())
 }
 
-// Without ClientOptions.Agent the User-Agent is "go-client-v2". The websocket
+// Without ClientOptions.UserAgent the User-Agent is go-c8y/<version> (<go>; <os>/<arch>). The websocket
 // upgrade request sends the same identity headers as a REST request.
 func TestClient_IdentityHeadersDefaultAgent(t *testing.T) {
 	var seen http.Header
@@ -50,7 +50,8 @@ func TestClient_IdentityHeadersDefaultAgent(t *testing.T) {
 	t.Cleanup(srv.Close)
 	client := mustNewClient(ClientOptions{BaseURL: srv.URL})
 	_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
-	assert.Equal(t, "go-client-v2", seen.Get("User-Agent"))
+	assert.Regexp(t, `^go-c8y/\S+ \(go\S+; \w+/\w+\)$`, seen.Get("User-Agent"))
+	assert.Equal(t, seen.Get("User-Agent"), client.UserAgent())
 	assert.Equal(t, "go-client", seen.Get("X-Application"))
 
 	wsHeader, err := client.WebsocketHeader(context.Background())

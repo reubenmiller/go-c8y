@@ -257,7 +257,7 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 		resp, err = req.Send()
 	}
 
-	result := &rawResponse{err: err, request: capture.Request()}
+	result := &rawResponse{err: core.WrapCircuitOpen(err), request: capture.Request()}
 	if !ctxhelpers.IsDryRun(ctxRequest) {
 		result.attempts = req.Attempt
 	}

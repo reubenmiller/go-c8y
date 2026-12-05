@@ -141,10 +141,7 @@ func Test_NewClient_InvalidBaseURL_ReturnsError(t *testing.T) {
 }
 
 func Test_NewClientFromEnvironment_MissingHost_ReturnsError(t *testing.T) {
-	for _, name := range authentication.EnvironmentHost {
-		t.Setenv(name, "")
-	}
-	for _, name := range authentication.EnvironmentToken {
+	for _, name := range []string{"C8Y_BASEURL", "C8Y_URL", "C8Y_HOST", "C8Y_TOKEN"} {
 		t.Setenv(name, "")
 	}
 	client, err := NewClientFromEnvironment(ClientOptions{})

@@ -6,7 +6,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 ### Client lifecycle
 
-Part 1a of the change `openspec/changes/client-lifecycle` (round 4): a constructor which sends nothing, a client which can be closed, and no resty type in the public API. go-c8y-cli v3 is updated in the same round and keeps its behavior. Part 1b (retry rule, circuit breaker, `UserAgent`, environment variables) follows.
+Part 1a of the change `openspec/changes/archive/2026-12-05-client-lifecycle` (round 4): a constructor which sends nothing, a client which can be closed, and no resty type in the public API. go-c8y-cli v3 is updated in the same round and keeps its behavior. Part 1b (retry rule, circuit breaker, `UserAgent`, environment variables) closes the change, see "Retry rule, circuit breaker, User-Agent and configuration" below.
 
 * **Breaking**: `api.NewClient` and `api.NewClientFromEnvironment` send no request and start no goroutine. Before, `NewClient` called `GET /tenant/currentTenant` when no tenant was given (with the full retry policy and no way to cancel it, only logging an error) and started two goroutines for the realtime client. The tenant is now looked up once, on the first request whose path needs `{tenantId}` and for which no tenant is known (not in a dry run, and not when the request carries its own credentials with `WithAuth`); concurrent first requests share one lookup, it ends when the context of that request ends but does not take its options (extra headers or query parameters, hooks, `WithNoAuth`, ...), a failed lookup is the error of that request (the cause is wrapped) and the next request tries again. The tenant is set on the request, so `ResolveTenant` and `SetAuth` no longer change shared client state while requests are in flight; `SetAuth` with credentials without a tenant no longer keeps the previous tenant for `{tenantId}` paths (the next such request looks it up). A program which read `client.Auth().Tenant` right after `NewClient` calls `client.ResolveTenant(ctx)` first.
 * **Breaking** (behavior): the realtime client is created on the first `Client.Realtime()` or `SubscribeStream`, not by `NewClient`.
@@ -24,6 +24,28 @@ Part 1a of the change `openspec/changes/client-lifecycle` (round 4): a construct
 | `client.Resty().SetRetryCount(n)`, `SetRetryWaitTime`, `SetRetryMaxWaitTime` | `ClientOptions.Retry` (`Count`, `WaitMin`, `WaitMax`) |
 | `client.Resty().BaseURL()` | `client.BaseURL()` |
 | (no way to stop the client) | `defer client.Close()` |
+
+#### Retry rule, circuit breaker, User-Agent and configuration
+
+Part 1b of the change `openspec/changes/archive/2026-12-05-client-lifecycle`. go-c8y-cli v3 sets `RetryNonIdempotent` and `UserAgent` so that its requests stay those of v2.59.0.
+
+* **Breaking** (behavior): one retry rule, owned by the SDK instead of the HTTP library. GET, HEAD, OPTIONS, PUT and DELETE are retried on a network error (not on a TLS certificate error, too many redirects, an invalid URL scheme or header, or a canceled context), on 429 and on 5xx except 501. POST and PATCH are retried only on 429 and on 503 with a `Retry-After` header, because Cumulocity has no idempotency key and a POST that reached the server before a gateway error would otherwise create a second alarm, event or operation. Before, a network error was retried only when it was temporary, such as a timeout (the default condition of the HTTP library; the SDK condition only looked at the status), 501 was retried, and a POST or PATCH was never resent, not even after a 429. Bulk requests (`ManagedObjects.CreateBulk`, `UpdateBulk` and the stream variants, `Devices.Registration.CreateBulk`, `TrustedCertificates.CreateBulk`, `Measurements.CreateList`) and any request whose error response carries a `bulkRequest` object are never retried. A 401 still renews the token and resends GET, HEAD, OPTIONS, PUT and DELETE once; POST and PATCH are not resent after a 401, as before.
+* Added `RetryOptions.RetryNonIdempotent`: POST and PATCH follow the rule of GET (network errors, 429, 5xx except 501). Bulk requests are still never retried.
+* **Breaking** (behavior): the circuit breaker is off unless `CircuitBreakerOptions.Enabled` is true. Before, every client had one (10 failures, 5 successes, 15 s) unless `Disabled` was set. `CircuitBreakerOptions.Disabled` is removed. A rejected request fails with the new `api.ErrCircuitOpen` (`errors.Is` also still matches the sentinel of the HTTP library), and `api.IsTemporary` reports it as worth sending again later.
+* **Breaking**: `ClientOptions.Agent` is renamed `ClientOptions.UserAgent`, a full override sent as it is on HTTP requests and websocket upgrades. The default User-Agent changes from `go-client-v2` to `go-c8y/<module version> (<go version>; <os>/<arch>)`, for example `go-c8y/v2.0.0 (go1.27; linux/amd64)`; the version is read from the build information (`(devel)` inside the module or with a local `replace`). `X-Application` stays `go-client`.
+* **Breaking**: the `authentication.Environment*` variables (`EnvironmentHost`, `EnvironmentTenant`, `EnvironmentToken`, `EnvironmentPassword`, `EnvironmentUsername`, `EnvironmentCertificateKeyFile`, `EnvironmentCertificateFile`) are unexported, so nothing can change them at run time. The README has a "Configuration" table with every `C8Y_*` variable, its aliases in order of precedence and the constructor that reads it, and a test keeps the table and the code in step. `authentication.FromEnvironment`, `HostFromEnvironment` and `GetEnvValue` are unchanged. `examples/certificate-login` uses `NewClientFromEnvironment`.
+* Docs: the `RetryOptions` godoc and "Retry and Idempotency" in `docs/API_DESIGN.md` state the rule and the defaults (3 retries, 2 s to 30 s, circuit breaker off, no timeout); the same section documents the User-Agent.
+
+| Before | After |
+|---|---|
+| a POST was never resent | resent on 429 and on 503 with `Retry-After`; `RetryOptions{RetryNonIdempotent: true}` also on network errors and 5xx except 501 |
+| only temporary network errors (timeouts) were retried | GET, HEAD, OPTIONS, PUT and DELETE retry every network error (not certificate errors, redirects, invalid scheme or header, canceled context), a refused connection included; POST and PATCH retry none, a timeout included, unless `RetryNonIdempotent` |
+| a 501 was retried | a 501 is final |
+| `CircuitBreakerOptions{Disabled: true}` | delete it (the default is off); `CircuitBreakerOptions{Enabled: true}` turns it on |
+| every client had a circuit breaker | opt-in with `Enabled: true`; `errors.Is(err, api.ErrCircuitOpen)` |
+| `ClientOptions{Agent: "x"}` | `ClientOptions{UserAgent: "x"}` |
+| User-Agent `go-client-v2` | `go-c8y/<version> (<go version>; <os>/<arch>)`, or `UserAgent: "go-client-v2"` to keep it |
+| `authentication.EnvironmentHost`, `EnvironmentTenant`, `EnvironmentToken`, `EnvironmentPassword`, `EnvironmentUsername`, `EnvironmentCertificateKeyFile`, `EnvironmentCertificateFile` | `authentication.FromEnvironment()`, `authentication.HostFromEnvironment()`, `authentication.GetEnvValue(names...)` with the names of the README "Configuration" table |
 
 ### Service shape
 

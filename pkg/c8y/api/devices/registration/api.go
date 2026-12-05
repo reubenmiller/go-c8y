@@ -332,6 +332,7 @@ func (s *Service) createBulkB(opt core.UploadFileOptions) *httpcore.TryRequest {
 		SetMethod(resty.MethodPost).
 		SetMultipartFields(file).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
+		SetRetryCount(0). // a bulk request is never sent again
 		SetURL(apiBulkDeviceRequests)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -344,6 +345,7 @@ func (s *Service) createBulkFieldB(csv []byte) *httpcore.TryRequest {
 		SetMethod(resty.MethodPost).
 		SetMultipartFields(&resty.MultipartField{Name: "file", Values: []string{string(csv)}}).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
+		SetRetryCount(0). // a bulk request is never sent again
 		SetURL(apiBulkDeviceRequests)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

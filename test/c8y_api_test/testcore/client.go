@@ -161,10 +161,7 @@ func CreateTestClientNoAuth(t *testing.T) *api.Client {
 	}
 
 	// Clear auth env vars AFTER setupFakeServer (which sets them)
-	envvars := make([]string, 0)
-	envvars = append(envvars, authentication.EnvironmentToken...)
-	envvars = append(envvars, authentication.EnvironmentUsername...)
-	envvars = append(envvars, authentication.EnvironmentPassword...)
+	envvars := []string{"C8Y_TOKEN", "C8Y_USERNAME", "C8Y_USER", "C8Y_PASSWORD"}
 	for _, name := range envvars {
 		t.Setenv(name, "")
 	}

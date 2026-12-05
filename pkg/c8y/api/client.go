@@ -118,9 +118,12 @@ type Client struct {
 	// baseURL is the base URL for API requests, always with a trailing slash.
 	baseURL *url.URL
 
-	// userAgent is sent as the User-Agent header (ClientOptions.Agent); it
-	// never changes after NewClient.
+	// userAgent is sent as the User-Agent header (ClientOptions.UserAgent or
+	// the default); it never changes after NewClient.
 	userAgent string
+
+	// retryNonIdempotent is RetryOptions.RetryNonIdempotent.
+	retryNonIdempotent bool
 
 	// auth are the static credentials of the client.
 	auth authentication.AuthOptions
@@ -203,9 +206,6 @@ type Client struct {
 }
 
 const (
-	// defaultUserAgent is the User-Agent of requests when ClientOptions.Agent is empty.
-	defaultUserAgent = "go-client-v2"
-
 	// defaultApplication is the X-Application header of every request.
 	defaultApplication = "go-client"
 )
@@ -266,7 +266,12 @@ type ClientOptions struct {
 	// by default follow the HTTP transport. See [WebsocketOptions].
 	Websocket WebsocketOptions
 
-	Agent string
+	// UserAgent is the User-Agent header of every request and websocket
+	// upgrade, sent exactly as given. Empty keeps the default,
+	// "go-c8y/<module version> (<go version>; <os>/<arch>)", for example
+	// "go-c8y/v2.0.0 (go1.27; linux/amd64)". The X-Application header is always
+	// "go-client".
+	UserAgent string
 
 	Transport http.RoundTripper
 
@@ -275,9 +280,9 @@ type ClientOptions struct {
 	// later with Client.Use.
 	Middleware []Middleware
 
-	// Retry configures how failed requests are retried (network errors, HTTP 5xx
-	// and 429). nil keeps the default: 3 retries, waiting between 2s and 30s,
-	// with the default circuit breaker (see [CircuitBreakerOptions]).
+	// Retry configures how failed requests are retried, see [RetryOptions]. nil
+	// keeps the default: 3 retries, waiting between 2s and 30s, no circuit
+	// breaker.
 	Retry *RetryOptions
 
 	// Timeout sets a global HTTP-level timeout for all requests made by this client.
@@ -304,6 +309,28 @@ type ClientOptions struct {
 }
 
 // RetryOptions configures the retries of failed requests, see ClientOptions.Retry.
+//
+// Which requests are retried depends on the method, because Cumulocity has no
+// idempotency key and a POST which reached the server before a gateway error
+// would otherwise create a second alarm, event or operation:
+//
+//   - GET, HEAD, OPTIONS, PUT and DELETE are retried on a network error (except
+//     TLS certificate errors, too many redirects and an invalid URL scheme or
+//     header), on 429 and on 5xx except 501.
+//   - POST and PATCH are retried only on 429 and on 503 with a Retry-After
+//     header, which say that the server did not process the request. With
+//     RetryNonIdempotent they follow the rule of GET.
+//   - Bulk requests (managed object bulk create and update, bulk registration,
+//     trusted certificates in bulk, measurements created as a list) and any
+//     request whose error response names a batch item (see [core.BatchError])
+//     are never retried.
+//   - 4xx responses other than 429 are never retried. A 401 renews an expired
+//     or revoked token and sends GET, HEAD, OPTIONS, PUT and DELETE requests
+//     again once; POST and PATCH are not sent again after a 401.
+//
+// The defaults are 3 retries, waiting 2s to 30s between them (the Retry-After
+// header of a 429 or 503 is used instead), no circuit breaker and no request
+// timeout. [op.Result].Attempts reports how often a request was sent.
 type RetryOptions struct {
 	// Count is the maximum number of retries after the first attempt. 0 sends
 	// every request once.
@@ -323,8 +350,14 @@ type RetryOptions struct {
 	// of a 429 or 503 response is used instead.
 	Exponential bool
 
-	// CircuitBreaker configures the circuit breaker of the client. nil keeps the
-	// default, see [CircuitBreakerOptions].
+	// RetryNonIdempotent retries POST and PATCH requests like GET: on network
+	// errors, 429 and 5xx except 501. Set it only when a request which was sent
+	// twice does no harm, or when the caller can tell. Bulk requests are still
+	// never retried.
+	RetryNonIdempotent bool
+
+	// CircuitBreaker configures the circuit breaker of the client. nil keeps it
+	// off, see [CircuitBreakerOptions].
 	CircuitBreaker *CircuitBreakerOptions
 }
 
@@ -334,10 +367,13 @@ type RetryOptions struct {
 // requests fail immediately without being sent, until ResetTimeout has passed.
 // Then single probe requests are let through, and the breaker closes again
 // after SuccessThreshold consecutive successes. The defaults are 10 failures,
-// 5 successes and 15 seconds.
+// 5 successes and 15 seconds. A rejected request fails with [ErrCircuitOpen].
+//
+// The circuit breaker is off unless Enabled is true.
 type CircuitBreakerOptions struct {
-	// Disabled turns the circuit breaker off. The other fields are then ignored.
-	Disabled bool
+	// Enabled turns the circuit breaker on. The other fields are ignored when it
+	// is false.
+	Enabled bool
 
 	// FailureThreshold is the number of failures which opens the breaker. 0
 	// keeps the default (10).
@@ -554,11 +590,18 @@ func newRestyClient(opts ClientOptions, targetBaseURL *url.URL) *resty.Client {
 		SetResultError(core.APIError{}).
 		SetLogger(newRestyLogger(opts.Logger))
 
+	// The SDK decides which requests are retried (see shouldRetry), so resty
+	// must not skip POST and PATCH on its own, and its default conditions
+	// (which retry a temporary network error such as a timeout for any method
+	// once POST and PATCH are allowed) must not run.
+	rclient.SetRetryAllowNonIdempotent(true)
+	rclient.SetRetryDefaultConditions(false)
+
 	cb := CircuitBreakerOptions{}
 	if r := opts.Retry; r != nil && r.CircuitBreaker != nil {
 		cb = *r.CircuitBreaker
 	}
-	if !cb.Disabled {
+	if cb.Enabled {
 		rclient.SetCircuitBreaker(resty.NewCircuitBreakerCount(
 			uint64(positiveOrDefault(cb.FailureThreshold, defaultCircuitBreakerFailures)),
 			uint64(positiveOrDefault(cb.SuccessThreshold, defaultCircuitBreakerSuccesses)),
@@ -780,9 +823,9 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		loadKeyringToken(&opts.Auth, targetBaseURL, logger)
 	}
 
-	userAgent := defaultUserAgent
-	if opts.Agent != "" {
-		userAgent = opts.Agent
+	userAgent := opts.UserAgent
+	if userAgent == "" {
+		userAgent = defaultUserAgent()
 	}
 	rclient.AddRequestMiddleware(middlewareAddUserAgent(defaultApplication, userAgent))
 	rclient.AddRequestMiddleware(middlewareAddHost("domain"))
@@ -799,6 +842,8 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		baseURL:         targetBaseURL,
 		userAgent:       userAgent,
 		auth:            opts.Auth,
+
+		retryNonIdempotent: opts.Retry != nil && opts.Retry.RetryNonIdempotent,
 
 		debugEnabled:  opts.Debug,
 		showSensitive: opts.ShowSensitive,
@@ -911,8 +956,9 @@ func (c *Client) Auth() authentication.AuthOptions {
 	return c.auth
 }
 
-// UserAgent returns the User-Agent header the client sends: ClientOptions.Agent,
-// or "go-client-v2" when it is empty.
+// UserAgent returns the User-Agent header the client sends: ClientOptions.UserAgent,
+// or the default "go-c8y/<module version> (<go version>; <os>/<arch>)" when it
+// is empty.
 func (c *Client) UserAgent() string {
 	return c.userAgent
 }
@@ -2209,9 +2255,13 @@ func (c *Client) HideSensitiveInformationIfActive(message string) string {
 
 func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 	return func(res *resty.Response, err error) bool {
-		// Network errors (no response) are always retryable
-		if err != nil && res == nil {
-			return true
+		if res == nil || res.Request == nil {
+			return false
+		}
+
+		// Network errors (no response)
+		if res.RawResponse == nil {
+			return shouldRetry(res, err, c.retryNonIdempotent)
 		}
 
 		if !res.IsStatusFailure() {
@@ -2222,6 +2272,13 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Handle 401 with token renewal
 		if statusCode == 401 {
+			// The renewal sends the request again: only for methods which are
+			// safe to send twice. A POST or PATCH which got a 401 is not sent
+			// again (the rule was the same while resty stopped before the
+			// conditions ran for them).
+			if _, ok := idempotentMethods[res.Request.Method]; !ok {
+				return false
+			}
 			if res.Request.Attempt > 1 {
 				c.Logger().Warn("More than 1 401 detected, giving up", "err", res.ResultError())
 				return false
@@ -2281,9 +2338,9 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 			return false
 		}
 
-		// Only retry on server errors (5xx) and rate limiting (429)
-		// Do NOT retry on client errors (4xx) like 404, 400, 403, etc.
-		return statusCode == 429 || (statusCode >= 500 && statusCode < 600)
+		// Server errors (5xx) and rate limiting (429) by the method rule; never
+		// client errors (4xx) like 404, 400 or 403.
+		return shouldRetry(res, err, c.retryNonIdempotent)
 	}
 
 }

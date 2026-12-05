@@ -136,7 +136,8 @@ func TestLookupErrorsTransport(t *testing.T) {
 	}
 	addr := l.Addr().String()
 	_ = l.Close()
-	client := testclient.Must(api.ClientOptions{BaseURL: "http://" + addr})
+	// no retries: a refused connection is retried by the default policy
+	client := testclient.Must(api.ClientOptions{BaseURL: "http://" + addr, Retry: &api.RetryOptions{}})
 
 	for _, tc := range lookupCalls(client) {
 		t.Run(tc.message, func(t *testing.T) {

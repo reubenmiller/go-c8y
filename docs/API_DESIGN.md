@@ -670,6 +670,23 @@ if result.Idempotent {
 
 The client retries failed requests itself (`ClientOptions.Retry`); `Retryable` tells whether a failed result is worth sending again after that.
 
+The rule is written down in the SDK (`api.RetryOptions`), not inherited from the HTTP library. Cumulocity has no idempotency key, so a POST which reached the server before a gateway error would otherwise create a second alarm, event or operation:
+
+| Request | Retried on |
+|---|---|
+| GET, HEAD, OPTIONS, PUT, DELETE | a network error (not a TLS certificate error, too many redirects, an invalid URL scheme or header, or a canceled context), 429, 5xx except 501 |
+| POST, PATCH | 429, and 503 with a `Retry-After` header (the server says it did not process the request) |
+| POST, PATCH with `RetryOptions.RetryNonIdempotent` | the same as GET |
+| bulk requests (managed object bulk create and update, bulk registration, trusted certificates in bulk, measurements created as a list) and any request whose error response names a batch item (`core.BatchError`) | never, also with `RetryNonIdempotent` |
+
+4xx responses other than 429 are never retried. A 401 renews an expired or revoked token and sends GET, HEAD, OPTIONS, PUT and DELETE requests again once; a POST or PATCH is not sent again after a 401 (the server rejected it, so a resend would be safe; this may be widened later). `Retry-After` of a 429 or 503 response is honoured instead of the back-off.
+
+Defaults of `ClientOptions.Retry == nil`: 3 retries, waiting 2 s to 30 s between them, no circuit breaker, no request timeout (`ClientOptions.Timeout`, or a context deadline per request). `RetryOptions{}` sends every request once. The circuit breaker is opt-in (`RetryOptions.CircuitBreaker = &api.CircuitBreakerOptions{Enabled: true}`); a request it rejects fails with `api.ErrCircuitOpen`, which `api.IsTemporary` reports as worth sending again later.
+
+### User-Agent
+
+Requests and websocket upgrades send `User-Agent: go-c8y/<module version> (<go version>; <os>/<arch>)`, for example `go-c8y/v2.0.0 (go1.27; linux/amd64)` (`(devel)` instead of the version for a build inside the module or with a local `replace`). `ClientOptions.UserAgent` replaces it completely and is sent as it is; `Client.UserAgent()` returns what is sent. `X-Application` is always `go-client`.
+
 ## Error Handling
 
 ### Error Values
