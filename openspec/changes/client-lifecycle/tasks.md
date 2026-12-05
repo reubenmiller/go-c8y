@@ -14,9 +14,9 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 1a (CLI). Remove SkipTenantLookup (CLI PR 1a, size S)
 
-- [ ] 1a.10 Delete `SkipTenantLookup` in pkg/extsdk/client.go:90, pkg/c8ylogin/loginv2.go:215, pkg/cmd/sessions/create/create.manual.go:218, pkg/testing/mocksession/mocksession.go:90, pkg/cmdutil/wsconnector_test.go:48,178, and the comments that explain it
-- [ ] 1a.11 Check the commands that create a client in a long-running process (`mcp serve`, the subscribe commands) and close the clients they create per request; the one-shot commands need no `Close`
-- [ ] 1a.12 Check that no offline expectation listed the hidden `GET /tenant/currentTenant` (session without a tenant, `devices enroll`); v2.59.0 did not send it
+- [x] 1a.10 Delete `SkipTenantLookup` in pkg/extsdk/client.go:90, pkg/c8ylogin/loginv2.go:215, pkg/cmd/sessions/create/create.manual.go:218, pkg/testing/mocksession/mocksession.go:90, pkg/cmdutil/wsconnector_test.go:48,178, and the comments that explain it
+- [x] 1a.11 Check the commands that create a client in a long-running process (`mcp serve`, the subscribe commands) and close the clients they create per request; the one-shot commands need no `Close`
+- [x] 1a.12 Check that no offline expectation listed the hidden `GET /tenant/currentTenant` (session without a tenant, `devices enroll`); v2.59.0 did not send it
 
 ## 1b. Retry rule, breaker, User-Agent, configuration docs (SDK PR 1b, size S)
 
