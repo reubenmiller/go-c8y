@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -160,25 +161,8 @@ func TestNoSwallowedStatus(t *testing.T) {
 					}()
 					res := svc.Method(i).Call(args)[0]
 					called++
-					errField := res.FieldByName("Err")
-					optIn := "IgnoreNotFound"
-					wantStatus := "Skipped"
-					if status == http.StatusConflict {
-						optIn, wantStatus = "IgnoreConflict", "Duplicate"
-					}
-					if code := int(res.FieldByName("HTTPStatus").Int()); !errField.IsNil() && code == status {
-						// the caller opts in at the call site: no error, and the status of the opt-in
-						ignored := res.MethodByName(optIn).Call(nil)[0]
-						if got := fmt.Sprint(ignored.FieldByName("Status")); !ignored.FieldByName("Err").IsNil() || got != wantStatus {
-							swallowed[mkey] = append(swallowed[mkey], fmt.Sprintf("%s gave Status %s with Err %v, want %s without an error", optIn, got, ignored.FieldByName("Err"), wantStatus))
-						}
-					}
-					if errField.IsNil() {
-						swallowed[mkey] = append(swallowed[mkey], fmt.Sprintf("status %d gave a result without an error (Status %v)", status, res.FieldByName("Status")))
-						return
-					}
-					if code := int(res.FieldByName("HTTPStatus").Int()); code != 0 && code != status {
-						swallowed[mkey] = append(swallowed[mkey], fmt.Sprintf("status %d gave HTTPStatus %d", status, code))
+					if msgs := swallowedStatusResult(res, status); len(msgs) > 0 {
+						swallowed[mkey] = append(swallowed[mkey], msgs...)
 					}
 				}()
 			}
@@ -191,6 +175,87 @@ func TestNoSwallowedStatus(t *testing.T) {
 	assert.Empty(t, unlisted, "methods which hide the status of the response (rule R10: the caller adds .IgnoreNotFound() or .IgnoreConflict())")
 	assert.Empty(t, stale, "swallowExceptions entries which match nothing (delete them)")
 	assert.Empty(t, bad, "swallowExceptions entries with a reason which is not allowed")
+}
+
+// swallowedStatusResult checks the result (an op.Result) of a call against a
+// server which answered status to everything: it must hold the error with that
+// HTTP status, and the opt-in of the caller (IgnoreNotFound for 404,
+// IgnoreConflict for 409) must turn it into Skipped or Duplicate.
+func swallowedStatusResult(res reflect.Value, status int) []string {
+	var msgs []string
+	errField := res.FieldByName("Err")
+	optIn := "IgnoreNotFound"
+	wantStatus := "Skipped"
+	if status == http.StatusConflict {
+		optIn, wantStatus = "IgnoreConflict", "Duplicate"
+	}
+	if code := int(res.FieldByName("HTTPStatus").Int()); !errField.IsNil() && code == status {
+		// the caller opts in at the call site: no error, and the status of the opt-in
+		ignored := res.MethodByName(optIn).Call(nil)[0]
+		if got := fmt.Sprint(ignored.FieldByName("Status")); !ignored.FieldByName("Err").IsNil() || got != wantStatus {
+			msgs = append(msgs, fmt.Sprintf("%s gave Status %s with Err %v, want %s without an error", optIn, got, ignored.FieldByName("Err"), wantStatus))
+		}
+	}
+	if errField.IsNil() {
+		return append(msgs, fmt.Sprintf("status %d gave a result without an error (Status %v)", status, res.FieldByName("Status")))
+	}
+	if code := int(res.FieldByName("HTTPStatus").Int()); code != 0 && code != status {
+		msgs = append(msgs, fmt.Sprintf("status %d gave HTTPStatus %d", status, code))
+	}
+	return msgs
+}
+
+// swallowingProbe has methods which hide the status of the response in the
+// ways a service method could, and one which does not.
+type swallowingProbe struct{}
+
+func probeFailed(status int) op.Result[core.NoContent] {
+	return op.WithHTTPStatus(op.Failed[core.NoContent](core.Error{Code: status, Message: "probe"}, false), status)
+}
+
+// Delete ignores the 404 in an assignment, which the go/ast rule does not see.
+func (swallowingProbe) Delete(context.Context, string) op.Result[core.NoContent] {
+	r := probeFailed(http.StatusNotFound).IgnoreNotFound()
+	return r
+}
+
+// Create ignores the 409.
+func (swallowingProbe) Create(context.Context, string) op.Result[core.NoContent] {
+	return probeFailed(http.StatusConflict).IgnoreConflict()
+}
+
+// Unassign turns the 404 into a success of its own.
+func (swallowingProbe) Unassign(context.Context, string) op.Result[core.NoContent] {
+	return op.Skipped(core.NoContent{}, "not found")
+}
+
+// Assign maps the 409 to another status.
+func (swallowingProbe) Assign(context.Context, string) op.Result[core.NoContent] {
+	return op.WithHTTPStatus(op.Failed[core.NoContent](core.Error{Code: http.StatusBadRequest}, false), http.StatusBadRequest)
+}
+
+// Unsubscribe keeps the status: the caller decides.
+func (swallowingProbe) Unsubscribe(context.Context, string) op.Result[core.NoContent] {
+	return probeFailed(http.StatusNotFound)
+}
+
+// The check of TestNoSwallowedStatus finds a method which hides the 404 or the
+// 409 of the response, however it does so, and accepts one which keeps it.
+func TestNoSwallowedStatus_FindsSwallow(t *testing.T) {
+	probe := reflect.ValueOf(swallowingProbe{})
+	for name, swallows := range map[string]bool{"Delete": true, "Create": true, "Unassign": true, "Assign": true, "Unsubscribe": false} {
+		m, ok := probe.Type().MethodByName(name)
+		require.True(t, ok, name)
+		args, ok := statusProbeArgs(context.Background(), m)
+		require.True(t, ok, name)
+		res := probe.Method(m.Index).Call(args)[0]
+		msgs := swallowedStatusResult(res, statusProbeStatus(name))
+		if swallows {
+			assert.NotEmpty(t, msgs, "%s hides the status", name)
+		} else {
+			assert.Empty(t, msgs, "%s keeps the status", name)
+		}
+	}
 }
 
 // The probe covers the verbs of rule R10 and no other method.

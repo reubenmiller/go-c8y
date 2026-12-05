@@ -123,10 +123,6 @@ func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 	// accept a slice of the response, which is not worth the added aliasing risk.
 	doc := jsondoc.New(resp.Bytes())
 
-	if isPureDryRun(ctx) {
-		return dryRunResult(ctx, fromBytes(nil), resp, firstMeta(extraMeta))
-	}
-
 	// Extract the array as the main data
 	arrayResult := doc.Get(arrayPath)
 
