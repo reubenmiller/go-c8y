@@ -1,88 +1,180 @@
 package realtime
 
-import "sync"
+import (
+	"strings"
+	"sync"
 
-// Hub maintains the set of active subscriptions and broadcasts messages to the clients.
-type Hub struct {
-	// Registered clients.
-	clients map[*subscription]bool
+	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
+)
 
-	// Inbound messages from the clients.
-	broadcast chan *Message
+// subscription is one Subscribe call: its channel pattern, the channel it
+// delivers to and its own identity. Two subscriptions on one pattern are two
+// subscriptions.
+type subscription struct {
+	id         uint64
+	glob       *matcher.Glob
+	out        chan<- *Message
+	isWildcard bool
 
-	// Register requests from the clients.
-	register chan *subscription
-
-	// Unregister requests from clients by channel name.
-	unregister chan string
-
-	// Return a channel of channels
-	getChannels chan chan string
-
-	// Closes the out channel of every subscription and removes them.
-	// Used when the client fails permanently so that subscribers are released.
-	closeAll chan struct{}
-
-	channels sync.Map
+	// done is closed when the subscription is released (its stream is closed or
+	// it was removed). The hub never waits for a released subscription.
+	done     chan struct{}
+	doneOnce sync.Once
 }
 
-func NewHub() *Hub {
-	return &Hub{
-		broadcast:  make(chan *Message),
-		register:   make(chan *subscription),
-		unregister: make(chan string),
-		clients:    make(map[*subscription]bool),
+// release tells the hub that nobody reads this subscription any more.
+func (s *subscription) release() {
+	s.doneOnce.Do(func() { close(s.done) })
+}
 
-		getChannels: make(chan chan string),
-		closeAll:    make(chan struct{}),
+func (s *subscription) matches(channel string) bool {
+	return (s.isWildcard && s.glob.MatchString(channel)) || s.glob.String() == channel
+}
+
+// hub keeps the active subscriptions and delivers each message to the
+// subscriptions which match it, in order.
+//
+// The default delivery policy is to wait for the consumer: no message is
+// dropped, so a consumer which stops reading slows the connection. Releasing the
+// subscription (closing the stream) or stopping the hub ends the wait at once.
+// The set of subscriptions is guarded by a mutex, not by the goroutine of run,
+// so adding and removing a subscription never waits for a delivery.
+type hub struct {
+	mu       sync.Mutex
+	nextID   uint64
+	subs     map[uint64]*subscription
+	patterns map[string]int // subscriptions per pattern
+
+	// broadcast carries the messages the connection received.
+	broadcast chan *Message
+
+	// closeAll asks run to close the channel of every subscription and remove
+	// them. Used when the client fails permanently so that readers are released.
+	closeAll chan struct{}
+}
+
+func newHub() *hub {
+	return &hub{
+		subs:      make(map[uint64]*subscription),
+		patterns:  make(map[string]int),
+		broadcast: make(chan *Message),
+		closeAll:  make(chan struct{}),
 	}
 }
 
-// GetActiveChannels returns the list of active channels which are currently subscribed to
-func (h *Hub) GetActiveChannels() []string {
-	channels := []string{}
-	h.channels.Range(func(key, value any) bool {
-		channels = append(channels, key.(string))
+// add registers a subscription.
+func (h *hub) add(glob *matcher.Glob, out chan<- *Message) *subscription {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.nextID++
+	sub := &subscription{
+		id:         h.nextID,
+		glob:       glob,
+		out:        out,
+		isWildcard: strings.HasSuffix(glob.String(), "*"),
+		done:       make(chan struct{}),
+	}
+	h.subs[sub.id] = sub
+	h.patterns[glob.String()]++
+	return sub
+}
+
+// remove releases and removes one subscription. It reports whether it was the
+// last one on its pattern, so the caller can tell the server.
+func (h *hub) remove(sub *subscription) (last bool) {
+	sub.release()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, ok := h.subs[sub.id]; !ok {
+		return false
+	}
+	delete(h.subs, sub.id)
+	pattern := sub.glob.String()
+	if h.patterns[pattern]--; h.patterns[pattern] <= 0 {
+		delete(h.patterns, pattern)
 		return true
-	})
+	}
+	return false
+}
+
+// removePattern releases and removes every subscription on the pattern.
+func (h *hub) removePattern(pattern string) {
+	h.mu.Lock()
+	var removed []*subscription
+	for _, sub := range h.subs {
+		if sub.glob.String() == pattern {
+			removed = append(removed, sub)
+		}
+	}
+	h.mu.Unlock()
+	for _, sub := range removed {
+		h.remove(sub)
+	}
+}
+
+// activeChannels returns the patterns which are currently subscribed to.
+func (h *hub) activeChannels() []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	channels := make([]string, 0, len(h.patterns))
+	for pattern := range h.patterns {
+		channels = append(channels, pattern)
+	}
 	return channels
 }
 
-func (h *Hub) Run() {
+// match returns the subscriptions a message on channel is for.
+func (h *hub) match(channel string) []*subscription {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var matched []*subscription
+	for _, sub := range h.subs {
+		if sub.matches(channel) {
+			matched = append(matched, sub)
+		}
+	}
+	return matched
+}
+
+// run delivers messages until done is closed, then closes the channel of every
+// subscription so that their readers end.
+func (h *hub) run(done <-chan struct{}) {
+	defer h.releaseAll()
 	for {
 		select {
-		case client := <-h.register:
-			h.clients[client] = true
-			h.channels.Store(client.glob.String(), true)
-		case channel := <-h.unregister:
-			// Delete clients with the same channel pattern
-			h.channels.Delete(channel)
-			for client := range h.clients {
-				if client.glob.String() == channel {
-					delete(h.clients, client)
-				}
-			}
+		case <-done:
+			return
 		case <-h.closeAll:
-			// A channel can be registered more than once (subscriptions are
-			// registered again after a reconnect): close it once.
-			closed := make(map[chan<- *Message]struct{}, len(h.clients))
-			for client := range h.clients {
-				if _, done := closed[client.out]; !done {
-					closeSubscriber(client.out)
-					closed[client.out] = struct{}{}
-				}
-				delete(h.clients, client)
-			}
-			h.channels.Range(func(key, _ any) bool {
-				h.channels.Delete(key)
-				return true
-			})
+			h.releaseAll()
 		case message := <-h.broadcast:
-			for client := range h.clients {
-				if ((client.isWildcard && client.glob.MatchString(message.Channel)) || client.glob.String() == message.Channel) && !client.disabled {
-					client.out <- message
+			for _, sub := range h.match(message.Channel) {
+				select {
+				case sub.out <- message:
+				case <-sub.done:
+				case <-done:
+					return
 				}
 			}
+		}
+	}
+}
+
+// releaseAll closes the channel of every subscription and removes them. It runs
+// in the goroutine of run, the only one which sends to the channels.
+func (h *hub) releaseAll() {
+	h.mu.Lock()
+	subs := h.subs
+	h.subs = make(map[uint64]*subscription)
+	h.patterns = make(map[string]int)
+	h.mu.Unlock()
+
+	// A channel can be registered more than once: close it once.
+	closed := make(map[chan<- *Message]struct{}, len(subs))
+	for _, sub := range subs {
+		sub.release()
+		if _, ok := closed[sub.out]; !ok {
+			closeSubscriber(sub.out)
+			closed[sub.out] = struct{}{}
 		}
 	}
 }

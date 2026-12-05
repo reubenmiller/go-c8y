@@ -462,6 +462,31 @@ Not breaking: these fix behavior which was wrong. No signature changes.
 * `eventbinaries.Upsert` with a `Reader` sent an empty `PUT` after the `409` of the first `POST`, because the `POST` had consumed the reader. The reader is rewound when it is an `io.Seeker` which can seek and buffered in memory otherwise (a pipe such as `os.Stdin` cannot seek); a `FilePath` is opened again, as before.
 * The fake server coverage test (`TestFakeServerCoverage`) failed because the deployment manager endpoints were in neither the fake server nor the allowlist. They are in the allowlist now, and `docs/FAKESERVER_COVERAGE.md` is regenerated. `task test-ci` also runs `./internal/...` (about 5 seconds), so this test is part of the CI gate.
 
+### Realtime streams (lifecycle)
+
+Part 2a of the change `openspec/changes/realtime-streams`. No request changes: the realtime client sends the same Bayeux frames. Part 2b changes the shape of the streams (one stream type, options when subscribing).
+
+* **Breaking**: the SDK no longer registers a handler for Ctrl-C. `realtime.Client` called `signal.Notify(os.Interrupt)` on every connect and reconnect and never stopped it, so a program without a handler of its own did not end on Ctrl-C. Cancellation is the context you pass or `Stream.Close`; use `signal.NotifyContext` in your program (the examples do). `TestAPISurfaceRules` fails when a non-test file under `pkg/` imports `os/signal`.
+* **Fixed**: `Stream.Close` blocked for ever when the consumer had stopped reading while messages arrived (the hub waited for the full channel and could not serve the unsubscribe), and held every other subscription of the connection. Close now releases the hub at once. The delivery policy is unchanged: no message is dropped, so a consumer that does not read slows the connection until it closes its stream.
+* **Fixed**: closing one stream ended every stream on the same channel pattern, and the pattern was unsubscribed at the server at once. Each subscription has its own identity now; `/meta/unsubscribe` is sent when the last stream on a pattern is closed.
+* **Fixed**: a stream ended without an error when the realtime client failed for good (for example the server rejected the handshake after a reconnect). `Items` now yields the client's error once (`errors.Is(err, realtime.ErrHandshakeFailed)`, `ErrServerNoReconnect`) and `Err` returns it. A cancelled context always yields the context's error once (it depended on the select of Go before). `Close` by the consumer ends `Items` without an error (`notification2` streams used to yield `context.Canceled`), and `Close` is idempotent and safe from any goroutine.
+* **Fixed**: the reconnect of the realtime client could run twice at once, ignored `Close` while it waited between two tries, and closed a websocket without a guard. There is one reconnect loop, it stops when the client is closed, and it stops when the client fails for good. The websocket of an earlier attempt is no longer left open after a reconnect, and a write deadline set by a ping no longer makes a later write fail.
+* **Fixed**: the forwarder goroutines of `realtime.Client.SubscribeStream` with several patterns stopped on the caller's context only; they stop when the stream is closed.
+* **Fixed**: `WaitForMessages` blocked for ever when one of the messages failed; `WaitForMessage` leaked its goroutine when nobody read the result.
+* **Breaking**: the realtime client starts no goroutine in `NewClient`: the first `Connect` starts the hub and the write handler, `Close` stops them and waits for them (and ends the streams), and a later `Connect` starts them again. `Subscribe` and `Unsubscribe` on a client that was never connected, or was closed, return `realtime.ErrClientClosed` through their channel instead of a timeout after ten seconds.
+* **Breaking**: the hubs are unexported: `realtime.Hub`, `realtime.NewHub`, `(*realtime.Hub).Run`, `(*realtime.Hub).GetActiveChannels`, `notification2.Hub`, `notification2.NewHub` and `(*notification2.Hub).Run`. Nothing outside the SDK used them.
+* Added `realtime.ErrClientClosed`, `realtime.NewPatternStream` (the building block of the typed `SubscribeStream` methods) and `notification2.StreamData.GetJSONDoc`. Messages that the server publishes while the realtime client reconnects are lost; the README, the package documentation and the `SubscribeStream` documentation say so.
+
+| Before | After |
+|---|---|
+| Ctrl-C does not end a program after a realtime connect unless it has its own handler | the SDK handles no signal; use `signal.NotifyContext` or `Stream.Close` |
+| `Items` ends without an error after a rejected handshake | `Items` yields the error once, `stream.Err()` returns it |
+| `Close` of a `notification2` stream makes `Items` yield `context.Canceled` | `Items` ends without an error |
+| closing one of two streams on a pattern ends both | only the closed one ends |
+| `realtime.NewHub()`, `realtime.Hub`, `notification2.NewHub()`, `notification2.Hub` | unexported (no replacement) |
+| `NewClient` starts two goroutines | the first `Connect` starts them; `Close` stops them |
+| `Subscribe` before `Connect` times out after ten seconds | returns `realtime.ErrClientClosed` |
+
 ### Examples in CI and the last global slog calls
 
 * The example modules under `examples/` (each has its own `go.mod` with a `replace` directive to this checkout) are built and checked in CI (`task check-examples`, job `examples`): `go build` and `go vet` read-only (no `GOFLAGS=-mod=mod`), and `go mod tidy -diff` must report no change. The `go.mod` and `go.sum` of `cli-demo`, `cli-login-preference` and `device-enrollment` are tidied.

@@ -9,6 +9,15 @@
 //	defer cancel()
 //	result := client.Realtime().SubscribeStream(ctx, realtime.Alarms("*"))
 //
+// The client starts no goroutine before the first connect, and Close stops them
+// all (also a reconnect which waits for its next try) and ends the streams. It
+// handles no process signal: end a stream with the context or with Close. A
+// stream which is closed releases the connection at once, even when its
+// consumer stopped reading. After a lost connection the client reconnects, one
+// attempt loop at a time, and subscribes again; messages published meanwhile
+// are lost. A client which stops for good (a rejected handshake) ends its
+// streams with that error.
+//
 // ConnectContext aborts connecting when its context is cancelled. Under
 // api.WithDryRun nothing is connected: the upgrade request goes to the dry-run
 // handler (or is logged), and the subscribe methods return a skipped result

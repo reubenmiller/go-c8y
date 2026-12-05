@@ -2,14 +2,14 @@ Each numbered group is one SDK PR into `v2` and, where needed, one go-c8y-cli PR
 
 ## 2a. Lifecycle fixes, no shape change (SDK PR 2a, size M)
 
-- [ ] 2a.1 Regression tests first, failing on origin/v2: stalled consumer blocks `Close`; closing one of two streams on one pattern ends both; a rejected re-handshake ends `Items` without an error
-- [ ] 2a.2 Delete the signal handling in `worker()` (realtime_client.go:741-742 and its select case); add the `os/signal` import rule to `TestAPISurfaceRules`
-- [ ] 2a.3 Hub: `run(done)`, subscription id and per-subscription `done`, guarded sends, unregister by id, per-pattern count so `/meta/unsubscribe` goes out when the last stream on a pattern closes; unexport `Hub`, `NewHub`, `Run` in realtime and notification2
-- [ ] 2a.4 Realtime client: start the hub and the write handler on first connect; `done` with `closeOnce`; `Close` idempotent and waits for its goroutines; single-flight `reconnect` that selects on `done` and guards `ws.Close`
-- [ ] 2a.5 Stream: terminal cause from `Client.Err`; context checked first; `Close` with `sync.Once` and race-free fields; the same for notification2's stream
-- [ ] 2a.6 Multi-pattern `SubscribeStream`: forwarders stop on the stream's context
-- [ ] 2a.7 Tests for every scenario of specs/realtime-streams (except the shape ones of 2b), all under `-race` with the leak helper
-- [ ] 2a.8 Docs: README "Realtime" and the `SubscribeStream` godoc say that messages during a reconnect are lost and that `Close` (or the context) ends a stream; CHANGELOG
+- [x] 2a.1 Regression tests first, failing on origin/v2: stalled consumer blocks `Close`; closing one of two streams on one pattern ends both; a rejected re-handshake ends `Items` without an error
+- [x] 2a.2 Delete the signal handling in `worker()` (realtime_client.go:741-742 and its select case); add the `os/signal` import rule to `TestAPISurfaceRules`
+- [x] 2a.3 Hub: `run(done)`, subscription id and per-subscription `done`, guarded sends, unregister by id, per-pattern count so `/meta/unsubscribe` goes out when the last stream on a pattern closes; unexport `Hub`, `NewHub`, `Run` in realtime and notification2
+- [x] 2a.4 Realtime client: start the hub and the write handler on first connect; `done` with `closeOnce`; `Close` idempotent and waits for its goroutines; single-flight `reconnect` that selects on `done` and guards `ws.Close`
+- [x] 2a.5 Stream: terminal cause from `Client.Err`; context checked first; `Close` with `sync.Once` and race-free fields; the same for notification2's stream
+- [x] 2a.6 Multi-pattern `SubscribeStream`: forwarders stop on the stream's context
+- [x] 2a.7 Tests for every scenario of specs/realtime-streams (except the shape ones of 2b), all under `-race` with the leak helper
+- [x] 2a.8 Docs: README "Realtime" and the `SubscribeStream` godoc say that messages during a reconnect are lost and that `Close` (or the context) ends a stream; CHANGELOG
 
 ## 2a (CLI). Pin and check (CLI PR 2a, size S)
 

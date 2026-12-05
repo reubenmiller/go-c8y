@@ -7,8 +7,8 @@ const (
 	ActionWildcard = "*"
 )
 
-// Hub maintains the set of active subscriptions and broadcasts messages to the clients.
-type Hub struct {
+// hub maintains the set of active subscriptions and broadcasts messages to the clients.
+type hub struct {
 	// Registered clients.
 	clients map[*ClientSubscription]bool
 
@@ -22,8 +22,8 @@ type Hub struct {
 	unregister chan *ClientSubscription
 }
 
-func NewHub() *Hub {
-	return &Hub{
+func newHub() *hub {
+	return &hub{
 		broadcast:  make(chan Message),
 		register:   make(chan *ClientSubscription),
 		unregister: make(chan *ClientSubscription),
@@ -31,8 +31,8 @@ func NewHub() *Hub {
 	}
 }
 
-// Run dispatches messages until done is closed.
-func (h *Hub) Run(done <-chan struct{}) {
+// run dispatches messages until done is closed.
+func (h *hub) run(done <-chan struct{}) {
 	for {
 		select {
 		case <-done:
