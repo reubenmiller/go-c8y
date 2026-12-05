@@ -17,3 +17,11 @@ func TestQuery(t *testing.T) {
 
 	assert.Equal(t, "$filter=(type eq 'c8y_Software') and (name eq 'foo') and (softwareType eq 'bar') $orderby=name,creationTime", q)
 }
+
+func TestAndFilter(t *testing.T) {
+	assert.Equal(t, "$filter=(type eq 'x')", AndFilter("", "(type eq 'x')"))
+	assert.Equal(t, "$filter=(has(a)) and has(b) $orderby=name", AndFilter("$filter=has(a) $orderby=name", "has(b)"))
+	assert.Equal(t, "$filter=(type eq 'x') and has(b)", AndFilter("", "(type eq 'x')", "", "has(b)"))
+	assert.Equal(t, "$filter=has(a)", AndFilter("$filter=has(a)", ""))
+	assert.Equal(t, "$filter=has(b) $orderby=name", AndFilter("$orderby=name", "has(b)"))
+}
