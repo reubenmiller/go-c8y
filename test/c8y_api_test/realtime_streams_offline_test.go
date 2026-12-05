@@ -60,6 +60,18 @@ func TestRealtimeStreams_CloseDoesNotWaitForConsumer(t *testing.T) {
 		require.NoError(t, conn.PushData("/alarms/1", "CREATE", map[string]any{"id": "1", "type": "t"}))
 	}
 
+	// The connection is stalled: the event, sent after the alarms, does not
+	// reach the second stream while the first one is full. Without this wait
+	// Close could win the race with the delivery of the alarms and pass on a
+	// hub which blocks.
+	next := firstItem(other.Data.Items())
+	require.NoError(t, conn.PushData("/events/1", "CREATE", map[string]any{"id": "1", "type": "t"}))
+	select {
+	case err := <-next:
+		t.Fatalf("the connection is not stalled by the consumer which stopped reading (err=%v)", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+
 	closed := make(chan struct{})
 	go func() {
 		defer close(closed)
@@ -71,8 +83,7 @@ func TestRealtimeStreams_CloseDoesNotWaitForConsumer(t *testing.T) {
 		t.Fatal("Close did not return within a second although the consumer stopped reading")
 	}
 
-	next := firstItem(other.Data.Items())
-	require.NoError(t, conn.PushData("/events/1", "CREATE", map[string]any{"id": "1", "type": "t"}))
+	// the event which waited is delivered once the stalled stream is closed
 	select {
 	case err := <-next:
 		assert.NoError(t, err)

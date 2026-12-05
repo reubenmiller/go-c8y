@@ -13,7 +13,7 @@ Each numbered group is one SDK PR into `v2` and, where needed, one go-c8y-cli PR
 
 ## 2a (CLI). Pin and check (CLI PR 2a, size S)
 
-- [ ] 2a.9 Pin the SDK PR head; run `test-cli-realtime`, `test-go-offline` and the 8 `*subscribe.manual.go` commands against the fake server with no expectation change
+- [x] 2a.9 Pin the SDK PR head; run `test-cli-realtime`, `test-go-offline` and the 8 `*subscribe.manual.go` commands against the fake server with no expectation change
 - [ ] 2a.10 Apply the user's answer to the open question of design.md D3 (exit code of a terminal realtime error); if it is 100, extend `realtimeConnectError` (pkg/c8ystream/realtime.go:81) with `errors.Is` on the realtime errors, with a test
 
 ## 2b. One stream type, options at subscribe (SDK PR 2b, size M)
