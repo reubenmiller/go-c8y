@@ -69,9 +69,9 @@ func WithLengthConstraints(minimum int, maximum int) PasswordOption {
 	}
 }
 
-// WithUrlCompatibleSymbols sets the number of symbols to use when generating a password and use symbols that
+// WithURLCompatibleSymbols sets the number of symbols to use when generating a password and use symbols that
 // don't require additional URL encoding
-func WithUrlCompatibleSymbols(num int) PasswordOption {
+func WithURLCompatibleSymbols(num int) PasswordOption {
 	return func(c *PasswordConfig) error {
 		if num >= 0 {
 			c.numSymbols = num

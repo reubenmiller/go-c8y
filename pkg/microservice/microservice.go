@@ -30,8 +30,20 @@ type Options struct {
 	SupportedOperations AgentSupportedOperations
 	AgentInformation    AgentInformation
 
-	// HTTPClient is an optional custom HTTP client used to control transport, proxy, and TLS settings.
-	HTTPClient *http.Client
+	// Host is the base URL of the Cumulocity platform. Empty uses the
+	// C8Y_BASEURL environment variable (the platform sets it in every
+	// microservice container).
+	Host string
+
+	// Transport sends the requests of the API client and the requests which
+	// validate the credentials of a caller, so it carries the proxy and TLS
+	// settings of both. nil uses a copy of the default transport.
+	//
+	// The API client replaces the TLSClientConfig of a *http.Transport with
+	// its own settings (see api.ClientOptions.InsecureSkipVerify). A transport
+	// with TLS settings of its own, for example a client certificate, is
+	// given wrapped in another http.RoundTripper.
+	Transport http.RoundTripper
 
 	// Logger receives the log messages of the microservice and of its API
 	// client (see api.ClientOptions.Logger). nil uses slog.Default().
@@ -41,7 +53,9 @@ type Options struct {
 // New returns a new microservice instance without contacting the Cumulocity
 // platform. Bootstrap credentials are read automatically from the
 // C8Y_BOOTSTRAP_TENANT, C8Y_BOOTSTRAP_USER and C8Y_BOOTSTRAP_PASSWORD
-// environment variables, and the Cumulocity host from C8Y_BASEURL.
+// environment variables, and the Cumulocity host from C8Y_BASEURL unless
+// Options.Host is set. A program which must not read the environment (a test)
+// sets the variables first, for example with t.Setenv.
 //
 // Call Bootstrap() afterwards to load the application metadata and the
 // per-tenant service users:
@@ -59,6 +73,12 @@ func New(opts Options) (*Microservice, error) {
 	config := NewConfiguration()
 	config.Logger = opts.Logger
 	config.InitConfiguration()
+	host := opts.Host
+	if host == "" {
+		host = config.GetHost()
+	} else {
+		config.viper.Set("c8y.host", host)
+	}
 
 	// c8y_Configuration is always included so operators can update the config
 	supportedOperations := AgentSupportedOperations{"c8y_Configuration"}
@@ -68,16 +88,13 @@ func New(opts Options) (*Microservice, error) {
 		Config:              config,
 		SupportedOperations: supportedOperations,
 		AgentInformation:    opts.AgentInformation,
-		RealtimeClientCache: NewRealtimeClientCache(config.GetHost()),
+		RealtimeClientCache: NewRealtimeClientCache(host),
 	}
 	ms.RealtimeClientCache.Logger = opts.Logger
 
 	// Build a bootstrap client from C8Y_BOOTSTRAP_* environment variables.
 	// This client is used for application-level calls (e.g. listing subscriptions).
-	bootstrapOpts := api.ClientOptions{BaseURL: config.GetHost(), Logger: opts.Logger}
-	if opts.HTTPClient != nil {
-		bootstrapOpts.Transport = opts.HTTPClient.Transport
-	}
+	bootstrapOpts := api.ClientOptions{BaseURL: host, Logger: opts.Logger, Transport: opts.Transport}
 	ms.transport = ensureTransport(&bootstrapOpts)
 	client, err := NewBootstrapClient(bootstrapOpts)
 	if err != nil {
@@ -109,38 +126,6 @@ func (m *Microservice) Bootstrap(ctx context.Context) error {
 		return fmt.Errorf("failed to load service users (are the bootstrap credentials correct?): %w", err)
 	}
 	return nil
-}
-
-// NewMicroservice creates a Microservice with a custom host and optional client
-// option overrides. Unlike New it does not call Config.InitConfiguration() or
-// RefreshServiceUsers() – the caller is responsible for doing so.
-// Bootstrap credentials are read from the C8Y_BOOTSTRAP_* environment variables.
-// It returns an error when the host is missing or not a valid URL.
-func NewMicroservice(host string, clientOpts ...func(*api.ClientOptions)) (*Microservice, error) {
-	opts := api.ClientOptions{}
-	for _, o := range clientOpts {
-		o(&opts)
-	}
-	if host != "" {
-		opts.BaseURL = host
-	}
-	transport := ensureTransport(&opts)
-	client, err := NewBootstrapClient(opts)
-	if err != nil {
-		return nil, err
-	}
-
-	config := NewConfiguration()
-	config.Logger = opts.Logger
-	ms := &Microservice{
-		Client:              client,
-		transport:           transport,
-		Config:              config,
-		RealtimeClientCache: NewRealtimeClientCache(host),
-	}
-	ms.RealtimeClientCache.Logger = opts.Logger
-	ms.installClientMiddleware()
-	return ms, nil
 }
 
 // ensureTransport returns the transport the client of opts sends requests

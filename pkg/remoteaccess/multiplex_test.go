@@ -18,9 +18,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/hashicorp/yamux"
 	"github.com/multiformats/go-multistream"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsconnadapter"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
-	"github.com/reubenmiller/go-c8y/v2/pkg/wsconnadapter"
 )
 
 // fakeRemoteAccess emulates the Cumulocity remote access endpoint and the device side

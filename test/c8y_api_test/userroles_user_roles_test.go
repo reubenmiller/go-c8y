@@ -16,9 +16,8 @@ func Test_UserRoles_Users_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
-	result := client.UserRoles.Users.List(ctx, users.ListOptions{
+	result := client.UserRoles.Users.List(ctx, "user1", users.ListOptions{
 		Tenant: "t12345",
-		UserID: "user1",
 	})
 
 	assert.NoError(t, result.Err)
@@ -29,9 +28,8 @@ func Test_UserRoles_Users_List_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.UserRoles.Users.List(ctx, users.ListOptions{
+	result := client.UserRoles.Users.List(ctx, "myuser", users.ListOptions{
 		Tenant: "t99999",
-		UserID: "myuser",
 	})
 
 	require.NotNil(t, result.Request)
@@ -46,12 +44,11 @@ func Test_UserRoles_Users_List_Pagination(t *testing.T) {
 
 	opts := users.ListOptions{
 		Tenant: "t12345",
-		UserID: "user1",
 	}
 	opts.PageSize = 5
 	opts.WithTotalElements = true
 
-	prepared := client.UserRoles.Users.List(ctx, opts)
+	prepared := client.UserRoles.Users.List(ctx, "user1", opts)
 
 	require.True(t, prepared.IsDeferred())
 	require.NotNil(t, prepared.Request)

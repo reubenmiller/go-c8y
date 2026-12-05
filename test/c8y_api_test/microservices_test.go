@@ -7,9 +7,9 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/tools/microservice_builder"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
-	"github.com/reubenmiller/go-c8y/v2/pkg/tools/microservice_builder"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )

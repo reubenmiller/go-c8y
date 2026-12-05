@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +18,7 @@ func Test_BulkRegistrationRecordCollectionMixed(t *testing.T) {
 		csvContents,
 		model.BulkRegistrationRecord{
 			ID:       "device02",
-			AuthType: model.BulkRegistrationAuthTypeCertificates,
+			AuthType: types.BulkRegistrationAuthTypeCertificates,
 			Name:     "device02",
 			Type:     "macOS",
 			IDType:   "c8y_Serial",
@@ -25,7 +26,7 @@ func Test_BulkRegistrationRecordCollectionMixed(t *testing.T) {
 		},
 		model.BulkRegistrationRecord{
 			ID:          "device03",
-			AuthType:    model.BulkRegistrationAuthTypeBasic,
+			AuthType:    types.BulkRegistrationAuthTypeBasic,
 			Credentials: "pass12345",
 			Name:        "device03",
 			Type:        "Windows",
@@ -50,7 +51,7 @@ func Test_BulkRegistrationRecordCollectionWithOneTimePassword(t *testing.T) {
 		csvContents,
 		model.BulkRegistrationRecord{
 			ID:            "device01",
-			AuthType:      model.BulkRegistrationAuthTypeCertificates,
+			AuthType:      types.BulkRegistrationAuthTypeCertificates,
 			EnrollmentOTP: "dummy",
 			Name:          "device01",
 			Type:          "linux",

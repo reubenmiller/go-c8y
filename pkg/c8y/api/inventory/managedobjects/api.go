@@ -146,7 +146,7 @@ type ListOptions struct {
 	ChildDeviceID string `url:"childDeviceId,omitempty"`
 
 	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
-	Ids []string `url:"ids,omitempty,comma"`
+	IDs []string `url:"ids,omitempty,comma"`
 
 	Query string `url:"query,omitempty"`
 
@@ -259,8 +259,8 @@ func (s *Service) updateBulkB(managedObjects []any) *httpcore.TryRequest {
 type ListSupportedMeasurementsOptions struct{}
 
 // List of supported measurement types for a given managed object
-func (s *Service) ListSupportedMeasurements(ctx context.Context, ID string, opt ListSupportedMeasurementsOptions) op.Result[jsonmodels.SupportedMeasurements] {
-	return httpcore.Execute(ctx, s.listSupportedMeasurementsB(ID), jsonmodels.NewSupportedMeasurements)
+func (s *Service) ListSupportedMeasurements(ctx context.Context, id string, opt ListSupportedMeasurementsOptions) op.Result[jsonmodels.SupportedMeasurements] {
+	return httpcore.Execute(ctx, s.listSupportedMeasurementsB(id), jsonmodels.NewSupportedMeasurements)
 }
 
 func (s *Service) listSupportedMeasurementsB(ID string) *httpcore.TryRequest {
@@ -276,8 +276,8 @@ func (s *Service) listSupportedMeasurementsB(ID string) *httpcore.TryRequest {
 type ListSupportedSeriesOptions struct{}
 
 // List of supported measurement series for a given managed object
-func (s *Service) ListSupportedSeries(ctx context.Context, ID string, opt ListSupportedSeriesOptions) op.Result[jsonmodels.SupportedSeries] {
-	return httpcore.Execute(ctx, s.listSupportedSeriesB(ID), jsonmodels.NewSupportedSeries)
+func (s *Service) ListSupportedSeries(ctx context.Context, id string, opt ListSupportedSeriesOptions) op.Result[jsonmodels.SupportedSeries] {
+	return httpcore.Execute(ctx, s.listSupportedSeriesB(id), jsonmodels.NewSupportedSeries)
 }
 func (s *Service) listSupportedSeriesB(ID string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
@@ -292,8 +292,8 @@ func (s *Service) listSupportedSeriesB(ID string) *httpcore.TryRequest {
 type GetAvailabilityOptions struct{}
 
 // GetAvailability retrieves the date when a managed object last sent a message to Cumulocity.
-func (s *Service) GetAvailability(ctx context.Context, ID string, opt GetAvailabilityOptions) op.Result[jsonmodels.ManagedObjectAvailability] {
-	return httpcore.Execute(ctx, s.getAvailabilityB(ID), jsonmodels.NewManagedObjectAvailability)
+func (s *Service) GetAvailability(ctx context.Context, id string, opt GetAvailabilityOptions) op.Result[jsonmodels.ManagedObjectAvailability] {
+	return httpcore.Execute(ctx, s.getAvailabilityB(id), jsonmodels.NewManagedObjectAvailability)
 }
 
 func (s *Service) getAvailabilityB(ID string) *httpcore.TryRequest {
@@ -309,8 +309,8 @@ func (s *Service) getAvailabilityB(ID string) *httpcore.TryRequest {
 type GetUserOptions struct{}
 
 // GetUser retrieves the device owner's username and enabled state for a managed object.
-func (s *Service) GetUser(ctx context.Context, ID string, opt GetUserOptions) op.Result[jsonmodels.ManagedObjectUser] {
-	return httpcore.Execute(ctx, s.getUserB(ID), jsonmodels.NewManagedObjectUser)
+func (s *Service) GetUser(ctx context.Context, id string, opt GetUserOptions) op.Result[jsonmodels.ManagedObjectUser] {
+	return httpcore.Execute(ctx, s.getUserB(id), jsonmodels.NewManagedObjectUser)
 }
 
 func (s *Service) getUserB(ID string) *httpcore.TryRequest {
@@ -331,8 +331,8 @@ type UpdateUserOptions struct {
 
 // UpdateUser updates the device owner's enabled state for a managed object
 // with opt.Body.
-func (s *Service) UpdateUser(ctx context.Context, ID string, opt UpdateUserOptions) op.Result[jsonmodels.ManagedObjectUser] {
-	return httpcore.Execute(ctx, s.updateUserB(ID, opt.Body), jsonmodels.NewManagedObjectUser)
+func (s *Service) UpdateUser(ctx context.Context, id string, opt UpdateUserOptions) op.Result[jsonmodels.ManagedObjectUser] {
+	return httpcore.Execute(ctx, s.updateUserB(id, opt.Body), jsonmodels.NewManagedObjectUser)
 }
 
 func (s *Service) updateUserB(ID string, body any) *httpcore.TryRequest {
@@ -467,16 +467,16 @@ type SubscribeStreamOptions = stream.Options
 //	if err := stream.Err(); err != nil {
 //	    return err
 //	}
-func (s *Service) SubscribeStream(ctx context.Context, ID string, opt SubscribeStreamOptions) op.Result[*ManagedObjectStream] {
+func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeStreamOptions) op.Result[*ManagedObjectStream] {
 	// A device reference that is not an id (or "*") is resolved first.
-	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
+	if id != "" && id != "*" && !source.IsID(id) {
+		resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
 			return op.Failed[*ManagedObjectStream](err, false)
 		}
-		ID = resolvedID
+		id = resolvedID
 	}
-	pattern := realtime.ManagedObjects(ID)
+	pattern := realtime.ManagedObjects(id)
 	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
 		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.ManagedObject]](ctx, s.svc.Realtime(), err, pattern); ok {

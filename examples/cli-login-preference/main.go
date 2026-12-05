@@ -443,7 +443,7 @@ func main() {
 
 	fmt.Fprintln(os.Stderr, "Authenticated")
 	fmt.Fprintf(os.Stderr, "  Method:  %s\n", usedMethod)
-	fmt.Fprintf(os.Stderr, "  User:    %s\n", userResult.Data.UserName())
+	fmt.Fprintf(os.Stderr, "  User:    %s\n", userResult.Data.Username())
 	fmt.Fprintf(os.Stderr, "  Tenant:  %s\n", tenantResult.Data.Name())
 	fmt.Fprintf(os.Stderr, "  Domain:  %s\n", tenantResult.Data.DomainName())
 

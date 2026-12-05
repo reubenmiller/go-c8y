@@ -45,7 +45,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/currentmicroservice"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices/loggers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/retentionrules"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/smartresttemplates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants"
@@ -228,16 +228,16 @@ func restCases() []restCase {
 		}},
 		// remote access configurations
 		{"remoteaccess.Get", func(c *Client) error {
-			return c.RemoteAccess.Configurations.Get(ctx, "42", "3", remoteaccess_configurations.GetOptions{}).Err
+			return c.RemoteAccess.Configurations.Get(ctx, "42", "3", configurations.GetOptions{}).Err
 		}},
 		{"remoteaccess.Get name", func(c *Client) error {
-			return c.RemoteAccess.Configurations.Get(ctx, "name:dev01", "3", remoteaccess_configurations.GetOptions{}).Err
+			return c.RemoteAccess.Configurations.Get(ctx, "name:dev01", "3", configurations.GetOptions{}).Err
 		}},
 		{"remoteaccess.Update", func(c *Client) error {
-			return c.RemoteAccess.Configurations.Update(ctx, "name:dev01", "3", remoteaccess_configurations.UpdateOptions{Body: raw}).Err
+			return c.RemoteAccess.Configurations.Update(ctx, "name:dev01", "3", configurations.UpdateOptions{Body: raw}).Err
 		}},
 		{"remoteaccess.Delete", func(c *Client) error {
-			return c.RemoteAccess.Configurations.Delete(ctx, "42", "3", remoteaccess_configurations.DeleteOptions{}).Err
+			return c.RemoteAccess.Configurations.Delete(ctx, "42", "3", configurations.DeleteOptions{}).Err
 		}},
 		// tenants
 		{"tenants.Create", func(c *Client) error { return c.Tenants.Create(ctx, tenants.CreateOptions{Body: raw}).Err }},
@@ -576,7 +576,7 @@ func TestRestIdentity_TenantFromOptions(t *testing.T) {
 			return c.Identity.Get(ctx, "c8y_Serial", "ABC", identity.GetOptions{}).Err
 		}, "GET /identity/externalIds/c8y_Serial/ABC"},
 		{"remoteaccess.Get", func(c *Client) error {
-			return c.RemoteAccess.Configurations.Get(ctx, "42", "3", remoteaccess_configurations.GetOptions{}).Err
+			return c.RemoteAccess.Configurations.Get(ctx, "42", "3", configurations.GetOptions{}).Err
 		}, "GET /service/remoteaccess/devices/42/configurations/3"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

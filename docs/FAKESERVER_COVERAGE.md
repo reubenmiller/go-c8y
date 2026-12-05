@@ -247,11 +247,11 @@ for a new SDK endpoint that is neither handled nor listed.
 | operations | POST | `/devicecontrol/operations` | yes |
 | operations | GET | `/devicecontrol/operations/{id}` | yes |
 | operations | PUT | `/devicecontrol/operations/{id}` | yes |
-| remoteaccess/remoteaccess_configurations | GET | `/service/remoteaccess/devices/{managedObjectID}/configurations` | yes |
-| remoteaccess/remoteaccess_configurations | POST | `/service/remoteaccess/devices/{managedObjectID}/configurations` | yes |
-| remoteaccess/remoteaccess_configurations | DELETE | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
-| remoteaccess/remoteaccess_configurations | GET | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
-| remoteaccess/remoteaccess_configurations | PUT | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
+| remoteaccess/configurations | GET | `/service/remoteaccess/devices/{managedObjectID}/configurations` | yes |
+| remoteaccess/configurations | POST | `/service/remoteaccess/devices/{managedObjectID}/configurations` | yes |
+| remoteaccess/configurations | DELETE | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
+| remoteaccess/configurations | GET | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
+| remoteaccess/configurations | PUT | `/service/remoteaccess/devices/{managedObjectID}/configurations/{id}` | yes |
 | repository/configuration | GET | `/inventory/managedObjects` | yes |
 | repository/configuration | POST | `/inventory/managedObjects` | yes |
 | repository/configuration | DELETE | `/inventory/managedObjects/{id}` | yes |
@@ -352,7 +352,7 @@ for a new SDK endpoint that is neither handled nor listed.
 | ui/plugins | DELETE | `/application/applications/{id}` | yes |
 | ui/plugins | GET | `/application/applications/{id}` | yes |
 | ui/plugins | PUT | `/application/applications/{id}` | yes |
-| usergroups | GET | `/user/{tenantId}/groupByName/{groupName}` | yes |
+| usergroups | GET | `/user/{tenantId}/groupByName/{name}` | yes |
 | usergroups | GET | `/user/{tenantId}/groups` | yes |
 | usergroups | POST | `/user/{tenantId}/groups` | yes |
 | usergroups | DELETE | `/user/{tenantId}/groups/{id}` | yes |

@@ -1,4 +1,4 @@
-package zipUtilities
+package ziputil
 
 import (
 	"archive/zip"

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pipeline"
 	"github.com/stretchr/testify/assert"
@@ -71,11 +71,13 @@ func (lp *lifecyclePlatform) setUsers(users ...model.ServiceUser) {
 	lp.mu.Unlock()
 }
 
-func newLifecycleMicroservice(lp *lifecyclePlatform) *Microservice {
-	ms, err := NewMicroservice(lp.server.URL, func(o *api.ClientOptions) {
-		o.Auth = authentication.AuthOptions{Tenant: "management", Username: "bootstrap", Password: "x",
-			AuthType: []authentication.AuthType{authentication.AuthTypeBasic}}
-	})
+func newLifecycleMicroservice(t *testing.T, lp *lifecyclePlatform) *Microservice {
+	t.Helper()
+	// New reads the bootstrap credentials from the environment
+	t.Setenv(microservices.EnvironmentBootstrapTenant, "management")
+	t.Setenv(microservices.EnvironmentBootstrapUsername, "bootstrap")
+	t.Setenv(microservices.EnvironmentBootstrapPassword, "x")
+	ms, err := New(Options{Host: lp.server.URL})
 	if err != nil {
 		panic(err)
 	}
@@ -131,7 +133,7 @@ func (r *recorder) options(interval time.Duration) WatchOptions {
 
 func Test_WatchSubscriptions_Lifecycle(t *testing.T) {
 	lp := newLifecyclePlatform(t, userT2, userT1)
-	ms := newLifecycleMicroservice(lp)
+	ms := newLifecycleMicroservice(t, lp)
 	rec := &recorder{}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -171,7 +173,7 @@ func Test_WatchSubscriptions_Lifecycle(t *testing.T) {
 
 func Test_WatchSubscriptions_NoRefreshOnMiss(t *testing.T) {
 	lp := newLifecyclePlatform(t, userT1)
-	ms := newLifecycleMicroservice(lp)
+	ms := newLifecycleMicroservice(t, lp)
 	rec := &recorder{}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -196,7 +198,7 @@ func Test_WatchSubscriptions_NoRefreshOnMiss(t *testing.T) {
 
 func Test_WatchSubscriptions_CallbackErrorDoesNotStop(t *testing.T) {
 	lp := newLifecyclePlatform(t, userT1)
-	ms := newLifecycleMicroservice(lp)
+	ms := newLifecycleMicroservice(t, lp)
 	rec := &recorder{}
 	opts := rec.options(20 * time.Millisecond)
 	opts.OnTenantAdded = func(ctx context.Context, u model.ServiceUser) error {
@@ -251,7 +253,7 @@ func Test_ForEachTenant_ConcurrentWithErrorTolerance(t *testing.T) {
 
 func Test_Settings_PerTenantAndCached(t *testing.T) {
 	lp := newLifecyclePlatform(t, userT1, userT2)
-	ms := newLifecycleMicroservice(lp)
+	ms := newLifecycleMicroservice(t, lp)
 	require.NoError(t, ms.RefreshServiceUsers(context.Background()))
 
 	s1, err := ms.Settings(ms.WithServiceUser(context.Background(), "t1"))
@@ -272,7 +274,7 @@ func Test_Bootstrap_PerTenantIsolation(t *testing.T) {
 	t.Setenv("C8Y_TENANT", "t5")
 	t.Setenv("C8Y_USER", "service_app")
 	t.Setenv("C8Y_PASSWORD", "p5")
-	ms := newLifecycleMicroservice(lp)
+	ms := newLifecycleMicroservice(t, lp)
 
 	require.NoError(t, ms.Bootstrap(context.Background()))
 	u, ok := ms.GetServiceUser("")
@@ -284,7 +286,7 @@ func Test_Bootstrap_PerTenantIsolation(t *testing.T) {
 func Test_ApplicationKeyHeader(t *testing.T) {
 	lp := newLifecyclePlatform(t, userT1)
 	t.Setenv("APPLICATION_KEY", "abc")
-	ms := newLifecycleMicroservice(lp)
+	ms := newLifecycleMicroservice(t, lp)
 
 	require.NoError(t, ms.RefreshServiceUsers(context.Background()))
 	lp.mu.Lock()

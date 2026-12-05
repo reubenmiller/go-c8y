@@ -494,15 +494,15 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 }
 
 // Get retrieves a configuration
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Configuration] {
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.Configuration] {
 	// Resolve ID (supports "name:...", "query:...", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Configuration](err, false)
 	}
@@ -608,15 +608,15 @@ func withDefaults(body any) any {
 // Delete a configuration. The ID is an id or a resolver form (name:, query:); a
 // reference which matches no configuration is an error, and so is a 404 for a
 // configuration which is gone; .IgnoreNotFound() accepts both.
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:...", "query:...", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

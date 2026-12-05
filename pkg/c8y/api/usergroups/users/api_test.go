@@ -9,12 +9,13 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 	"resty.dev/v3"
 )
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}, membership.Resolvers{}), ts.Close
 }
 
 // TestList verifies the user reference collection is requested at the per-group
@@ -29,7 +30,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.List(context.Background(), ListOptions{Tenant: "t1", GroupID: "42"})
+	result := svc.List(context.Background(), "42", ListOptions{Tenant: "t1"})
 	if result.Err != nil {
 		t.Fatalf("List: %v", result.Err)
 	}
@@ -46,12 +47,12 @@ func TestList(t *testing.T) {
 	if len(users) != 1 {
 		t.Fatalf("got %d users, want 1", len(users))
 	}
-	if got := users[0].UserName(); got != "peterpi@example.com" {
-		t.Errorf("user.UserName() = %q, want peterpi@example.com (reference unwrapped to embedded user)", got)
+	if got := users[0].Username(); got != "peterpi@example.com" {
+		t.Errorf("user.Username() = %q, want peterpi@example.com (reference unwrapped to embedded user)", got)
 	}
 }
 
-// TestAssignUser verifies the user reference body is POSTed as-is to the
+// TestAssignUser verifies the user reference body (a self link is sent as it is) is POSTed to the
 // per-group users endpoint and the created reference (self + nested user) is
 // returned.
 func TestAssignUser(t *testing.T) {
@@ -67,8 +68,7 @@ func TestAssignUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	body := map[string]any{"user": map[string]any{"self": "http://x/user/t1/users/peterpi%40example.com"}}
-	result := svc.AssignUser(context.Background(), AssignUserOptions{Tenant: "t1", GroupID: "42", Body: body})
+	result := svc.AssignUser(context.Background(), "42", "http://x/user/t1/users/peterpi%40example.com", AssignUserOptions{Tenant: "t1"})
 	if result.Err != nil {
 		t.Fatalf("AssignUser: %v", result.Err)
 	}
@@ -102,7 +102,7 @@ func TestUnassignUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.UnassignUser(context.Background(), UnassignUserOptions{Tenant: "t1", GroupID: "42", UserID: "peterpi@example.com"})
+	result := svc.UnassignUser(context.Background(), "42", "peterpi@example.com", UnassignUserOptions{Tenant: "t1"})
 	if result.Err != nil {
 		t.Fatalf("UnassignUser: %v", result.Err)
 	}

@@ -18,10 +18,10 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsurl"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
-	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
-	"github.com/reubenmiller/go-c8y/v2/pkg/wsurl"
 	"golang.org/x/net/publicsuffix"
 )
 
@@ -1383,13 +1383,13 @@ func (c *Client) WaitForMessages(ids ...string) chan error {
 // WaitForMessage waits for a message with the corresponding id to be sent by the server.
 // The channel delivers the result once (nil, an error of the client, a timeout, or
 // ErrClientClosed when the client is closed meanwhile), then closes.
-func (c *Client) WaitForMessage(ID string) chan error {
+func (c *Client) WaitForMessage(id string) chan error {
 	out := make(chan error, 1)
 
 	waitInterval := 10 * time.Second
 	life := c.currentLife()
 
-	c.log().Debug("Waiting for message", "id", ID)
+	c.log().Debug("Waiting for message", "id", id)
 
 	go func() {
 		ticker := time.NewTicker(200 * time.Millisecond)
@@ -1403,8 +1403,8 @@ func (c *Client) WaitForMessage(ID string) chan error {
 			select {
 			case <-ticker.C:
 				// c.log().Info("Checking if ID has been removed")
-				if _, exists := c.pendingRequests.Load(ID); !exists {
-					c.log().Debug("Received message", "id", ID)
+				if _, exists := c.pendingRequests.Load(id); !exists {
+					c.log().Debug("Received message", "id", id)
 					out <- c.Err()
 					return
 				}

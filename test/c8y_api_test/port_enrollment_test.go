@@ -18,6 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificateauthority"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -99,7 +100,7 @@ func Test_Enrollment_Register(t *testing.T) {
 		csvContents,
 		model.BulkRegistrationRecord{
 			ID:            deviceID,
-			AuthType:      model.BulkRegistrationAuthTypeCertificates,
+			AuthType:      types.BulkRegistrationAuthTypeCertificates,
 			EnrollmentOTP: otp,
 			Name:          deviceID,
 			Type:          "test_ci_reg",

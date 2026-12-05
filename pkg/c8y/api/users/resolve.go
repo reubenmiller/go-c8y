@@ -45,7 +45,7 @@ func (s *Service) resolveID(ctx context.Context, identifier string, meta map[str
 	it := s.ListAll(ctx, opts)
 	var candidates []refresolve.Candidate
 	for item := range it.Items() {
-		candidates = append(candidates, refresolve.Candidate{ID: item.ID(), Names: []string{item.UserName()}})
+		candidates = append(candidates, refresolve.Candidate{ID: item.ID(), Names: []string{item.Username()}})
 	}
 	if err := it.Err(); err != nil {
 		return "", err

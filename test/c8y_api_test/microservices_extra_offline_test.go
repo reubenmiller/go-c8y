@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -84,8 +85,8 @@ func Test_Microservices_NewManifest_FromJSON(t *testing.T) {
 	}`)))
 	require.NoError(t, err)
 	assert.Equal(t, "svc", manifest.Name)
-	assert.Equal(t, microservices.APIVersion("v2"), manifest.APIVersion)
-	assert.Equal(t, microservices.IsolationPerTenant, manifest.Isolation)
+	assert.Equal(t, types.APIVersion("v2"), manifest.APIVersion)
+	assert.Equal(t, types.IsolationPerTenant, manifest.Isolation)
 }
 
 func Test_Microservices_NewOption(t *testing.T) {

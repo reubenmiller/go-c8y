@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -22,23 +23,28 @@ import (
 var apiGroups = "/user/{tenantId}/groups"
 var apiGroup = "/user/{tenantId}/groups/{id}"
 var apiGroupsWithUser = "/user/{tenantId}/users/{id}/groups"
-var apiGroupByName = "/user/{tenantId}/groupByName/{groupName}"
+var apiGroupByName = "/user/{tenantId}/groupByName/{name}"
 
 var paramID = "id"
-var paramGroupName = "groupName"
+var paramName = "name"
 
 const resultProperty = "groups"
 
-func newService(s *httpcore.Service) *Service {
-	return &Service{
-		svc:   *s,
-		Users: servicefactory.New[*users.Service](s),
+// newService creates the user groups service. r gives the resolver of the
+// users, which the membership service uses to resolve its user references.
+func newService(s *httpcore.Service, r membership.Resolvers) *Service {
+	svc := &Service{svc: *s, resolvers: r}
+	r.Group = func(ctx context.Context, tenant, ref string) (string, error) {
+		return svc.resolveID(ctx, tenant, ref, nil)
 	}
+	svc.Users = servicefactory.New1[*users.Service](s, r)
+	return svc
 }
 
 // Service provides api to manage user groups and their member users.
 type Service struct {
-	svc httpcore.Service
+	svc       httpcore.Service
+	resolvers membership.Resolvers
 	// Users manages the users that belong to a group (group membership).
 	Users *users.Service
 }
@@ -114,7 +120,7 @@ func (s *Service) resolveID(ctx context.Context, tenant, ref string, meta map[st
 	case "id":
 		return value, nil
 	case "name":
-		result := s.GetByName(ctx, GetByNameOptions{Tenant: tenant, GroupName: value})
+		result := s.GetByName(ctx, value, GetByNameOptions{Tenant: tenant})
 		if result.Err != nil {
 			// the group name endpoint answers 404 for a name which matches nothing
 			var apiErr *core.Error
@@ -160,22 +166,25 @@ func (s *Service) getB(id string, opt GetOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetByNameOptions are the options of [Service.GetByName].
 type GetByNameOptions struct {
-	GroupName string
-	Tenant    string
+	// Tenant is the tenant of the group. Defaults to the tenant of the client.
+	Tenant string `url:"-"`
 }
 
-// Get a group by name
-func (s *Service) GetByName(ctx context.Context, opt GetByNameOptions) op.Result[jsonmodels.UserGroup] {
-	return httpcore.Execute(ctx, s.getByNameB(opt), jsonmodels.NewUserGroup)
+// GetByName gets a group by its name. It sends one request,
+// GET /user/{tenant}/groupByName/{name}; name is the exact name, not a
+// "name:<name>" reference (see [Service.Get] for the reference forms).
+func (s *Service) GetByName(ctx context.Context, name string, opt GetByNameOptions) op.Result[jsonmodels.UserGroup] {
+	return httpcore.Execute(ctx, s.getByNameB(name, opt), jsonmodels.NewUserGroup)
 }
 
-func (s *Service) getByNameB(opt GetByNameOptions) *httpcore.TryRequest {
+func (s *Service) getByNameB(name string, opt GetByNameOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramGroupName, opt.GroupName).
+		SetPathParam(paramName, name).
 		SetURL(apiGroupByName)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -273,25 +282,29 @@ type ListByUserOptions struct {
 	// Defaults to the current tenant
 	Tenant string `url:"-"`
 
-	UserID string `url:"-"`
-
 	pagination.PaginationOptions
 }
 
-// List groups that contain a given user in the tenant
-func (s *Service) ListByUser(ctx context.Context, opt ListByUserOptions) op.Result[jsonmodels.UserGroup] {
-	return httpcore.ExecuteCollection(ctx, s.listByUserB(opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
+// ListByUser lists the groups that contain a user in the tenant. user is a user
+// id (the user name), a self link or a name with "*" wildcards, as the user of
+// [Service.Users].
+func (s *Service) ListByUser(ctx context.Context, user string, opt ListByUserOptions) op.Result[jsonmodels.UserGroup] {
+	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
+	if err != nil {
+		return op.Failed[jsonmodels.UserGroup](err, false)
+	}
+	return httpcore.ExecuteCollection(ctx, s.listByUserB(user, opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }
 
-func (s *Service) listByUserB(opt ListByUserOptions) *httpcore.TryRequest {
+func (s *Service) listByUserB(user string, opt ListByUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.UserID).
+		SetPathParam(paramID, user).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiGroupsWithUser)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-func init() { servicefactory.Register(newService) }
+func init() { servicefactory.Register1(newService) }

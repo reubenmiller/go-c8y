@@ -49,11 +49,9 @@ func TestUserService_List(t *testing.T) {
 	firstUser, firstUserErr := collection.First()
 	require.NoError(t, firstUserErr)
 
-	user := client.Users.GetByUsername(context.Background(), users.GetByUsernameOptions{
-		Username: firstUser.UserName(),
-	})
+	user := client.Users.GetByUsername(context.Background(), firstUser.Username(), users.GetByUsernameOptions{})
 	assert.NoError(t, user.Err)
-	assert.Equal(t, firstUser.UserName(), user.Data.UserName())
+	assert.Equal(t, firstUser.Username(), user.Data.Username())
 }
 
 func Test_GetUserTFA(t *testing.T) {

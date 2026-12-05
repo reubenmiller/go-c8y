@@ -15,7 +15,7 @@
 //		Context:      "mo",
 //		Subscription: "alarms",
 //		Source:       map[string]any{"id": "12345"},
-//		SubscriptionFilter: notification2.SubscriptionFilter{Apis: []string{"alarms"}},
+//		SubscriptionFilter: notification2.SubscriptionFilter{APIs: []string{"alarms"}},
 //	})
 //	fmt.Println(created.Err)
 package notification2

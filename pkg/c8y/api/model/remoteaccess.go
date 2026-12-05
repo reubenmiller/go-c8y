@@ -1,23 +1,9 @@
 package model
 
-import "encoding/json"
+import (
+	"encoding/json"
 
-type RemoteAccessProtocol string
-
-const (
-	RemoteAccessProtocolPassthrough RemoteAccessProtocol = "PASSTHROUGH"
-	RemoteAccessProtocolSSH         RemoteAccessProtocol = "SSH"
-	RemoteAccessProtocolVNC         RemoteAccessProtocol = "VNC"
-	RemoteAccessProtocolTelnet      RemoteAccessProtocol = "TELNET"
-)
-
-type RemoteAccessCredentialsType string
-
-const (
-	RemoteAccessCredentialsTypeNone         RemoteAccessCredentialsType = "NONE"
-	RemoteAccessCredentialsTypeUserPassword RemoteAccessCredentialsType = "USER_PASS"
-	RemoteAccessCredentialsTypeKeyPair      RemoteAccessCredentialsType = "KEY_PAIR"
-	RemoteAccessCredentialsTypeCertificate  RemoteAccessCredentialsType = "CERTIFICATE"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // remoteAccessBase contains fields common to all remote access configuration types.
@@ -38,12 +24,12 @@ func (r RemoteAccessPassthrough) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessPassthrough
 	return json.Marshal(struct {
 		alias
-		Protocol        RemoteAccessProtocol        `json:"protocol"`
-		CredentialsType RemoteAccessCredentialsType `json:"credentialsType"`
+		Protocol        types.RemoteAccessProtocol        `json:"protocol"`
+		CredentialsType types.RemoteAccessCredentialsType `json:"credentialsType"`
 	}{
 		alias:           alias(r),
-		Protocol:        RemoteAccessProtocolPassthrough,
-		CredentialsType: RemoteAccessCredentialsTypeNone,
+		Protocol:        types.RemoteAccessProtocolPassthrough,
+		CredentialsType: types.RemoteAccessCredentialsTypeNone,
 	})
 }
 
@@ -58,12 +44,12 @@ func (r RemoteAccessSSHUserPass) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessSSHUserPass
 	return json.Marshal(struct {
 		alias
-		Protocol        RemoteAccessProtocol        `json:"protocol"`
-		CredentialsType RemoteAccessCredentialsType `json:"credentialsType"`
+		Protocol        types.RemoteAccessProtocol        `json:"protocol"`
+		CredentialsType types.RemoteAccessCredentialsType `json:"credentialsType"`
 	}{
 		alias:           alias(r),
-		Protocol:        RemoteAccessProtocolSSH,
-		CredentialsType: RemoteAccessCredentialsTypeUserPassword,
+		Protocol:        types.RemoteAccessProtocolSSH,
+		CredentialsType: types.RemoteAccessCredentialsTypeUserPassword,
 	})
 }
 
@@ -80,12 +66,12 @@ func (r RemoteAccessSSHKeyPair) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessSSHKeyPair
 	return json.Marshal(struct {
 		alias
-		Protocol        RemoteAccessProtocol        `json:"protocol"`
-		CredentialsType RemoteAccessCredentialsType `json:"credentialsType"`
+		Protocol        types.RemoteAccessProtocol        `json:"protocol"`
+		CredentialsType types.RemoteAccessCredentialsType `json:"credentialsType"`
 	}{
 		alias:           alias(r),
-		Protocol:        RemoteAccessProtocolSSH,
-		CredentialsType: RemoteAccessCredentialsTypeKeyPair,
+		Protocol:        types.RemoteAccessProtocolSSH,
+		CredentialsType: types.RemoteAccessCredentialsTypeKeyPair,
 	})
 }
 
@@ -93,19 +79,19 @@ func (r RemoteAccessSSHKeyPair) MarshalJSON() ([]byte, error) {
 // CredentialsType can be NONE or USER_PASS; set Username and Password when using USER_PASS.
 type RemoteAccessVNC struct {
 	remoteAccessBase
-	CredentialsType RemoteAccessCredentialsType `json:"credentialsType,omitempty"`
-	Username        string                      `json:"username,omitempty"`
-	Password        string                      `json:"password,omitempty"`
+	CredentialsType types.RemoteAccessCredentialsType `json:"credentialsType,omitempty"`
+	Username        string                            `json:"username,omitempty"`
+	Password        string                            `json:"password,omitempty"`
 }
 
 func (r RemoteAccessVNC) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessVNC
 	return json.Marshal(struct {
 		alias
-		Protocol RemoteAccessProtocol `json:"protocol"`
+		Protocol types.RemoteAccessProtocol `json:"protocol"`
 	}{
 		alias:    alias(r),
-		Protocol: RemoteAccessProtocolVNC,
+		Protocol: types.RemoteAccessProtocolVNC,
 	})
 }
 
@@ -113,18 +99,18 @@ func (r RemoteAccessVNC) MarshalJSON() ([]byte, error) {
 // CredentialsType can be NONE or USER_PASS; set Username and Password when using USER_PASS.
 type RemoteAccessTelnet struct {
 	remoteAccessBase
-	CredentialsType RemoteAccessCredentialsType `json:"credentialsType,omitempty"`
-	Username        string                      `json:"username,omitempty"`
-	Password        string                      `json:"password,omitempty"`
+	CredentialsType types.RemoteAccessCredentialsType `json:"credentialsType,omitempty"`
+	Username        string                            `json:"username,omitempty"`
+	Password        string                            `json:"password,omitempty"`
 }
 
 func (r RemoteAccessTelnet) MarshalJSON() ([]byte, error) {
 	type alias RemoteAccessTelnet
 	return json.Marshal(struct {
 		alias
-		Protocol RemoteAccessProtocol `json:"protocol"`
+		Protocol types.RemoteAccessProtocol `json:"protocol"`
 	}{
 		alias:    alias(r),
-		Protocol: RemoteAccessProtocolTelnet,
+		Protocol: types.RemoteAccessProtocolTelnet,
 	})
 }

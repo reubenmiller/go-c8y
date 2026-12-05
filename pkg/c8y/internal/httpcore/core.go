@@ -35,6 +35,12 @@ type Service struct {
 	// Logger is ClientOptions.Logger of the client the service belongs to; nil
 	// uses slog.Default(). Services log through Log.
 	Logger *slog.Logger
+	// Tenant returns the tenant the {tenantId} path parameter of a request
+	// with ctx would get when the call gives none: the tenant of WithTenant, of
+	// the credentials of ctx, or of the client (looked up when it is not known,
+	// unless nothing is sent). It is nil only in tests which build a Service by
+	// hand.
+	Tenant func(ctx context.Context) (string, error)
 }
 
 // Log returns the logger of the client (ClientOptions.Logger), or the default

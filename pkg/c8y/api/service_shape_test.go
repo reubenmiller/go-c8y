@@ -164,7 +164,73 @@ func isPlainString(t reflect.Type) bool { return t.Kind() == reflect.String && t
 
 // shapeIdentityFields are the option fields which hold the identity of the
 // addressed resource (they move to positional parameters, rule R1).
-var shapeIdentityFields = []string{"ID", "ExternalID", "Fingerprint", "ConfigurationID", "ManagedObjectID", "Category", "Key", "Name"}
+var shapeIdentityFields = []string{"ID", "ExternalID", "Fingerprint", "ConfigurationID", "ManagedObjectID", "Category", "Key", "Name",
+	"GroupID", "UserID", "RoleID", "Username", "GroupName", "FirmwareID", "SoftwareID"}
+
+// shapeOptionFieldOK reports whether the field f of the options type last is
+// not the identity of the addressed resource although the rule looks at it:
+// the tenant and the body, and the multipart file name of an upload.
+func shapeOptionFieldOK(last reflect.Type, f reflect.StructField) bool {
+	if declaringType(last, f).PkgPath() == corePkgPath {
+		// core.UploadFileOptions.Name is the file name of a multipart body, not an identity
+		return true
+	}
+	if declaringType(last, f).PkgPath() == pagePkgPath {
+		// the paging controls of the client (MaxItems, Strategy, ...) are never sent
+		return true
+	}
+	if f.Name == "Name" && last.PkgPath() == apiModulePath+"/inventory/managedobjects" {
+		// managedobjects.UpdateOptions.Name sets the "name" of the managed object
+		return true
+	}
+	if f.Name == "Name" && last.ConvertibleTo(reflect.TypeOf(core.UploadFileOptions{})) {
+		// the options of the binaries are an upload: Name is the file name of the multipart body
+		return true
+	}
+	return false
+}
+
+// shapeQueryField reports whether the field is sent as a query parameter
+// (its url tag names one): a filter of a list, never a path segment.
+func shapeQueryField(f reflect.StructField) bool {
+	name, _, _ := strings.Cut(f.Tag.Get("url"), ",")
+	return name != "" && name != "-"
+}
+
+// shapePathFields returns the exported fields of the options type last which
+// hold the identity of the addressed resource: the fields of shapeIdentityFields
+// and every field tagged url:"-" which is not Tenant or Body (a path segment is
+// never a query parameter, so such a field is a path value or a body value).
+// A field which is sent as a query parameter is a filter and is skipped for the
+// methods which list, count, download or create; Get, Update, Delete and the
+// other methods address one resource, where no field of that name may be left
+// in the options, whatever its tag.
+func shapePathFields(name string, last reflect.Type) []string {
+	filtersAllowed := isCoreVerb(name) && name != "Get" && name != "Update" && name != "Delete"
+	isFilter := func(f reflect.StructField) bool { return filtersAllowed && shapeQueryField(f) }
+	var names []string
+	seen := map[string]bool{}
+	add := func(n string) {
+		if !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
+	for _, fn := range shapeIdentityFields {
+		if f, ok := last.FieldByName(fn); ok && !shapeOptionFieldOK(last, f) && !isFilter(f) {
+			add(fn)
+		}
+	}
+	for _, f := range reflect.VisibleFields(last) {
+		if !f.IsExported() || f.Anonymous || f.Name == "Tenant" || f.Name == "Body" || f.Tag.Get("url") != "-" {
+			continue
+		}
+		if !shapeOptionFieldOK(last, f) && !isFilter(f) {
+			add(f.Name)
+		}
+	}
+	return names
+}
 
 // isCoreVerb reports whether the method is one of the core verbs (the exact
 // names, GetOrCreate*, Upsert* and Raw variants); the other request methods
@@ -318,23 +384,14 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 			v = append(v, fmt.Sprintf("identity parameter %d is a string, not %s", i, arg(i)))
 		}
 	}
-	if in >= 2 && last.Kind() == reflect.Struct && !ft.IsVariadic() && (name == "Get" || name == "Update" || name == "Delete" || !isCoreVerb(name)) {
+	// ListAll<Noun> takes the options of List<Noun>, and GetOrCreate and Upsert
+	// those of Create: the fields are checked once, on the method they share
+	// the options with.
+	sharesOptions := strings.HasPrefix(name, "ListAll") || name == "GetOrCreate" || name == "Upsert"
+	if in >= 2 && last.Kind() == reflect.Struct && !ft.IsVariadic() && !sharesOptions {
 		pkg := strings.TrimPrefix(strings.TrimPrefix(st.Elem().PkgPath(), apiModulePath), "/")
 		if !shapeSingletons[pkg] {
-			for _, fn := range shapeIdentityFields {
-				f, ok := last.FieldByName(fn)
-				if !ok || declaringType(last, f).PkgPath() == corePkgPath {
-					// core.UploadFileOptions.Name is the file name of a multipart body, not an identity
-					continue
-				}
-				if fn == "Name" && last.PkgPath() == apiModulePath+"/inventory/managedobjects" {
-					// managedobjects.UpdateOptions.Name sets the "name" of the managed object
-					continue
-				}
-				if fn == "Name" && last.ConvertibleTo(reflect.TypeOf(core.UploadFileOptions{})) {
-					// the options of the binaries are an upload: Name is the file name of the multipart body
-					continue
-				}
+			for _, fn := range shapePathFields(name, last) {
 				v = append(v, "identity is positional, not the option field "+fn)
 			}
 		}
@@ -489,6 +546,25 @@ type DrainIteratorOptions struct{}
 type CreateOptions struct{}
 type UploadOptions struct{ core.UploadFileOptions }
 type UpdateOptions = core.UploadFileOptions
+type AssignUserOptions struct {
+	Tenant  string `url:"-"`
+	GroupID string `url:"-"`
+	Body    any    `url:"-"`
+}
+type UnassignRoleOptions struct{ UserID, RoleID string }
+type ListFiltersOptions struct {
+	Name     string `url:"name,omitempty"`
+	Username string `url:"username,omitempty"`
+	Tenant   string `url:"-"`
+	pagination.PaginationOptions
+}
+type ListMembersOptions struct {
+	Name string
+}
+type TagOptions struct {
+	Series string `url:"-"`
+	Name   string `url:"name"`
+}
 
 func (*shapeProbe) Get(context.Context, GetOptions) op.Result[string] { return op.Result[string]{} }
 func (*shapeProbe) Create(context.Context, any) op.Result[string]     { return op.Result[string]{} }
@@ -542,6 +618,27 @@ func (*shapeProbe) DrainIterator(context.Context, DrainIteratorOptions) *paginat
 func (*shapeProbe) Upsert(context.Context, CreateOptions) op.Result[string] {
 	return op.Result[string]{}
 }
+func (*shapeProbe) AssignUser(context.Context, string, AssignUserOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) UnassignRole(context.Context, UnassignRoleOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) List(context.Context, string, ListFiltersOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) ListFilters(context.Context, string, ListFiltersOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) ListMembers(context.Context, string, ListMembersOptions) op.Result[string] {
+	return op.Result[string]{}
+}
+func (*shapeProbe) ListAllMembers(context.Context, string, ListMembersOptions) *pagination.Iterator[string] {
+	return nil
+}
+func (*shapeProbe) Tag(context.Context, string, TagOptions) op.Result[string] {
+	return op.Result[string]{}
+}
 func (*shapeProbe) Download(context.Context, string, DownloadOptions) op.Result[core.BinaryResponse] {
 	return op.Result[core.BinaryResponse]{}
 }
@@ -569,6 +666,13 @@ func TestServiceShape_Rules(t *testing.T) {
 	assert.Empty(t, got["CreateBulkStream"], "a method ending in Stream may return an iterator")
 	assert.Empty(t, got["LogoutAllUsers"], "All in the name of an operation which is not a list")
 	assert.Equal(t, []string{"only ListAll methods and methods whose name ends in Stream return an iterator"}, got["DrainIterator"], "an iterator from a method that is not ListAll or Stream")
+	assert.Equal(t, []string{"identity is positional, not the option field GroupID"}, got["AssignUser"], "the group of a membership is positional; Tenant and Body are not identity")
+	assert.ElementsMatch(t, []string{"identity is positional, not the option field UserID", "identity is positional, not the option field RoleID"}, got["UnassignRole"], "UserID and RoleID of the options")
+	assert.Empty(t, got["List"], "a field which is sent as a query parameter is a filter of a list")
+	assert.ElementsMatch(t, []string{"identity is positional, not the option field Name", "identity is positional, not the option field Username"}, got["ListFilters"], "List<Noun> is not a core verb: no field of the name list stays in its options")
+	assert.Equal(t, []string{"identity is positional, not the option field Name"}, got["ListMembers"], "a field of the name list which is not sent as a query parameter is flagged on a list")
+	assert.Empty(t, got["ListAllMembers"], "ListAll shares the options of List, which is checked")
+	assert.Equal(t, []string{"identity is positional, not the option field Name", "identity is positional, not the option field Series"}, got["Tag"], "a method which is not a core verb allows no filter: the name list and every field tagged url:\"-\"")
 	assert.NotEmpty(t, got["ResolveID"], "resolver shape")
 	assert.Empty(t, got["Delete"], "the rule shape")
 	assert.Empty(t, got["SubscribeStream"], "subscriptions are not request methods")

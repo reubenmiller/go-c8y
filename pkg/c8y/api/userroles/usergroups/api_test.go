@@ -9,12 +9,13 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 	"resty.dev/v3"
 )
 
 func testService(handler http.HandlerFunc) (*Service, func()) {
 	ts := httptest.NewServer(handler)
-	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}), ts.Close
+	return newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)}, membership.Resolvers{}), ts.Close
 }
 
 // TestList verifies the role reference collection is requested at the
@@ -29,7 +30,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.List(context.Background(), ListOptions{Tenant: "t1", GroupID: "42"})
+	result := svc.List(context.Background(), "42", ListOptions{Tenant: "t1"})
 	if result.Err != nil {
 		t.Fatalf("List: %v", result.Err)
 	}
@@ -65,8 +66,7 @@ func TestAssignRole(t *testing.T) {
 	})
 	defer closeFn()
 
-	body := map[string]any{"role": map[string]any{"self": "http://x/user/roles/ROLE_A"}}
-	result := svc.AssignRole(context.Background(), AssignRoleOptions{Tenant: "t1", GroupID: "42", Body: body})
+	result := svc.AssignRole(context.Background(), "42", "http://x/user/roles/ROLE_A", AssignRoleOptions{Tenant: "t1"})
 	if result.Err != nil {
 		t.Fatalf("AssignRole: %v", result.Err)
 	}
@@ -94,7 +94,7 @@ func TestUnassignRole(t *testing.T) {
 	})
 	defer closeFn()
 
-	result := svc.UnassignRole(context.Background(), UnassignRoleOptions{Tenant: "t1", GroupID: "42", RoleID: "ROLE_A"})
+	result := svc.UnassignRole(context.Background(), "42", "ROLE_A", UnassignRoleOptions{Tenant: "t1"})
 	if result.Err != nil {
 		t.Fatalf("UnassignRole: %v", result.Err)
 	}

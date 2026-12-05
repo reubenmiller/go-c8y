@@ -183,14 +183,16 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 	}), "operation", "createWithBinary"))
 }
 
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
+// Get gets a managed object. id is an id or a resolver form (name:, ext:<type>:<id>,
+// query:, or a prefix registered with RegisterResolver).
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.ManagedObject] {
 	// Resolve ID (supports "name:device", "externalId:type:id", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	resolvedID, err := s.ResolveID(resolutionCtx, ID, meta)
+	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
@@ -405,14 +407,16 @@ func (s *Service) createBulkSeq(ctx context.Context, opt CreateBulkStreamOptions
 	}
 }
 
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+// Delete deletes a managed object. id is an id or a resolver form (name:,
+// ext:<type>:<id>, query:, or a prefix registered with RegisterResolver).
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:device", "externalId:type:id", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	resolvedID, err := s.ResolveID(resolutionCtx, ID, meta)
+	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

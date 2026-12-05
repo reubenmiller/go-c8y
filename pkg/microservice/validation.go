@@ -63,7 +63,7 @@ var (
 // CallerInfo describes a caller whose credentials were validated.
 type CallerInfo struct {
 	Tenant   string
-	UserName string
+	Username string
 	Roles    []string
 }
 
@@ -286,7 +286,7 @@ func (m *Microservice) currentUser(r *http.Request, auth authentication.AuthOpti
 	if err := json.Unmarshal(body, &user); err != nil {
 		return CallerInfo{}, fmt.Errorf("%w: unreadable current user: %v", ErrValidationUnavailable, err) //nolint:errorlint // the second error is described, not wrapped
 	}
-	caller := CallerInfo{Tenant: auth.Tenant, UserName: user.UserName}
+	caller := CallerInfo{Tenant: auth.Tenant, Username: user.UserName}
 	for _, role := range user.EffectiveRoles {
 		id := role.ID
 		if id == "" {

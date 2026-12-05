@@ -121,8 +121,8 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 }
 
 // Get an event
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Event] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewEvent)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Event] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewEvent)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -293,8 +293,8 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 }
 
 // Update an event. The body of the request is opt.Body.
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Event] {
-	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewEvent)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Event] {
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewEvent)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -309,8 +309,8 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 }
 
 // Delete removes an event by its ID
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID))
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(ID string) *httpcore.TryRequest {
@@ -420,16 +420,16 @@ type SubscribeStreamOptions = stream.Options
 //	if err := stream.Err(); err != nil {
 //	    return err
 //	}
-func (s *Service) SubscribeStream(ctx context.Context, ID string, opt SubscribeStreamOptions) op.Result[*EventStream] {
+func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeStreamOptions) op.Result[*EventStream] {
 	// A device reference that is not an id (or "*") is resolved first.
-	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
+	if id != "" && id != "*" && !source.IsID(id) {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
 			return op.Failed[*EventStream](err, false)
 		}
-		ID = resolvedID
+		id = resolvedID
 	}
-	pattern := realtime.Events(ID)
+	pattern := realtime.Events(id)
 	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
 		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Event]](ctx, s.svc.Realtime(), err, pattern); ok {

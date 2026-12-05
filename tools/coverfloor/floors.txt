@@ -49,7 +49,7 @@ github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination 58
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pipeline 7
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime 44
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess 98
-github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations 20
+github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations 20
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository 98
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration 75
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware 98

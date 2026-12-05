@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +22,7 @@ func Test_BulkRegistration(t *testing.T) {
 	registrations := []model.BulkRegistrationRecord{
 		{
 			ID:       testingutils.RandomString(32),
-			AuthType: model.BulkRegistrationAuthTypeCertificates,
+			AuthType: types.BulkRegistrationAuthTypeCertificates,
 			IsAgent:  true,
 		},
 		func(m *model.BulkRegistrationRecord) model.BulkRegistrationRecord {
@@ -30,7 +31,7 @@ func Test_BulkRegistration(t *testing.T) {
 		}(&model.BulkRegistrationRecord{
 			ID:          testingutils.RandomString(32),
 			Credentials: testingutils.RandomPassword(32),
-			AuthType:    model.BulkRegistrationAuthTypeBasic,
+			AuthType:    types.BulkRegistrationAuthTypeBasic,
 			IsAgent:     true,
 		}),
 	}

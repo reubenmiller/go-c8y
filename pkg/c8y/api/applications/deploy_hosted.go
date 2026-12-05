@@ -11,13 +11,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/ziputil"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core/artifact" //nolint:misspell
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
-	"github.com/reubenmiller/go-c8y/v2/pkg/zipUtilities"
 )
 
 // HostedManifestFile is the name of the optional manifest file in the root of a
@@ -340,7 +340,7 @@ func packageHostedApplication(src string) (zipFile string, cleanup func(), err e
 	zipFile = filepath.Join(dir, filepath.Base(src)+".zip")
 	// The trailing separator keeps the entry names relative to the folder
 	// (e.g. "index.html" rather than "/index.html")
-	if err := zipUtilities.ZipDirectoryContents(src+string(os.PathSeparator), zipFile); err != nil {
+	if err := ziputil.ZipDirectoryContents(src+string(os.PathSeparator), zipFile); err != nil {
 		cleanup()
 		return "", func() {}, fmt.Errorf("failed to zip web application folder. path=%s. %w", src, err)
 	}

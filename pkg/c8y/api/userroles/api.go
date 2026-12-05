@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
-	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
@@ -29,13 +29,16 @@ var paramName = "name"
 
 const resultProperty = "roles"
 
-func newService(s *httpcore.Service) *Service {
-	return &Service{
-		svc:       *s,
-		Groups:    servicefactory.New[*usergroups.Service](s),
-		Users:     servicefactory.New[*users.Service](s),
-		Inventory: servicefactory.New[*inventoryroles.Service](s),
-	}
+// newService creates the user roles service. r gives the resolvers of the users
+// and of the user groups, which the membership services use to resolve their
+// references.
+func newService(s *httpcore.Service, r membership.Resolvers) *Service {
+	svc := &Service{svc: *s}
+	r.Role = membership.FromResolveID(svc.ResolveID)
+	svc.Groups = servicefactory.New1[*usergroups.Service](s, r)
+	svc.Users = servicefactory.New1[*users.Service](s, r)
+	svc.Inventory = servicefactory.New[*inventoryroles.Service](s)
+	return svc
 }
 
 // Service provides api to manage user roles
@@ -98,27 +101,9 @@ func (s *Service) getB(name string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// RoleSelfLink returns the self link for a role reference, suitable for the body
-// of an AssignRole call. A value that already looks like a self link (it contains
-// the "/roles/" segment) is returned unchanged, so a piped role's self passes
-// through; a bare role id/name (e.g. "ROLE_ALARM_READ") is turned into its
-// canonical self link using the client base URL. An empty ref yields "".
-//
-// A role's self link is deterministic from its id (a role id equals its name),
-// so this needs no network round-trip and works under dry-run.
-func (s *Service) RoleSelfLink(ref string) string {
-	if ref == "" {
-		return ""
-	}
-	if strings.Contains(ref, "/roles/") {
-		return ref
-	}
-	return strings.TrimRight(s.svc.Client.BaseURL(), "/") + apiRoles + "/" + ref
-}
-
 // ResolveID resolves a role reference to the role id (which equals the role
 // name in Cumulocity). A role id, a self link or a role document is reduced
-// to the id like RoleID, without a request. A name with "*" or "?" wildcards
+// to the id without a request. A name with "*" or "?" wildcards
 // (e.g. "ROLE_ALARM_*") is matched, ignoring case, against the tenant's roles
 // and the first match is used; the roles are requested also in a dry run.
 // If meta is not nil, it is given the role's "id" and "name" and the "source"
@@ -130,7 +115,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 
 // resolveID resolves ref without marking the error as a lookup error.
 func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
-	id := s.RoleID(ref)
+	id := membership.RoleID(ref)
 	if id == "" {
 		return "", fmt.Errorf("empty role reference")
 	}
@@ -163,30 +148,4 @@ func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any
 	return "", core.NewNameNotFoundError("user role", id, "role not found: %s", id)
 }
 
-// RoleID returns the role id (which equals the role name in Cumulocity) for a
-// role reference, suitable for the {roleId} path segment of an unassign call. It
-// accepts the forms the CLI may supply: a bare id/name (returned unchanged), a
-// self link (".../roles/ROLE_X", reduced to its last segment), or a role /
-// role-reference document (the embedded role id or name is used). An empty ref
-// yields "". Like RoleSelfLink this needs no network round-trip.
-func (s *Service) RoleID(ref string) string {
-	ref = strings.TrimSpace(ref)
-	if ref == "" {
-		return ""
-	}
-	if strings.HasPrefix(ref, "{") {
-		doc := jsondoc.New([]byte(ref))
-		for _, p := range []string{"id", "name", "role.id", "role.name"} {
-			if v := doc.Get(p).String(); v != "" {
-				return v
-			}
-		}
-		return ref
-	}
-	if i := strings.LastIndex(ref, "/roles/"); i >= 0 {
-		return strings.Trim(ref[i+len("/roles/"):], "/")
-	}
-	return ref
-}
-
-func init() { servicefactory.Register(newService) }
+func init() { servicefactory.Register1(newService) }

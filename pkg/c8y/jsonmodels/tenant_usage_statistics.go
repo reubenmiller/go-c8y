@@ -47,8 +47,8 @@ func NewTenantUsageStatisticsSummary(b []byte) TenantUsageStatisticsSummary {
 	return TenantUsageStatisticsSummary{jsondoc.New(b)}
 }
 
-// TenantId returns the tenant ID
-func (s TenantUsageStatisticsSummary) TenantId() string {
+// TenantID returns the tenant ID
+func (s TenantUsageStatisticsSummary) TenantID() string {
 	return s.Get("tenantId").String()
 }
 

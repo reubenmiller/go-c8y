@@ -228,24 +228,23 @@ func (s *Service) listByOwnerB(opt ListByOwnerOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// ListByUserOptions are the options of [Service.ListByUser].
 type ListByUserOptions struct {
-	// Unique identifier of a Cumulocity tenant
-	Username string
-
 	// Pagination options
 	pagination.PaginationOptions
 }
 
-// Retrieve all applications for a particular user (by a given username)
-func (s *Service) ListByUser(ctx context.Context, opt ListByUserOptions) op.Result[jsonmodels.Application] {
-	return httpcore.ExecuteCollection(ctx, s.listByUserB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplication)
+// ListByUser retrieves all applications for a particular user (by a given
+// username).
+func (s *Service) ListByUser(ctx context.Context, username string, opt ListByUserOptions) op.Result[jsonmodels.Application] {
+	return httpcore.ExecuteCollection(ctx, s.listByUserB(username, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplication)
 }
 
-func (s *Service) listByUserB(opt ListByUserOptions) *httpcore.TryRequest {
+func (s *Service) listByUserB(username string, opt ListByUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetPathParam(paramUsername, opt.Username).
+		SetPathParam(paramUsername, username).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiApplicationByUser)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)

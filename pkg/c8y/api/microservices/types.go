@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // Application Bootstrap User Environment variables
@@ -44,42 +46,10 @@ func GetServiceUserFromEnvironment() (tenant, username, password string) {
 // Manifest file name
 var ManifestFile = "cumulocity.json"
 
-// Manifest Version
-type APIVersion string
-
-const (
-	APIVersion1 APIVersion = "v1"
-	APIVersion2 APIVersion = "v2"
-)
-
-// Billing Mode
-type BillingMode string
-
-const (
-	BillingModeResources    BillingMode = "RESOURCES"
-	BillingModeSubscription BillingMode = "SUBSCRIPTION"
-)
-
-// Microservice isolation
-type Isolation string
-
-const (
-	IsolationMultiTenant Isolation = "MULTI_TENANT"
-	IsolationPerTenant   Isolation = "PER_TENANT"
-)
-
-// Scaling policy
-type Scale string
-
-const (
-	ScaleAuto Scale = "AUTO"
-	ScaleNone Scale = "NONE"
-)
-
 // Microservice manifest
 type Manifest struct {
 	// Document type format discriminator. The accepted values are positive integer numbers proceeded by an optional "v", such as "v2" and "2". Values which do not conform to this convention are considered "v2"
-	APIVersion APIVersion `json:"apiVersion,omitempty"`
+	APIVersion types.APIVersion `json:"apiVersion,omitempty"`
 
 	// Application name. The accepted letters are lowercase characters (a-z), digits (0-9), or hyphens (-). The maximum length for the name is 23 characters.
 	Name string `json:"name,omitempty"`
@@ -95,13 +65,13 @@ type Manifest struct {
 	Provider Provider `json:"provider,omitempty"`
 
 	// Deployment isolation. In case of PER_TENANT, there is a separate instance for each tenant; otherwise, there is one single instance for all subscribed tenants. Should be overridable on subscription and should affect billing.
-	Isolation Isolation `json:"isolation,omitempty"`
+	Isolation types.Isolation `json:"isolation,omitempty"`
 
 	// In case of RESOURCES, the number of resources used is exposed for billing calculation per usage. In case of SUBSCRIPTION, all resources usage is counted for the microservice owner and the subtenant is charged for subscription.
-	BillingMode BillingMode `json:"billingMode,omitempty"`
+	BillingMode types.BillingMode `json:"billingMode,omitempty"`
 
 	// Enables scaling policy
-	Scale Scale `json:"scale,omitempty"`
+	Scale types.Scale `json:"scale,omitempty"`
 
 	// Defines the number of microservice instances. For auto-scaled microservices, the value represents the minimum number of microservices instances
 	Replicas int `json:"replicas,omitempty,omitzero"`

@@ -351,15 +351,15 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[st
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Software] {
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.Software] {
 	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Software](err, false)
 	}
@@ -388,15 +388,15 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

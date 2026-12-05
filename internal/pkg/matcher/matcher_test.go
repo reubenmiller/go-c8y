@@ -3,7 +3,7 @@ package matcher_test
 import (
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

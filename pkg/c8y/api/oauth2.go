@@ -182,7 +182,7 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 		}
 	}
 
-	deviceCodeURL := oauth2_api.GetEndpointUrl(endpoint.URL, auth_endpoints.DeviceAuthorizationURL)
+	deviceCodeURL := oauth2_api.GetEndpointURL(endpoint.URL, auth_endpoints.DeviceAuthorizationURL)
 	requestCodeOptions := append([]oauth2_api.AuthRequestEditorFn{}, auth_endpoints.AuthRequestOptions...)
 	requestCodeOptions = append(requestCodeOptions, oauth2_api.WithAudience(endpoint.Audience))
 	c.Logger().Debug("Requesting device code", "url", deviceCodeURL, "client_id", endpoint.ClientID, "scopes", scopes)
@@ -199,7 +199,7 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 		return nil, displayErr
 	}
 
-	accessToken, err := device.Wait(ctx, httpClient, oauth2_api.GetEndpointUrl(endpoint.URL, auth_endpoints.TokenURL), device.WaitOptions{
+	accessToken, err := device.Wait(ctx, httpClient, oauth2_api.GetEndpointURL(endpoint.URL, auth_endpoints.TokenURL), device.WaitOptions{
 		ClientID:   endpoint.ClientID,
 		DeviceCode: code,
 	})

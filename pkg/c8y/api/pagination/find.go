@@ -1,6 +1,6 @@
 package pagination
 
-import "github.com/reubenmiller/go-c8y/v2/pkg/matcher"
+import "github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 
 // FindFirst returns the first item of it for which match is true. found is
 // false when no item matches. The error is the error of the iterator, or of

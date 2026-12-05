@@ -81,7 +81,7 @@ func TestNotification2Offline_CreateSubscription(t *testing.T) {
 		Subscription: "myTestSub",
 		Source:       map[string]any{"id": "12345"},
 		SubscriptionFilter: notif.SubscriptionFilter{
-			Apis: []string{"measurements"},
+			APIs: []string{"measurements"},
 		},
 	})
 	require.NoError(t, created.Err)

@@ -4,16 +4,8 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
-)
 
-type BulkRegistrationAuthType string
-
-const (
-	// BulkRegistrationAuthTypeBasic Basic Authorization
-	BulkRegistrationAuthTypeBasic BulkRegistrationAuthType = "BASIC"
-
-	// BulkRegistrationAuthTypeCertificates Certificate Authorization
-	BulkRegistrationAuthTypeCertificates BulkRegistrationAuthType = "CERTIFICATES"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 type BulkRegistrationRecord struct {
@@ -24,7 +16,7 @@ type BulkRegistrationRecord struct {
 	IDType string `json:"externalType,omitempty"`
 
 	// Authorization Type, BASIC, CERTIFICATES
-	AuthType BulkRegistrationAuthType `json:"authType,omitempty"`
+	AuthType types.BulkRegistrationAuthType `json:"authType,omitempty"`
 
 	// Basic Auth credentials
 	Credentials string `json:"password,omitempty"`
@@ -53,21 +45,21 @@ type BulkRegistrationRecord struct {
 
 // SetBasicAuth sets the record for basic authentication
 func (r *BulkRegistrationRecord) SetBasicAuth(v string) {
-	r.AuthType = BulkRegistrationAuthTypeBasic
+	r.AuthType = types.BulkRegistrationAuthTypeBasic
 	r.Credentials = v
 	r.IsAgent = true
 }
 
 // SetCertificateAuth set certificate authentication (for externally issued certificates)
 func (r *BulkRegistrationRecord) SetCertificateAuth() {
-	r.AuthType = BulkRegistrationAuthTypeCertificates
+	r.AuthType = types.BulkRegistrationAuthTypeCertificates
 	r.Credentials = ""
 	r.IsAgent = true
 }
 
 // SetEnrollmentPassword set certificate authentication with a one-time password for the Cumulocity certificate authority
 func (r *BulkRegistrationRecord) SetEnrollmentPassword(v string) {
-	r.AuthType = BulkRegistrationAuthTypeCertificates
+	r.AuthType = types.BulkRegistrationAuthTypeCertificates
 	r.EnrollmentOTP = v
 	r.Credentials = ""
 	r.IsAgent = true

@@ -2,7 +2,6 @@ package users
 
 import (
 	"context"
-	"net/url"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -12,8 +11,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/devicepermissions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -34,16 +33,6 @@ var (
 var paramID = "id"
 var paramUsername = "username"
 
-// PasswordStrength represents the Cumulocity password-strength classification
-// returned by the server and accepted by the password-reset API.
-type PasswordStrength string
-
-const (
-	PasswordStrengthRed    PasswordStrength = "RED"
-	PasswordStrengthYellow PasswordStrength = "YELLOW"
-	PasswordStrengthGreen  PasswordStrength = "GREEN"
-)
-
 const (
 	passwordLower  = "abcdefghijklmnopqrstuvwxyz"
 	passwordUpper  = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -58,9 +47,9 @@ const (
 //     and length ≥ 8
 //   - YELLOW — two or three character classes present and length ≥ 8
 //   - RED    — fewer than two character classes OR length < 8
-func CalculatePasswordStrength(password string) PasswordStrength {
+func CalculatePasswordStrength(password string) types.PasswordStrength {
 	if len(password) < 8 {
-		return PasswordStrengthRed
+		return types.PasswordStrengthRed
 	}
 	var classes int
 	if strings.ContainsAny(password, passwordLower) {
@@ -80,11 +69,11 @@ func CalculatePasswordStrength(password string) PasswordStrength {
 	}
 	switch {
 	case classes >= 4:
-		return PasswordStrengthGreen
+		return types.PasswordStrengthGreen
 	case classes >= 2:
-		return PasswordStrengthYellow
+		return types.PasswordStrengthYellow
 	default:
-		return PasswordStrengthRed
+		return types.PasswordStrengthRed
 	}
 }
 
@@ -93,16 +82,19 @@ const resultProperty = "users"
 // newService creates the users service. moService resolves the device
 // references of the device permissions.
 func newService(s *httpcore.Service, moService *managedobjects.Service) *Service {
-	return &Service{
+	svc := &Service{
 		svc:               *s,
 		Current:           servicefactory.New[*currentuser.Service](s),
 		DevicePermissions: servicefactory.New1[*devicepermissions.Service](s, moService),
 	}
+	svc.resolvers = membership.Resolvers{User: membership.FromResolveID(svc.ResolveID)}
+	return svc
 }
 
 // Service provides api to manage users
 type Service struct {
-	svc httpcore.Service
+	svc       httpcore.Service
+	resolvers membership.Resolvers
 
 	// Current is the current-user sub-resource (/user/currentUser). This is
 	// the canonical name, matching Tenants.Current and Applications.Current.
@@ -200,22 +192,24 @@ func (s *Service) getB(id string, opt GetOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetByUsernameOptions are the options of [Service.GetByUsername].
 type GetByUsernameOptions struct {
-	Username string
-	Tenant   string
+	// Tenant is the tenant of the user. Defaults to the tenant of the client.
+	Tenant string `url:"-"`
 }
 
-// Get a user by username
-func (s *Service) GetByUsername(ctx context.Context, opt GetByUsernameOptions) op.Result[jsonmodels.User] {
-	return httpcore.Execute(ctx, s.getByUsernameB(opt), jsonmodels.NewUser)
+// GetByUsername gets a user by the user name. It sends one request,
+// GET /user/{tenant}/userByName/{username}.
+func (s *Service) GetByUsername(ctx context.Context, username string, opt GetByUsernameOptions) op.Result[jsonmodels.User] {
+	return httpcore.Execute(ctx, s.getByUsernameB(username, opt), jsonmodels.NewUser)
 }
 
-func (s *Service) getByUsernameB(opt GetByUsernameOptions) *httpcore.TryRequest {
+func (s *Service) getByUsernameB(username string, opt GetByUsernameOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramUsername, opt.Username).
+		SetPathParam(paramUsername, username).
 		SetURL(apiUserByName)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -299,95 +293,44 @@ type ListGroupsWithUserOptions struct {
 	// Defaults to the current tenant
 	Tenant string `url:"-"`
 
-	UserID string `url:"-"`
-
 	pagination.PaginationOptions
 }
 
-// List groups that contain a given user in the tenant
-func (s *Service) ListGroupsWithUser(ctx context.Context, opt ListGroupsWithUserOptions) op.Result[jsonmodels.UserGroup] {
-	return httpcore.ExecuteCollection(ctx, s.listGroupsWithUserB(opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
+// ListGroupsWithUser lists the groups that contain a user in the tenant. user
+// is a user id (the user name), a self link or a name with "*" wildcards (see
+// [Service.ResolveID]).
+func (s *Service) ListGroupsWithUser(ctx context.Context, user string, opt ListGroupsWithUserOptions) op.Result[jsonmodels.UserGroup] {
+	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
+	if err != nil {
+		return op.Failed[jsonmodels.UserGroup](err, false)
+	}
+	return httpcore.ExecuteCollection(ctx, s.listGroupsWithUserB(user, opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }
 
 // ListAllGroupsWithUser returns an iterator that transparently pages through all
 // groups containing the given user.
-func (s *Service) ListAllGroupsWithUser(ctx context.Context, opts ListGroupsWithUserOptions) *pagination.Iterator[jsonmodels.UserGroup] {
+func (s *Service) ListAllGroupsWithUser(ctx context.Context, user string, opts ListGroupsWithUserOptions) *pagination.Iterator[jsonmodels.UserGroup] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.UserGroup] {
 			o := opts
 			o.PaginationOptions = pageOpts
-			return s.ListGroupsWithUser(ctx, o)
+			return s.ListGroupsWithUser(ctx, user, o)
 		},
 		jsonmodels.NewUserGroup,
 	)
 }
 
-func (s *Service) listGroupsWithUserB(opt ListGroupsWithUserOptions) *httpcore.TryRequest {
+func (s *Service) listGroupsWithUserB(user string, opt ListGroupsWithUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramID, opt.UserID).
+		SetPathParam(paramID, user).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiUserGroupsWithUser)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
-}
-
-// UserSelfLink returns the self link for a user reference, suitable for the body
-// of an AssignUser (add-user-to-group) call. A value that already looks like a
-// user self link (it contains the "/users/" segment) is returned unchanged, so a
-// piped user's self passes through; a bare user id/name is turned into its
-// canonical self link using the client base URL and the given tenant. An empty
-// ref (or empty tenant when one is needed) yields "".
-//
-// A user's self link is deterministic from its id (a user id equals its
-// userName) and tenant, so this needs no network round-trip and works under
-// dry-run. The user-name segment is percent-encoded the way Cumulocity stores it
-// (e.g. "@" -> "%40").
-func (s *Service) UserSelfLink(tenant, ref string) string {
-	if ref == "" {
-		return ""
-	}
-	if strings.Contains(ref, "/users/") {
-		return ref
-	}
-	if tenant == "" {
-		return ""
-	}
-	path := strings.ReplaceAll(apiUsers, "{"+core.PathParamTenantID+"}", tenant)
-	return strings.TrimRight(s.svc.Client.BaseURL(), "/") + path + "/" + url.QueryEscape(ref)
-}
-
-// UserID returns the user id (which equals the user name in Cumulocity) for a
-// user reference, suitable for the {id} path segment of an unassign call. It
-// accepts the forms the CLI may supply: a bare id/name (returned unchanged), a
-// self link (".../users/<id>", reduced to its last segment, percent-decoded), or
-// a user / user-reference document (the embedded user id or name is used). An
-// empty ref yields "". Like UserSelfLink this needs no network round-trip.
-func (s *Service) UserID(ref string) string {
-	ref = strings.TrimSpace(ref)
-	if ref == "" {
-		return ""
-	}
-	if strings.HasPrefix(ref, "{") {
-		doc := jsondoc.New([]byte(ref))
-		for _, p := range []string{"id", "userName", "user.id", "user.userName"} {
-			if v := doc.Get(p).String(); v != "" {
-				return v
-			}
-		}
-		return ref
-	}
-	if i := strings.LastIndex(ref, "/users/"); i >= 0 {
-		seg := strings.Trim(ref[i+len("/users/"):], "/")
-		if dec, err := url.PathUnescape(seg); err == nil {
-			return dec
-		}
-		return seg
-	}
-	return ref
 }
 
 // LogoutOptions are the options of [Service.Logout]. It has no fields yet.
@@ -444,7 +387,7 @@ type ResetPasswordOptions struct {
 	// PasswordStrength indicates the complexity of NewPassword. Use CalculatePasswordStrength
 	// to derive this value; the server still requires it even though it is
 	// deprecated in the upstream TypeScript client library.
-	PasswordStrength PasswordStrength `json:"passwordStrength"`
+	PasswordStrength types.PasswordStrength `json:"passwordStrength"`
 }
 
 // ResetPassword performs a token-based forced password reset.

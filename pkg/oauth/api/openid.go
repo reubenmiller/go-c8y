@@ -15,7 +15,7 @@ type OpenIDConfiguration struct {
 	DeviceAuthorizationEndpoint string   `json:"device_authorization_endpoint"`
 	TokenEndpoint               string   `json:"token_endpoint"`
 	UserInfoEndpoint            string   `json:"userinfo_endpoint"`
-	JwksUri                     string   `json:"jwks_uri"`
+	JWKSURI                     string   `json:"jwks_uri"`
 	RegistrationEndpoint        string   `json:"registration_endpoint"`
 	RevocationEndpoint          string   `json:"revocation_endpoint"`
 	ResponseTypesSupported      []string `json:"response_types_supported"`

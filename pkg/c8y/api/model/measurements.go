@@ -11,18 +11,6 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// MeasurementAggregationType represents the type of aggregation applied to measurement series data
-type MeasurementAggregationType string
-
-const (
-	// MeasurementAggregationTypeDaily aggregates minutely values per day
-	MeasurementAggregationTypeDaily MeasurementAggregationType = "DAILY"
-	// MeasurementAggregationTypeHourly aggregates minutely values per hour
-	MeasurementAggregationTypeHourly MeasurementAggregationType = "HOURLY"
-	// MeasurementAggregationTypeMinutely aggregates raw values per minute
-	MeasurementAggregationTypeMinutely MeasurementAggregationType = "MINUTELY"
-)
-
 // MeasurementRepresentationCollection is the generic data structure which contains the response cumulocity when requesting a measurement collection
 type MeasurementRepresentationCollection struct {
 	*BaseResponse

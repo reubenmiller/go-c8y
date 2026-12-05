@@ -8,6 +8,10 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.UserRoles.Users.List(ctx, userrolesusers.ListOptions{})
+//	result := client.UserRoles.Users.List(ctx, "peterpi@example.com", userrolesusers.ListOptions{})
 //	fmt.Println(result.Err)
+//
+//	// the SDK sends {"role":{"self":"<self link of the role>"}}
+//	added := client.UserRoles.Users.AssignRole(ctx, "peterpi@example.com", "ROLE_ALARM_READ", userrolesusers.AssignRoleOptions{})
+//	fmt.Println(added.Err)
 package users

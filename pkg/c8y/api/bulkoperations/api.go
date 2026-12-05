@@ -67,7 +67,7 @@ type ListOptions struct {
 
 	// GeneralStatus filters by the general status of the bulk operation
 	// (e.g. SCHEDULED, EXECUTING, FAILED). Multiple values are OR-combined.
-	GeneralStatus []string `url:"generalStatus,omitempty"`
+	GeneralStatus []types.BulkOperationGeneralStatus `url:"generalStatus,omitempty"`
 
 	pagination.PaginationOptions
 }
@@ -105,8 +105,8 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 type GetOptions struct{}
 
 // Get retrieves a single bulk operation by its ID.
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.BulkOperation] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewBulkOperation)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.BulkOperation] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewBulkOperation)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -164,8 +164,8 @@ type UpdateOptions struct {
 
 // Update modifies an existing bulk operation. The body of the request is
 // opt.Body.
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.BulkOperation] {
-	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewBulkOperation)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.BulkOperation] {
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewBulkOperation)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -184,8 +184,8 @@ type DeleteOptions struct{}
 
 // Delete removes a bulk operation by its ID. A 204 No Content response
 // indicates success.
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID))
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(ID string) *httpcore.TryRequest {

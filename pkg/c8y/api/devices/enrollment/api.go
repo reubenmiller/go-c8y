@@ -107,7 +107,7 @@ func (s *Service) GenerateOneTimePassword(opts ...password.PasswordOption) (stri
 	defaults := []password.PasswordOption{
 		password.WithLengthConstraints(8, 32),
 		password.WithLength(31),
-		password.WithUrlCompatibleSymbols(2),
+		password.WithURLCompatibleSymbols(2),
 	}
 	defaults = append(defaults, opts...)
 	return password.NewRandomPassword(defaults...)

@@ -63,8 +63,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 type DownloadOptions struct{}
 
 // Download returns the content of a binary as raw bytes.
-func (s *Service) Download(ctx context.Context, ID string, opt DownloadOptions) op.Result[core.BinaryResponse] {
-	return httpcore.ExecuteBinary(ctx, s.getB(ID))
+func (s *Service) Download(ctx context.Context, id string, opt DownloadOptions) op.Result[core.BinaryResponse] {
+	return httpcore.ExecuteBinary(ctx, s.getB(id))
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -99,8 +99,8 @@ func (s *Service) createB(opt core.UploadFileOptions) *httpcore.TryRequest {
 }
 
 // Update/replace a binary
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Binary] {
-	return httpcore.Execute(ctx, s.updateB(ID, core.UploadFileOptions(opt)), jsonmodels.NewBinary)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Binary] {
+	return httpcore.Execute(ctx, s.updateB(id, core.UploadFileOptions(opt)), jsonmodels.NewBinary)
 }
 
 func (s *Service) updateB(eventID string, opt core.UploadFileOptions) *httpcore.TryRequest {
@@ -118,8 +118,8 @@ func (s *Service) updateB(eventID string, opt core.UploadFileOptions) *httpcore.
 type DeleteOptions struct{}
 
 // Delete a binary
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID))
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(ID string) *httpcore.TryRequest {

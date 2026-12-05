@@ -25,7 +25,7 @@ type ListOptions struct {
 	ChildDeviceID string `url:"childDeviceId,omitempty"`
 
 	// The managed object IDs to search for.
-	Ids []string `url:"ids,omitempty"`
+	IDs []string `url:"ids,omitempty"`
 
 	// Username of the owner of the managed objects.
 	Owner string `url:"owner,omitempty"`

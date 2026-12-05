@@ -46,8 +46,9 @@ type Service struct {
 
 type UploadFileOptions = core.UploadFileOptions
 
+// CreateOptions are the options of [Service.Create]. The firmware is the
+// positional parameter of Create.
 type CreateOptions struct {
-	FirmwareID        string
 	Version           string
 	DependencyVersion string
 	URL               string
@@ -171,12 +172,12 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 type GetOptions = managedobjects.GetOptions
 
 // Get retrieves a firmware patch
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.FirmwarePatch] {
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.FirmwarePatch] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.FirmwarePatch](err, false)
 	}
@@ -203,12 +204,12 @@ type DeleteOptions struct {
 }
 
 // Delete deletes a firmware patch
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

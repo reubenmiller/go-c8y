@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -46,5 +47,5 @@ func Test_NewManifestFromJSON(t *testing.T) {
 	`
 	manifest, err := NewManifest(nil, FromJSON(bytes.NewBufferString(dummyManifest)))
 	assert.NoError(t, err)
-	assert.Equal(t, APIVersion2, manifest.APIVersion)
+	assert.Equal(t, types.APIVersion2, manifest.APIVersion)
 }

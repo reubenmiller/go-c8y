@@ -28,6 +28,6 @@ func (f Feature) Strategy() string {
 	return f.Get("strategy").String()
 }
 
-func (f Feature) TenantId() string {
+func (f Feature) TenantID() string {
 	return f.Get("tenantId").String()
 }

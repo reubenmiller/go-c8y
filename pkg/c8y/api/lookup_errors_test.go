@@ -14,7 +14,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 )
 
 // lookupCalls resolve a reference by name with every service which does it. The
@@ -218,10 +218,10 @@ func TestLookupErrorsRemoteAccessConfiguration(t *testing.T) {
 	if err == nil || err.Error() != "remote access configuration not found: name=missing" {
 		t.Fatalf("error = %v", err)
 	}
-	if !errors.Is(err, remoteaccess_configurations.ErrConfigurationNotFound) || !errors.Is(err, core.ErrNameNotFound) {
+	if !errors.Is(err, configurations.ErrConfigurationNotFound) || !errors.Is(err, core.ErrNameNotFound) {
 		t.Errorf("error does not match the sentinels: %v", err)
 	}
-	var notFound *remoteaccess_configurations.ConfigurationNotFoundError
+	var notFound *configurations.ConfigurationNotFoundError
 	if !errors.As(err, &notFound) || notFound.Name != "missing" {
 		t.Errorf("errors.As ConfigurationNotFoundError = %+v", notFound)
 	}
