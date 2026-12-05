@@ -462,7 +462,7 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions
 func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 		if opt.File.FilePath != "" || opt.URL != "" {
-			s.deleteBinaryFromURL(ctx, existing.Data.URL())
+			repoitem.DeleteBinaryAt(ctx, s.binaries, s.svc.Log(), existing.Data.URL())
 		}
 
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
@@ -490,25 +490,6 @@ func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Resul
 	}
 }
 
-func extractBinaryID(url string) string {
-	if strings.HasPrefix(url, "/inventory/binaries/") {
-		parts := strings.Split(url, "/")
-		if len(parts) >= 4 {
-			return parts[3]
-		}
-	}
-
-	if strings.Contains(url, "/inventory/binaries/") {
-		parts := strings.Split(url, "/inventory/binaries/")
-		if len(parts) == 2 {
-			binaryID := strings.Split(parts[1], "?")[0]
-			return binaryID
-		}
-	}
-
-	return ""
-}
-
 func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt core.UploadFileOptions) (string, error) {
 	if binaryUrl != "" {
 		return binaryUrl, nil
@@ -527,22 +508,6 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 	}
 
 	return binaryResult.Data.Self(), nil
-}
-
-func (s *Service) deleteBinaryFromURL(ctx context.Context, url string) {
-	if url == "" {
-		return
-	}
-
-	binaryID := extractBinaryID(url)
-	if binaryID == "" {
-		return
-	}
-
-	deleteResult := s.binaries.Delete(ctx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound()
-	if deleteResult.Err != nil {
-		s.svc.Log().Info("failed to delete old binary", "binaryID", binaryID, "err", deleteResult.Err)
-	}
 }
 
 func (s *Service) createB(firmwareID string, body any) *httpcore.TryRequest {

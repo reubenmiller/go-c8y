@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -221,6 +222,34 @@ func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID 
 		return
 	}
 	_ = mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{Body: binaryID})
+}
+
+// BinaryID returns the id of the binary which a url of the inventory binaries
+// points to (a relative url, or a full one with a query), or "" for any other url.
+func BinaryID(url string) string {
+	const marker = "/inventory/binaries/"
+	// a relative url: /inventory/binaries/{id}
+	if strings.HasPrefix(url, marker) {
+		return strings.Split(url, "/")[3]
+	}
+	// a full url: https://tenant.cumulocity.com/inventory/binaries/{id}, with an optional query
+	if parts := strings.Split(url, marker); len(parts) == 2 {
+		return strings.Split(parts[1], "?")[0]
+	}
+	return ""
+}
+
+// DeleteBinaryAt deletes the binary a url points to when it is a binary of the
+// inventory, as the cleanup of an item which got a new file. It logs and goes
+// on when the delete fails: the binary may be gone already.
+func DeleteBinaryAt(ctx context.Context, bins *binaries.Service, log *slog.Logger, url string) {
+	id := BinaryID(url)
+	if id == "" {
+		return
+	}
+	if res := bins.Delete(ctx, id, binaries.DeleteOptions{}).IgnoreNotFound(); res.Err != nil {
+		log.Info("failed to delete old binary", "binaryID", id, "err", res.Err)
+	}
 }
 
 // Writer writes the Body of the create options of an item.
