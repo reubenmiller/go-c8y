@@ -22,6 +22,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -243,7 +244,14 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection] {
 	created := s.managedObjects.Create(ctx, managedobjects.CreateOptions{Body: opt.annotate(opt.desiredBody())})
 	if created.Err != nil {
-		return op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.IsRetryable())
+		return op.WithHTTPStatus(op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.IsRetryable()), created.HTTPStatus)
+	}
+	if ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsMockResponses(ctx) {
+		// nothing was created, so there is no id to register the name for
+		dry := op.Skipped(jsonmodels.SmartRestTemplateCollection{}, httpcore.DryRunReason)
+		dry.DryRun = true
+		dry.Request = created.Request
+		return dry
 	}
 
 	// A 409 means the name is bound to another collection: the new managed
@@ -263,6 +271,7 @@ func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 
 	result := op.Created(jsonmodels.NewSmartRestTemplateCollection(created.Data.Bytes()))
 	result.HTTPStatus = created.HTTPStatus
+	result.DryRun = created.DryRun
 	return result
 }
 

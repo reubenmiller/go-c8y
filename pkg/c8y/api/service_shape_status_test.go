@@ -161,6 +161,18 @@ func TestNoSwallowedStatus(t *testing.T) {
 					res := svc.Method(i).Call(args)[0]
 					called++
 					errField := res.FieldByName("Err")
+					optIn := "IgnoreNotFound"
+					wantStatus := "Skipped"
+					if status == http.StatusConflict {
+						optIn, wantStatus = "IgnoreConflict", "Duplicate"
+					}
+					if code := int(res.FieldByName("HTTPStatus").Int()); !errField.IsNil() && code == status {
+						// the caller opts in at the call site: no error, and the status of the opt-in
+						ignored := res.MethodByName(optIn).Call(nil)[0]
+						if got := fmt.Sprint(ignored.FieldByName("Status")); !ignored.FieldByName("Err").IsNil() || got != wantStatus {
+							swallowed[mkey] = append(swallowed[mkey], fmt.Sprintf("%s gave Status %s with Err %v, want %s without an error", optIn, got, ignored.FieldByName("Err"), wantStatus))
+						}
+					}
 					if errField.IsNil() {
 						swallowed[mkey] = append(swallowed[mkey], fmt.Sprintf("status %d gave a result without an error (Status %v)", status, res.FieldByName("Status")))
 						return
@@ -210,4 +222,75 @@ func TestNoSwallowedStatus_ProbeArgs(t *testing.T) {
 	require.True(t, ok)
 	assert.Len(t, args, 2)
 	assert.Equal(t, "1", args[1].String())
+}
+
+// dryRunProbeMethods are the methods which TestDryRunSendsNothing calls: the
+// verbs which send one request for the reference they are given.
+func dryRunProbeMethod(name string) bool {
+	switch name {
+	case "Get", "List", "Create", "Update", "Delete", "Assign", "Unassign", "Subscribe", "Unsubscribe":
+		return true
+	}
+	return false
+}
+
+// dryRunExceptions lists the methods which send a request in a dry run on
+// purpose (a lookup is a read, and the reported request holds its result),
+// with the reason ("permanent: <why>"). An entry which matches nothing fails
+// the test.
+var dryRunExceptions = map[string]string{
+	"trustedcertificates/certificateauthority.Service.Delete": "permanent: the fingerprint is looked up first, and the lookup is a read which is sent in a dry run so that the request is complete",
+	"trustedcertificates/certificateauthority.Service.Update": "permanent: the fingerprint is looked up first, and the lookup is a read which is sent in a dry run so that the request is complete",
+	"ui/applicationplugins.Service.Delete":                    "permanent: the application and the catalog of plugins are read first, in a dry run too, because the update is built from them",
+	"ui/applicationplugins.Service.List":                      "permanent: the application and the catalog of plugins are read with a lookup context, so they are sent in a dry run",
+	"ui/applicationplugins.Service.Update":                    "permanent: the application and the catalog of plugins are read first, in a dry run too, because the update is built from them",
+}
+
+// A dry run is pure: no request reaches the server, and a call which does not
+// fail before it is a dry run (Skipped, DryRun true, a request, no data).
+func TestDryRunSendsNothing(t *testing.T) {
+	var requests atomic.Int64
+	c := newShapeClient(t, func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	})
+	ctx, cancel := context.WithTimeout(WithDryRun(context.Background(), true), 30*time.Second)
+	defer cancel()
+
+	called := 0
+	problems := map[string][]string{}
+	for _, svc := range statusProbeServices(c) {
+		st := svc.Type()
+		for i := 0; i < st.NumMethod(); i++ {
+			m := st.Method(i)
+			if !dryRunProbeMethod(m.Name) || m.Type.NumOut() != 1 || !isOpResult(m.Type.Out(0)) {
+				continue
+			}
+			args, ok := statusProbeArgs(ctx, m)
+			if !ok {
+				continue
+			}
+			mkey := shapeKey(svc.Elem().Type(), m.Name)
+			before := requests.Load()
+			res := svc.Method(i).Call(args)[0]
+			called++
+			if n := requests.Load() - before; n != 0 {
+				problems[mkey] = append(problems[mkey], fmt.Sprintf("sent %d request(s) in a dry run", n))
+				continue
+			}
+			if !res.FieldByName("Err").IsNil() {
+				continue // failed before a request was built (a missing body, ...)
+			}
+			if !res.FieldByName("DryRun").Bool() || fmt.Sprint(res.FieldByName("Status")) != "Skipped" {
+				problems[mkey] = append(problems[mkey], fmt.Sprintf("DryRun %v, Status %v: want a skipped dry run", res.FieldByName("DryRun"), res.FieldByName("Status")))
+			}
+		}
+	}
+	assert.Greater(t, called, 100, "the probe must reach the verbs of the services")
+
+	unlisted, stale, bad := checkExceptions(dryRunExceptions, problems)
+	assert.Empty(t, unlisted, "methods which send a request or make a result up in a dry run")
+	assert.Empty(t, stale, "dryRunExceptions entries which match nothing (delete them)")
+	assert.Empty(t, bad, "dryRunExceptions entries with a reason which is not allowed")
 }
