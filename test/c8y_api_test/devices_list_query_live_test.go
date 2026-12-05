@@ -15,8 +15,10 @@ import (
 
 // Live check of D5 of the change honest-results: Devices.List sends a device
 // query ("q") for every request, and the platform has to apply the other
-// filters (type, fragmentType, text) together with it. If it ignored them when
-// q is set, Devices.List would have to fold Type and FragmentType into q.
+// filters (type, fragmentType, text) together with it. Result of the first
+// run: the platform ignores type and fragmentType when q is set (it returned
+// every device of the tenant), so Devices.List folds Type and FragmentType into
+// q; this test checks that the folded request selects the right device.
 //
 // It needs a real tenant (the fake server does not model the combination), so
 // it runs in the test-live job only.
@@ -65,13 +67,13 @@ func TestLive_DevicesList_QueryCombinedWithFilters(t *testing.T) {
 	t.Run("type", func(t *testing.T) {
 		got := ids(devices.ListOptions{Type: typeA})
 		t.Logf("q with type: %v", got)
-		assert.Equal(t, []string{idA}, got, "the platform must apply type when q is set")
+		assert.Equal(t, []string{idA}, got, "Type must select the device (folded into q)")
 	})
 
 	t.Run("fragmentType", func(t *testing.T) {
 		got := ids(devices.ListOptions{FragmentType: fragmentA})
 		t.Logf("q with fragmentType: %v", got)
-		assert.Equal(t, []string{idA}, got, "the platform must apply fragmentType when q is set")
+		assert.Equal(t, []string{idA}, got, "FragmentType must select the device (folded into q)")
 	})
 
 	// text is a full-text search which the platform indexes asynchronously, so

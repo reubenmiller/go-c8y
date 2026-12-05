@@ -60,10 +60,16 @@ type Service struct {
 
 // ListOptions filter managed object
 type ListOptions struct {
+	// Type filters by managed object type. The platform ignores the type
+	// parameter when q is set, so List folds it into the query as
+	// "(type eq '<Type>')".
 	Type string `url:"type,omitempty"`
 
+	// FragmentType filters by fragment. List folds it into the query as
+	// "has(<FragmentType>)" (the platform ignores the parameter when q is set).
 	FragmentType string `url:"fragmentType,omitempty"`
 
+	// Text is a full-text search, sent as the text parameter next to q.
 	Text string `url:"text,omitempty"`
 
 	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
@@ -116,6 +122,13 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 }
 
 func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
+	// the platform ignores type and fragmentType when q is set (checked by
+	// TestLive_DevicesList_QueryCombinedWithFilters), so they go into q
+	if opt.Type != "" || opt.FragmentType != "" {
+		q := model.NewInventoryQuery().AddFilterEqStr("type", opt.Type).HasFragment(opt.FragmentType)
+		opt.Query = model.AndFilter(opt.Query, q.Filter...)
+		opt.Type, opt.FragmentType = "", ""
+	}
 	if opt.Query == "" {
 		opt.Query = emptyQuery
 	}

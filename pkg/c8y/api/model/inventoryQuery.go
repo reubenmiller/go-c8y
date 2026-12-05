@@ -136,6 +136,34 @@ func WithIDCursor(query, afterID string) string {
 	return fmt.Sprintf("$filter=%s $orderby=_id asc", filter)
 }
 
+// AndFilter ANDs the filter parts into an inventory query and keeps the
+// "$orderby" of the query:
+//
+//	AndFilter("", "(type eq 'x')")                          => $filter=(type eq 'x')
+//	AndFilter("$filter=has(a) $orderby=name", "has(b)")     => $filter=(has(a)) and has(b) $orderby=name
+//
+// With no parts the query is returned unchanged.
+func AndFilter(query string, parts ...string) string {
+	var extra []string
+	for _, p := range parts {
+		if p != "" {
+			extra = append(extra, p)
+		}
+	}
+	if len(extra) == 0 {
+		return query
+	}
+	filter := strings.Join(extra, " and ")
+	if body := extractFilterBody(query); body != "" {
+		filter = fmt.Sprintf("(%s) and %s", body, filter)
+	}
+	out := "$filter=" + filter
+	if i := strings.Index(query, "$orderby="); i >= 0 {
+		out += " " + strings.TrimSpace(query[i:])
+	}
+	return out
+}
+
 // QueryHasConflictingOrder reports whether the query carries an explicit
 // $orderby that is not _id-based. Such an order is incompatible with the _id
 // keyset (which forces "$orderby=_id asc"): Auto falls back to offset to

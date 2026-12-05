@@ -47,17 +47,19 @@ func requestBody(t *testing.T, req *http.Request) string {
 	return string(b)
 }
 
+// typedAs returns v; it compiles only when v has exactly the type T.
+func typedAs[T any](v T) T { return v }
+
 // The generated getters return the typed enums (compile test).
 func TestTypedGetters(t *testing.T) {
 	alarm := jsonmodels.NewAlarm([]byte(`{"severity":"MAJOR","status":"ACTIVE"}`))
-	var severity types.AlarmSeverity = alarm.Severity()
-	var status types.AlarmStatus = alarm.Status()
-	assert.Equal(t, types.AlarmSeverityMajor, severity)
-	assert.Equal(t, types.AlarmStatusActive, status)
+	// these calls only compile when the getters return the typed enums
+	assert.Equal(t, types.AlarmSeverityMajor, typedAs[types.AlarmSeverity](alarm.Severity()))
+	assert.Equal(t, types.AlarmStatusActive, typedAs[types.AlarmStatus](alarm.Status()))
 
 	operation := jsonmodels.NewOperation([]byte(`{"status":"FAILED"}`))
-	var opStatus types.OperationStatus = operation.Status()
-	assert.True(t, operation.Status() == types.OperationStatusFailed)
+	opStatus := typedAs[types.OperationStatus](operation.Status())
+	assert.True(t, opStatus == types.OperationStatusFailed)
 	assert.Equal(t, "FAILED", string(opStatus))
 }
 
@@ -121,6 +123,24 @@ func TestDevicesListKeepsTheCallerQuery(t *testing.T) {
 	res := client.Devices.List(ctx, devices.ListOptions{Query: "$filter=(type eq 'x') $orderby=name"})
 	require.NoError(t, res.Err)
 	assert.Equal(t, "$filter=(type eq 'x') $orderby=name", res.Request.URL.Query().Get("q"))
+}
+
+// The platform ignores type and fragmentType when q is set (live test), so
+// List folds them into q and does not send them as parameters.
+func TestDevicesListFoldsTypeAndFragmentTypeIntoTheQuery(t *testing.T) {
+	client, ctx := dryRunClient(t)
+
+	res := client.Devices.List(ctx, devices.ListOptions{Type: "t1", FragmentType: "c8y_X", Text: "abc"})
+	require.NoError(t, res.Err)
+	q := res.Request.URL.Query()
+	assert.Equal(t, "$filter=(type eq 't1') and has(c8y_X)", q.Get("q"))
+	assert.Empty(t, q["type"])
+	assert.Empty(t, q["fragmentType"])
+	assert.Equal(t, "abc", q.Get("text"))
+
+	res = client.Devices.List(ctx, devices.ListOptions{Type: "t1", Query: "$filter=(name eq 'a') $orderby=name"})
+	require.NoError(t, res.Err)
+	assert.Equal(t, "$filter=((name eq 'a')) and (type eq 't1') $orderby=name", res.Request.URL.Query().Get("q"))
 }
 
 // ListAll with no query: the first page asks for the devices, the following
