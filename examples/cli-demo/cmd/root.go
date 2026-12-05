@@ -30,12 +30,13 @@ var (
 	dryRunFlag  bool
 )
 
-// orEnv returns flagVal if non-empty, otherwise the first non-empty env variable.
-func orEnv(flagVal string, envKeys ...string) string {
+// orEnv returns flagVal if non-empty, otherwise envVal (a value read from the
+// C8Y_* environment variables).
+func orEnv(flagVal, envVal string) string {
 	if flagVal != "" {
 		return flagVal
 	}
-	return authentication.GetEnvValue(envKeys...)
+	return envVal
 }
 
 // clientFactory returns the lazily-initialised API client.
@@ -90,17 +91,18 @@ EXAMPLES:
   c8y-demo alarms create --device 12345 --type c8y_TestAlarm --text "Test" --severity MINOR`,
 
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-		host := orEnv(hostFlag, authentication.EnvironmentHost...)
+		envAuth := authentication.FromEnvironment()
+		host := orEnv(hostFlag, authentication.HostFromEnvironment())
 		if host == "" {
 			return fmt.Errorf("host is required: use --host or set C8Y_HOST")
 		}
 		var clientErr error
 		clientOnce.Do(func() {
 			auth := authentication.AuthOptions{
-				Tenant:   orEnv(tenantFlag, authentication.EnvironmentTenant...),
-				Username: orEnv(userFlag, authentication.EnvironmentUsername...),
-				Password: orEnv(passwordFlag, authentication.EnvironmentPassword...),
-				Token:    orEnv(tokenFlag, authentication.EnvironmentToken...),
+				Tenant:   orEnv(tenantFlag, envAuth.Tenant),
+				Username: orEnv(userFlag, envAuth.Username),
+				Password: orEnv(passwordFlag, envAuth.Password),
+				Token:    orEnv(tokenFlag, envAuth.Token),
 			}
 			sharedClient, clientErr = api.NewClient(api.ClientOptions{
 				BaseURL: host,

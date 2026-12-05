@@ -20,19 +20,19 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 1b. Retry rule, breaker, User-Agent, configuration docs (SDK PR 1b, size S)
 
-- [ ] 1b.1 Replace the status part of `tokenRenewalRetry` (client.go:2266-2268) with the method rule of design.md D4; set `SetRetryAllowNonIdempotent(true)` on the client; add `RetryOptions.RetryNonIdempotent`; bulk create and update requests set `SetRetryCount(0)`; the 401 renewal path is unchanged
-- [ ] 1b.2 Retry tests: the table of design.md (method x 503 with and without `Retry-After`, 429, 500, 501, connection refused, untrusted TLS certificate), with and without `RetryNonIdempotent`; the batch-outcomes "No automatic resend" scenario with `RetryNonIdempotent`
-- [ ] 1b.3 `CircuitBreakerOptions.Enabled` replaces `Disabled` (default off); `api.ErrCircuitOpen` wraps the resty sentinel; `IsTemporary` reports it; tests for both scenarios
-- [ ] 1b.4 `ClientOptions.UserAgent` replaces `Agent`; default `go-c8y/<version> (<go>; <os>/<arch>)` from `debug.ReadBuildInfo`; update client_headers_test.go:54 and the websocket header (websocket.go:403)
-- [ ] 1b.5 Unexport the `authentication.Environment*` variables; README "Configuration" table; the table test; `examples/certificate-login` uses `NewClientFromEnvironment`
-- [ ] 1b.6 Docs: the RetryOptions godoc and docs/API_DESIGN.md "Retry and Idempotency" state the rule and the defaults (3 retries, 2 s to 30 s, breaker off, no timeout)
+- [x] 1b.1 Replace the status part of `tokenRenewalRetry` (client.go:2266-2268) with the method rule of design.md D4; set `SetRetryAllowNonIdempotent(true)` on the client; add `RetryOptions.RetryNonIdempotent`; bulk create and update requests set `SetRetryCount(0)`; the 401 renewal path is unchanged
+- [x] 1b.2 Retry tests: the table of design.md (method x 503 with and without `Retry-After`, 429, 500, 501, connection refused, untrusted TLS certificate), with and without `RetryNonIdempotent`; the batch-outcomes "No automatic resend" scenario with `RetryNonIdempotent`
+- [x] 1b.3 `CircuitBreakerOptions.Enabled` replaces `Disabled` (default off); `api.ErrCircuitOpen` wraps the resty sentinel; `IsTemporary` reports it; tests for both scenarios
+- [x] 1b.4 `ClientOptions.UserAgent` replaces `Agent`; default `go-c8y/<version> (<go>; <os>/<arch>)` from `debug.ReadBuildInfo`; update client_headers_test.go:54 and the websocket header (websocket.go:403)
+- [x] 1b.5 Unexport the `authentication.Environment*` variables; README "Configuration" table; the table test; `examples/certificate-login` uses `NewClientFromEnvironment`
+- [x] 1b.6 Docs: the RetryOptions godoc and docs/API_DESIGN.md "Retry and Idempotency" state the rule and the defaults (3 retries, 2 s to 30 s, breaker off, no timeout)
 
 ## 1b (CLI). UserAgent and retry parity (CLI PR 1b, size S)
 
-- [ ] 1b.7 `Agent:` -> `UserAgent:` in pkg/cmdutil/clientv2.go:129, pkg/extsdk/client.go:88, pkg/cmd/sessions/create/create.manual.go:219, pkg/cmd/devices/enroll/enroll.manual.go:299
-- [ ] 1b.8 `RetryNonIdempotent: true` in pkg/cmdutil/clientv2.go:132, with the comment that v2.59.0 retried every method through go-retryablehttp when `settings.defaults.retries` > 0
-- [ ] 1b.9 Go test in pkg/cmdutil against an `httptest` server: with 1 retry a POST that gets 503 is sent twice and a GET that gets 501 once; with 0 retries each is sent once
+- [x] 1b.7 `Agent:` -> `UserAgent:` in pkg/cmdutil/clientv2.go:129, pkg/extsdk/client.go:88, pkg/cmd/sessions/create/create.manual.go:219, pkg/cmd/devices/enroll/enroll.manual.go:299
+- [x] 1b.8 `RetryNonIdempotent: true` in pkg/cmdutil/clientv2.go:132, with the comment that v2.59.0 retried every method through go-retryablehttp when `settings.defaults.retries` > 0
+- [x] 1b.9 Go test in pkg/cmdutil against an `httptest` server: with 1 retry a POST that gets 503 is sent twice and a GET that gets 501 once; with 0 retries each is sent once
 
 ## 1c. Close
 
-- [ ] 1c.1 Both PR pairs merged; `check-api-surface.sh` has no exception; the http-client-contract main spec has no `Resty()` sentence in its Purpose; archive this change
+- [x] 1c.1 Both PR pairs merged; `check-api-surface.sh` has no exception; the http-client-contract main spec has no `Resty()` sentence in its Purpose; archive this change

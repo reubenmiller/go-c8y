@@ -9,6 +9,8 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	resty "resty.dev/v3"
 )
 
 func circuitBreakerClient(t *testing.T, cb *CircuitBreakerOptions) (*Client, *atomic.Int32) {
@@ -26,25 +28,60 @@ func circuitBreakerClient(t *testing.T, cb *CircuitBreakerOptions) (*Client, *at
 }
 
 func TestClient_CircuitBreaker_Configurable(t *testing.T) {
-	client, hits := circuitBreakerClient(t, &CircuitBreakerOptions{FailureThreshold: 2})
+	client, hits := circuitBreakerClient(t, &CircuitBreakerOptions{Enabled: true, FailureThreshold: 2})
 	for i := 0; i < 5; i++ {
 		_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
 	}
 	assert.Equal(t, int32(2), hits.Load(), "the breaker opens after 2 failures: later requests are not sent")
 }
 
-func TestClient_CircuitBreaker_Disabled(t *testing.T) {
-	client, hits := circuitBreakerClient(t, &CircuitBreakerOptions{Disabled: true})
-	for i := 0; i < 15; i++ {
-		_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
+// The circuit breaker is opt-in: with the default options every request is sent.
+func TestClient_CircuitBreaker_OffByDefault(t *testing.T) {
+	for name, cb := range map[string]*CircuitBreakerOptions{
+		"no options":          nil,
+		"thresholds only":     {FailureThreshold: 2},
+		"explicitly disabled": {Enabled: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, hits := circuitBreakerClient(t, cb)
+			for i := 0; i < 20; i++ {
+				_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
+			}
+			assert.Equal(t, int32(20), hits.Load())
+		})
 	}
-	assert.Equal(t, int32(15), hits.Load())
 }
 
-func TestClient_CircuitBreaker_DefaultOpensAfterTenFailures(t *testing.T) {
-	client, hits := circuitBreakerClient(t, nil)
+func TestClient_CircuitBreaker_DefaultThresholdWhenEnabled(t *testing.T) {
+	client, hits := circuitBreakerClient(t, &CircuitBreakerOptions{Enabled: true})
 	for i := 0; i < 15; i++ {
 		_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
 	}
 	assert.Equal(t, int32(10), hits.Load())
+}
+
+// A rejected request fails with ErrCircuitOpen, which is temporary, and keeps
+// matching the sentinel of the HTTP library through errors.Is.
+func TestClient_CircuitBreaker_ErrCircuitOpen(t *testing.T) {
+	client, hits := circuitBreakerClient(t, &CircuitBreakerOptions{Enabled: true, FailureThreshold: 3})
+	for i := 0; i < 3; i++ {
+		result := client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
+		require.Error(t, result.Err)
+		assert.NotErrorIs(t, result.Err, ErrCircuitOpen)
+	}
+	require.Equal(t, int32(3), hits.Load())
+
+	result := client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
+	require.Error(t, result.Err)
+	assert.Equal(t, int32(3), hits.Load(), "the request is not sent")
+	assert.ErrorIs(t, result.Err, ErrCircuitOpen)
+	assert.ErrorIs(t, result.Err, resty.ErrCircuitBreakerOpen)
+	assert.True(t, IsTemporary(result.Err))
+	assert.True(t, result.Retryable)
+
+	// Client.Request reports it the same way.
+	raw := client.Request(context.Background(), RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
+	assert.ErrorIs(t, raw.Err, ErrCircuitOpen)
+	assert.True(t, IsTemporary(raw.Err))
+	assert.Equal(t, int32(3), hits.Load())
 }

@@ -18,7 +18,7 @@ The SDK was assessed again on 2026-12-04 (origin/v2 at 1118ad76), with go-c8y-cl
 
 The findings are planned as four openspec changes, in this order (see `openspec/config.yaml`):
 
-1. `openspec/changes/client-lifecycle`: no request in `NewClient`, `Client.Close()`, no `Client.Resty()`, one retry rule by HTTP method, opt-in circuit breaker, `UserAgent`.
+1. `openspec/changes/archive/2026-12-05-client-lifecycle`: no request in `NewClient`, `Client.Close()`, no `Client.Resty()`, one retry rule by HTTP method, opt-in circuit breaker, `UserAgent`.
 2. `openspec/changes/realtime-streams`: no signal handling in the SDK, a hub that never blocks `Close`, streams that end with their cause, one shared `Stream[T]`.
 3. `openspec/changes/honest-results`: a pure dry run, every non-2xx response is an error (callers opt in with `IgnoreNotFound()` and `IgnoreConflict()`), typed getters and update fields, iterators that keep their errors.
 4. `openspec/changes/shape-residue-and-docs`: positional identity for the membership services, Go names, utility packages moved to `internal/`, enums in `types`, package docs and copyable examples.

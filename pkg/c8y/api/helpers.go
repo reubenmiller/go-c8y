@@ -91,12 +91,20 @@ func IsServerError(err error) bool {
 }
 
 // IsTemporary reports whether sending the request again later may succeed: a
-// timeout, a 429, a 5xx response, or a failure to connect. A canceled context,
+// timeout, a 429, a 5xx response, a failure to connect, or a request which the
+// circuit breaker rejected ([ErrCircuitOpen]). A canceled context,
 // a certificate which can not be verified and 4xx responses which say the
 // request is wrong are not temporary.
 func IsTemporary(err error) bool {
 	return core.IsTemporary(err)
 }
+
+// ErrCircuitOpen is the error of a request which the circuit breaker rejected
+// without sending it. The circuit breaker is off unless
+// [CircuitBreakerOptions].Enabled is true. Match it with errors.Is; the
+// request may succeed when it is sent again after
+// [CircuitBreakerOptions].ResetTimeout ([IsTemporary] is true).
+var ErrCircuitOpen = core.ErrCircuitOpen
 
 // StatusCode returns the HTTP status code carried by err (or an error it
 // wraps). The second result is false when err has no HTTP status, for example

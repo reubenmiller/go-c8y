@@ -471,3 +471,29 @@ func Test_GetOrCreateByExternalID_FallbackOnOlderPlatform(t *testing.T) {
 	assert.Len(t, ss.matching(http.MethodPost, moPath), 2, "first with externalIds, then without")
 	assert.Len(t, ss.matching(http.MethodPost, "/identity/globalIds/42/externalIds"), 1)
 }
+
+// RetryNonIdempotent gives POST the rule of GET, but a bulk request is still
+// sent once: with the marker of a partial write, and with a plain gateway error.
+func Test_BatchError_BulkNeverResentWithRetryNonIdempotent(t *testing.T) {
+	for name, handler := range map[string]func(r recorded, n int) (int, string){
+		"bulkRequest error": func(r recorded, n int) (int, string) {
+			return 500, bulkErr("inventory/Internal Server Error", 1, "c8y_BatchId_abc")
+		},
+		"gateway error": func(r recorded, n int) (int, string) { return 502, `{}` },
+	} {
+		t.Run(name, func(t *testing.T) {
+			ss := newScriptServer(t, handler)
+			retry := fastRetry(3)
+			retry.RetryNonIdempotent = true
+			client := newScriptClientRetry(ss, retry)
+			result := client.ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: items(3)})
+			require.Error(t, result.Err)
+			assert.Len(t, ss.matching(http.MethodPost, moPath), 1)
+			assert.Equal(t, 1, result.Attempts)
+
+			result = client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
+			require.Error(t, result.Err)
+			assert.Len(t, ss.matching(http.MethodPut, moPath), 1)
+		})
+	}
+}

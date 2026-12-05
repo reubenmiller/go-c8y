@@ -25,10 +25,10 @@ func main() {
 	if len(os.Args) != 3 {
 		log.Fatal("usage: certificate-login <certificate> <key>")
 	}
-	client, err := api.NewClient(api.ClientOptions{
-		BaseURL: os.Getenv("C8Y_HOST"),
+	// The host and the tenant come from the environment (C8Y_HOST, C8Y_TENANT);
+	// the certificate and its key from the arguments.
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{
 		Auth: authentication.AuthOptions{
-			Tenant:         os.Getenv("C8Y_TENANT"),
 			Certificate:    os.Args[1],
 			CertificateKey: os.Args[2],
 		},

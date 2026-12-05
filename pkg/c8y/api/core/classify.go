@@ -49,7 +49,7 @@ func IsTemporary(err error) bool {
 	if IsTimeout(err) || IsRateLimited(err) || IsServerError(err) {
 		return true
 	}
-	if errors.Is(err, io.ErrUnexpectedEOF) {
+	if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, ErrCircuitOpen) {
 		return true
 	}
 	var opErr *net.OpError

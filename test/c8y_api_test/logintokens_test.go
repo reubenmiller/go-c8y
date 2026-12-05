@@ -15,8 +15,8 @@ func Test_LoginTokensCreate(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	tok := client.Tenants.LoginTokens.Create(context.Background(), logintokens.CreateOptions{
-		Username:  authentication.GetEnvValue(authentication.EnvironmentUsername...),
-		Password:  authentication.GetEnvValue(authentication.EnvironmentPassword...),
+		Username:  authentication.GetEnvValue("C8Y_USERNAME", "C8Y_USER"),
+		Password:  authentication.GetEnvValue("C8Y_PASSWORD"),
 		GrantType: "PASSWORD",
 	})
 	assert.NoError(t, tok.Err)

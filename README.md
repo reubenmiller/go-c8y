@@ -80,6 +80,28 @@ Every call returns an `op.Result[T]` with the data, the error, the HTTP status, 
 
 Call `client.Close()` (usually `defer client.Close()`) when the client is no longer needed. It stops the realtime client and closes the idle connections of the transport the client created (not one passed in `ClientOptions.Transport`). It is safe to call more than once and from several goroutines, it does not cancel requests in flight, and requests made afterwards still work, but a new websocket connection fails with `api.ErrClientClosed`.
 
+## Configuration
+
+`api.NewClientFromEnvironment` fills the host and the credentials from environment variables (what you set in `ClientOptions` wins). When a setting has several variables, the first one with a non-empty value is used.
+
+| Setting | Variables | Read by |
+|---|---|---|
+| Host | `C8Y_BASEURL`, `C8Y_URL`, `C8Y_HOST` | `api.NewClientFromEnvironment`, `authentication.HostFromEnvironment` |
+| Tenant | `C8Y_TENANT` | `api.NewClientFromEnvironment`, `authentication.FromEnvironment` |
+| Username | `C8Y_USERNAME`, `C8Y_USER` | `api.NewClientFromEnvironment`, `authentication.FromEnvironment` |
+| Password | `C8Y_PASSWORD` | `api.NewClientFromEnvironment`, `authentication.FromEnvironment` |
+| Token | `C8Y_TOKEN` | `api.NewClientFromEnvironment`, `authentication.FromEnvironment` |
+| Certificate | `C8Y_CERTIFICATE_FILE` | `api.NewClientFromEnvironment`, `authentication.FromEnvironment` |
+| Certificate key | `C8Y_CERTIFICATE_KEY_FILE` | `api.NewClientFromEnvironment`, `authentication.FromEnvironment` |
+| Microservice base URL, tenant, service user | `C8Y_BASEURL`, `C8Y_TENANT`, `C8Y_USER`, `C8Y_PASSWORD` | `microservice.New` |
+| Microservice bootstrap user | `C8Y_BOOTSTRAP_TENANT`, `C8Y_BOOTSTRAP_USER`, `C8Y_BOOTSTRAP_PASSWORD` | `microservice.New` |
+| Microservice name and isolation | `APPLICATION_NAME`, `C8Y_MICROSERVICE_ISOLATION` | `microservice.New` |
+| Show sensitive values in the debug log | `C8Y_LOGGER_HIDE_SENSITIVE` (`false` shows them) | `api.NewClient` |
+
+A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
+
+Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none). See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
+
 ## Errors
 
 Check errors with `errors.Is` against the sentinels in the `api` package, or with the helpers. The HTTP status is available for every error response, also when the body is not JSON.

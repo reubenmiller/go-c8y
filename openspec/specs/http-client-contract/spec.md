@@ -1,18 +1,22 @@
 # http-client-contract Specification
 
 ## Purpose
-Defines the public HTTP extension points of the SDK (RoundTripper middleware, request and response hooks, raw responses, and the Resty() escape hatch) and guarantees that the public API uses only standard library and SDK-owned types, so resty upgrades cannot break users.
+Defines the public HTTP extension points of the SDK (RoundTripper middleware, request and response hooks, raw responses and streamed raw bodies) and guarantees that the public API uses only standard library and SDK-owned types, so resty upgrades cannot break users.
 ## Requirements
 ### Requirement: Public API uses no HTTP library types
-The SDK SHALL NOT expose resty types in any exported function signature, struct field, method, or promoted field of an embedded type, with the single exception of `(*api.Client).Resty()`.
+The SDK SHALL NOT expose resty types in any exported function signature, struct field, method, promoted field of an embedded type, or exported error variable. There is no exception: `api.Client` SHALL NOT have a method that returns the resty client. A response body that is too large to buffer SHALL be reachable through `RequestOptions.Output io.Writer` of `Client.Request`.
 
 #### Scenario: Exported API scan
-- **WHEN** `go doc -all` is run for every package under `pkg/`
-- **THEN** the only reference to a `resty.` type is the `Resty()` method on `api.Client`
+- **WHEN** `task check-api-surface` runs `go doc -all` for every package under `pkg/`
+- **THEN** no line names a `resty.` type, and the script has no allowed exception
 
-#### Scenario: Escape hatch is documented
-- **WHEN** a user reads the godoc for `(*api.Client).Resty()`
-- **THEN** it states that the returned client is not covered by the v2 compatibility guarantee
+#### Scenario: Stream a raw body
+- **WHEN** a caller uses `client.Request(ctx, api.RequestOptions{Method: "GET", Path: "/inventory/binaries/1", Output: w})` and the fake server returns a 5 MB body
+- **THEN** `w` receives the 5 MB, `Result.Response` is empty and `Result.Err` is nil
+
+#### Scenario: Error body is still buffered
+- **WHEN** the same request gets 404 with a Cumulocity error body
+- **THEN** `w` receives nothing and `Result.Err` is a `core.Error` with the server message
 
 ### Requirement: RoundTripper middleware
 The client SHALL accept middleware of type `api.Middleware`, defined as `func(next http.RoundTripper) http.RoundTripper`, and SHALL apply it to every HTTP request the client sends.

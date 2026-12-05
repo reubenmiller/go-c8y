@@ -17,6 +17,31 @@ import (
 
 var ErrNoAuth2Provider = errors.New("no external oauth2 provider configured")
 
+// circuitOpenError is the type of ErrCircuitOpen.
+type circuitOpenError struct{}
+
+func (circuitOpenError) Error() string {
+	return "circuit breaker is open: the request was not sent because too many recent requests failed"
+}
+
+// Unwrap keeps the sentinel of the HTTP library matching (it is not part of
+// the API).
+func (circuitOpenError) Unwrap() error { return resty.ErrCircuitBreakerOpen }
+
+// ErrCircuitOpen is the error of a request which the circuit breaker rejected
+// without sending it (see api.CircuitBreakerOptions). Match it with errors.Is.
+var ErrCircuitOpen error = circuitOpenError{}
+
+// WrapCircuitOpen returns err so that errors.Is(err, ErrCircuitOpen) is true
+// when err is the rejection of the circuit breaker of the HTTP library, and
+// returns err otherwise.
+func WrapCircuitOpen(err error) error {
+	if err != nil && errors.Is(err, resty.ErrCircuitBreakerOpen) && !errors.Is(err, ErrCircuitOpen) {
+		return fmt.Errorf("%w: %w", ErrCircuitOpen, err)
+	}
+	return err
+}
+
 // Error is the error of a request: the error response of the server, or a
 // failure to get one.
 //
@@ -156,6 +181,7 @@ func NewError(err any) *Error {
 			ReceivedAt: e.ReceivedAt(),
 		}
 	case error:
+		e = WrapCircuitOpen(e)
 		return &Error{Message: e.Error(), Err: e}
 	case string:
 		return &Error{Message: e}
