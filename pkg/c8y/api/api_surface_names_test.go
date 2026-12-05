@@ -31,7 +31,7 @@ import (
 // (authentication.BasicAuth.Username does).
 var badNameWords = map[string]string{
 	"Id": "ID", "Ids": "IDs", "Url": "URL", "Urls": "URLs", "Uri": "URI", "Json": "JSON",
-	"Http": "HTTP", "Api": "API",
+	"Http": "HTTP", "Api": "API", "Apis": "APIs",
 }
 
 // nameWords splits an identifier into its words: a run of upper-case letters
@@ -285,7 +285,8 @@ func TestAPISurfaceRules_NameWords(t *testing.T) {
 	assert.Equal(t, []string{"Json is JSON"}, badNameWordsOf("ToJson"))
 	assert.Equal(t, []string{"Http is HTTP"}, badNameWordsOf("HttpClient"))
 	assert.Equal(t, []string{"Api is API"}, badNameWordsOf("ApiVersion"))
-	for _, ok := range []string{"TenantID", "IDs", "ExternalIDs", "JWKSURI", "GetEndpointURL", "Username", "Identity", "Idle", "Valid", "URLs", "JSONMessage", "Apiary"} {
+	assert.Equal(t, []string{"Apis is APIs"}, badNameWordsOf("SubscriptionFilterApis"))
+	for _, ok := range []string{"TenantID", "IDs", "ExternalIDs", "JWKSURI", "GetEndpointURL", "Username", "Identity", "Idle", "Valid", "URLs", "JSONMessage", "Apiary", "SubscriptionFilterAPIs"} {
 		assert.Empty(t, badNameWordsOf(ok), ok)
 	}
 }

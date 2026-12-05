@@ -53,7 +53,8 @@ func (n Notification2Subscription) FragmentsToCopy() []string {
 	return fragments
 }
 
-func (n Notification2Subscription) SubscriptionFilterApis() []string {
+// SubscriptionFilterAPIs returns the APIs of the subscription filter (subscriptionFilter.apis).
+func (n Notification2Subscription) SubscriptionFilterAPIs() []string {
 	apis := make([]string, 0)
 	n.Get("subscriptionFilter.apis").ForEach(func(key, value gjson.Result) bool {
 		apis = append(apis, value.String())

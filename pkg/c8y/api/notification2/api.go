@@ -100,7 +100,7 @@ type CreateOptions struct {
 }
 
 type SubscriptionFilter struct {
-	Apis       []string `json:"apis,omitempty"`
+	APIs       []string `json:"apis,omitempty"`
 	TypeFilter string   `json:"typeFilter,omitempty"`
 }
 
