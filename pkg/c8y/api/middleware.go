@@ -555,16 +555,17 @@ func middlewareClientTenant(c *Client) resty.RequestMiddleware {
 }
 
 // lookupTenantOnce runs ResolveTenant for all the requests which need the
-// tenant at the same time. The lookup runs with the context of the first one;
-// the others wait for it with their own context, and look up again when it
-// ended only because that first context did. A failure is not cached.
+// tenant at the same time. The lookup runs with the cancellation and deadline
+// of the first one's context, but none of its values (see lookupContext); the
+// others wait for it with their own context, and look up again when it ended
+// only because that first context did. A failure is not cached.
 func (c *Client) lookupTenantOnce(ctx context.Context) error {
 	for {
 		ch := c.tenantLookup.DoChan("tenant", func() (any, error) {
 			if c.Auth().Tenant != "" {
 				return nil, nil
 			}
-			return nil, c.ResolveTenant(ctx)
+			return nil, c.ResolveTenant(lookupContext{ctx})
 		})
 		select {
 		case <-ctx.Done():
@@ -579,6 +580,16 @@ func (c *Client) lookupTenantOnce(ctx context.Context) error {
 		}
 	}
 }
+
+// lookupContext is the context of the lazy tenant lookup: it ends when the
+// context of the request which needs the tenant ends, but carries none of its
+// values. The lookup is the client's own request, so the options of that
+// request (extra headers and query parameters, request hooks, approvers,
+// deferred execution, no authorization, ...) do not apply to it.
+type lookupContext struct{ context.Context }
+
+// Value returns nil for every key.
+func (lookupContext) Value(any) any { return nil }
 
 // middlewareContextAuthorization applies per-request credentials carried in the
 // request context (see WithAuth / authentication.WithAuth). When credentials are

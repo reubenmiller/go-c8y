@@ -2,8 +2,16 @@ package microservice
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
+	"encoding/pem"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -299,4 +307,49 @@ func Test_Validation_UsesTheTransportOfTheClient(t *testing.T) {
 	err := validate(newMS(false))
 	require.Error(t, err)
 	assert.ErrorIs(t, err, ErrValidationUnavailable, "without InsecureSkipVerify the certificate is rejected")
+}
+
+// A client certificate of the options is presented by the client's requests
+// and by the validation requests, although the microservice fills in the
+// transport of the client.
+func Test_Validation_KeepsTheClientCertificate(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "ms-client"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	require.NoError(t, err)
+	certPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+	keyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}))
+
+	var peerCerts atomic.Int32
+	platform := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil && len(r.TLS.PeerCertificates) > 0 {
+			peerCerts.Add(1)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"userName":"alice"}`))
+	}))
+	platform.TLS = &tls.Config{ClientAuth: tls.RequireAnyClientCert}
+	platform.StartTLS()
+	t.Cleanup(platform.Close)
+
+	ms, err := NewMicroservice(platform.URL, func(o *api.ClientOptions) {
+		o.InsecureSkipVerify = true
+		o.Auth = authentication.AuthOptions{Tenant: "management", Username: "bootstrap", Password: "x",
+			Certificate: certPEM, CertificateKey: keyPEM,
+			AuthType: []authentication.AuthType{authentication.AuthTypeBasic}}
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ms.Client.Close() })
+
+	require.NoError(t, ms.Client.Request(t.Context(), api.RequestOptions{Method: http.MethodGet, Path: "/user/currentUser"}).Err)
+	assert.Equal(t, int32(1), peerCerts.Load(), "the client presents its certificate")
+
+	resp, err := ms.httpClientForValidation().Get(platform.URL + "/user/currentUser")
+	require.NoError(t, err)
+	_ = resp.Body.Close()
+	assert.Equal(t, int32(2), peerCerts.Load(), "the validation request uses the client's transport")
 }

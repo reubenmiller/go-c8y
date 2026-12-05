@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -288,6 +289,48 @@ func Test_LazyTenant_NoLookupInADryRun(t *testing.T) {
 
 	_ = client.Applications.ListByTenant(WithDryRun(t.Context(), true), applications.ListByTenantOptions{})
 	assert.Empty(t, ls.seen(), "a dry run sends nothing, not even the lookup")
+}
+
+// The lookup is the client's own request: the options of the request which
+// needs the tenant (extra query parameters and headers, request hooks, no
+// authorization) do not apply to it, only its cancellation does.
+func Test_LazyTenant_LookupIgnoresTheOptionsOfTheRequest(t *testing.T) {
+	type seenRequest struct{ path, query, header, auth string }
+	var mu sync.Mutex
+	var seen []seenRequest
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		seen = append(seen, seenRequest{r.URL.Path, r.URL.RawQuery, r.Header.Get("X-Extra"), r.Header.Get("Authorization")})
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/tenant/currentTenant" {
+			_, _ = w.Write([]byte(`{"name":"t100"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"applications":[]}`))
+	}))
+	t.Cleanup(srv.Close)
+	client := mustNewClient(ClientOptions{BaseURL: srv.URL, Auth: lifecycleAuth()})
+
+	var hooked []string
+	ctx := WithExtraQueryParams(t.Context(), url.Values{"pageSize": {"20"}})
+	ctx = WithExtraHeaders(ctx, map[string]string{"X-Extra": "1"})
+	ctx = WithRequestHook(ctx, func(req *http.Request) error {
+		hooked = append(hooked, req.URL.Path)
+		return nil
+	})
+	ctx = WithNoAuth(ctx, true)
+	require.NoError(t, client.Applications.ListByTenant(ctx, applications.ListByTenantOptions{}).Err)
+
+	mu.Lock()
+	defer mu.Unlock()
+	require.Len(t, seen, 2)
+	assert.Equal(t, seenRequest{path: "/tenant/currentTenant", auth: "Basic dTpw"}, seen[0], "the lookup carries none of the request's options")
+	assert.Equal(t, "/application/applicationsByTenant/t100", seen[1].path)
+	assert.Contains(t, seen[1].query, "pageSize=20")
+	assert.Equal(t, "1", seen[1].header)
+	assert.Empty(t, seen[1].auth)
+	assert.Equal(t, []string{"/application/applicationsByTenant/t100"}, hooked)
 }
 
 func Test_Close_IsIdempotentAndConcurrent(t *testing.T) {

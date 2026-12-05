@@ -644,7 +644,7 @@ There is no escape hatch to the HTTP library: `Client.Resty()` was removed, so n
 
 ### Client lifecycle
 
-`api.NewClient` and `api.NewClientFromEnvironment` do no I/O and start no goroutine. The tenant is looked up on the first request whose path needs `{tenantId}` and for which no tenant is known (one `GET /tenant/currentTenant`, shared by concurrent requests, with the context of the request; a failure is the error of that request and is not cached). The realtime client is created on the first `Client.Realtime()` or `SubscribeStream`. `Client.Close()` stops what the client started; it is idempotent and safe from several goroutines. After `Close`, requests still work and a new websocket connection fails with `api.ErrClientClosed`.
+`api.NewClient` and `api.NewClientFromEnvironment` do no I/O and start no goroutine. The tenant is looked up on the first request whose path needs `{tenantId}` and for which no tenant is known (one `GET /tenant/currentTenant`, shared by concurrent requests, cancelled with the context of the request but without its options; a failure is the error of that request and is not cached). The realtime client is created on the first `Client.Realtime()` or `SubscribeStream`. `Client.Close()` stops what the client started; it is idempotent and safe from several goroutines. After `Close`, requests still work and a new websocket connection fails with `api.ErrClientClosed`.
 
 ### Retry and Idempotency
 
