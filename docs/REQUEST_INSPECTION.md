@@ -57,7 +57,9 @@ result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 ctx := api.WithDryRun(context.Background(), true)
 result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 
-if result.Request != nil {
+// a dry run is pure: result.DryRun is true, result.Status is op.StatusSkipped
+// and result.Data is empty; api.WithMockResponses adds mock data
+if result.DryRun {
     fmt.Println("Method:", result.Request.Method)
     fmt.Println("URL:", result.Request.URL)
     fmt.Println("Headers:", result.Request.Header)
@@ -192,7 +194,7 @@ For go-c8y-cli, you can now:
 
 ## Implementation Details
 
-- The `Request` field is populated **only in dry run mode** to avoid overhead during normal operations
+- The `Request` field is populated **only in dry run mode** to avoid overhead during normal operations, and `DryRun` is true then
 - The field is populated by all execute functions in `core/execute.go`
 - It's available for both successful and failed requests
 - The request is captured after all middleware has run, so it includes all headers, auth, etc.

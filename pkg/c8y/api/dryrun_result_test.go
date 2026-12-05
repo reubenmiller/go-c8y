@@ -20,11 +20,11 @@ func Test_DryRun_ResultIsSkippedWithRequest(t *testing.T) {
 	defer stop()
 
 	ctx := api.WithDryRun(context.Background(), true)
-	ctx = api.WithMockResponses(ctx, false)
 
 	created := client.Alarms.Create(ctx, alarms.CreateOptions{})
 	require.NoError(t, created.Err)
 	assert.Equal(t, op.StatusSkipped, created.Status)
+	assert.True(t, created.DryRun)
 	assert.True(t, created.IsSuccess())
 	require.NotNil(t, created.Request)
 	assert.Equal(t, "POST", created.Request.Method)
@@ -33,6 +33,7 @@ func Test_DryRun_ResultIsSkippedWithRequest(t *testing.T) {
 	deleted := client.ManagedObjects.Delete(ctx, "123", managedobjects.DeleteOptions{})
 	require.NoError(t, deleted.Err)
 	assert.Equal(t, op.StatusSkipped, deleted.Status)
+	assert.True(t, deleted.DryRun)
 	require.NotNil(t, deleted.Request)
 	assert.Equal(t, "DELETE", deleted.Request.Method)
 }

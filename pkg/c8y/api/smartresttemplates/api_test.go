@@ -1,9 +1,9 @@
 package smartresttemplates
 
 import (
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"context"
 	"encoding/json"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"io"
 	"maps"
 	"net/http"

@@ -103,6 +103,7 @@ type Result[T any] struct {
     
     // Request inspection (see: REQUEST_INSPECTION.md)
     Request    *http.Request      // HTTP request that was (or would be) sent
+    DryRun     bool               // The request was prepared in dry-run mode and not sent
     Response   []byte             // Raw response body (full un-plucked envelope for collections; empty otherwise)
     
     // Deferred execution (see: DEFERRED_EXECUTION.md)
@@ -118,8 +119,8 @@ The `Status` field provides semantic information about the operation outcome:
 - **`StatusCreated`** - Successfully created new resource (HTTP 201)
 - **`StatusUpdated`** - Successfully updated existing resource
 - **`StatusNoContent`** - Successful operation with no response body (HTTP 204)
-- **`StatusSkipped`** - Operation skipped (e.g., no-op update, already in desired state)
-- **`StatusDuplicate`** - Resource already exists (HTTP 409 conflict)
+- **`StatusSkipped`** - Operation skipped (no-op update, a dry run, or a 404 the caller chose to ignore with `IgnoreNotFound()`)
+- **`StatusDuplicate`** - Resource already exists (HTTP 409 conflict the caller chose to ignore with `IgnoreConflict()`)
 - **`StatusNoMatch`** - No matching resources found (not an error)
 - **`StatusFailed`** - Operation failed with error
 
@@ -244,22 +245,35 @@ The v2 API uses Go's `context.Context` to control execution behavior without pol
 
 ### Dry Run Mode
 
-Execute operations without sending HTTP requests, useful for testing and debugging:
+A dry run is pure: the request is built and reported, but not sent, and nothing is made up. Useful for testing and debugging:
 
 ```go
 // Enable dry run
 ctx := api.WithDryRun(context.Background(), true)
 
 // Operation is prepared but not executed
-result := client.ManagedObjects.Delete(ctx, "12345", managedobjects.DeleteOptions{})
+result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Name: "dev01"})
+
+// result.Err == nil, result.Status == op.StatusSkipped, result.DryRun == true
+// result.Data is the zero value: result.Data.ID() == ""
 
 // Inspect what would be sent
-if result.Request != nil {
+if result.DryRun {
     fmt.Println("Method:", result.Request.Method)
     fmt.Println("URL:", result.Request.URL)
     fmt.Println("Headers:", result.Request.Header)
 }
 ```
+
+Two switches, which are independent:
+
+| Context | Request sent | Result |
+|---|---|---|
+| `api.WithDryRun(ctx, true)` | no | `Skipped`, zero `Data`, `DryRun == true`, `Request` set |
+| `api.WithMockResponses(api.WithDryRun(ctx, true), true)` | no | canned `Data` (`Created`, 201 for a create), `DryRun == true`, `Request` set |
+| `api.WithMockResponses(ctx, true)` | no | canned `Data`, `DryRun == false` |
+
+Mock data is for tests which need a response without a server. A name or external id is still looked up with a real request in a dry run (the lookup is a read, so the reported request has the resolved id), unless mock responses are on.
 
 **Security:** Sensitive headers are automatically redacted in dry run logs. See [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md) for details.
 
@@ -506,7 +520,7 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 
 ### The shape rule
 
-The rules R1 to R9 below are the shape of every service. They were applied in place before v2.0.0 (change `one-crud-shape`, archived in `openspec/changes/archive`), so a signature in the godoc and in this file is the same everywhere. Two tests keep it so: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast) in `pkg/c8y/api`. What may differ is listed in their exception tables (`service_shape_exceptions_test.go`, `api_surface_exceptions_test.go`). Every entry is permanent and has a reason; an entry which matches nothing fails the test. A new method which breaks a rule fails the tests unless it adds an entry, which a reviewer sees. The migration from the shapes before v2.0.0 is in the "Service shape" section of the CHANGELOG.
+The rules R1 to R10 below are the shape of every service. They were applied in place before v2.0.0 (change `one-crud-shape`, archived in `openspec/changes/archive`), so a signature in the godoc and in this file is the same everywhere. Two tests keep it so: `TestServiceShape` (reflection over every service reachable from `Client`) and `TestAPISurfaceRules` (go/ast) in `pkg/c8y/api`. What may differ is listed in their exception tables (`service_shape_exceptions_test.go`, `api_surface_exceptions_test.go`). Every entry is permanent and has a reason; an entry which matches nothing fails the test. A new method which breaks a rule fails the tests unless it adds an entry, which a reviewer sees. The migration from the shapes before v2.0.0 is in the "Service shape" section of the CHANGELOG.
 
 Every method which sends a request has one signature:
 
@@ -545,6 +559,8 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 **R8 Context helpers.** A boolean switch is `WithX(ctx, enabled bool)` with a getter `IsX(ctx) bool`. A value a wrapper needs to read back has `XFromContext(ctx) (T, bool)`, like `TenantFromContext`.
 
 **R9 Sub-services and constructors.** A nested service is an exported named field of pointer type. A service struct does not embed another service and does not export helpers such as resolvers. Constructors which take internal types (`NewService(*httpcore.Service, ...)`) are not exported; `api.NewClient` is the entry point.
+
+**R10 A response which is not 2xx is an error.** A service method returns a result with `Err` set for every status outside 200-299 and for a reference which resolves to nothing. It never turns that into a success on its own: `Delete`, `Unassign` and `Unsubscribe` of something missing return the 404, `Create`, `Assign` and `Subscribe` of something that exists return the 409. The caller opts in with `Result.IgnoreNotFound()`, `IgnoreConflict()` or `IgnoreStatusCodes(...)`. `TestAPISurfaceRules` finds an exported method which returns the result of an `Ignore*` call, and `TestNoSwallowedStatus` calls every such method against a server which answers 404 (or 409) to everything.
 
 The inventory family (managed objects, devices, agents, device groups, device profiles, smart groups, the child services and the repository services) has R1 and the get-or-create and upsert methods of R7: `Create(ctx, managedobjects.CreateOptions{Body: body})` is the raw form (typed `Name`, `Type` and `Fragments` go over the `Body`), and `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` take the lookup as `ref` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `softwareitems.ByName`, `firmwareversions.ByVersion`, ...) and what `Create` would send as `opt`.
 
@@ -611,7 +627,7 @@ result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 
 `api.ExtraHeadersFromContext(ctx)` and `api.ExtraQueryParamsFromContext(ctx)` read them back; the second return value is false when none is set.
 
-Every switch of the request context has the same two functions, `WithX(ctx, enabled bool)` and `IsX(ctx) bool`: `WithDryRun`, `WithDeferredExecution`, `WithMockResponses`, `WithRedactHeaders`, `WithNoAuth`, `WithNoAccept`, `WithConflictAsError`, `WithNotFoundAsError` and `WithApprovalScope`. A value is read back with `XFromContext(ctx) (T, bool)`: `TenantFromContext`, `ProcessingModeFromContext`, `ExtraHeadersFromContext`, `ExtraQueryParamsFromContext`. `WithProcessingModePersistent`, `WithProcessingModeTransient`, `WithProcessingModeQuiescent` and `WithProcessingModeCEP` are shortcuts of `WithProcessingMode`.
+Every switch of the request context has the same two functions, `WithX(ctx, enabled bool)` and `IsX(ctx) bool`: `WithDryRun`, `WithDeferredExecution`, `WithMockResponses`, `WithRedactHeaders`, `WithNoAuth`, `WithNoAccept` and `WithApprovalScope`. A value is read back with `XFromContext(ctx) (T, bool)`: `TenantFromContext`, `ProcessingModeFromContext`, `ExtraHeadersFromContext`, `ExtraQueryParamsFromContext`. `WithProcessingModePersistent`, `WithProcessingModeTransient`, `WithProcessingModeQuiescent` and `WithProcessingModeCEP` are shortcuts of `WithProcessingMode`.
 
 To change every request a client sends, use `api.Middleware`, a standard
 `http.RoundTripper` wrapper:
@@ -748,21 +764,25 @@ if api.ErrHasStatus(result.Err, 404) {
 
 ### Deleting resources that do not exist
 
-Deletes are idempotent: deleting a resource that is already gone is not an error. The result has `Err == nil`, `Status == op.StatusSkipped`, and `HTTPStatus == 404`. Delete-by-name and delete-by-external-ID behave the same way when the lookup finds nothing. Other errors, such as `401`, `403`, or `5xx`, are still returned.
+A response which is not 2xx is an error, for every method (rule R10). Deleting a resource that is already gone returns the 404: `Err` is not nil, `api.IsNotFound(result.Err)` is true and `Status == op.StatusFailed`. A reference which matches nothing (`name:gone`, an external id, a query) is a lookup error for which `api.IsNotFound` is true too, and no request is sent. Creating or assigning a resource that exists returns the 409 the same way.
+
+A caller who wants an idempotent call says so at the call site, with `IgnoreNotFound()`, `IgnoreConflict()` or `IgnoreStatusCodes(...)`:
 
 ```go
-result := client.ManagedObjects.Delete(ctx, id, managedobjects.DeleteOptions{})
+result := client.ManagedObjects.Delete(ctx, id, managedobjects.DeleteOptions{}).IgnoreNotFound()
 if result.Err != nil {
-    return result.Err // the delete failed
+    return result.Err // the delete failed for another reason
 }
 if result.Status == op.StatusSkipped {
-    // the managed object did not exist
+    // the managed object did not exist; result.HTTPStatus is 404, or 0 for a lookup error
 }
+
+// an existing external id is not an error either
+res := client.Identity.Create(ctx, id, identity.CreateOptions{ExternalID: "ext1"}).IgnoreConflict()
+// res.Status == op.StatusDuplicate when it existed
 ```
 
-To get the 404 back as an error, for example in a CLI that reports every missing id, make the call with `api.WithNotFoundAsError(ctx, true)`. The result then keeps its original error: `api.IsNotFound(result.Err)` is true and `Status` is not `op.StatusSkipped`.
-
-Likewise `api.WithConflictAsError(ctx, true)` keeps the 409 error of creates, assigns and subscribes, which otherwise return `op.StatusDuplicate` without an error.
+`IgnoreNotFound` accepts a 404 response and a not-found lookup error and gives `op.StatusSkipped`; `IgnoreConflict` accepts a 409 and gives `op.StatusDuplicate`. Both set `Idempotent` and `Meta["ignoredStatus"]` and leave every other error alone. Methods which do several requests (`DeployHosted`, `GetOrCreate`, `Upsert`, `Deploy`) ignore a status in a step which is idempotent by design, and say so in their godoc.
 
 ### Error Information
 
@@ -1021,6 +1041,7 @@ func TestOperationCreation(t *testing.T) {
     })
     
     // No HTTP request sent, but request is prepared
+    assert.True(t, result.DryRun)
     assert.NotNil(t, result.Request)
     assert.Equal(t, "POST", result.Request.Method)
     assert.Contains(t, result.Request.URL.Path, "/devicecontrol/operations")

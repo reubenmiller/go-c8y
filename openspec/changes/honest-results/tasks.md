@@ -2,22 +2,22 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 3a. Pure dry run and rule R10 (SDK PR 3a, size M)
 
-- [ ] 3a.1 Drift test first: the go/ast rule (no `Ignore*` at the end of an exported method's return, no `op.Skipped(..., "not found")`) and `TestNoSwallowedStatus` (reflection, 404 and 409 servers), with every current violation listed under the reason `round 4: PR 3a` so the test passes; the stale-entry check applies
-- [ ] 3a.2 Pure dry run: remove the mock coupling from `ctxhelpers.WithDryRun`; add `Result.DryRun`; `dryRunResult` sets it; `op.Result.Documents` reads it; tests for both dry-run scenarios
-- [ ] 3a.3 Remove the 44 `.IgnoreNotFound()`, the 11 `.IgnoreConflict()` and the 19 `op.Skipped(..., "not found")` of service methods; a missing reference returns its lookup error; delete each entry of 3a.1 as it is fixed
-- [ ] 3a.4 `IgnoreNotFound` accepts a not-found lookup error; remove `WithNotFoundAsError`, `IsNotFoundAsError`, `WithConflictAsError`, `IsConflictAsError`, their contexthelpers, `httpcore.keepIgnorable`, `op.WithKeepNotFound`, `op.WithKeepConflict` and the `keepNotFound`/`keepConflict` fields
-- [ ] 3a.5 Composite methods: give the idempotent internal steps an explicit opt-in (DeployHosted, GetOrCreate, Upsert, dtm, repository); the table keeps only `permanent:` entries for them
-- [ ] 3a.6 Check examples/ and pkg/microservice for code that relied on `Skipped` or `Duplicate`; fix or add the opt-in
-- [ ] 3a.7 Offline tests for every scenario of the service-shape delta
-- [ ] 3a.8 Docs: docs/API_DESIGN.md "Dry Run Mode", the 404 section (729-747) and the switch list (614); README; CHANGELOG migration table (`Delete(...)` -> `Delete(...).IgnoreNotFound()`, `WithMockResponses(ctx, true)` for mocks)
+- [x] 3a.1 Drift test first: the go/ast rule (no `Ignore*` at the end of an exported method's return, no `op.Skipped(..., "not found")`) and `TestNoSwallowedStatus` (reflection, 404 and 409 servers), with every current violation listed under the reason `round 4: PR 3a` so the test passes; the stale-entry check applies
+- [x] 3a.2 Pure dry run: remove the mock coupling from `ctxhelpers.WithDryRun`; add `Result.DryRun`; `dryRunResult` sets it; `op.Result.Documents` reads it; tests for both dry-run scenarios
+- [x] 3a.3 Remove the 44 `.IgnoreNotFound()`, the 11 `.IgnoreConflict()` and the 19 `op.Skipped(..., "not found")` of service methods; a missing reference returns its lookup error; delete each entry of 3a.1 as it is fixed
+- [x] 3a.4 `IgnoreNotFound` accepts a not-found lookup error; remove `WithNotFoundAsError`, `IsNotFoundAsError`, `WithConflictAsError`, `IsConflictAsError`, their contexthelpers, `httpcore.keepIgnorable`, `op.WithKeepNotFound`, `op.WithKeepConflict` and the `keepNotFound`/`keepConflict` fields
+- [x] 3a.5 Composite methods: give the idempotent internal steps an explicit opt-in (DeployHosted, GetOrCreate, Upsert, dtm, repository); the table keeps only `permanent:` entries for them
+- [x] 3a.6 Check examples/ and pkg/microservice for code that relied on `Skipped` or `Duplicate`; fix or add the opt-in
+- [x] 3a.7 Offline tests for every scenario of the service-shape delta
+- [x] 3a.8 Docs: docs/API_DESIGN.md "Dry Run Mode", the 404 section (729-747) and the switch list (614); README; CHANGELOG migration table (`Delete(...)` -> `Delete(...).IgnoreNotFound()`, `WithMockResponses(ctx, true)` for mocks)
 
 ## 3a (CLI). Drop the switches (CLI PR 3a, size S)
 
-- [ ] 3a.9 Delete `apiv2.WithMockResponses(ctx, false)` at pkg/c8ystream/runner.go:444
-- [ ] 3a.10 runner.go:665 and batch.go:79: keep `WithApprovalScope`, drop `WithConflictAsError(WithNotFoundAsError(...))` and the comment "The SDK would skip both"
-- [ ] 3a.11 List the CLI's SDK calls outside the runner and batch paths of the methods that swallowed a status (Delete*, Unassign*, Unsubscribe*, the 11 conflict methods); for each, check v2.59.0 and add `.IgnoreNotFound()` or `.IgnoreConflict()` only where v2.59.0 ignored the status; record the list in the PR description
-- [ ] 3a.12 Update the comment at pkg/cmd/microservices/delete_delete.go:89-91
-- [ ] 3a.13 Offline suites with no expectation changes
+- [x] 3a.9 Delete `apiv2.WithMockResponses(ctx, false)` at pkg/c8ystream/runner.go:444
+- [x] 3a.10 runner.go:665 and batch.go:79: keep `WithApprovalScope`, drop `WithConflictAsError(WithNotFoundAsError(...))` and the comment "The SDK would skip both"
+- [x] 3a.11 List the CLI's SDK calls outside the runner and batch paths of the methods that swallowed a status (Delete*, Unassign*, Unsubscribe*, the 11 conflict methods); for each, check v2.59.0 and add `.IgnoreNotFound()` or `.IgnoreConflict()` only where v2.59.0 ignored the status; record the list in the PR description
+- [x] 3a.12 Update the comment at pkg/cmd/microservices/delete_delete.go:89-91
+- [x] 3a.13 Offline suites with no expectation changes
 
 ## 3b. Typed reads and writes, lists, iterators (SDK PR 3b, size M)
 

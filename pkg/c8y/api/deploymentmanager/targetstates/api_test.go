@@ -1,8 +1,8 @@
 package targetstates_test
 
 import (
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"context"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"io"
 	"net/http"
 	"net/http/httptest"
