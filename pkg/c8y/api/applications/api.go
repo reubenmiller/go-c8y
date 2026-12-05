@@ -425,9 +425,9 @@ func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryReque
 // UnsubscribeOptions are the options of [Service.Unsubscribe]. It has no fields yet.
 type UnsubscribeOptions struct{}
 
-// Unsubscribe an application from a tenant by ID or resolver string. A missing
-// application or subscription is a not-found error; add .IgnoreNotFound() to
-// treat it as skipped.
+// Unsubscribe an application from a tenant by ID or resolver string. The
+// not-found error of a missing application or subscription can be accepted with
+// .IgnoreNotFound().
 // Examples:
 //   - Unsubscribe(ctx, "tenant01", "12345", applications.UnsubscribeOptions{}) - direct ID
 //   - Unsubscribe(ctx, "tenant01", "name:cockpit", applications.UnsubscribeOptions{}) - lookup by name

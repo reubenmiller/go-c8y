@@ -606,9 +606,8 @@ func withDefaults(body any) any {
 }
 
 // Delete a configuration. The ID is an id or a resolver form (name:, query:); a
-// reference which matches no configuration is an error, and so is a
-// configuration which is already deleted (404). Add .IgnoreNotFound() to treat
-// both as done.
+// reference which matches no configuration is an error, and so is a 404 for a
+// configuration which is gone; .IgnoreNotFound() accepts both.
 func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:...", "query:...", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first

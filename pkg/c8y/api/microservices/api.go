@@ -400,8 +400,8 @@ func (s *Service) subscribeB(tenantID string, selfURL string) *httpcore.TryReque
 type UnsubscribeOptions struct{}
 
 // Unsubscribe a microservice from a tenant by ID or resolver string.
-// A 404 response (not subscribed) is an error; add .IgnoreNotFound() to treat
-// it as skipped (StatusSkipped, Idempotent: true).
+// Unsubscribing a microservice which the tenant does not use returns the 404;
+// .IgnoreNotFound() turns that into a skipped result.
 // Examples:
 //   - Unsubscribe(ctx, tenantID, "12345") - direct ID
 //   - Unsubscribe(ctx, tenantID, "name:my-microservice") - lookup by name

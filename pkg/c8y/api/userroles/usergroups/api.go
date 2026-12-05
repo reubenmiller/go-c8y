@@ -88,7 +88,7 @@ type AssignRoleOptions struct {
 // AssignRole assigns a role to a user group. The body (opt.Body) is the role
 // reference document ({ "role": { "self": "<role self link>" } }); the created
 // reference is returned.
-// An already-assigned role (409 Conflict) is an error; add .IgnoreConflict() to treat it as a duplicate.
+// Assigning a role twice is a 409 error of the group; .IgnoreConflict() accepts it as a duplicate.
 func (s *Service) AssignRole(ctx context.Context, opt AssignRoleOptions) op.Result[jsonmodels.RoleReference] {
 	return httpcore.Execute(ctx, s.assignRoleB(opt), jsonmodels.NewRoleReference)
 }

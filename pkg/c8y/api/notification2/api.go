@@ -260,8 +260,8 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 // DeleteOptions are the options to delete a notification 2 subscription. It has no fields yet.
 type DeleteOptions struct{}
 
-// Delete removes a subscription. id is the id of the subscription. A 404 is an
-// error; add .IgnoreNotFound() to treat it as done.
+// Delete removes a subscription. id is the id of the subscription. A missing
+// subscription returns the 404; .IgnoreNotFound() accepts it.
 func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
