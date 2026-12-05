@@ -572,8 +572,6 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 	}
 }
 
-// extractBinaryID extracts the binary ID from a Cumulocity binary URL
-// Returns empty string if the URL is external or invalid
 // uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL
 // Returns the binary URL and any error encountered
 func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt UploadFileOptions) (string, error) {
