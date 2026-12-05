@@ -549,10 +549,48 @@ func TestAPISurfaceRules(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte(b.String()), 0o644))
 	}
 
+	t.Run("no signal handling", func(t *testing.T) {
+		assert.Empty(t, signalImports(t, "../.."), "non-test files under pkg/ which import os/signal: the SDK never takes over the signals of the process; the caller's context or Close ends a stream")
+	})
+
 	unlisted, stale, bad := checkExceptions(surfaceExceptions, found)
 	assert.Empty(t, unlisted, "identifiers which break the surface rules (fix them or add an entry to surfaceExceptions with a reason)")
 	assert.Empty(t, stale, "surfaceExceptions entries which match nothing (delete them)")
 	assert.Empty(t, bad, "surfaceExceptions entries with a reason which is not allowed")
+}
+
+// signalImports returns the non-test Go files under root which import os/signal.
+func signalImports(t *testing.T, root string) []string {
+	t.Helper()
+	var found []string
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		f, perr := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if perr != nil {
+			return perr
+		}
+		for _, imp := range f.Imports {
+			if imp.Path.Value == `"os/signal"` {
+				found = append(found, filepath.ToSlash(path))
+			}
+		}
+		return nil
+	})
+	require.NoError(t, err)
+	return found
+}
+
+func TestAPISurfaceRules_SignalImportIsFound(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.go"), []byte("package a\n\nimport _ \"os/signal\"\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "b_test.go"), []byte("package a\n\nimport _ \"os/signal\"\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "c.go"), []byte("package a\n\nimport _ \"os\"\n"), 0o644))
+	assert.Len(t, signalImports(t, dir), 1, "only the non-test file which imports os/signal")
 }
 
 // ResolveID names, on small declarations.

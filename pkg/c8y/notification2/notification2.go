@@ -88,7 +88,7 @@ type Client struct {
 	Subscription      Subscription
 	ConnectionOptions ConnectionOptions
 
-	hub  *Hub
+	hub  *hub
 	send chan []byte
 
 	// logger receives the log messages of the client, see SetLogger.
@@ -184,10 +184,10 @@ func NewClient(host string, wsDialer *websocket.Dialer, subscription Subscriptio
 		send: make(chan []byte),
 		done: make(chan struct{}),
 
-		hub: NewHub(),
+		hub: newHub(),
 	}
 
-	go client.hub.Run(client.done)
+	go client.hub.run(client.done)
 	go client.writeHandler()
 	return client, nil
 }

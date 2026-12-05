@@ -93,6 +93,34 @@ type realtimeState struct {
 	mu          sync.Mutex
 	connections map[string]*RealtimeConnection
 	idSeq       uint64
+
+	handshakes       atomic.Int64
+	rejectHandshakes atomic.Bool
+	logMu            sync.Mutex
+	unsubscribes     []string
+}
+
+// Handshakes returns how many /meta/handshake messages the server received.
+func (r *realtimeState) Handshakes() int { return int(r.handshakes.Load()) }
+
+// RejectHandshakes makes the server answer every following /meta/handshake with
+// successful=false (what a wrong tenant or password does), or accept them again.
+func (r *realtimeState) RejectHandshakes(reject bool) { r.rejectHandshakes.Store(reject) }
+
+// Unsubscribes returns the patterns of the /meta/unsubscribe messages received,
+// in order.
+func (r *realtimeState) Unsubscribes() []string {
+	r.logMu.Lock()
+	defer r.logMu.Unlock()
+	return append([]string(nil), r.unsubscribes...)
+}
+
+// DropConnections closes the websocket of every active connection, as a lost
+// network connection does. The server keeps listening for new connections.
+func (r *realtimeState) DropConnections() {
+	for _, c := range r.Connections() {
+		c.Close()
+	}
 }
 
 func newRealtimeState() *realtimeState {
@@ -162,6 +190,12 @@ func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
 			ok := true
 			switch msg.Channel {
 			case "/meta/handshake":
+				fs.Realtime.handshakes.Add(1)
+				if fs.Realtime.rejectHandshakes.Load() {
+					ok = false
+					resp.Error = "401::Authentication failed"
+					break
+				}
 				conn.clientID = "fake-client-" + fs.Realtime.nextID()
 				resp.ClientID = conn.clientID
 				resp.Version = "1.0"
@@ -182,6 +216,9 @@ func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
 				conn.subsMu.Lock()
 				delete(conn.subs, msg.Subscription)
 				conn.subsMu.Unlock()
+				fs.Realtime.logMu.Lock()
+				fs.Realtime.unsubscribes = append(fs.Realtime.unsubscribes, msg.Subscription)
+				fs.Realtime.logMu.Unlock()
 				resp.Subscription = msg.Subscription
 			case "/meta/disconnect":
 				resp.ID = msg.ID

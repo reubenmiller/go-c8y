@@ -576,18 +576,13 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Mea
 		return op.Failed[*MeasurementStream](err, false)
 	}
 
-	messages := make(chan *realtime.Message, 10)
-	errorChan := s.svc.Realtime().Subscribe(ctx, pattern, messages)
-	stream := realtime.NewStream(ctx, messages, errorChan, func(msg *realtime.Message) realtime.StreamData[jsonmodels.Measurement] {
+	stream := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Measurement] {
 		return realtime.StreamData[jsonmodels.Measurement]{
 			Action:  msg.Payload.RealtimeAction,
 			Channel: msg.Channel,
 			Data:    jsonmodels.NewMeasurement(msg.Payload.Data.Bytes()),
 		}
-	}, func() {
-		// Cleanup: unsubscribe from the realtime channel
-		s.svc.Realtime().Unsubscribe(pattern)
-	})
+	}, pattern)
 
 	return op.OK(stream)
 }

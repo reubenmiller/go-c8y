@@ -231,6 +231,8 @@ for message, err := range stream.Items() {
 }
 ```
 
+A stream ends in one of three ways, and `Items` tells which: `stream.Close()` ends it without an error, a cancelled context yields the error of the context once, and a client which stopped for good (for example a rejected handshake after a lost connection) yields the client's error once (`errors.Is(err, realtime.ErrHandshakeFailed)`), which `stream.Err()` returns too. `Close` never waits for the consumer, is safe to call twice and from any goroutine, and closing one stream does not end another stream on the same channel. The SDK does not handle signals: end a stream with your own context (`signal.NotifyContext`) or with `Close`. The realtime client reconnects by itself after a lost connection and restores the subscriptions, but messages that the server publishes meanwhile are lost.
+
 All three use the TLS, proxy and authentication settings of the client. To give the websocket connections other settings than the HTTP requests, set `ClientOptions.Websocket` (`api.WebsocketOptions`: `InsecureSkipVerify`, `Proxy`, `HandshakeTimeout`, `IgnoreDryRun`), pass the options for one connection to `Client.DialWebsocketWith`, or give one websocket client its own connector with `client.WebsocketConnector(opts)` (for example `client.Realtime().SetConnector(...)`). The setting is called `InsecureSkipVerify` everywhere.
 
 ## Features
