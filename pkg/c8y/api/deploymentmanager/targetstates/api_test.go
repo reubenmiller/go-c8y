@@ -2,7 +2,6 @@ package targetstates_test
 
 import (
 	"context"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deploymentmanager/targetstates"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
