@@ -718,7 +718,7 @@ func (c *Client) shutdown(l *lifecycle) {
 	c.lifeMu.Unlock()
 
 	// The write handler finishes the message it writes, then returns; the hub
-	// closes the channel of every subscription; the reconnect loop returns.
+	// closes the channels of the streams of the SDK; the reconnect loop returns.
 	l.wg.Wait()
 	c.stopWorker()
 }
@@ -1163,17 +1163,18 @@ func Operations(id ...string) string {
 // The subscription will be automatically cancelled when the context is cancelled or times out
 //
 // The client must be connected. Messages are delivered to out in order; the
-// hub waits for out when it is full, so read it or cancel ctx. Closing out is
-// left to the client: it closes out when the client is closed or fails.
+// hub waits for out when it is full, so read it or cancel ctx. The client
+// closes out when it fails for good; Close of the client leaves it open.
 func (c *Client) Subscribe(ctx context.Context, pattern string, out chan<- *Message) chan error {
-	_, errCh := c.subscribe(ctx, pattern, out)
+	_, errCh := c.subscribe(ctx, pattern, out, false)
 	return errCh
 }
 
 // subscribe is Subscribe, and returns the subscription so the caller can
-// remove just this one (nil when the pattern is invalid). The returned channel
+// remove just this one (nil when the pattern is invalid). internal marks a
+// channel of the SDK, which the hub closes when the client is closed. The returned channel
 // delivers the acknowledgement of the server once, then closes.
-func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Message) (*subscription, chan error) {
+func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Message, internal bool) (*subscription, chan error) {
 	c.log().Debug("Subscribing to pattern", "value", pattern)
 
 	glob, err := matcher.Compile(pattern)
@@ -1190,7 +1191,7 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 		ClientID:       c.getClientID(),
 	}
 
-	sub := c.hub.add(glob, out)
+	sub := c.hub.add(glob, out, internal)
 	if err := c.sendRequest(message); err != nil {
 		c.hub.remove(sub)
 		return sub, errChan(err)

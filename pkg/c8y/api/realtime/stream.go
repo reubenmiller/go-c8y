@@ -161,7 +161,7 @@ func (c *Client) subscribePatterns(ctx context.Context, patterns []string) patte
 		if len(patterns) > 1 {
 			in = make(chan *Message, 10)
 		}
-		sub, ack := c.subscribe(streamCtx, pattern, in)
+		sub, ack := c.subscribe(streamCtx, pattern, in, true)
 		acks = append(acks, ack)
 		if sub == nil { // the pattern is invalid: its channel is closed already
 			continue

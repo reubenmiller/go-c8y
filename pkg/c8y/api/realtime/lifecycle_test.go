@@ -308,3 +308,24 @@ func TestStreams_SamePattern_AreIndependent(t *testing.T) {
 		return slices.Equal(srv.Realtime.Unsubscribes(), []string{"/alarms/*"})
 	}, 3*time.Second, 10*time.Millisecond)
 }
+
+// Close of the client leaves the channel which a caller gave to Subscribe open
+// (the caller closes it), and ends the streams of the SDK.
+func TestClose_LeavesTheChannelOfTheCallerOpen(t *testing.T) {
+	c, srv := newFakeClient(t, time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	require.NoError(t, c.ConnectContext(ctx))
+
+	ch := make(chan *Message, 1)
+	require.NoError(t, <-c.Subscribe(ctx, Operations("1"), ch))
+	waitConn(t, srv, "/operations/1")
+	require.NoError(t, c.Close())
+
+	select {
+	case _, ok := <-ch:
+		t.Fatalf("the channel of the caller was closed or received a message (open=%v)", ok)
+	case <-time.After(200 * time.Millisecond):
+	}
+	assert.NotPanics(t, func() { close(ch) }, "the caller closes its own channel")
+}

@@ -15,6 +15,10 @@ type subscription struct {
 	glob       *matcher.Glob
 	out        chan<- *Message
 	isWildcard bool
+	// internal is set for the channels which the SDK made for its own streams:
+	// the hub closes them when the client is closed. The channel a caller gives
+	// to Subscribe is closed only when the client fails.
+	internal bool
 
 	// done is closed when the subscription is released (its stream is closed or
 	// it was removed). The hub never waits for a released subscription.
@@ -63,7 +67,7 @@ func newHub() *hub {
 }
 
 // add registers a subscription.
-func (h *hub) add(glob *matcher.Glob, out chan<- *Message) *subscription {
+func (h *hub) add(glob *matcher.Glob, out chan<- *Message, internal bool) *subscription {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.nextID++
@@ -72,6 +76,7 @@ func (h *hub) add(glob *matcher.Glob, out chan<- *Message) *subscription {
 		glob:       glob,
 		out:        out,
 		isWildcard: strings.HasSuffix(glob.String(), "*"),
+		internal:   internal,
 		done:       make(chan struct{}),
 	}
 	h.subs[sub.id] = sub
@@ -136,16 +141,16 @@ func (h *hub) match(channel string) []*subscription {
 	return matched
 }
 
-// run delivers messages until done is closed, then closes the channel of every
-// subscription so that their readers end.
+// run delivers messages until done is closed, then closes the channels of the
+// streams of the SDK so that their readers end.
 func (h *hub) run(done <-chan struct{}) {
-	defer h.releaseAll()
+	defer h.releaseAll(false)
 	for {
 		select {
 		case <-done:
 			return
 		case <-h.closeAll:
-			h.releaseAll()
+			h.releaseAll(true)
 		case message := <-h.broadcast:
 			for _, sub := range h.match(message.Channel) {
 				select {
@@ -159,9 +164,10 @@ func (h *hub) run(done <-chan struct{}) {
 	}
 }
 
-// releaseAll closes the channel of every subscription and removes them. It runs
+// releaseAll removes every subscription and closes their channels: all of
+// them when the client failed (all), otherwise only the internal ones. It runs
 // in the goroutine of run, the only one which sends to the channels.
-func (h *hub) releaseAll() {
+func (h *hub) releaseAll(all bool) {
 	h.mu.Lock()
 	subs := h.subs
 	h.subs = make(map[uint64]*subscription)
@@ -172,6 +178,9 @@ func (h *hub) releaseAll() {
 	closed := make(map[chan<- *Message]struct{}, len(subs))
 	for _, sub := range subs {
 		sub.release()
+		if !all && !sub.internal {
+			continue
+		}
 		if _, ok := closed[sub.out]; !ok {
 			closeSubscriber(sub.out)
 			closed[sub.out] = struct{}{}

@@ -70,7 +70,7 @@ func Test_RejectedHandshake_ReturnsErrorAndReleasesSubscribers(t *testing.T) {
 
 	// a subscriber registered before the failure is released when it happens
 	out := make(chan *Message, 1)
-	c.hub.add(mustGlob(t, "/alarms/*"), out)
+	c.hub.add(mustGlob(t, "/alarms/*"), out, false)
 
 	done := make(chan error, 1)
 	go func() { done <- c.Connect() }()
