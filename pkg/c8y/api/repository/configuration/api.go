@@ -170,7 +170,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 		})
 
 		if result.IsError() {
-			return op.Failed[jsonmodels.Configuration](result.Err, result.IsRetryable())
+			return op.Failed[jsonmodels.Configuration](result.Err, result.Retryable)
 		}
 
 		// Convert ManagedObject result to Configuration result

@@ -31,8 +31,8 @@ type JSONDocument interface {
 //		// use item
 //	}
 //
-// Use Seq() only when integrating with libraries that require iter.Seq[T] and
-// you are willing to silently discard mid-iteration errors.
+// Seq() yields only the items and stops at the first error; check Err() after
+// the loop. Collect() reads all items into a slice.
 type Iterator[T any] struct {
 	items       iter.Seq2[T, error]
 	pages       iter.Seq2[jsondoc.JSONDoc, error]
@@ -53,21 +53,52 @@ func (it *Iterator[T]) Items() iter.Seq2[T, error] {
 	return it.items
 }
 
-// Seq returns an iterator that yields only successful items, discarding errors.
-// This is provided for compatibility with libraries that expect iter.Seq[T].
-// Use Items() if you need to handle errors from the iteration.
+// Seq returns an iterator that yields only the items, for libraries which
+// expect an iter.Seq[T]. It stops at the first error and records it: check
+// Err() after the loop, otherwise a failed page looks like a short list.
+//
+//	for item := range it.Seq() {
+//		// use item
+//	}
+//	if err := it.Err(); err != nil {
+//		// the walk stopped early
+//	}
+//
+// Use Items() to get the error in the loop, or Collect() to read everything.
 func (it *Iterator[T]) Seq() iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for item, err := range it.items {
 			if err != nil {
-				// Skip errors - they're lost in this conversion
-				continue
+				if it.err == nil {
+					it.err = err
+				}
+				return
 			}
 			if !yield(item) {
 				return
 			}
 		}
 	}
+}
+
+// Collect reads the iterator until its end or its first error and returns the
+// items read, together with that error. The items read before an error are
+// returned too, so a caller can keep a partial walk. It records the error for
+// Err().
+//
+//	items, err := client.Alarms.ListAll(ctx, opts).Collect()
+func (it *Iterator[T]) Collect() ([]T, error) {
+	var out []T
+	for item, err := range it.items {
+		if err != nil {
+			if it.err == nil {
+				it.err = err
+			}
+			return out, err
+		}
+		out = append(out, item)
+	}
+	return out, nil
 }
 
 // Pages returns an iterator that yields each page's full response envelope
@@ -92,6 +123,10 @@ func (it *Iterator[T]) Pages() iter.Seq2[jsondoc.JSONDoc, error] {
 	return it.pages
 }
 
+// Err returns the first error of the walk: a failed page, or the error of the
+// source of an iterator from NewIterator. It is nil until the iterator has been
+// read up to that error, so check it after ranging over Items(), Seq() or
+// Pages().
 func (it *Iterator[T]) Err() error {
 	return it.err
 }
@@ -124,12 +159,23 @@ func (it *Iterator[T]) Preview() error {
 
 // NewIterator wraps a pre-built iter.Seq2 in an Iterator.
 // TotalCount and TotalPages will return -1 (not applicable for non-paginated sources).
+// The first error items yields is available from Err().
 func NewIterator[T any](items iter.Seq2[T, error]) *Iterator[T] {
-	return &Iterator[T]{
-		items:      items,
+	it := &Iterator[T]{
 		totalCount: -1,
 		totalPages: -1,
 	}
+	it.items = func(yield func(T, error) bool) {
+		for item, err := range items {
+			if err != nil && it.err == nil {
+				it.err = err
+			}
+			if !yield(item, err) {
+				return
+			}
+		}
+	}
+	return it
 }
 
 // NewErrorIterator returns an iterator that yields a single error and nothing

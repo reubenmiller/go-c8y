@@ -9,7 +9,11 @@
 
 package jsonmodels
 
-import "time"
+import (
+	"time"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+)
 
 // Generated façade accessors for the "operation" schema. Nested-object and non-derivable
 // accessors (e.g. SourceID) and constructors are hand-written in operation.go.
@@ -29,4 +33,6 @@ func (m Operation) ID() string { return m.Get("id").String() }
 func (m Operation) Self() string { return m.Get("self").String() }
 
 // Status The status of the operation.
-func (m Operation) Status() string { return m.Get("status").String() }
+func (m Operation) Status() types.OperationStatus {
+	return types.OperationStatus(m.Get("status").String())
+}

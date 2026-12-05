@@ -49,7 +49,7 @@ Part 1b of the change `openspec/changes/archive/2026-12-05-client-lifecycle`. go
 
 ### Honest results (dry run and errors)
 
-Part 3a of the change `openspec/changes/honest-results` (round 4): a result never says "success" for something that did not happen. go-c8y-cli v3 sets or adds the opt-ins in the same round, so its output, exit codes and requests stay those of v2.59.0. Part 3b (typed getters and update fields, `Devices.List`, null fragments, iterators) follows.
+Part 3a of the change `openspec/changes/honest-results` (round 4): a result never says "success" for something that did not happen. go-c8y-cli v3 sets or adds the opt-ins in the same round, so its output, exit codes and requests stay those of v2.59.0. Part 3b (typed getters and update fields, `Devices.List`, null fragments, one retry answer, iterators) is the next section and closes the change `honest-results`.
 
 * **Breaking** (behavior): `api.WithDryRun(ctx, true)` is a pure dry run. No request is sent, `Status` is `op.StatusSkipped`, `Data` is the zero value, `Request` holds the request, and the new field `Result.DryRun` is true. Before, a dry run also turned on mock responses, so `ManagedObjects.Create` returned `Created`, 201 and a "Mock Device" with id `12345`. `api.WithMockResponses(ctx, true)` is the only way to get mock data now, with or without a dry run (a dry run with mocks keeps the mock `Data` and has `DryRun == true`). `Client.Request` follows the same rule. `op.Result.Documents` and `RawBody` read `DryRun`.
 * **Breaking** (behavior): rule R10, a response which is not 2xx is an error, for every method. A `Delete`, `Unassign` or `Unsubscribe` of something missing returns the 404, a reference which resolves to nothing (`name:gone`, an external id, a query) returns its lookup error without sending a request, and `Create`, `Assign` and `Subscribe` of something that exists return the 409. Before, 44 methods ignored a 404, 11 ignored a 409 and 19 branches turned a lookup that found nothing into `Skipped`. The 11 methods which ignored a 409 are identity `Create`, `Microservices.Subscribe`, `Applications.Subscribe`, `TrustedCertificates.Create`, `TrustedCertificates.CertificateAuthority.Create`, `Notification2.Create`, user group `AssignUser`, user and user group `AssignRole`, `AssignInventoryRole` and the child `Assign` methods. The same holds for the methods which did it in a different way: `smartresttemplates.Create` (the existing collection came back as a duplicate), `smartresttemplates.Delete`, `dataprep` `Rules.Delete`, `CertificateAuthority.Delete` and the dtm `Delete` and `Unassign` methods, including the 422 "is not a child" of a sub-asset or device which is not assigned.
@@ -72,6 +72,29 @@ Part 3a of the change `openspec/changes/honest-results` (round 4): a result neve
 | `CertificateAuthority.Create` of an existing authority returns it as `Duplicate` and applies the settings | the 409 error; `CertificateAuthority.GetOrCreate` returns the existing authority and applies the settings |
 | dtm `Assets.SubAssets.Unassign` and `Assets.Devices.Unassign` of a child which is not assigned (422) returned `Skipped` | the 422 error; `.IgnoreStatusCodes(422)` to accept it |
 | `Result.Documents()` treated every result with a `Request` as a dry run | it reads `Result.DryRun` |
+
+### Honest results (typed reads and writes, lists, iterators)
+
+Part 3b of the change `openspec/changes/archive/2026-12-05-honest-results` (round 4), which closes it. go-c8y-cli v3 is updated in the same round and keeps its output, exit codes and requests.
+
+* **Breaking**: the generated getters return the typed enum when the OAS property has an enum which has a counterpart in package `types` (found by the schema and property name, so `c8ygen` types any later one too): `Alarm.Severity() types.AlarmSeverity`, `Alarm.Status() types.AlarmStatus` and `Operation.Status() types.OperationStatus`. `op.Status() == types.OperationStatusFailed` compiles now. The types are string types, so `fmt` and `string(x)` work as before; an assignment to a `string` needs `string(...)`.
+* Added the typed fields `operations.UpdateOptions{Status, FailureReason, Fragments}` and `alarms.UpdateOptions{Status, Severity, Text, Fragments}`. They are written over `Body` as in `CreateOptions`; with only `Body` set the request body is `Body` as it is.
+* Behavior fix: `Devices.List` and `ListAll` never send an empty `q`. With an empty `Query` they send `q=$filter=(has(c8y_IsDevice))` (the platform adds the device criterion to a `q` query, and the OAS gives `q` a minimum length of 1); a `Query` which is set is sent as it is. The live check `TestLive_DevicesList_QueryCombinedWithFilters` showed that the platform ignores `type` and `fragmentType` when `q` is set (it returned every device), so `Devices.List` folds `ListOptions.Type` and `ListOptions.FragmentType` into `q` (`(type eq '<Type>') and has(<FragmentType>)`, ANDed with a `Query` which is set, its `$orderby` kept) and no longer sends them as parameters; `Text` is still sent as `text`. go-c8y-cli does not set them (it builds its own `Query`).
+* Behavior fix: `model.MergeFragments` keeps an explicit `null`, at the top level and nested, instead of dropping the key (Cumulocity removes a fragment which gets `"c8y_X": null`). Added `model.RemoveFragment(key)`, which sends `"<key>": null`.
+* **Breaking**: `Result.IsRetryable()` is removed; `Result.Retryable` is the one answer (it follows `api.IsTemporary`, so a refused connection is retryable; the method only looked at the status). `op.NoMatch` keeps its `meta` argument.
+* **Breaking** (behavior): `Iterator.Seq()` stops at the first error and records it for `Err()` (it skipped every error and went on, so a failed page looked like a short list); an iterator from `pagination.NewIterator` records the first error of its source too. Added `Iterator.Collect() ([]T, error)`, which returns the items read before the first error together with that error.
+* Docs: the `doc.go` of every service with a `List` and of `pagination`, and `docs/API_DESIGN.md`, say that the `Data` of a list result is the page as a JSON array (`Data.ID()` is empty) and point to `Items()`, `Collect()` and `ListAll`. `docs/API_DESIGN.md` is corrected: `IsSuccess()` is true for `StatusNoContent`, `Meta` is `op.Meta`, and `StatusNoMatch` is not what `Get` of a missing resource returns (that is a 404 error). `operations/example_test.go` uses `types.OperationStatusSuccessful`.
+
+| Before | After |
+|---|---|
+| `Alarm.Severity() string`, `Alarm.Status() string`, `Operation.Status() string` | `types.AlarmSeverity`, `types.AlarmStatus`, `types.OperationStatus` (`string(alarm.Status())` where a string is needed) |
+| `operations.UpdateOptions{Body: map[string]any{"status": "SUCCESSFUL"}}` | `operations.UpdateOptions{Status: types.OperationStatusSuccessful}` (the `Body` form still works) |
+| `alarms.UpdateOptions{Body: map[string]any{"status": "CLEARED"}}` | `alarms.UpdateOptions{Status: types.AlarmStatusCleared}` (the `Body` form still works) |
+| `Devices.List(ctx, devices.ListOptions{})` sends `q=` | sends `q=$filter=(has(c8y_IsDevice))` |
+| a `null` in a fragment (`Frag("c8y_X", nil)`) or in a nested fragment value is dropped from the body | it is sent as `null`; `model.RemoveFragment("c8y_X")` |
+| `result.IsRetryable()` | `result.Retryable` |
+| `for item := range it.Seq()` skips failed pages | stops at the first error; check `it.Err()` after the loop, or use `it.Items()` or `it.Collect()` |
+| (no way to read an iterator into a slice with its error) | `items, err := it.Collect()` |
 
 ### Service shape
 

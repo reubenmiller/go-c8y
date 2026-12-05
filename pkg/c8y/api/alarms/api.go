@@ -388,16 +388,43 @@ func markUpsertResult(result op.Result[jsonmodels.Alarm]) op.Result[jsonmodels.A
 	return result
 }
 
-// UpdateOptions are the options to update an alarm.
+// UpdateOptions are the options to update an alarm. The typed fields are
+// written over Body, so Body can hold the rest of the document; with only Body
+// set the request body is Body as it is.
 type UpdateOptions struct {
 	// Body is the request body: a map, a json.RawMessage, a jsonmodels value or
-	// any value which marshals to a JSON object. It is sent as it is.
+	// any value which marshals to a JSON object. It is sent as it is, except
+	// that the typed fields below are written over it.
 	Body any
+
+	// Status is the new status of the alarm (written to "status").
+	Status types.AlarmStatus
+
+	// Severity is the new severity of the alarm (written to "severity").
+	Severity types.AlarmSeverity
+
+	// Text is the new text of the alarm (written to "text").
+	Text string
+
+	// Fragments are custom fragments, deep-merged into the body under their
+	// keys after the typed fields.
+	Fragments []model.Fragment
 }
 
-// Update an alarm. The body of the request is opt.Body.
+// Update an alarm. The body of the request is opt.Body with the typed fields of
+// opt (Status, Severity, Text, Fragments) written over it.
+//
+//	client.Alarms.Update(ctx, "5", alarms.UpdateOptions{Status: types.AlarmStatusAcknowledged})
 func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Alarm] {
-	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewAlarm)
+	body, err := bodydoc.Apply(opt.Body, []bodydoc.Value{
+		{Path: "status", Value: opt.Status},
+		{Path: "severity", Value: opt.Severity},
+		{Path: "text", Value: opt.Text},
+	}, opt.Fragments)
+	if err != nil {
+		return op.Failed[jsonmodels.Alarm](err, false)
+	}
+	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewAlarm)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {

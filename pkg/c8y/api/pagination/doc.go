@@ -10,16 +10,23 @@
 //
 //   - Items yields each item with the error of a failed page request (the
 //     iteration stops after an error).
-//   - Seq yields the items only and discards errors (an iter.Seq[T]).
+//   - Seq yields the items only (an iter.Seq[T]). It stops at the first
+//     error and records it: check Err after the loop.
+//   - Collect reads the items into a slice and returns the items read before
+//     the first error together with that error.
 //   - Pages yields each page as a jsondoc.JSONDoc.
 //   - Documents yields each item as a jsondoc.JSONDoc.
-//   - Err returns the error the iterator was created with, for example a
-//     failed setup.
+//   - Err returns the first error of the walk (a failed page, or a failed
+//     setup), also for an iterator from NewIterator.
 //   - Preview makes a single small request to fill TotalCount and TotalPages
 //     before the full iteration.
 //   - TotalCount and TotalPages return the totals reported by the server, or
 //     -1 when they are not known.
 //   - Map and As convert each item to another type.
+//
+// A List method returns one page as an op.Result: its Data is the page as a
+// JSON array, not an item, so Data.ID() is empty. Read the page with Items()
+// or Collect() of the result, and use ListAll to read every page.
 //
 // Example, with a client and ctx in scope:
 //

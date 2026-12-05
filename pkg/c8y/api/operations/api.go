@@ -296,13 +296,28 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Update an operation. The body of the request is opt.Body. A device reference
-// at "deviceId" or "agentId" in the body that is not an id (e.g. "dev01",
-// "name:dev01") is resolved first.
+// Update an operation. The body of the request is opt.Body with the typed
+// fields of opt (Status, FailureReason, Fragments) written over it. A device
+// reference at "deviceId" or "agentId" in the body that is not an id (e.g.
+// "dev01", "name:dev01") is resolved first.
+//
+//	client.Operations.Update(ctx, "5", operations.UpdateOptions{
+//	    Status:        types.OperationStatusFailed,
+//	    FailureReason: "timeout",
+//	})
 func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Operation] {
-	body, err := s.deviceResolver.ResolveBodyRefs(ctx, opt.Body, "deviceId", "agentId")
+	body, _, retryable, err := bodydoc.Doc{
+		Resolver: s.deviceResolver,
+		Body:     opt.Body,
+		BodyRefs: []string{"deviceId", "agentId"},
+		Values: []bodydoc.Value{
+			{Path: "status", Value: opt.Status},
+			{Path: "failureReason", Value: opt.FailureReason},
+		},
+		Fragments: opt.Fragments,
+	}.Build(ctx)
 	if err != nil {
-		return op.Failed[jsonmodels.Operation](err, false)
+		return op.Failed[jsonmodels.Operation](err, retryable)
 	}
 	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewOperation)
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMergePatch(t *testing.T) {
+func TestMerge(t *testing.T) {
 	tests := []struct {
 		name  string
 		base  string
@@ -29,10 +29,22 @@ func TestMergePatch(t *testing.T) {
 			want:  map[string]any{"a": float64(2)},
 		},
 		{
-			name:  "remove key with null",
+			name:  "keep null",
 			base:  `{"a":1,"b":2}`,
 			patch: `{"b":null}`,
-			want:  map[string]any{"a": float64(1)},
+			want:  map[string]any{"a": float64(1), "b": nil},
+		},
+		{
+			name:  "keep nested null",
+			base:  `{"obj":{"a":1,"b":2}}`,
+			patch: `{"obj":{"b":null}}`,
+			want:  map[string]any{"obj": map[string]any{"a": float64(1), "b": nil}},
+		},
+		{
+			name:  "null for a key without a base value",
+			base:  `{"a":1}`,
+			patch: `{"c":null}`,
+			want:  map[string]any{"a": float64(1), "c": nil},
 		},
 		{
 			name:  "recursive merge of nested objects",
@@ -62,7 +74,7 @@ func TestMergePatch(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := jsonUtilities.MergePatch([]byte(tt.base), []byte(tt.patch))
+			got, err := jsonUtilities.Merge([]byte(tt.base), []byte(tt.patch))
 			require.NoError(t, err)
 
 			var gotMap map[string]any
@@ -72,14 +84,14 @@ func TestMergePatch(t *testing.T) {
 	}
 }
 
-func TestMergePatchInvalidInput(t *testing.T) {
+func TestMergeInvalidInput(t *testing.T) {
 	t.Run("invalid base", func(t *testing.T) {
-		_, err := jsonUtilities.MergePatch([]byte(`{not json}`), []byte(`{"a":1}`))
+		_, err := jsonUtilities.Merge([]byte(`{not json}`), []byte(`{"a":1}`))
 		assert.Error(t, err)
 	})
 
 	t.Run("invalid patch", func(t *testing.T) {
-		_, err := jsonUtilities.MergePatch([]byte(`{"a":1}`), []byte(`{not json}`))
+		_, err := jsonUtilities.Merge([]byte(`{"a":1}`), []byte(`{not json}`))
 		assert.Error(t, err)
 	})
 }

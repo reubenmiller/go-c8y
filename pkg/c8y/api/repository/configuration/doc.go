@@ -2,6 +2,10 @@
 // files of the repository (c8y_ConfigurationDump and c8y_Configuration managed
 // objects).
 //
+// List returns one page: the Data of its result is the page as a JSON array, so
+// Data.ID() is empty. Read the page with Items() or Collect(), and use ListAll
+// to read every page.
+//
 // Reach it from a client with client.Repository.Configuration.
 //
 // Example, with a client and ctx in scope:

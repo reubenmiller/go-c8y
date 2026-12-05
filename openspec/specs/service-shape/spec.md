@@ -1,7 +1,7 @@
 # service-shape Specification
 
 ## Purpose
-Defines the one signature of every service method of the SDK (identity, options, body, results), how references and resolvers look, the method names, iterator types, option field names, context helpers and sub-service fields, and the tests (`TestServiceShape`, `TestAPISurfaceRules`) that keep new code to the rule. Applied by the archived change one-crud-shape.
+Defines the one signature of every service method of the SDK (identity, options, body, results), how references and resolvers look, the method names, iterator types, option field names, context helpers and sub-service fields, and the tests (`TestServiceShape`, `TestAPISurfaceRules`) that keep new code to the rule. Applied by the archived changes one-crud-shape and honest-results (rule R10: a non-2xx response is an error).
 ## Requirements
 ### Requirement: Core verbs have one signature
 Every exported method named `Get`, `Create`, `Update`, `Delete`, `List`, `ListAll`, `Count`, `GetOrCreate`, `Upsert` or `Download`, or one of these followed by a noun, on a service reachable from `api.Client` SHALL have the parameters `(ctx context.Context, <identity string>..., opt <Name>Options)`, where every identity parameter has type `string`, and the options parameter is a struct value, is not variadic and is the last parameter. `Delete` SHALL return `op.Result[core.NoContent]`, `ListAll` methods SHALL return `*pagination.Iterator[T]`, and the other methods SHALL return `op.Result[T]`.
@@ -148,4 +148,27 @@ The tests `TestServiceShape` and `TestAPISurfaceRules` SHALL fail when an export
 #### Scenario: Stale exception
 - **WHEN** an exception entry names a method that now has the right shape or no longer exists
 - **THEN** the test fails and names the entry
+
+### Requirement: A non-2xx response is an error
+A service method SHALL return a result with a non-nil `Err` for every response with a status outside 200-299, and for a reference that resolves to nothing. A service method SHALL NOT turn such a result into a success on its own; a caller who wants an idempotent call SHALL opt in at the call site with `Result.IgnoreNotFound()`, `Result.IgnoreConflict()` or `Result.IgnoreStatusCodes(...)`. `IgnoreNotFound` SHALL also accept a not-found lookup error. Package `api` SHALL NOT export `WithNotFoundAsError`, `IsNotFoundAsError`, `WithConflictAsError` or `IsConflictAsError`. An internal step of a composite method MAY ignore a status when the step is idempotent by design, and SHALL be listed as a permanent exception of the drift test.
+
+#### Scenario: Delete of a missing event
+- **WHEN** a caller uses `client.Events.Delete(ctx, "999", events.DeleteOptions{})` and the fake server has no event 999
+- **THEN** `result.Err` is not nil, `api.IsNotFound(result.Err)` is true and `result.Status` is `op.StatusFailed`
+
+#### Scenario: Opt in to an idempotent delete
+- **WHEN** a caller uses `client.Events.Delete(ctx, "999", events.DeleteOptions{}).IgnoreNotFound()`
+- **THEN** `result.Err` is nil, `result.Status` is `op.StatusSkipped` and `result.HTTPStatus` is 404
+
+#### Scenario: Delete by a name that matches nothing
+- **WHEN** a caller uses `client.ManagedObjects.Delete(ctx, "name:gone", managedobjects.DeleteOptions{})` and no managed object has that name
+- **THEN** `result.Err` is a lookup error for which `api.IsNotFound` is true, no DELETE is sent, and `.IgnoreNotFound()` on the result gives `op.StatusSkipped`
+
+#### Scenario: Create of an existing external id
+- **WHEN** a caller uses `client.Identity.Create` for an external id that exists and the fake server answers 409
+- **THEN** `result.Err` is not nil with status 409, and `.IgnoreConflict()` on the result gives `op.StatusDuplicate` with a nil `Err`
+
+#### Scenario: Drift test
+- **WHEN** a contributor ends an exported service method with `return httpcore.ExecuteNoContent(ctx, req).IgnoreNotFound()`
+- **THEN** `TestAPISurfaceRules` fails and names the method, and `TestNoSwallowedStatus` fails for it against a server that answers 404
 

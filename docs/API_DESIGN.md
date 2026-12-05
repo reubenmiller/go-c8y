@@ -93,7 +93,7 @@ type Result[T any] struct {
     // Operation characteristics
     Retryable  bool               // Whether operation can be retried
     Idempotent bool               // Whether operation is idempotent
-    Meta       map[string]any     // Additional metadata (pagination, etc.)
+    Meta       op.Meta            // Additional metadata (pagination, resolver ids, etc.)
     
     // Tracking
     Attempts   int                // Number of retry attempts
@@ -121,10 +121,12 @@ The `Status` field provides semantic information about the operation outcome:
 - **`StatusNoContent`** - Successful operation with no response body (HTTP 204)
 - **`StatusSkipped`** - Operation skipped (no-op update, a dry run, or a 404 the caller chose to ignore with `IgnoreNotFound()`)
 - **`StatusDuplicate`** - Resource already exists (HTTP 409 conflict the caller chose to ignore with `IgnoreConflict()`)
-- **`StatusNoMatch`** - No matching resources found (not an error)
+- **`StatusNoMatch`** - A lookup helper found nothing (for example `microservices.FindFirst`). It is not an error. `Get` of a missing resource is an error (a 404), never `StatusNoMatch`.
 - **`StatusFailed`** - Operation failed with error
 
-`IsSuccess()` is true for `StatusOK`, `StatusCreated`, `StatusUpdated` and `StatusSkipped`. It is false for `StatusNoContent`, so a successful delete (HTTP 204) is not "success" by this method. Check `result.Err == nil` to decide whether a call worked, and use `IsSuccess()` only when you need to tell apart the statuses above.
+`IsSuccess()` is true for `StatusOK`, `StatusCreated`, `StatusUpdated`, `StatusNoContent` and `StatusSkipped` when `Err` is nil, so a successful delete (HTTP 204) is a success. It is false for a result with an error and for a deferred result which has not been executed yet. Check `result.Err == nil` to decide whether a call worked, and use `Status` to tell apart the statuses above.
+
+`Retryable` is the one answer to whether a failed request may succeed when it is sent again (a timeout, a connection failure, 429 or 5xx; see `api.IsTemporary`). There is no `IsRetryable()` method.
 
 ### Result Usage Patterns
 
@@ -137,12 +139,12 @@ if result.Err != nil {
 operation := result.Data
 
 // Status-based handling
-switch result.Status {
-case op.StatusOK:
+switch {
+case result.Err == nil:
     fmt.Println("Found:", result.Data.ID())
-case op.StatusNoMatch:
+case api.IsNotFound(result.Err):
     fmt.Println("Device not found")
-case op.StatusFailed:
+default:
     return result.Err
 }
 
@@ -395,7 +397,7 @@ The v2 API provides flexible pagination approaches:
 
 ### Collection Results
 
-List operations return collection results with pagination metadata:
+List operations return collection results with pagination metadata. A list returns the same `op.Result[T]` as a `Get`, but its `Data` is the page as a JSON array, not one item: `result.Data.ID()` compiles and returns `""`. Read the page with `Items()` or `Collect()`, and use `ListAll` to read every page.
 
 ```go
 result := client.Operations.List(ctx, operations.ListOptions{
@@ -406,9 +408,15 @@ result := client.Operations.List(ctx, operations.ListOptions{
 })
 
 // Access items
-for _, op := range result.Data.Items() {
-    fmt.Println(op.ID(), op.Status())
+for operation, err := range result.Items() {
+    if err != nil {
+        return err
+    }
+    fmt.Println(operation.ID(), operation.Status())
 }
+
+// or read the page into a slice
+operations, err := result.Collect()
 
 // Pagination metadata available in Meta
 if stats, ok := result.Meta["statistics"].(map[string]any); ok {
@@ -436,9 +444,15 @@ for operation, err := range iterator.Items() {
     }
     fmt.Printf("%s: %s\n", operation.ID(), operation.Status())
 }
+
+// Or read them all. Collect returns the items read before the first error
+// together with that error.
+operations, err := iterator.Collect()
 ```
 
-`PaginationOptions` (embedded in every `ListOptions`) sets `PageSize`, `MaxItems` (stop after that many items), `Strategy` (offset, or time or id keyset) and `Concurrency` (parallel page fetches for the offset strategy). Every `ListAll` returns `*pagination.Iterator[T]`; no package declares an alias of it. The iterator methods (`Items`, `Seq`, `Pages`, `Err`, `TotalCount`, `TotalPages`, `Preview`, `Map`, `As`) are listed once in the `pagination` package documentation.
+`Seq()` yields only the items, for code which needs an `iter.Seq[T]`. It stops at the first error and records it, so check `iterator.Err()` after the loop: without the check a failed page looks like a short list. An iterator from `pagination.NewIterator` records the first error of its source the same way.
+
+`PaginationOptions` (embedded in every `ListOptions`) sets `PageSize`, `MaxItems` (stop after that many items), `Strategy` (offset, or time or id keyset) and `Concurrency` (parallel page fetches for the offset strategy). Every `ListAll` returns `*pagination.Iterator[T]`; no package declares an alias of it. The iterator methods (`Items`, `Seq`, `Collect`, `Pages`, `Err`, `TotalCount`, `TotalPages`, `Preview`, `Map`, `As`) are listed once in the `pagination` package documentation.
 
 A runnable version is `ExampleIterator` in package `pagination`.
 

@@ -47,9 +47,20 @@ func (r Raw) MarshalJSON() ([]byte, error) { return json.Marshal(r.Value) }
 //	model.Frag("c8y_Custom", map[string]any{"foo": "bar"})
 func Frag(key string, value any) Raw { return Raw{Key: key, Value: value} }
 
+// RemoveFragment returns a fragment which sends "<key>": null, which makes
+// Cumulocity remove the fragment from the managed object (or the other
+// document) it is sent to. MergeFragments keeps the null, at the top level and
+// nested.
+//
+//	client.ManagedObjects.Update(ctx, "42", managedobjects.UpdateOptions{
+//	    Fragments: []model.Fragment{model.RemoveFragment("c8y_Position")},
+//	})
+func RemoveFragment(key string) Fragment { return Frag(key, nil) }
+
 // MergeFragments deep-merges each fragment into body as {fragmentKey: value}, in order
-// (later entries win). nil fragments are skipped. It is the shared body-assembly helper
-// used by the resource Create/Upsert paths.
+// (later entries win). A null value is kept, so that the platform removes the
+// fragment (see RemoveFragment). nil fragments are skipped. It is the shared
+// body-assembly helper used by the resource Create/Upsert paths.
 func MergeFragments(body []byte, fragments []Fragment) ([]byte, error) {
 	for _, fr := range fragments {
 		if fr == nil {
@@ -59,7 +70,7 @@ func MergeFragments(body []byte, fragments []Fragment) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		body, err = jsonUtilities.MergePatch(body, fragJSON)
+		body, err = jsonUtilities.Merge(body, fragJSON)
 		if err != nil {
 			return nil, err
 		}

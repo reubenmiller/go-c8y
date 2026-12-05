@@ -220,11 +220,11 @@ func (s *Service) Get(ctx context.Context, name string, opt GetOptions) op.Resul
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.SmartRestTemplateCollection]{}, func(execCtx context.Context) op.Result[jsonmodels.SmartRestTemplateCollection] {
 		ref := s.identity.Get(execCtx, ExternalIDType, name, identity.GetOptions{})
 		if ref.Err != nil {
-			return op.Failed[jsonmodels.SmartRestTemplateCollection](ref.Err, ref.IsRetryable())
+			return op.Failed[jsonmodels.SmartRestTemplateCollection](ref.Err, ref.Retryable)
 		}
 		existing := s.managedObjects.Get(execCtx, ref.Data.ManagedObjectID(), managedobjects.GetOptions{})
 		if existing.Err != nil {
-			return op.Failed[jsonmodels.SmartRestTemplateCollection](existing.Err, existing.IsRetryable())
+			return op.Failed[jsonmodels.SmartRestTemplateCollection](existing.Err, existing.Retryable)
 		}
 		result := op.OK(jsonmodels.NewSmartRestTemplateCollection(existing.Data.Bytes()))
 		result.HTTPStatus = existing.HTTPStatus
@@ -244,7 +244,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.SmartRestTemplateCollection] {
 	created := s.managedObjects.Create(ctx, managedobjects.CreateOptions{Body: opt.annotate(opt.desiredBody())})
 	if created.Err != nil {
-		return op.WithHTTPStatus(op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.IsRetryable()), created.HTTPStatus)
+		return op.WithHTTPStatus(op.Failed[jsonmodels.SmartRestTemplateCollection](created.Err, created.Retryable), created.HTTPStatus)
 	}
 	if ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsMockResponses(ctx) {
 		// nothing was created, so there is no id to register the name for
@@ -266,7 +266,7 @@ func (s *Service) create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 		s.managedObjects.Delete(ctx, created.Data.ID(), managedobjects.DeleteOptions{})
 		return op.WithHTTPStatus(op.Failed[jsonmodels.SmartRestTemplateCollection](
 			fmt.Errorf("failed to register external identity %s/%s: %w", ExternalIDType, opt.Name, identityResult.Err),
-			identityResult.IsRetryable()), identityResult.HTTPStatus)
+			identityResult.Retryable), identityResult.HTTPStatus)
 	}
 
 	result := op.Created(jsonmodels.NewSmartRestTemplateCollection(created.Data.Bytes()))
@@ -290,7 +290,7 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			if !core.IsNotFound(ref.Err) {
 				return op.Failed[jsonmodels.SmartRestTemplateCollection](
 					fmt.Errorf("failed to lookup external identity %s/%s: %w", ExternalIDType, opt.Name, ref.Err),
-					ref.IsRetryable())
+					ref.Retryable)
 			}
 			created := s.create(execCtx, opt)
 			created.Meta["found"] = false
@@ -299,7 +299,7 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 
 		existing := s.managedObjects.Get(execCtx, ref.Data.ManagedObjectID(), managedobjects.GetOptions{})
 		if existing.Err != nil {
-			return op.Failed[jsonmodels.SmartRestTemplateCollection](existing.Err, existing.IsRetryable())
+			return op.Failed[jsonmodels.SmartRestTemplateCollection](existing.Err, existing.Retryable)
 		}
 
 		desired := opt.desiredBody()
@@ -312,7 +312,7 @@ func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonm
 
 		updated := s.managedObjects.Update(execCtx, existing.Data.ID(), managedobjects.UpdateOptions{Body: opt.annotate(desired)})
 		if updated.Err != nil {
-			return op.Failed[jsonmodels.SmartRestTemplateCollection](updated.Err, updated.IsRetryable())
+			return op.Failed[jsonmodels.SmartRestTemplateCollection](updated.Err, updated.Retryable)
 		}
 		result := op.Updated(jsonmodels.NewSmartRestTemplateCollection(updated.Data.Bytes()))
 		result.HTTPStatus = updated.HTTPStatus
@@ -331,7 +331,7 @@ func (s *Service) Delete(ctx context.Context, name string, opt DeleteOptions) op
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[core.NoContent]{}, func(execCtx context.Context) op.Result[core.NoContent] {
 		ref := s.identity.Get(execCtx, ExternalIDType, name, identity.GetOptions{})
 		if ref.Err != nil {
-			return op.Failed[core.NoContent](ref.Err, ref.IsRetryable())
+			return op.Failed[core.NoContent](ref.Err, ref.Retryable)
 		}
 		return s.managedObjects.Delete(execCtx, ref.Data.ManagedObjectID(), managedobjects.DeleteOptions{})
 	}), "operation", "delete"))

@@ -64,3 +64,33 @@ func TestMergeFragmentsSkipsNil(t *testing.T) {
 		t.Errorf("nil fragment should be skipped, b should merge: %v", got)
 	}
 }
+
+func TestRemoveFragmentSendsNull(t *testing.T) {
+	body, err := MergeFragments([]byte(`{"type":"t","c8y_X":{"a":1}}`), []Fragment{RemoveFragment("c8y_X")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != `{"c8y_X":null,"type":"t"}` {
+		t.Errorf("RemoveFragment should send a null, got %s", body)
+	}
+
+	body, err = MergeFragments([]byte(`{}`), []Fragment{RemoveFragment("c8y_X")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != `{"c8y_X":null}` {
+		t.Errorf("got %s", body)
+	}
+}
+
+func TestMergeFragmentsKeepsNestedNull(t *testing.T) {
+	body, err := MergeFragments([]byte(`{"c8y_X":{"a":1,"b":2}}`), []Fragment{
+		Frag("c8y_X", map[string]any{"b": nil}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != `{"c8y_X":{"a":1,"b":null}}` {
+		t.Errorf("a nested null should be kept, got %s", body)
+	}
+}

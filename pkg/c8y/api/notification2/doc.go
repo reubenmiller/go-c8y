@@ -3,6 +3,10 @@
 // the token and connects the websocket. Under api.WithDryRun the upgrade
 // request is reported instead of connecting.
 //
+// List returns one page: the Data of its result is the page as a JSON array, so
+// Data.ID() is empty. Read the page with Items() or Collect(), and use ListAll
+// to read every page.
+//
 // Reach it from a client with client.Notification2.
 //
 // Example, with a client and ctx in scope:
