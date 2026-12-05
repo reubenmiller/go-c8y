@@ -78,7 +78,8 @@ type Stream[T any] struct {
 // NewStream creates a new typed stream from a Notification 2.0 subscription.
 // The transform function converts each Message to the desired type T.
 // The cleanup function is called when Close() is invoked for explicit resource cleanup.
-// opt filters and limits the stream.
+// opt filters and limits the stream. A message which opt.Actions drops is not
+// acknowledged (see AcknowledgeMessage).
 //
 // If the provided context has a cancel function, you can optionally call stream.Close()
 // to explicitly trigger cleanup before the context timeout.

@@ -139,7 +139,7 @@ func New[T any](cfg Config[T]) *Stream[T] {
 }
 
 // ctxErr is the error of the caller's context, or of the context of the stream
-// (cancelled by the timeout of Documents).
+// (cancelled by Close).
 func (s *core) ctxErr() error {
 	if err := s.parent.Err(); err != nil {
 		return err

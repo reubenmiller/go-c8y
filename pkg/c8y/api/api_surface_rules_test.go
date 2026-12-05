@@ -600,7 +600,7 @@ func TestAPISurfaceRules_SignalImportIsFound(t *testing.T) {
 
 // Streams have one way to read (Items), and the options are given when
 // subscribing: Seq, Next, Value and WithOptions are gone (a call of one of them
-// does not compile),.
+// does not compile).
 func TestAPISurfaceRules_StreamsHaveNoRemovedMethods(t *testing.T) {
 	removed := []string{"Seq", "Next", "Value", "WithOptions"}
 	streams := map[string]reflect.Type{

@@ -214,9 +214,6 @@ func declaringType(t reflect.Type, f reflect.StructField) reflect.Type {
 	return t
 }
 
-// methodViolations returns what breaks the rule in the method m of the service
-// st (a pointer type). It returns nothing for a method that is not subject to
-// the rule (a helper, a getter, a realtime subscription).
 // isSubscribeStreamOptions reports whether t is stream.Options or a struct which
 // embeds it.
 func isSubscribeStreamOptions(t reflect.Type) bool {
@@ -235,6 +232,9 @@ func isSubscribeStreamOptions(t reflect.Type) bool {
 	return false
 }
 
+// methodViolations returns what breaks the rule in the method m of the service
+// st (a pointer type). It returns nothing for a method that is not subject to
+// the rule (a helper, a getter, a realtime subscription).
 func methodViolations(st reflect.Type, m reflect.Method) []string {
 	var v []string
 	name := m.Name

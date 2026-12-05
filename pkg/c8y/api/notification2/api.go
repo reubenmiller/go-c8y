@@ -489,6 +489,10 @@ type MessageStream = notification2.Stream[notification2.StreamData[jsondoc.JSOND
 // SubscribeStreamOptions are the options of [Service.SubscribeStream]: the
 // ClientOptions of the connection (consumer, token, logger, connection
 // options) and the [stream.Options] of the stream (Actions, MaxMessages).
+//
+// A message which Actions drops never reaches the consumer, so it is not
+// acknowledged and the server delivers it again on the next connection. To
+// acknowledge every message, leave Actions empty and filter in the loop.
 type SubscribeStreamOptions struct {
 	ClientOptions
 	stream.Options
