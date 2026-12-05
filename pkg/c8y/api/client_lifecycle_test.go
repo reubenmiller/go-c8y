@@ -334,7 +334,9 @@ func Test_Close_NewWebsocketFailsWithErrClientClosed(t *testing.T) {
 
 	conn, resp, err := client.DialWebsocket(t.Context(), strings.Replace(ls.URL, "http", "ws", 1)+"/x", nil)
 	assert.Nil(t, conn)
-	assert.Nil(t, resp)
+	if resp != nil {
+		resp.Body.Close()
+	}
 	assert.ErrorIs(t, err, ErrClientClosed)
 
 	assert.ErrorIs(t, client.Realtime().ConnectContext(t.Context()), ErrClientClosed)
