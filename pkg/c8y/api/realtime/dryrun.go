@@ -8,6 +8,7 @@ import (
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 )
 
@@ -37,17 +38,17 @@ const DryRunMetaChannels = "channels"
 // The channels are also logged to the logger of client, the realtime client
 // which was asked to connect (nil logs to slog.Default()). For any other err it
 // returns ok=false and the caller handles err as before.
-func DryRunStream[T any](ctx context.Context, client *Client, err error, channels ...string) (result op.Result[*Stream[T]], ok bool) {
+func DryRunStream[T any](ctx context.Context, client *Client, err error, channels ...string) (result op.Result[*stream.Stream[T]], ok bool) {
 	if !IsDryRun(err) {
 		return result, false
 	}
 	messages := make(chan *Message)
 	close(messages)
-	stream := NewStream(ctx, messages, nil, func(*Message) T {
+	dry := NewStream(ctx, messages, nil, func(*Message) T {
 		var zero T
 		return zero
-	}, nil)
-	result = op.Skipped(stream, "dry run: websocket not connected")
+	}, nil, SubscribeStreamOptions{})
+	result = op.Skipped(dry, "dry run: websocket not connected")
 	fillDryRun(ctx, client, &result.Request, result.Meta, err, channels)
 	return result, true
 }

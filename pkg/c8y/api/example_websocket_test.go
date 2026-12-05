@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 )
@@ -31,13 +32,13 @@ func ExampleClient_Realtime() {
 		fmt.Println("Upgrade:", req.Header.Get("Upgrade"))
 	})
 
-	result := client.Alarms.SubscribeStream(ctx, "12345")
+	result := client.Alarms.SubscribeStream(ctx, "12345", alarms.SubscribeStreamOptions{})
 	fmt.Println("status:", result.Status, "error:", result.Err)
 	fmt.Println("channels:", result.Meta[realtime.DryRunMetaChannels])
 
 	stream := result.Data
 	defer stream.Close()
-	for range stream.Seq() {
+	for range stream.Items() {
 		fmt.Println("never reached")
 	}
 	fmt.Println("stream error:", stream.Err())

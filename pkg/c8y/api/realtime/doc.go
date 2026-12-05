@@ -1,5 +1,7 @@
 // Package realtime is the Cumulocity realtime (Bayeux) client and the typed
 // streams the services build on it (client.Alarms.SubscribeStream and so on).
+// The streams are stream.Stream values (package pkg/c8y/stream): Items reads
+// them, and the options (Actions, MaxMessages) are given when subscribing.
 //
 // Use it through api.Client.Realtime(): the client then connects with the
 // settings of the API client (TLS, proxy, current authorization, request
@@ -7,7 +9,7 @@
 //
 //	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 //	defer cancel()
-//	result := client.Realtime().SubscribeStream(ctx, realtime.Alarms("*"))
+//	result := client.Realtime().SubscribeStream(ctx, []string{realtime.Alarms("*")}, realtime.SubscribeStreamOptions{})
 //
 // The client starts no goroutine before the first connect, and Close stops them
 // all (also a reconnect which waits for its next try) and ends the streams. It

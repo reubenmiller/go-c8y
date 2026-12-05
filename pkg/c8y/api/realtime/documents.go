@@ -6,6 +6,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
 // GetJSONDoc returns the message payload as a JSON document, so StreamData is
@@ -34,12 +35,19 @@ func (d StreamData[T]) RealtimeAction() string { return d.Action }
 // running. Messages which the server publishes while the client reconnects
 // after a lost connection are not delivered. When the client fails for good,
 // Items yields the client's error (for example ErrHandshakeFailed).
-func (c *Client) SubscribeStream(ctx context.Context, patterns ...string) op.Result[*Stream[StreamData[jsondoc.JSONDoc]]] {
+//
+// opt filters and limits the stream: Items and Documents both keep only the
+// messages with one of opt.Actions and end after opt.MaxMessages. Use
+// SubscribeStreamOptions{} for all messages.
+//
+//	patterns := []string{realtime.Alarms("*"), realtime.Events("*")}
+//	result := client.Realtime().SubscribeStream(ctx, patterns, realtime.SubscribeStreamOptions{Actions: []string{"CREATE"}})
+func (c *Client) SubscribeStream(ctx context.Context, patterns []string, opt SubscribeStreamOptions) op.Result[*stream.Stream[StreamData[jsondoc.JSONDoc]]] {
 	if err := c.ConnectContext(ctx); err != nil {
 		if dry, ok := DryRunStream[StreamData[jsondoc.JSONDoc]](ctx, c, err, patterns...); ok {
 			return dry
 		}
-		return op.Failed[*Stream[StreamData[jsondoc.JSONDoc]]](err, false)
+		return op.Failed[*stream.Stream[StreamData[jsondoc.JSONDoc]]](err, false)
 	}
-	return op.OK(NewPatternStream(ctx, c, jsonStreamData, patterns...))
+	return op.OK(NewPatternStream(ctx, c, jsonStreamData, opt, patterns...))
 }

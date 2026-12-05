@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/streamcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
 // StreamData wraps a realtime message with its action type and typed data payload.
@@ -21,6 +21,10 @@ type StreamData[T any] struct {
 	Data T
 }
 
+// RealtimeAction returns the action of the message, so that the Actions option
+// of the stream applies to it.
+func (d StreamData[T]) RealtimeAction() string { return d.Action }
+
 // GetJSONDoc returns the payload as a JSON document, so StreamData is a
 // jsondoc.Unwrapper and Stream.Documents yields the payloads.
 func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
@@ -34,8 +38,8 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 	return jsondoc.New(b)
 }
 
-// Stream provides an iterator pattern for realtime subscriptions with automatic type conversion.
-// It allows consumers to iterate over typed messages from a realtime subscription.
+// Stream is the stream of a Notification 2.0 subscription: a [stream.Stream]
+// (methods Items, Err, Close and Documents) which adds AcknowledgeMessage.
 //
 // IMPORTANT: Resource Management
 // Always call Close() when done with the stream, typically via defer.
@@ -45,46 +49,21 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 // goroutine. Close ends Items without an error; a cancelled context ends it with
 // the error of the context.
 //
-// REQUIRED pattern (consistent with Go best practices):
-//
-// Using range with Items() (with error handling):
-//
 //	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 //	defer cancel()
 //
-//	streamResult := client.Events.SubscribeStream(ctx, deviceID)
+//	streamResult := client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{...})
 //	if streamResult.Err != nil {
 //	    return streamResult.Err
 //	}
 //	stream := streamResult.Data
 //	defer stream.Close() // Required: ensures cleanup
 //
-//	for event, err := range stream.Items() {
+//	for msg, err := range stream.Items() {
 //	    if err != nil {
 //	        return err
 //	    }
-//	    if event.Type() == "targetType" {
-//	        break // Safe: defer stream.Close() will cleanup
-//	    }
-//	}
-//
-// Using range with Seq() (errors stop iteration):
-//
-//	for event := range stream.Seq() {
-//	    log.Printf("Event: %s", event.Type())
-//	}
-//	if err := stream.Err(); err != nil {
-//	    return err
-//	}
-//
-// Using Next() (traditional iterator):
-//
-//	for stream.Next() {
-//	    event := stream.Value()
-//	    log.Printf("Event: %s", event.Type())
-//	}
-//	if err := stream.Err(); err != nil {
-//	    return err
+//	    log.Printf("%s: %s", msg.Action, msg.Identifier)
 //	}
 //
 // Cleanup happens via:
@@ -92,16 +71,14 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 // 2. defer cancel() - cleanup when context cancelled
 // 3. Context timeout - cleanup as safety fallback
 type Stream[T any] struct {
-	*coreStream[T]
+	*stream.Stream[T]
 	client *Client
 }
 
-// coreStream is the lifecycle shared with the realtime streams.
-type coreStream[T any] = streamcore.Stream[*Message, T]
-
-// NewStream creates a new typed stream from a realtime subscription.
+// NewStream creates a new typed stream from a Notification 2.0 subscription.
 // The transform function converts each Message to the desired type T.
 // The cleanup function is called when Close() is invoked for explicit resource cleanup.
+// opt filters and limits the stream.
 //
 // If the provided context has a cancel function, you can optionally call stream.Close()
 // to explicitly trigger cleanup before the context timeout.
@@ -111,14 +88,15 @@ func NewStream[T any](
 	messages <-chan *Message,
 	transform func(*Message) T,
 	cleanup func(),
+	opt stream.Options,
 ) *Stream[T] {
 	return &Stream[T]{
 		client: client,
-		coreStream: streamcore.New(streamcore.Config[*Message, T]{
-			Ctx:       ctx,
-			Messages:  messages,
-			Transform: transform,
-			Cleanup:   cleanup,
+		Stream: stream.New(stream.Config[T]{
+			Ctx:     ctx,
+			Source:  stream.Chan(messages, transform),
+			Cleanup: cleanup,
+			Options: opt,
 		}),
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -105,7 +106,7 @@ func TestRealtimeOffline_SubscribeStream(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	stream := client.Measurements.SubscribeStream(ctx, "55555")
+	stream := client.Measurements.SubscribeStream(ctx, "55555", measurements.SubscribeStreamOptions{})
 	require.NoError(t, stream.Err)
 	defer stream.Data.Close()
 

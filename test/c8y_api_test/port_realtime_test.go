@@ -59,7 +59,7 @@ func TestRealtimeSubscriptions_SubscribeToOperations(t *testing.T) {
 
 	ctxTimeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	stream := client.Operations.SubscribeStream(ctxTimeout, device.Data.ID())
+	stream := client.Operations.SubscribeStream(ctxTimeout, device.Data.ID(), operations.SubscribeStreamOptions{})
 	require.NoError(t, stream.Err)
 	defer stream.Data.Close()
 
@@ -103,7 +103,7 @@ func TestRealtimeSubscriptions_SubscribeToMeasurements(t *testing.T) {
 
 	ctxTimeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	stream := client.Measurements.SubscribeStream(ctxTimeout, device.Data.ID())
+	stream := client.Measurements.SubscribeStream(ctxTimeout, device.Data.ID(), measurements.SubscribeStreamOptions{})
 	require.NoError(t, stream.Err)
 
 	// Given time for CEP engine to work

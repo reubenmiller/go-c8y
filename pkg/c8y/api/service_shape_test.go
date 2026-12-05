@@ -19,6 +19,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -216,6 +217,24 @@ func declaringType(t reflect.Type, f reflect.StructField) reflect.Type {
 // methodViolations returns what breaks the rule in the method m of the service
 // st (a pointer type). It returns nothing for a method that is not subject to
 // the rule (a helper, a getter, a realtime subscription).
+// isSubscribeStreamOptions reports whether t is stream.Options or a struct which
+// embeds it.
+func isSubscribeStreamOptions(t reflect.Type) bool {
+	want := reflect.TypeOf(stream.Options{})
+	if t == want {
+		return true
+	}
+	if t.Kind() != reflect.Struct {
+		return false
+	}
+	for i := 0; i < t.NumField(); i++ {
+		if f := t.Field(i); f.Anonymous && f.Type == want {
+			return true
+		}
+	}
+	return false
+}
+
 func methodViolations(st reflect.Type, m reflect.Method) []string {
 	var v []string
 	name := m.Name
@@ -257,6 +276,14 @@ func methodViolations(st reflect.Type, m reflect.Method) []string {
 	}
 	if name == "Subscribe" && ft.NumOut() == 1 && isOpResult(ft.Out(0)) && strings.Contains(ft.Out(0).Name(), "chan error") {
 		return append(v, "realtime subscriptions are SubscribeStream")
+	}
+	if name == "SubscribeStream" {
+		// the options are given when subscribing: stream.Options (an alias of
+		// SubscribeStreamOptions) or a struct which embeds it
+		if in < 2 || !isSubscribeStreamOptions(arg(in-1)) {
+			v = append(v, "SubscribeStream takes SubscribeStreamOptions (stream.Options, or a struct which embeds it) as its last parameter")
+		}
+		return v
 	}
 	if strings.HasPrefix(name, "Subscribe") {
 		return v
@@ -481,7 +508,7 @@ func (*shapeProbe) CreateRaw(context.Context, string, ProbeOptions) op.Result[st
 	return op.Result[string]{}
 }
 func (*shapeProbe) ResolveID(context.Context, string) (string, error) { return "", nil }
-func (*shapeProbe) SubscribeStream(context.Context, string) op.Result[string] {
+func (*shapeProbe) SubscribeStream(context.Context, string, stream.Options) op.Result[string] {
 	return op.Result[string]{}
 }
 func (*shapeProbe) Upload(context.Context, string, UploadOptions) op.Result[string] {
@@ -545,6 +572,10 @@ func TestServiceShape_Rules(t *testing.T) {
 	assert.NotEmpty(t, got["ResolveID"], "resolver shape")
 	assert.Empty(t, got["Delete"], "the rule shape")
 	assert.Empty(t, got["SubscribeStream"], "subscriptions are not request methods")
+	assert.NotEmpty(t, methodViolations(pt, reflect.Method{Name: "SubscribeStream", Type: reflect.TypeOf(func(*shapeProbe, context.Context, string) op.Result[string] { return op.Result[string]{} })}), "SubscribeStream without options as its last parameter")
+	assert.Empty(t, methodViolations(pt, reflect.Method{Name: "SubscribeStream", Type: reflect.TypeOf(func(*shapeProbe, context.Context, struct{ stream.Options }) op.Result[string] {
+		return op.Result[string]{}
+	})}), "a struct which embeds stream.Options is allowed")
 	assert.Empty(t, got["Name"], "getters are not request methods")
 	assert.Empty(t, got["Download"], "Download returns bytes")
 	assert.Empty(t, got["Upload"], "the file name of an embedded core.UploadFileOptions is not an identity")

@@ -8,6 +8,7 @@ import (
 	"os/signal"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 )
 
 func main() {
@@ -21,7 +22,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	result := client.Measurements.SubscribeStream(ctx, "*")
+	result := client.Measurements.SubscribeStream(ctx, "*", measurements.SubscribeStreamOptions{})
 	if result.Err != nil {
 		log.Fatalf("Failed to setup subscription. %s", result.Err)
 	}

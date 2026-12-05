@@ -507,7 +507,7 @@ Not breaking: these fix behavior which was wrong. No signature changes.
 
 ### Realtime streams (lifecycle)
 
-Part 2a of the change `openspec/changes/realtime-streams`. No request changes: the realtime client sends the same Bayeux frames. Part 2b changes the shape of the streams (one stream type, options when subscribing).
+Part 2a of the change `openspec/changes/realtime-streams`. No request changes: the realtime client sends the same Bayeux frames. Part 2b ("Realtime streams (one stream type)" below) changes the shape of the streams.
 
 * **Breaking**: the SDK no longer registers a handler for Ctrl-C. `realtime.Client` called `signal.Notify(os.Interrupt)` on every connect and reconnect and never stopped it, so a program without a handler of its own did not end on Ctrl-C. Cancellation is the context you pass or `Stream.Close`; use `signal.NotifyContext` in your program (the examples do). `TestAPISurfaceRules` fails when a non-test file under `pkg/` imports `os/signal`.
 * **Fixed**: `Stream.Close` blocked for ever when the consumer had stopped reading while messages arrived (the hub waited for the full channel and could not serve the unsubscribe), and held every other subscription of the connection. Close now releases the hub at once. The delivery policy is unchanged: no message is dropped, so a consumer that does not read slows the connection until it closes its stream.
@@ -529,6 +529,29 @@ Part 2a of the change `openspec/changes/realtime-streams`. No request changes: t
 | `realtime.NewHub()`, `realtime.Hub`, `notification2.NewHub()`, `notification2.Hub` | unexported (no replacement) |
 | `NewClient` starts two goroutines | the first `Connect` starts them; `Close` stops them |
 | `Subscribe` before `Connect` times out after ten seconds | returns `realtime.ErrClientClosed` |
+
+### Realtime streams (one stream type)
+
+Part 2b of the change `openspec/changes/realtime-streams`, which closes it. No request changes. go-c8y-cli v3 follows the new signatures in the same round.
+
+* **Breaking**: one stream type. The new package `pkg/c8y/stream` declares `Stream[T]` with the methods `Items`, `Err`, `Close` and `Documents`, and `Options` (`Actions`, `MaxMessages`). `realtime.Stream[T]` and the second implementation inside `notification2` are gone: the aliases `AlarmStream`, `EventStream`, `MeasurementStream`, `ManagedObjectStream` and `OperationStream` point at `stream.Stream[realtime.StreamData[...]]`, and `notification2.Stream[T]` embeds `*stream.Stream[T]` and adds `AcknowledgeMessage` (`MessageStream` keeps its name and methods).
+* **Breaking**: `Seq`, `Next`, `Value` and `WithOptions` are removed from the streams, and so is `StreamOptions` with its `Timeout` (use `context.WithTimeout`). `Items` is the one way to read a stream. A pull form is `iter.Pull2(stream.Items())`. The error of `Seq` is no longer dropped, because there is no `Seq`.
+* **Breaking**: the options are given when subscribing, as the last parameter, of the type `SubscribeStreamOptions` of the package (an alias of `stream.Options`; for `Notification2` a struct which embeds `ClientOptions` and `stream.Options`). `Items` and `Documents` both apply `Actions` and `MaxMessages`; before only `Documents` did, so `stream.WithOptions(opts).Items()` filtered nothing. A stream which reaches `MaxMessages` ends without an error and is closed. `realtime.Client.SubscribeStream` takes the patterns as a slice. `TestServiceShape` requires `SubscribeStreamOptions` as the last parameter of every `SubscribeStream`.
+* **Breaking**: `realtime.NewStream` and `notification2.NewStream` take the options as their last parameter and return `*stream.Stream[T]` (`*notification2.Stream[T]`); `realtime.NewPatternStream` takes the options before the patterns.
+* Added `notification2.StreamData.RealtimeAction`, so that `Actions` also filters Notification 2.0 streams. `examples/realtime-client-simple`, `examples/issue2-realtime` and `examples/notification2-client-cli` use the new signatures.
+
+| Before | After |
+|---|---|
+| `client.Alarms.SubscribeStream(ctx, device)` (events, measurements, `ManagedObjects`, operations the same) | `client.Alarms.SubscribeStream(ctx, device, alarms.SubscribeStreamOptions{})` |
+| `client.Realtime().SubscribeStream(ctx, p1, p2)` | `client.Realtime().SubscribeStream(ctx, []string{p1, p2}, realtime.SubscribeStreamOptions{})` |
+| `client.Notification2.SubscribeStream(ctx, notification2.ClientOptions{...})` | `client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: notification2.ClientOptions{...}})` |
+| `realtime.Stream[T]`, `notification2` stream core | `stream.Stream[T]` (`pkg/c8y/stream`); `notification2.Stream[T]` embeds it |
+| `for m := range stream.Seq()` | `for m, err := range stream.Items()` and handle `err` |
+| `for stream.Next() { m := stream.Value() }` | `for m, err := range stream.Items()` |
+| `stream.WithOptions(realtime.StreamOptions{Actions: a, MaxMessages: n})` | `SubscribeStreamOptions{Actions: a, MaxMessages: n}` given to `SubscribeStream` |
+| `realtime.StreamOptions{Timeout: d}` | `ctx, cancel := context.WithTimeout(ctx, d)` |
+| `realtime.NewStream(ctx, ch, ack, f, cleanup)` | `realtime.NewStream(ctx, ch, ack, f, cleanup, realtime.SubscribeStreamOptions{})` |
+| `realtime.NewPatternStream(ctx, c, f, patterns...)` | `realtime.NewPatternStream(ctx, c, f, realtime.SubscribeStreamOptions{}, patterns...)` |
 
 ### Examples in CI and the last global slog calls
 

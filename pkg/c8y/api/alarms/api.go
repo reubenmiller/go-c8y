@@ -20,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/tidwall/gjson"
 	"resty.dev/v3"
 )
@@ -571,7 +572,13 @@ func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
 }
 
 // AlarmStream provides an iterator for realtime alarm subscriptions
-type AlarmStream = realtime.Stream[realtime.StreamData[jsonmodels.Alarm]]
+type AlarmStream = stream.Stream[realtime.StreamData[jsonmodels.Alarm]]
+
+// SubscribeStreamOptions filter and limit the stream of SubscribeStream:
+// Actions keeps only the messages with one of these realtime actions (for
+// example "CREATE"), MaxMessages ends the stream after that many messages. Items
+// and Documents both apply them. It is [stream.Options].
+type SubscribeStreamOptions = stream.Options
 
 // SubscribeStream subscribes to realtime alarms and returns a typed stream iterator.
 // The subscription automatically unsubscribes when the context is cancelled or times out.
@@ -584,7 +591,7 @@ type AlarmStream = realtime.Stream[realtime.StreamData[jsonmodels.Alarm]]
 //	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 //	defer cancel()
 //
-//	streamResult := client.Alarms.SubscribeStream(ctx, deviceID)
+//	streamResult := client.Alarms.SubscribeStream(ctx, deviceID, alarms.SubscribeStreamOptions{})
 //	if streamResult.Err != nil {
 //	    return streamResult.Err
 //	}
@@ -602,14 +609,11 @@ type AlarmStream = realtime.Stream[realtime.StreamData[jsonmodels.Alarm]]
 //	    }
 //	}
 //
-//	// Or using range with Seq() (simpler, errors stop iteration)
-//	for item := range stream.Seq() {
-//	    log.Printf("Alarm %s: %s", item.Action, item.Data.Type())
-//	}
+//	// Err tells why the stream ended (nil after Close)
 //	if err := stream.Err(); err != nil {
 //	    return err
 //	}
-func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*AlarmStream] {
+func (s *Service) SubscribeStream(ctx context.Context, ID string, opt SubscribeStreamOptions) op.Result[*AlarmStream] {
 	// A device reference that is not an id (or "*") is resolved first.
 	if ID != "" && ID != "*" && !source.IsID(ID) {
 		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
@@ -627,15 +631,15 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Ala
 		return op.Failed[*AlarmStream](err, false)
 	}
 
-	stream := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Alarm] {
+	st := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Alarm] {
 		return realtime.StreamData[jsonmodels.Alarm]{
 			Action:  msg.Payload.RealtimeAction,
 			Channel: msg.Channel,
 			Data:    jsonmodels.NewAlarm(msg.Payload.Data.Bytes()),
 		}
-	}, pattern)
+	}, opt, pattern)
 
-	return op.OK(stream)
+	return op.OK(st)
 }
 
 func init() { servicefactory.Register1(newService) }

@@ -5,12 +5,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func newTestStream(ctx context.Context, messages <-chan *Message, cleanup func()) *Stream[string] {
-	return NewStream(ctx, nil, messages, func(m *Message) string { return m.Identifier }, cleanup)
+	return NewStream(ctx, nil, messages, func(m *Message) string { return m.Identifier }, cleanup, stream.Options{})
 }
 
 // Closing a stream ends Items without an error (it used to yield

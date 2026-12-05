@@ -7,6 +7,7 @@ import (
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 )
 
@@ -38,11 +39,11 @@ func DryRunStream[T any](ctx context.Context, client *Client, err error) (result
 
 	messages := make(chan *Message)
 	close(messages)
-	stream := NewStream(ctx, client, messages, func(*Message) T {
+	dry := NewStream(ctx, client, messages, func(*Message) T {
 		var zero T
 		return zero
-	}, nil)
-	result = op.Skipped(stream, "dry run: websocket not connected")
+	}, nil, stream.Options{})
+	result = op.Skipped(dry, "dry run: websocket not connected")
 	result.Request = wsdial.DryRunRequest(err)
 	result.Meta[DryRunMetaConsumer] = client.Subscription.Consumer
 	result.Meta[DryRunMetaURL] = client.URL(true)
