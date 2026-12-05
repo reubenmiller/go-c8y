@@ -332,7 +332,9 @@ func Test_Close_NewWebsocketFailsWithErrClientClosed(t *testing.T) {
 	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth()})
 	require.NoError(t, client.Close())
 
-	_, _, err := client.DialWebsocket(t.Context(), strings.Replace(ls.URL, "http", "ws", 1)+"/x", nil)
+	conn, resp, err := client.DialWebsocket(t.Context(), strings.Replace(ls.URL, "http", "ws", 1)+"/x", nil)
+	assert.Nil(t, conn)
+	assert.Nil(t, resp)
 	assert.ErrorIs(t, err, ErrClientClosed)
 
 	assert.ErrorIs(t, client.Realtime().ConnectContext(t.Context()), ErrClientClosed)
