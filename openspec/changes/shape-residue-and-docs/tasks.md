@@ -16,11 +16,11 @@ Each numbered group is one SDK PR into `v2` and, where the CLI must change, one 
 
 ## 4a (CLI). Follow the shape (CLI PR 4a, size S to M)
 
-- [ ] 4a.12 Copy `UserSelfLink`, `UserID`, `RoleSelfLink` and `RoleID` into `pkg/cmdparser` with table tests for each input form (id, name with `@`, self link, user document, user-reference document); point pkg/cmdparser/reference.go (:311, :324, :333, :355) at the copies
-- [ ] 4a.13 Membership commands: pkg/cmd/userroles addroletogroup (:128, :138), addroletouser (:127, :137), deleterolefromuser (:101, :104), deleterolefromgroup (:108, :111); pkg/cmd/userreferences addusertogroup (:139, :149), deleteuserfromgroup (:115, :118) and listusermembership (:103); keep `c8ystream.UserWithWildcards` and pass the self link or id it gives today
-- [ ] 4a.14 pkg/cmd/usergroups/getbyname_getByName.go:98 and pkg/cmd/users/getuserbyname_getUserByName.go:95
-- [ ] 4a.15 Renames: pkg/cmd/inventory/list_list.go:124 and count_count.go:113 (`IDs`), pkg/cmd/identity/find_find.go:86 (`ExternalIDs`), pkg/c8ylogin/legacyflow.go:626-627 and pkg/completion/user.go:36 (`Username()`), pkg/randdata/password.go:23, pkg/cmd/measurements/getseries_getSeries.go:94 (`types.MeasurementAggregationType`), pkg/cmd/bulkoperations/list_list.go:101 (`types.BulkOperationGeneralStatus(...)`), and the import path of `remoteaccess_configurations` in 11 files
-- [ ] 4a.16 Offline suites with no expectation changes; the dry-run output of the 8 membership commands is unchanged
+- [x] 4a.12 Copy `UserSelfLink`, `UserID`, `RoleSelfLink` and `RoleID` into `pkg/cmdparser` with table tests for each input form (id, name with `@`, self link, user document, user-reference document); point pkg/cmdparser/reference.go (:311, :324, :333, :355) at the copies
+- [x] 4a.13 Membership commands: pkg/cmd/userroles addroletogroup (:128, :138), addroletouser (:127, :137), deleterolefromuser (:101, :104), deleterolefromgroup (:108, :111); pkg/cmd/userreferences addusertogroup (:139, :149), deleteuserfromgroup (:115, :118) and listusermembership (:103); keep `c8ystream.UserWithWildcards` and pass the self link or id it gives today
+- [x] 4a.14 pkg/cmd/usergroups/getbyname_getByName.go:98 and pkg/cmd/users/getuserbyname_getUserByName.go:95
+- [x] 4a.15 Renames: pkg/cmd/inventory/list_list.go:124 and count_count.go:113 (`IDs`), pkg/cmd/identity/find_find.go:86 (`ExternalIDs`), pkg/c8ylogin/legacyflow.go:626-627 and pkg/completion/user.go:36 (`Username()`), pkg/randdata/password.go:23, pkg/cmd/measurements/getseries_getSeries.go:94 (`types.MeasurementAggregationType`), pkg/cmd/bulkoperations/list_list.go:101 (`types.BulkOperationGeneralStatus(...)`), and the import path of `remoteaccess_configurations` in 11 files
+- [x] 4a.16 Offline suites with no expectation changes; the dry-run output of the 8 membership commands is unchanged
 
 ## 4b. Docs and examples (SDK PR 4b, size M, no CLI PR)
 
