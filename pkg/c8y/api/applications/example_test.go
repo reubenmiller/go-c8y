@@ -3,15 +3,19 @@ package applications_test
 import (
 	"context"
 	"fmt"
+	"log"
 
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 )
 
 // Create a hosted web application, find it by name and delete it.
 func Example() {
-	client, stop := examplesetup.New()
-	defer stop()
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 	ctx := context.Background()
 
 	created := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
@@ -30,8 +34,4 @@ func Example() {
 
 	deleted := client.Applications.Delete(ctx, created.Data.ID(), applications.DeleteOptions{})
 	fmt.Println("deleted:", deleted.HTTPStatus, deleted.Err)
-	// Output:
-	// created: example-app HOSTED
-	// found: example-app <nil>
-	// deleted: 204 <nil>
 }

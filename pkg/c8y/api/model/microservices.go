@@ -38,6 +38,7 @@ type MicroserviceCollection struct {
 	Microservices []Microservice `json:"applications"`
 }
 
+// MicroserviceManifest is the cumulocity.json manifest of a microservice.
 type MicroserviceManifest struct {
 	Name          string   `json:"name"`
 	Version       string   `json:"version"`
@@ -46,11 +47,14 @@ type MicroserviceManifest struct {
 	APIVersion    string   `json:"apiVersion,omitempty"`
 }
 
+// MicroserviceReference is a reference to a microservice.
 type MicroserviceReference struct {
 	Self        string        `json:"self,omitempty"`
 	Application *Microservice `json:"application,omitempty"`
 }
 
+// NewMicroservice returns a microservice application with the given name, the
+// type MICROSERVICE and the key "<name>-microservice-key".
 func NewMicroservice(name string) *Microservice {
 	return &Microservice{
 		Name: name,

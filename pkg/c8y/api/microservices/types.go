@@ -106,7 +106,8 @@ type Manifest struct {
 	ReadinessProbe *Probe `json:"readinessProbe,omitempty"`
 }
 
-// Create a new manifest
+// NewManifest returns in (or a new Manifest when in is nil) with the options
+// applied. It returns the first error of an option.
 func NewManifest(in *Manifest, opts ...ManifestOption) (*Manifest, error) {
 	if in == nil {
 		in = &Manifest{}
@@ -119,7 +120,7 @@ func NewManifest(in *Manifest, opts ...ManifestOption) (*Manifest, error) {
 	return in, nil
 }
 
-// Manifest options
+// ManifestOption changes a Manifest, see [NewManifest] and [FromJSON].
 type ManifestOption func(*Manifest) error
 
 func FromJSON(r io.Reader) ManifestOption {
@@ -248,7 +249,8 @@ type Option struct {
 	InheritFromOwner *bool `json:"inheritFromOwner,omitempty"`
 }
 
-// Create a new manifest
+// NewOption returns in (or a new Option when in is nil) with the option
+// functions applied.
 func NewOption(in *Option, opts ...OptionFunc) *Option {
 	if in == nil {
 		in = &Option{}
@@ -259,7 +261,7 @@ func NewOption(in *Option, opts ...OptionFunc) *Option {
 	return in
 }
 
-// Manifest options
+// OptionFunc changes an Option, see [NewOption] and [WithOverwriteOnUpdate].
 type OptionFunc func(*Option)
 
 // WithOverwriteOnUpdate set the overwrite on update value

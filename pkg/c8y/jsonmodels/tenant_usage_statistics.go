@@ -6,10 +6,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// TenantUsageStatistics is the response view of the usage statistics of a tenant for one day. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type TenantUsageStatistics struct {
 	jsondoc.JSONDoc
 }
 
+// NewTenantUsageStatistics wraps the JSON document b as a TenantUsageStatistics.
 func NewTenantUsageStatistics(b []byte) TenantUsageStatistics {
 	return TenantUsageStatistics{jsondoc.New(b)}
 }
@@ -39,10 +42,13 @@ func (s TenantUsageStatistics) StorageSize() int64 {
 	return s.Get("storageSize").Int()
 }
 
+// TenantUsageStatisticsSummary is the response view of the usage statistics summary of a tenant. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type TenantUsageStatisticsSummary struct {
 	jsondoc.JSONDoc
 }
 
+// NewTenantUsageStatisticsSummary wraps the JSON document b as a TenantUsageStatisticsSummary.
 func NewTenantUsageStatisticsSummary(b []byte) TenantUsageStatisticsSummary {
 	return TenantUsageStatisticsSummary{jsondoc.New(b)}
 }

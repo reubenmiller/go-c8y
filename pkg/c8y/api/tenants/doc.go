@@ -16,6 +16,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(tenant.Get("id").String())
+//		fmt.Println(tenant.ID())
 //	}
 package tenants

@@ -5,16 +5,21 @@ import (
 	"strings"
 )
 
+// InventoryQuery builds the query of an inventory list: the filter parts, the
+// order and whether the result is inverted. Use the Add methods and give it to
+// the Query option of a list.
 type InventoryQuery struct {
 	Filter  []string
 	OrderBy []string
 	Invert  bool
 }
 
+// NewInventoryQuery returns an empty query.
 func NewInventoryQuery() *InventoryQuery {
 	return &InventoryQuery{}
 }
 
+// AddOrderBy appends a key to the order of the query. An empty key is skipped.
 func (b *InventoryQuery) AddOrderBy(key string) *InventoryQuery {
 	if key != "" {
 		b.OrderBy = append(b.OrderBy, key)
@@ -22,11 +27,15 @@ func (b *InventoryQuery) AddOrderBy(key string) *InventoryQuery {
 	return b
 }
 
+// InventoryQueryCondition is one condition of a query. A condition which is
+// not enabled is left out.
 type InventoryQueryCondition interface {
 	Enabled() bool
 	String() string
 }
 
+// FilterHasFragment returns the condition has(name), enabled when enable is
+// true.
 func FilterHasFragment(name string, enable bool) FilterCondition {
 	return FilterCondition{
 		Format:  "has(%s)",
@@ -35,12 +44,15 @@ func FilterHasFragment(name string, enable bool) FilterCondition {
 	}
 }
 
+// FilterCondition is a condition built from a format and a value. A condition
+// is not enabled when it is disabled or its value is empty.
 type FilterCondition struct {
 	Format  string
 	Value   any
 	Disable bool
 }
 
+// String returns the condition with the value formatted in.
 func (c FilterCondition) String() string {
 	if c.Format == "" {
 		return fmt.Sprintf("%s", c.Value)
@@ -48,14 +60,19 @@ func (c FilterCondition) String() string {
 	return fmt.Sprintf(c.Format, c.Value)
 }
 
+// Enabled reports whether the condition is part of the query: it has a value
+// and is not disabled.
 func (c FilterCondition) Enabled() bool {
 	return !c.IsEmpty() && !c.Disable
 }
 
+// IsEmpty reports whether the value of the condition is empty.
 func (c FilterCondition) IsEmpty() bool {
 	return fmt.Sprintf("%v", c.Value) == ""
 }
 
+// AddFilterPart appends parts of the filter as they are. An empty part is
+// skipped.
 func (b *InventoryQuery) AddFilterPart(parts ...string) *InventoryQuery {
 	for _, v := range parts {
 		if v != "" {
@@ -65,6 +82,7 @@ func (b *InventoryQuery) AddFilterPart(parts ...string) *InventoryQuery {
 	return b
 }
 
+// HasFragment appends the has(fragment) filter. An empty name is skipped.
 func (b *InventoryQuery) HasFragment(v string) *InventoryQuery {
 	if v != "" {
 		b.AddFilter(FilterHasFragment(v, true))
@@ -72,6 +90,7 @@ func (b *InventoryQuery) HasFragment(v string) *InventoryQuery {
 	return b
 }
 
+// AddFilterEqStr appends the filter "(key eq value)", see AddFilterOp.
 func (b *InventoryQuery) AddFilterEqStr(k string, v any) *InventoryQuery {
 	return b.AddFilterOp(k, "eq", v)
 }
@@ -94,6 +113,7 @@ func (b *InventoryQuery) AddFilterOp(key, op string, v any) *InventoryQuery {
 	return b
 }
 
+// AddFilter appends the conditions which are enabled.
 func (b *InventoryQuery) AddFilter(conditions ...InventoryQueryCondition) *InventoryQuery {
 	for _, cond := range conditions {
 		if cond.Enabled() {
@@ -103,6 +123,7 @@ func (b *InventoryQuery) AddFilter(conditions ...InventoryQueryCondition) *Inven
 	return b
 }
 
+// ByGroupID appends the bygroupid(id) filter. An empty id is skipped.
 func (b *InventoryQuery) ByGroupID(k string) *InventoryQuery {
 	if k != "" {
 		b.Filter = append(b.Filter, fmt.Sprintf("bygroupid(%s)", k))

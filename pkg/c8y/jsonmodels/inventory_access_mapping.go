@@ -10,6 +10,7 @@ type InventoryAccessMapping struct {
 	jsondoc.Facade
 }
 
+// NewInventoryAccessMapping wraps the JSON document b as an InventoryAccessMapping.
 func NewInventoryAccessMapping(b []byte) InventoryAccessMapping {
 	return InventoryAccessMapping{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

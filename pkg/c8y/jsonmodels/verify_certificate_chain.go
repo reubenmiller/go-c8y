@@ -8,6 +8,7 @@ type VerifyCertificateChain struct {
 	jsondoc.JSONDoc
 }
 
+// NewVerifyCertificateChain wraps the JSON document b as a VerifyCertificateChain.
 func NewVerifyCertificateChain(b []byte) VerifyCertificateChain {
 	return VerifyCertificateChain{jsondoc.New(b)}
 }

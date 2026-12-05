@@ -11,5 +11,5 @@
 //
 //	result := client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByName("my-agent", "apt"),
 //	    softwareitems.CreateOptions{Body: map[string]any{"name": "my-agent", "type": "c8y_Software", "softwareType": "apt"}})
-//	fmt.Println(result.Data.Get("id").String(), result.Err)
+//	fmt.Println(result.Data.ID(), result.Err)
 package softwareitems

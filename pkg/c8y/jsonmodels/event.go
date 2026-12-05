@@ -7,10 +7,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// Event is the response view of an event. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type Event struct {
 	jsondoc.Facade
 }
 
+// NewEvent wraps the JSON document b as an Event.
 func NewEvent(b []byte) Event {
 	return Event{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

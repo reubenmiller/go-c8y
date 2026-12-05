@@ -30,6 +30,7 @@ func (m Operation) FailureReason() string { return m.Get("failureReason").String
 // ID Unique identifier of this operation.
 func (m Operation) ID() string { return m.Get("id").String() }
 
+// Self returns the "self" property.
 func (m Operation) Self() string { return m.Get("self").String() }
 
 // Status The status of the operation.

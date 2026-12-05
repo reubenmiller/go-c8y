@@ -2,7 +2,9 @@
 
 This document describes the offline testing infrastructure for the go-c8y SDK. It enables running the full integration test suite against a stateful in-memory fake Cumulocity server, with no network or live server required.
 
-**Test results:** 378 PASS / 20 SKIP / 0 FAIL in ~13 seconds
+**The fake server is internal.** It lives in `internal/pkg/fakeserver`, so it is for the tests of this module only: code outside the module cannot import it. A public test package (`pkg/c8y/c8ytest`) for the tests of SDK users is planned for after `v2.0.0`, see [ROADMAP_AFTER_V2.md](./ROADMAP_AFTER_V2.md).
+
+The offline run takes seconds. The number of tests and of skipped tests changes with every pull request, so this document gives none: run `task test-offline` and read the summary.
 
 ---
 
@@ -196,6 +198,12 @@ The server validates that an `Authorization` header is present (returns 401 if m
 
 ---
 
+## Examples and the fake server
+
+The `Example` functions of the public packages create their client with `api.NewClientFromEnvironment(api.ClientOptions{})`, so a reader can copy them. They have no `// Output:` comment: `go test` compiles them and does not run them. Each package has a test (`TestExample` in `example_run_test.go`) which starts the fake server with `examplesetup.Env(t)` (it sets `C8Y_HOST`, `C8Y_TENANT`, `C8Y_USER` and `C8Y_PASSWORD` with `t.Setenv`), calls the Example function with `examplesetup.CaptureStdout`, and compares what it printed with the expected lines. `examplesetup.New()` returns a client for a test which needs one directly. Both helpers are in `internal/pkg/examplesetup`.
+
+---
+
 ## Test Client Factory
 
 All tests use `testcore.CreateTestClient(t)` which automatically selects the backend:
@@ -279,21 +287,21 @@ Every URL pattern the SDK uses has a corresponding fake server handler:
 
 ## Skipped Tests
 
-20 tests are permanently skipped in offline mode:
+Some tests are skipped in offline mode (`SkipOffline`). Run `go test -v ./test/c8y_api_test/...` and search the output for `SKIP` to list them with their reasons. The categories:
 
-| Category | Count | Reason |
-|---|---|---|
-| Realtime/WebSocket | 4 | Require live WebSocket connection |
-| Application versions | 4 | Download binaries from external URLs |
-| Microservice upload | 1 | Requires Docker |
-| UI plugin versions | 1 | Downloads from external URLs |
-| Device enrollment | 1 | Requires CA infrastructure |
-| Dry run (real request) | 1 | Designed to test non-dry-run path |
-| Certificate authority | 1 | Destructive CA operations |
-| Device request CRUD | 1 | Requires device bootstrap auth |
-| Device certificates | 1 | Needs real device certificate |
-| Golden file validation | 1 | Skips when no golden files exist |
-| Multi-tenant operations | 3 | Require management tenant access |
+| Category | Reason |
+|---|---|
+| Realtime/WebSocket | Require live WebSocket connection |
+| Application versions | Download binaries from external URLs |
+| Microservice upload | Requires Docker |
+| UI plugin versions | Downloads from external URLs |
+| Device enrollment | Requires CA infrastructure |
+| Dry run (real request) | Designed to test non-dry-run path |
+| Certificate authority | Destructive CA operations |
+| Device request CRUD | Requires device bootstrap auth |
+| Device certificates | Needs real device certificate |
+| Golden file validation | Skips when no golden files exist |
+| Multi-tenant operations | Require management tenant access |
 
 ---
 
@@ -322,10 +330,10 @@ Every URL pattern the SDK uses has a corresponding fake server handler:
 
 ## Performance
 
-| Mode | Tests | Time |
-|---|---|---|
-| **Offline** | 378 pass + 20 skip | ~13 seconds |
-| **Live** | All tests | ~15–30 minutes |
+| Mode | Time |
+|---|---|
+| **Offline** | seconds |
+| **Live** | about 15 to 30 minutes |
 
 ---
 

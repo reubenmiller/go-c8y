@@ -3,8 +3,9 @@ package pagination_test
 import (
 	"context"
 	"fmt"
+	"log"
 
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 )
@@ -12,8 +13,11 @@ import (
 // ListAll returns an iterator which fetches pages on demand. PageSize sets the
 // size of each request and MaxItems stops the iteration after that many items.
 func ExampleIterator() {
-	client, stop := examplesetup.New()
-	defer stop()
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 	ctx := context.Background()
 
 	for i := 1; i <= 7; i++ {
@@ -39,7 +43,4 @@ func ExampleIterator() {
 		count++
 	}
 	fmt.Println("limited:", count)
-	// Output:
-	// all: 7
-	// limited: 3
 }

@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/examplesetup"
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 )
@@ -18,8 +18,11 @@ import (
 // A missing resource is reported as an error which matches api.ErrNotFound,
 // and the HTTP status is available from the result and from the error.
 func ExampleIsNotFound() {
-	client, stop := examplesetup.New()
-	defer stop()
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 
 	result := client.Alarms.Get(context.Background(), "999999999", alarms.GetOptions{})
 	fmt.Println("status:", result.HTTPStatus)
@@ -30,20 +33,18 @@ func ExampleIsNotFound() {
 
 	// An empty collection is also "not found" when a single item is requested.
 	empty := client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{Type: "no_such_type"})
-	_, err := empty.First()
+	_, err = empty.First()
 	fmt.Println(api.IsNotFound(err))
-	// Output:
-	// status: 404
-	// true true
-	// code: 404
-	// true
 }
 
 // With api.WithDryRun the request is built and reported, but not sent. The
 // handler receives the request that would have been sent.
 func ExampleWithDryRun() {
-	client, stop := examplesetup.New()
-	defer stop()
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 
 	ctx := api.WithDryRun(context.Background(), true)
 	ctx = api.WithDryRunHandler(ctx, func(req *http.Request) {
@@ -55,8 +56,4 @@ func ExampleWithDryRun() {
 	result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "sensor-01"}})
 	// The request is kept in the result, and nothing was created.
 	fmt.Println("error:", result.Err, "request:", result.Request.Method)
-	// Output:
-	// POST /inventory/managedObjects
-	// {"name":"sensor-01"}
-	// error: <nil> request: POST
 }

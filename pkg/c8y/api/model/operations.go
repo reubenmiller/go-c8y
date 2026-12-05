@@ -6,6 +6,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
+// Operation is an operation of a device, as the platform sends it.
 type Operation struct {
 	ID            string                `json:"id,omitempty"`
 	CreationTime  time.Time             `json:"creationTime,omitempty,omitzero"`

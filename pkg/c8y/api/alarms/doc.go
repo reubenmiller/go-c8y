@@ -17,5 +17,8 @@
 //		Text:     "Temperature is too high",
 //		Severity: types.AlarmSeverityMajor,
 //	})
-//	fmt.Println(created.Data.ID(), created.Err)
+//	if created.Err != nil {
+//		return created.Err
+//	}
+//	fmt.Println(created.Data.ID())
 package alarms

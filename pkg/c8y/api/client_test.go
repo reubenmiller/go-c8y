@@ -2,43 +2,15 @@ package api
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// Create a Cumulocity client and use it to query the platform
-func Example_newClient() {
-	client, err := NewClientFromEnvironment(ClientOptions{})
-	if err != nil {
-		panic(err)
-	}
-
-	alarmCollection := client.Alarms.List(context.Background(), alarms.ListOptions{
-		Severity: types.NewAlarmSeverity(types.AlarmSeverityMajor),
-		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 100,
-		},
-	})
-	if alarmCollection.Err != nil {
-		panic(alarmCollection.Err)
-	}
-	for alarm, err := range alarmCollection.Items() {
-		if err != nil {
-			panic(err)
-		}
-		slog.Info("alarm", "id", alarm.ID(), "text", alarm.Text())
-	}
-}
 
 func Test_formatBase(t *testing.T) {
 	assert.Equal(t, "https://example.com/", FormatBaseURL("example.com"))

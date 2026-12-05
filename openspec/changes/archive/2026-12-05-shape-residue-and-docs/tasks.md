@@ -24,14 +24,14 @@ Each numbered group is one SDK PR into `v2` and, where the CLI must change, one 
 
 ## 4b. Docs and examples (SDK PR 4b, size M, no CLI PR)
 
-- [ ] 4b.1 doc.go for `jsonmodels` and `jsondoc` (design.md D8) with a compiled example of `GetAs` and `Fragment[T]`; the `model` versus `jsonmodels` section
-- [ ] 4b.2 Package comments for `certutil`, `microservice`, `password` and every other public package without one; one-line godoc for every exported type of `model` and `jsonmodels`; fix the copy-paste godoc errors found on the way
-- [ ] 4b.3 The doc test of design.md D8 in CI
-- [ ] 4b.4 `examplesetup.Env(t)`; rewrite the Example functions of the 14 files that import examplesetup (design.md D9) with a hidden `TestExample` per package
-- [ ] 4b.5 README and package-doc snippets use typed accessors and check `Err`
-- [ ] 4b.6 New programs `examples/create-measurement`, `examples/device-agent`, `examples/list-devices-by-query`; rename `client-simple-v2` to `client-quickstart`; remove `issue2-realtime`; rename or remove `cli-demo`; update the README list of examples
-- [ ] 4b.7 docs/OFFLINE_TESTING.md: drop the pass and skip counts that drift, and say that the fake server is internal until the test package after v2.0.0 (docs/ROADMAP_AFTER_V2.md)
+- [x] 4b.1 doc.go for `jsonmodels` and `jsondoc` (design.md D8) with a compiled example of `GetAs` and `Fragment[T]`; the `model` versus `jsonmodels` section
+- [x] 4b.2 Package comments for `certutil`, `microservice`, `password` and every other public package without one; one-line godoc for every exported type of `model` and `jsonmodels`; fix the copy-paste godoc errors found on the way
+- [x] 4b.3 The doc test of design.md D8 in CI
+- [x] 4b.4 `examplesetup.Env(t)`; rewrite the Example functions of the 14 files that import examplesetup (design.md D9) with a hidden `TestExample` per package
+- [x] 4b.5 README and package-doc snippets use typed accessors and check `Err`
+- [x] 4b.6 New programs `examples/create-measurement`, `examples/device-agent`, `examples/list-devices-by-query`; rename `client-simple-v2` to `client-quickstart`; remove `issue2-realtime`; rename or remove `cli-demo`; update the README list of examples
+- [x] 4b.7 docs/OFFLINE_TESTING.md: drop the pass and skip counts that drift, and say that the fake server is internal until the test package after v2.0.0 (docs/ROADMAP_AFTER_V2.md)
 
 ## 4c. Close
 
-- [ ] 4c.1 Both PRs merged; the drift tables hold only `permanent:` entries; archive this change (the service-shape delta and the new public-surface spec become part of the main specs)
+- [x] 4c.1 Both PRs merged; the drift tables hold only `permanent:` entries; archive this change (the service-shape delta and the new public-surface spec become part of the main specs)

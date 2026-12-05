@@ -17,6 +17,7 @@ type RoleReference struct {
 	jsondoc.Facade
 }
 
+// NewRoleReference wraps the JSON document b as a RoleReference.
 func NewRoleReference(b []byte) RoleReference {
 	return RoleReference{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

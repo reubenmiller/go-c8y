@@ -10,6 +10,7 @@ type AccessMapping struct {
 	jsondoc.Facade
 }
 
+// NewAccessMapping wraps the JSON document b as an AccessMapping.
 func NewAccessMapping(b []byte) AccessMapping {
 	return AccessMapping{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

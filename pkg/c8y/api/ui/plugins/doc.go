@@ -13,6 +13,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(plugin.Get("name").String())
+//		fmt.Println(plugin.Name())
 //	}
 package plugins

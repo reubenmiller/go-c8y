@@ -25,6 +25,8 @@ type ErrorResponse struct {
 	} `json:"details,omitempty"`
 }
 
+// Error implements the error interface. It names the request, the status and
+// the message of the platform.
 func (r *ErrorResponse) Error() string {
 	return fmt.Sprintf("%v %v: %d %v %v",
 		r.RequestMethod, sanitizeURL(r.RequestURL),

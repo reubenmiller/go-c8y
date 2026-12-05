@@ -32,12 +32,11 @@ examples/certificate-login/certificate-login
 examples/microservice/helloworld-native/helloworld-native
 examples/microservice/multi-tenant/multi-tenant
 examples/microservice/notification2-microservice/notification2-microservice
-examples/cli-demo/cli-demo
+examples/alarms-cli/alarms-cli
 examples/cli-login-preference/cli-login-preference
-examples/client-simple-v2/client-simple-v2
+examples/client-quickstart/client-quickstart
 examples/device-enrollment/device-enrollment
 examples/dry-run/dry-run
-examples/issue2-realtime/issue2-realtime
 examples/measurement-series/measurement-series
 examples/notification2-client-cli/notification2-client-cli
 examples/pipeline/pipeline
@@ -59,3 +58,6 @@ testdata/golden/
 # c8ygen binary (go build output)
 /c8ygen
 examples/tenant-sync/tenant.yaml
+examples/create-measurement/create-measurement
+examples/device-agent/device-agent
+examples/list-devices-by-query/list-devices-by-query

@@ -9,14 +9,17 @@ type DataHubJob struct {
 	jsondoc.Facade
 }
 
+// NewDataHubJob wraps the JSON document b as a DataHubJob.
 func NewDataHubJob(b []byte) DataHubJob {
 	return DataHubJob{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
+// ID returns the "id" property.
 func (j DataHubJob) ID() string {
 	return j.Get("id").String()
 }
 
+// JobState returns the "jobState" property.
 func (j DataHubJob) JobState() string {
 	return j.Get("jobState").String()
 }
@@ -27,6 +30,7 @@ type DataHubResult struct {
 	jsondoc.Facade
 }
 
+// NewDataHubResult wraps the JSON document b as a DataHubResult.
 func NewDataHubResult(b []byte) DataHubResult {
 	return DataHubResult{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
@@ -37,6 +41,7 @@ type DataHubOffloadingConfiguration struct {
 	jsondoc.Facade
 }
 
+// NewDataHubOffloadingConfiguration wraps the JSON document b as a DataHubOffloadingConfiguration.
 func NewDataHubOffloadingConfiguration(b []byte) DataHubOffloadingConfiguration {
 	return DataHubOffloadingConfiguration{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
@@ -47,6 +52,7 @@ type DataHubSchedulerJobs struct {
 	jsondoc.Facade
 }
 
+// NewDataHubSchedulerJobs wraps the JSON document b as a DataHubSchedulerJobs.
 func NewDataHubSchedulerJobs(b []byte) DataHubSchedulerJobs {
 	return DataHubSchedulerJobs{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
@@ -57,6 +63,7 @@ type DataHubTenant struct {
 	jsondoc.Facade
 }
 
+// NewDataHubTenant wraps the JSON document b as a DataHubTenant.
 func NewDataHubTenant(b []byte) DataHubTenant {
 	return DataHubTenant{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
@@ -67,6 +74,7 @@ type DataHubUser struct {
 	jsondoc.Facade
 }
 
+// NewDataHubUser wraps the JSON document b as a DataHubUser.
 func NewDataHubUser(b []byte) DataHubUser {
 	return DataHubUser{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }

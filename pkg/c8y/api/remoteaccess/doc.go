@@ -12,6 +12,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(config.Get("name").String(), config.Get("protocol").String())
+//		fmt.Println(config.Name(), config.Protocol())
 //	}
 package remoteaccess

@@ -14,6 +14,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(feature.Get("key").String(), feature.Get("active").Bool())
+//		fmt.Println(feature.Key(), feature.Active())
 //	}
 package features

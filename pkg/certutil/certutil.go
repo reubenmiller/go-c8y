@@ -41,7 +41,8 @@ func MakeEllipticPrivateKeyPEM() ([]byte, error) {
 	return MakeEllipticPrivateKeyWithCurvePEM(elliptic.P256())
 }
 
-// MakeEllipticPrivateKeyPEM creates an ECDSA private key
+// MakeEllipticPrivateKeyWithCurvePEM creates an ECDSA private key on the given
+// curve and returns it as PEM.
 func MakeEllipticPrivateKeyWithCurvePEM(curve elliptic.Curve) ([]byte, error) {
 	privateKey, err := ecdsa.GenerateKey(curve, rand.Reader)
 	if err != nil {
@@ -440,7 +441,7 @@ func (r *RsaPrivateKey) Sign(data []byte) ([]byte, error) {
 	return rsa.SignPKCS1v15(nil, r.PrivateKey, 0, data)
 }
 
-// Sign signs data with rsa-sha256
+// SignSHA256 signs data with rsa-sha256.
 func (r *RsaPrivateKey) SignSHA256(data []byte) ([]byte, error) {
 	h := sha256.New()
 	h.Write(data)

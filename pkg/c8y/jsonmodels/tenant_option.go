@@ -2,10 +2,13 @@ package jsonmodels
 
 import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 
+// TenantOption is the response view of a tenant option. Read a field with a typed accessor, or with
+// Get and a gjson path for a field which has none.
 type TenantOption struct {
 	jsondoc.JSONDoc
 }
 
+// NewTenantOption wraps the JSON document b as a TenantOption.
 func NewTenantOption(b []byte) TenantOption {
 	return TenantOption{jsondoc.New(b)}
 }

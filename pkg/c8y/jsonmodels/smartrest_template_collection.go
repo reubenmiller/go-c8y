@@ -12,18 +12,22 @@ type SmartRestTemplateCollection struct {
 	jsondoc.Facade
 }
 
+// NewSmartRestTemplateCollection wraps the JSON document b as a SmartRestTemplateCollection.
 func NewSmartRestTemplateCollection(b []byte) SmartRestTemplateCollection {
 	return SmartRestTemplateCollection{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
+// ID returns the "id" property.
 func (c SmartRestTemplateCollection) ID() string {
 	return c.Get("id").String()
 }
 
+// Name returns the "name" property.
 func (c SmartRestTemplateCollection) Name() string {
 	return c.Get("name").String()
 }
 
+// Self returns the "self" property.
 func (c SmartRestTemplateCollection) Self() string {
 	return c.Get("self").String()
 }

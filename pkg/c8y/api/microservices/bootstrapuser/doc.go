@@ -6,5 +6,5 @@
 // Example, with a client and ctx in scope:
 //
 //	result := client.Microservices.BootstrapUser.Get(ctx, "12345", bootstrapuser.GetOptions{})
-//	fmt.Println(result.Data.Get("username").String(), result.Err)
+//	fmt.Println(result.Data.Username(), result.Err)
 package bootstrapuser

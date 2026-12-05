@@ -6,11 +6,14 @@ import (
 	"time"
 )
 
+// ProofOfPossession is the signed verification code which proves that the
+// owner of a trusted certificate holds its private key.
 type ProofOfPossession struct {
 	ProofOfPossessionSignedVerificationCode string `json:"proofOfPossessionSignedVerificationCode,omitempty"`
 }
 
-// Write the revocation list to CSV
+// WriteCSV writes the revocation list to w as CSV with the columns SERIALNO and
+// DATE.
 func (c *TrustedCertificateRevocationCollection) WriteCSV(w io.Writer) error {
 	crlList := csv.NewWriter(w)
 	if err := crlList.Write([]string{"SERIALNO", "DATE"}); err != nil {
@@ -32,11 +35,15 @@ func (c *TrustedCertificateRevocationCollection) WriteCSV(w io.Writer) error {
 	return crlList.Error()
 }
 
+// TrustedCertificateRevocation is one revoked certificate: its serial number
+// in hex and the date of the revocation.
 type TrustedCertificateRevocation struct {
 	SerialNumberInHex string    `json:"serialNumberInHex,omitempty"`
 	RevocationDate    time.Time `json:"revocationDate,omitzero"`
 }
 
+// TrustedCertificateRevocationCollection is the revocation list of a trusted
+// certificate.
 type TrustedCertificateRevocationCollection struct {
 	CRLS []TrustedCertificateRevocation `json:"crls,omitempty"`
 }

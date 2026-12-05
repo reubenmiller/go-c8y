@@ -14,5 +14,5 @@
 //		Reader: strings.NewReader("file contents"),
 //		Name:   "notes.txt",
 //	})
-//	fmt.Println(result.Data.Get("id").String(), result.Err)
+//	fmt.Println(result.Data.ID(), result.Err)
 package binaries

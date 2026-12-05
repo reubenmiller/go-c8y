@@ -7,6 +7,7 @@ type TenantTFA struct {
 	jsondoc.JSONDoc
 }
 
+// NewTenantTFA wraps the JSON document b as a TenantTFA.
 func NewTenantTFA(b []byte) TenantTFA {
 	return TenantTFA{jsondoc.New(b)}
 }

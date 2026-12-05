@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"time"
-
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
@@ -101,12 +100,16 @@ func ExampleNewClient_withTokenSource() {
 	// The underlying source is called only when the cached token has expired.
 	ts := authentication.NewCachedTokenSource(rawSource)
 
-	client := testclient.Must(api.ClientOptions{
+	client, err := api.NewClient(api.ClientOptions{
 		BaseURL: "https://tenant.cumulocity.com",
 		Auth: authentication.AuthOptions{
 			TokenSource: ts,
 		},
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 
 	alarmCollection := client.Alarms.List(context.Background(), alarms.ListOptions{})
 	if alarmCollection.Err != nil {
@@ -127,7 +130,7 @@ func ExampleNewClient_withTokenSourceFunc() {
 		return "my-token", time.Now().Add(time.Hour), nil
 	}
 
-	client := testclient.Must(api.ClientOptions{
+	client, err := api.NewClient(api.ClientOptions{
 		BaseURL: "https://tenant.cumulocity.com",
 		Auth: authentication.AuthOptions{
 			TokenSource: authentication.NewCachedTokenSource(
@@ -141,8 +144,10 @@ func ExampleNewClient_withTokenSourceFunc() {
 			),
 		},
 	})
-
-	_ = client
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 }
 
 // ExampleNewClient_withOAuth2Adapter demonstrates how to integrate the
@@ -180,7 +185,7 @@ func ExampleNewClient_withTokenSourceFunc() {
 //	    Scopes:       []string{"cumulocity"},
 //	}
 //
-//	client := testclient.Must(api.ClientOptions{
+//	client, err := api.NewClient(api.ClientOptions{
 //	    BaseURL: "https://tenant.cumulocity.com",
 //	    Auth: authentication.AuthOptions{
 //	        // x/oauth2 already caches and refreshes internally, so no need to
@@ -188,10 +193,18 @@ func ExampleNewClient_withTokenSourceFunc() {
 //	        TokenSource: &oauth2Adapter{src: cfg.TokenSource(ctx)},
 //	    },
 //	})
+//	if err != nil {
+//	    log.Fatal(err)
+//	}
+//	defer client.Close()
 func ExampleNewClient_withOAuth2Adapter() {
 	// Stub so the example appears in the docs. The real code is shown above
 	// in the function comment.
-	_ = testclient.Must(api.ClientOptions{BaseURL: "https://tenant.cumulocity.com"})
+	client, err := api.NewClient(api.ClientOptions{BaseURL: "https://tenant.cumulocity.com"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 }
 
 // ExampleNewClient_withClientCredentials shows the minimal setup for the
@@ -210,7 +223,7 @@ func ExampleNewClient_withClientCredentials() {
 		},
 	}
 
-	client := testclient.Must(api.ClientOptions{
+	client, err := api.NewClient(api.ClientOptions{
 		BaseURL: "https://example.cumulocity.com",
 		Auth: authentication.AuthOptions{
 			// CachedTokenSource only calls cfg.Token() when the cached
@@ -218,6 +231,10 @@ func ExampleNewClient_withClientCredentials() {
 			TokenSource: authentication.NewCachedTokenSource(cfg),
 		},
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 	result := client.Devices.List(context.Background(), devices.ListOptions{
 		PaginationOptions: pagination.PaginationOptions{
 			WithTotalElements: true,

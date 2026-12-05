@@ -12,6 +12,6 @@
 //		if err != nil {
 //			break
 //		}
-//		fmt.Println(option.Get("category").String(), option.Get("key").String())
+//		fmt.Println(option.Category(), option.Key())
 //	}
 package systemoptions
