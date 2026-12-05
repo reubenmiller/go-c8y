@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -113,8 +114,7 @@ func Test_Request_HTTPError(t *testing.T) {
 		_, _ = w.Write([]byte(`{"error":"inventory/notFound","message":"Finding device data from database failed"}`))
 	}))
 	t.Cleanup(server.Close)
-	client := newMWClient(&mwServer{server: server})
-	client.Resty().SetRetryCount(0)
+	client := newMWClientRetry(&mwServer{server: server}, fastRetry(0))
 
 	result := client.Request(context.Background(), RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects/1"})
 	var apiErr *core.Error
@@ -164,8 +164,7 @@ func Test_Request_KeepsHeaderBodyAndRequest(t *testing.T) {
 		_, _ = w.Write([]byte(`{"error":"inventory/notFound","message":"gone"}`))
 	}))
 	t.Cleanup(server.Close)
-	client := newMWClient(&mwServer{server: server})
-	client.Resty().SetRetryCount(0)
+	client := newMWClientRetry(&mwServer{server: server}, fastRetry(0))
 
 	res := client.Request(context.Background(), RequestOptions{Method: http.MethodGet, Path: "/download"})
 	require.NoError(t, res.Err)
@@ -181,4 +180,70 @@ func Test_Request_KeepsHeaderBodyAndRequest(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, res.HTTPStatus)
 	assert.Contains(t, string(res.Response), "inventory/notFound", "the body of an HTTP error stays readable")
 	assert.Equal(t, "application/json", res.Header.Get("Content-Type"))
+}
+
+func Test_Request_OutputStreamsASuccessfulBody(t *testing.T) {
+	payload := bytes.Repeat([]byte("0123456789abcdef"), 5*1024*1024/16) // 5 MB
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(payload)
+	}))
+	t.Cleanup(server.Close)
+	client := newMWClient(&mwServer{server: server})
+
+	var out bytes.Buffer
+	var hookBody []byte
+	result := client.Request(context.Background(), RequestOptions{
+		Method: http.MethodGet, Path: "/inventory/binaries/1", Output: &out,
+		OnResponse: func(resp *http.Response) error {
+			hookBody, _ = io.ReadAll(resp.Body)
+			return nil
+		},
+	})
+	require.NoError(t, result.Err)
+	assert.Equal(t, http.StatusOK, result.HTTPStatus)
+	assert.True(t, bytes.Equal(payload, out.Bytes()), "Output receives the whole body")
+	assert.Empty(t, result.Response, "the result keeps no body")
+	assert.Empty(t, hookBody, "OnResponse sees an empty body")
+}
+
+func Test_Request_OutputWriteErrorIsTheError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("body"))
+	}))
+	t.Cleanup(server.Close)
+	client := newMWClient(&mwServer{server: server})
+
+	result := client.Request(context.Background(), RequestOptions{
+		Method: http.MethodGet, Path: "/x", Output: failingWriter{},
+	})
+	require.Error(t, result.Err)
+	assert.ErrorIs(t, result.Err, errWriterFull)
+}
+
+var errWriterFull = errors.New("disk full")
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errWriterFull }
+
+func Test_Request_OutputKeepsTheBufferedErrorBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":"inventory/notFound","message":"Finding device data from database failed"}`))
+	}))
+	t.Cleanup(server.Close)
+	client := newMWClientRetry(&mwServer{server: server}, fastRetry(0))
+
+	var out bytes.Buffer
+	result := client.Request(context.Background(), RequestOptions{
+		Method: http.MethodGet, Path: "/inventory/binaries/1", Output: &out,
+	})
+	var apiErr *core.Error
+	require.ErrorAs(t, result.Err, &apiErr)
+	assert.Equal(t, http.StatusNotFound, apiErr.StatusCode())
+	assert.Equal(t, "inventory/notFound", apiErr.Type)
+	assert.Equal(t, "Finding device data from database failed", apiErr.Message)
+	assert.Zero(t, out.Len(), "Output receives nothing of an error response")
 }

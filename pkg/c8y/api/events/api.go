@@ -426,15 +426,15 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Eve
 		ID = resolvedID
 	}
 	pattern := realtime.Events(ID)
-	err := s.svc.RealtimeClient.ConnectContext(ctx)
+	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Event]](ctx, s.svc.RealtimeClient, err, pattern); ok {
+		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Event]](ctx, s.svc.Realtime(), err, pattern); ok {
 			return dry
 		}
 		return op.Failed[*EventStream](err, false)
 	}
 
-	stream := realtime.NewPatternStream(ctx, s.svc.RealtimeClient, func(msg *realtime.Message) realtime.StreamData[jsonmodels.Event] {
+	stream := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Event] {
 		return realtime.StreamData[jsonmodels.Event]{
 			Action:  msg.Payload.RealtimeAction,
 			Channel: msg.Channel,

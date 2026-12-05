@@ -43,10 +43,9 @@ func TestWebsocketOptionsInsecureSkipVerify(t *testing.T) {
 
 	t.Run("a client default for all connections", func(t *testing.T) {
 		client := mustNewClient(ClientOptions{
-			BaseURL:          srv.URL,
-			Auth:             wsBasicAuth(),
-			SkipTenantLookup: true,
-			Websocket:        WebsocketOptions{InsecureSkipVerify: ptr(true)},
+			BaseURL:   srv.URL,
+			Auth:      wsBasicAuth(),
+			Websocket: WebsocketOptions{InsecureSkipVerify: ptr(true)},
 		})
 		require.NoError(t, dial(client, WebsocketOptions{}))
 		assert.True(t, client.WebsocketDialer().TLSClientConfig.InsecureSkipVerify)
@@ -62,14 +61,13 @@ func TestWebsocketOptionsInsecureSkipVerify(t *testing.T) {
 
 	t.Run("the HTTP client stays strict", func(t *testing.T) {
 		client := mustNewClient(ClientOptions{
-			BaseURL:          srv.URL,
-			Auth:             wsBasicAuth(),
-			SkipTenantLookup: true,
-			Websocket:        WebsocketOptions{InsecureSkipVerify: ptr(true)},
+			BaseURL:   srv.URL,
+			Auth:      wsBasicAuth(),
+			Websocket: WebsocketOptions{InsecureSkipVerify: ptr(true)},
 		})
 		assert.False(t, client.WebsocketDialerWith(WebsocketOptions{InsecureSkipVerify: ptr(false)}).TLSClientConfig.InsecureSkipVerify)
-		_, err := client.Resty().R().Get("/inventory/managedObjects")
-		require.Error(t, err, "ClientOptions.Websocket does not change the HTTP requests")
+		result := client.Request(context.Background(), RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
+		require.Error(t, result.Err, "ClientOptions.Websocket does not change the HTTP requests")
 	})
 }
 
@@ -77,7 +75,7 @@ func TestWebsocketOptionsProxyAndHandshakeTimeout(t *testing.T) {
 	proxyURL, _ := url.Parse("http://proxy.example:3128")
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = func(*http.Request) (*url.URL, error) { return proxyURL, nil }
-	client := mustNewClient(ClientOptions{BaseURL: "https://example.invalid", Transport: transport, SkipTenantLookup: true, Auth: wsBasicAuth()})
+	client := mustNewClient(ClientOptions{BaseURL: "https://example.invalid", Transport: transport, Auth: wsBasicAuth()})
 	req := &http.Request{URL: &url.URL{Scheme: "https", Host: "example.invalid"}}
 
 	t.Run("the proxy of the HTTP transport is the default", func(t *testing.T) {
@@ -97,7 +95,7 @@ func TestWebsocketOptionsProxyAndHandshakeTimeout(t *testing.T) {
 
 	t.Run("the options of the client are the default of a call", func(t *testing.T) {
 		c := mustNewClient(ClientOptions{
-			BaseURL: "https://example.invalid", Transport: transport, SkipTenantLookup: true, Auth: wsBasicAuth(),
+			BaseURL: "https://example.invalid", Transport: transport, Auth: wsBasicAuth(),
 			Websocket: WebsocketOptions{Proxy: NoProxy, HandshakeTimeout: 7 * time.Second},
 		})
 		d := c.WebsocketDialer()
@@ -216,7 +214,7 @@ func TestWebsocketClientsLogThroughClientLogger(t *testing.T) {
 	var buf bytes.Buffer
 	handler := slog.NewTextHandler(lockedWriter{&mu, &buf}, &slog.HandlerOptions{Level: slog.LevelDebug})
 	client := mustNewClient(ClientOptions{
-		BaseURL: srv.URL, Auth: wsBasicAuth(), SkipTenantLookup: true,
+		BaseURL: srv.URL, Auth: wsBasicAuth(),
 		Logger: slog.New(handler),
 	})
 	ctx := context.Background()

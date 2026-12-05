@@ -265,7 +265,7 @@ func TestRound3a_EnrollIdentity(t *testing.T) {
 		_, _ = w.Write([]byte(`{"id":"7"}`))
 	}))
 	defer srv.Close()
-	c := mustNewClient(ClientOptions{BaseURL: srv.URL, SkipTenantLookup: true})
+	c := mustNewClient(ClientOptions{BaseURL: srv.URL})
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err)

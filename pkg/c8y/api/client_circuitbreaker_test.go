@@ -20,9 +20,8 @@ func circuitBreakerClient(t *testing.T, cb *CircuitBreakerOptions) (*Client, *at
 	}))
 	t.Cleanup(srv.Close)
 	return mustNewClient(ClientOptions{
-		BaseURL:          srv.URL,
-		SkipTenantLookup: true,
-		Retry:            &RetryOptions{Count: 0, CircuitBreaker: cb},
+		BaseURL: srv.URL,
+		Retry:   &RetryOptions{Count: 0, CircuitBreaker: cb},
 	}), &hits
 }
 

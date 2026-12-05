@@ -112,7 +112,7 @@ func Test_AuthorizationHeader_TokenSourceRenewal(t *testing.T) {
 		BaseURL: "http://localhost:1",
 		Auth:    authentication.AuthOptions{TokenSource: source},
 	})
-	require.EqualValues(t, 1, atomic.LoadInt64(&issued)) // primed at construction
+	require.EqualValues(t, 0, atomic.LoadInt64(&issued)) // NewClient sends no request, so the source is not asked yet
 
 	got, err := client.AuthorizationHeader(context.Background())
 	require.NoError(t, err)
@@ -173,12 +173,12 @@ func Test_AuthorizationHeader_MatchesWire(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := mustNewClient(ClientOptions{BaseURL: srv.URL, SkipTenantLookup: true})
+			client := mustNewClient(ClientOptions{BaseURL: srv.URL})
 			client.SetAuth(tt.auth)
 			client.tokenSource = nil // static credentials only
 			got = ""
-			_, err := client.Resty().R().Get(srv.URL)
-			require.NoError(t, err)
+			result := client.Request(t.Context(), RequestOptions{Method: http.MethodGet, Path: "/"})
+			require.NoError(t, result.Err)
 
 			header, err := client.AuthorizationHeader(t.Context())
 			require.NoError(t, err)

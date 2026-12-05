@@ -40,7 +40,7 @@ func TestRemoteAccessConnectionAuthorization(t *testing.T) {
 			}))
 			defer server.Close()
 
-			client := testclient.Must(api.ClientOptions{BaseURL: server.URL, Auth: tc.auth, SkipTenantLookup: true})
+			client := testclient.Must(api.ClientOptions{BaseURL: server.URL, Auth: tc.auth})
 			ra, err := NewClient(client, ClientOptions{ManagedObjectID: "12345", RemoteAccessID: "1"})
 			if err != nil {
 				t.Fatal(err)

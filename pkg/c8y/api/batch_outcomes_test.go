@@ -79,16 +79,18 @@ func (ss *scriptServer) total() int {
 }
 
 func newScriptClient(ss *scriptServer) *Client {
-	c := mustNewClient(ClientOptions{
-		BaseURL:          ss.server.URL,
-		SkipTenantLookup: true,
+	return newScriptClientRetry(ss, fastRetry(3))
+}
+
+func newScriptClientRetry(ss *scriptServer, retry *RetryOptions) *Client {
+	return mustNewClient(ClientOptions{
+		BaseURL: ss.server.URL,
+		Retry:   retry,
 		Auth: authentication.AuthOptions{
 			Tenant: "t100", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},
 		},
 	})
-	c.Resty().SetRetryWaitTime(0).SetRetryMaxWaitTime(0)
-	return c
 }
 
 func bulkErr(errType string, failedIndex int, marker string) string {
@@ -178,8 +180,7 @@ func Test_BatchError_UnknownWithoutMarker(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 500, bulkErr("inventory/Internal Server Error", 17, "")
 	})
-	client := newScriptClient(ss)
-	client.Resty().SetRetryCount(0)
+	client := newScriptClientRetry(ss, fastRetry(0))
 	result := client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
 
 	var be *core.BatchError

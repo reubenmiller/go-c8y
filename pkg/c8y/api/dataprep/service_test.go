@@ -86,8 +86,7 @@ func (f *fakeServer) count() int {
 
 func (f *fakeServer) client() *dataprep.Service {
 	return testclient.Must(api.ClientOptions{
-		BaseURL:          f.server.URL,
-		SkipTenantLookup: true,
+		BaseURL: f.server.URL,
 		Auth: authentication.AuthOptions{
 			Tenant: "t100", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

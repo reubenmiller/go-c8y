@@ -193,11 +193,15 @@ func serverPort(t *testing.T, s *httptest.Server) string {
 	return port
 }
 
-func certClient(cs *certServer, cert testCert, transport authentication.CertificateTransport, mtlsPort string) *Client {
+func certClient(cs *certServer, cert testCert, transport authentication.CertificateTransport, mtlsPort string, retry ...*RetryOptions) *Client {
+	var ro *RetryOptions
+	if len(retry) > 0 {
+		ro = retry[0]
+	}
 	c := mustNewClient(ClientOptions{
-		BaseURL:          cs.server.URL,
-		SkipTenantLookup: true,
-		MTLSPort:         mtlsPort,
+		BaseURL:  cs.server.URL,
+		Retry:    ro,
+		MTLSPort: mtlsPort,
 		Auth: authentication.AuthOptions{
 			Tenant:               "t100",
 			Certificate:          string(cert.certPEM),
@@ -247,8 +251,7 @@ func Test_CertLogin_NoFallbackWhenMTLSPortUnreachable(t *testing.T) {
 	require.NoError(t, err)
 	_, closedPort, _ := net.SplitHostPort(l.Addr().String())
 	require.NoError(t, l.Close())
-	client := certClient(cs, cert, authentication.CertificateTransportAuto, closedPort)
-	client.Resty().SetRetryCount(0)
+	client := certClient(cs, cert, authentication.CertificateTransportAuto, closedPort, fastRetry(0))
 
 	_, err = client.LoginWithOptions(context.Background(), LoginOptions{Method: authentication.LoginMethodCertificate})
 	require.Error(t, err)
@@ -414,7 +417,6 @@ func Test_ContextCertificateSource_ServiceUser(t *testing.T) {
 
 	client := mustNewClient(ClientOptions{
 		BaseURL:              cs.server.URL,
-		SkipTenantLookup:     true,
 		ContextTokenExchange: true,
 		ContextCertificateSource: func(tenant string) (tls.Certificate, error) {
 			if tenant == "t123" {

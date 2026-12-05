@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/leakcheck"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/goroutines"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -68,18 +68,18 @@ func nextItem(t *testing.T, s *Stream[StreamData[jsondoc.JSONDoc]]) error {
 
 // The client starts no goroutine before the first connect.
 func TestClient_StartsNothingBeforeConnect(t *testing.T) {
-	baseline := leakcheck.Count()
+	baseline := goroutines.Count()
 	c, _ := newFakeClient(t, time.Second)
-	assert.Equal(t, baseline, leakcheck.Count())
+	assert.Equal(t, baseline, goroutines.Count())
 	require.NoError(t, c.Close()) // nothing to stop
 	require.NoError(t, c.Close())
-	assert.Equal(t, baseline, leakcheck.Count())
+	assert.Equal(t, baseline, goroutines.Count())
 }
 
 // After the connection was lost and the handshake of the new one is rejected,
 // the stream ends with that error.
 func TestStream_EndsWithTheErrorOfTheClient(t *testing.T) {
-	baseline := leakcheck.Count()
+	baseline := goroutines.Count()
 	c, srv := newFakeClient(t, 20*time.Millisecond)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -102,12 +102,12 @@ func TestStream_EndsWithTheErrorOfTheClient(t *testing.T) {
 
 	require.NoError(t, s.Close())
 	require.NoError(t, c.Close())
-	leakcheck.WaitFor(t, baseline, 3*time.Second)
+	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
 // Dropping the connection reconnects once, and the subscription is restored.
 func TestReconnect_RestoresTheSubscriptionOnce(t *testing.T) {
-	baseline := leakcheck.Count()
+	baseline := goroutines.Count()
 	c, srv := newFakeClient(t, 100*time.Millisecond)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -141,12 +141,12 @@ func TestReconnect_RestoresTheSubscriptionOnce(t *testing.T) {
 
 	require.NoError(t, s.Close())
 	require.NoError(t, c.Close())
-	leakcheck.WaitFor(t, baseline, 3*time.Second)
+	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
 // Close returns at once while a reconnect waits for its next try.
 func TestClose_DuringTheBackoff(t *testing.T) {
-	baseline := leakcheck.Count()
+	baseline := goroutines.Count()
 	c, srv := newFakeClient(t, time.Hour)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -173,12 +173,12 @@ func TestClose_DuringTheBackoff(t *testing.T) {
 		assert.NoError(t, err)
 	}
 	_ = s.Close()
-	leakcheck.WaitFor(t, baseline, 3*time.Second)
+	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
 // The client can be used again after Close.
 func TestClose_ThenConnectAgain(t *testing.T) {
-	baseline := leakcheck.Count()
+	baseline := goroutines.Count()
 	c, srv := newFakeClient(t, time.Second)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -191,17 +191,17 @@ func TestClose_ThenConnectAgain(t *testing.T) {
 		require.NoError(t, c.Close())
 		require.False(t, c.IsConnected())
 	}
-	leakcheck.WaitFor(t, baseline, 3*time.Second)
+	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
 // Many subscribe and close cycles, then Close of the client, leave no goroutine.
 func TestSubscribeCloseCycles_LeaveNoGoroutine(t *testing.T) {
-	baseline := leakcheck.Count()
+	baseline := goroutines.Count()
 	c, _ := newFakeClient(t, time.Second)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	connected := leakcheck.Count()
+	connected := goroutines.Count()
 
 	for i := 0; i < 50; i++ {
 		patterns := []string{Alarms("*")}
@@ -213,10 +213,10 @@ func TestSubscribeCloseCycles_LeaveNoGoroutine(t *testing.T) {
 		require.NoError(t, s.Close())
 	}
 	// the context of every stream is still running
-	leakcheck.WaitFor(t, connected, 3*time.Second)
+	goroutines.WaitForBaseline(t, connected, 3*time.Second)
 
 	require.NoError(t, c.Close())
-	leakcheck.WaitFor(t, baseline, 3*time.Second)
+	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
 // 200 runs of cancelling the context of a multi-pattern stream (whose forwarders

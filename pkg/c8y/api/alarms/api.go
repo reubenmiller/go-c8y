@@ -619,15 +619,15 @@ func (s *Service) SubscribeStream(ctx context.Context, ID string) op.Result[*Ala
 		ID = resolvedID
 	}
 	pattern := realtime.Alarms(ID)
-	err := s.svc.RealtimeClient.ConnectContext(ctx)
+	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
-		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Alarm]](ctx, s.svc.RealtimeClient, err, pattern); ok {
+		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Alarm]](ctx, s.svc.Realtime(), err, pattern); ok {
 			return dry
 		}
 		return op.Failed[*AlarmStream](err, false)
 	}
 
-	stream := realtime.NewPatternStream(ctx, s.svc.RealtimeClient, func(msg *realtime.Message) realtime.StreamData[jsonmodels.Alarm] {
+	stream := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Alarm] {
 		return realtime.StreamData[jsonmodels.Alarm]{
 			Action:  msg.Payload.RealtimeAction,
 			Channel: msg.Channel,

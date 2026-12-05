@@ -76,6 +76,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/zalando/go-keyring"
+	"golang.org/x/sync/singleflight"
 	"resty.dev/v3"
 )
 
@@ -96,7 +97,7 @@ type Client struct {
 	clientMu   sync.Mutex       // clientMu protects the client during calls that modify the CheckRedirect func.
 	logger     *slog.Logger     // ClientOptions.Logger; nil uses slog.Default()
 	websocket  WebsocketOptions // ClientOptions.Websocket
-	httpClient *resty.Client    // HTTP client used to communicate with the API. See Resty().
+	httpClient *resty.Client    // HTTP client used to communicate with the API.
 
 	// Transport chain: dryRunTransport -> middleware -> baseTransport.
 	dryRunTransport *DryRunTransport
@@ -142,6 +143,20 @@ type Client struct {
 
 	// useKeyRing is ClientOptions.UseKeyRing; it never changes after NewClient.
 	useKeyRing bool
+
+	// realtime is created on the first Realtime call (see Close); realtimeMu
+	// protects it.
+	realtimeMu sync.Mutex
+	realtime   *realtime.Client
+
+	// closeOnce, closed: see Close. ownsTransport is true when NewClient built
+	// baseTransport (no ClientOptions.Transport).
+	closeOnce     sync.Once
+	closed        atomic.Bool
+	ownsTransport bool
+
+	// tenantLookup shares the lazy tenant lookup of concurrent first requests.
+	tenantLookup singleflight.Group
 
 	common httpcore.Service // Reuse a single struct instead of allocating one for each service on the heap.
 
@@ -253,18 +268,6 @@ type ClientOptions struct {
 
 	Agent string
 
-	// SkipTenantLookup skips the GET /tenant/currentTenant call that NewClient
-	// makes when no tenant is given. Path-param APIs that need {tenantId} then
-	// need the tenant set later, e.g. via SetAuth or ResolveTenant.
-	SkipTenantLookup bool
-
-	// EagerLogin makes NewClient exchange the username and password (or device
-	// certificate) for a bearer token before it returns. By default NewClient
-	// does no token request: the token is fetched on the first request, or by
-	// Client.Login. The token request is skipped when AuthType is Basic or None.
-	// Errors of an eager login are only logged; use Client.Login to get them.
-	EagerLogin bool
-
 	Transport http.RoundTripper
 
 	// Middleware wraps the transport for every request the client sends; the
@@ -355,23 +358,70 @@ const (
 	defaultCircuitBreakerReset     = 15 * time.Second
 )
 
-// Realtime returns the realtime (Bayeux) client of this API client.
+// Realtime returns the realtime (Bayeux) client of this API client. The client
+// is created on the first call (and on the first SubscribeStream of a service),
+// so a client which never uses realtime starts nothing. [Client.Close] stops it.
 //
 // The realtime client connects through the API client (see
 // [Client.DialWebsocket]): it uses the client's TLS and proxy settings, reads
 // the current authorization for every connect and reconnect (a token refreshed
 // since the first call is used), applies request middleware and respects dry run
 // ([WithDryRun]) and the other context options of [realtime.Client.ConnectContext].
+//
+// After [Client.Close] the returned client cannot connect: connecting fails
+// with [ErrClientClosed].
 func (c *Client) Realtime() *realtime.Client {
-	return c.common.RealtimeClient
+	c.realtimeMu.Lock()
+	defer c.realtimeMu.Unlock()
+	if c.realtime == nil {
+		// realtime.NewClient only fails for an invalid host, which NewClient
+		// has already checked.
+		rc, err := realtime.NewClient(nil, realtime.ClientOptions{
+			Host:      c.BaseURL().String(),
+			Connector: c,
+			Logger:    c.logger,
+		})
+		if err != nil {
+			// Unreachable for a validated base URL; keep the failure visible
+			// instead of returning a nil client.
+			c.Logger().Error("Failed to create the realtime client", "err", err)
+			return nil
+		}
+		c.realtime = rc
+	}
+	return c.realtime
 }
 
-func (c *Client) newRealtimeClient(baseURL *url.URL, logger *slog.Logger) (*realtime.Client, error) {
-	return realtime.NewClient(nil, realtime.ClientOptions{
-		Host:      baseURL.String(),
-		Connector: c,
-		Logger:    logger,
+// ErrClientClosed is returned when a websocket connection (a realtime
+// subscription, notification2 or remote access) is opened on a client which was
+// closed with [Client.Close]. Match it with errors.Is.
+var ErrClientClosed = errors.New("client is closed")
+
+// Close stops what the client started: the realtime client, if one was created,
+// and the idle connections of the transport the client created. It is safe to
+// call more than once and from several goroutines; every call after the first
+// returns nil.
+//
+// Close does not cancel requests in flight. Requests made after Close still
+// work, but a new websocket connection fails with [ErrClientClosed]. A transport
+// passed in ClientOptions.Transport is not closed.
+func (c *Client) Close() error {
+	var err error
+	c.closeOnce.Do(func() {
+		c.closed.Store(true)
+		c.realtimeMu.Lock()
+		rc := c.realtime
+		c.realtimeMu.Unlock()
+		if rc != nil {
+			err = rc.Close()
+		}
+		if c.ownsTransport {
+			if t, ok := c.baseTransport.(*http.Transport); ok {
+				t.CloseIdleConnections()
+			}
+		}
 	})
+	return err
 }
 
 // NewClientFromEnvironment creates a client from the C8Y_* environment
@@ -676,29 +726,6 @@ func (c *Client) authType() authentication.AuthType {
 	return effectiveAuthType(c.Auth())
 }
 
-// bootstrapAuth applies the initial auth. The token is only fetched here when
-// EagerLogin is set.
-func (c *Client) bootstrapAuth(auth authentication.AuthOptions, eager bool) {
-	c.refreshAuth()
-	source := c.currentTokenSource()
-	if source == nil || !eager {
-		return
-	}
-	if t := effectiveAuthType(auth); t == authentication.AuthTypeBasic || t == authentication.AuthTypeNone {
-		return
-	}
-	tok, err := source.Token()
-	if err != nil {
-		// e.g. bad credentials: keep whatever static auth was supplied
-		c.Logger().Debug("Failed to get initial token from token source", "err", err)
-		return
-	}
-	if tok != nil && tok.AccessToken != "" {
-		c.SetToken(tok.AccessToken)
-		c.refreshAuth()
-	}
-}
-
 // ErrInvalidBaseURL is returned by [NewClient] when ClientOptions.BaseURL is
 // missing or not a valid URL with a host. Match it with errors.Is.
 var ErrInvalidBaseURL = errors.New("invalid base URL")
@@ -723,10 +750,12 @@ func parseBaseURL(v string) (*url.URL, error) {
 // panics, when opts.BaseURL is empty or not a valid URL (see
 // [ErrInvalidBaseURL]).
 //
-// Unless ClientOptions.SkipTenantLookup is set, NewClient looks up the tenant
-// of the credentials (GET /tenant/currentTenant) when opts.Auth has none; a
-// failed lookup is only logged, so an unreachable server is not an error of
-// NewClient.
+// NewClient sends no request and starts no goroutine, so it is safe to call
+// without a server. The token is requested on the first request (or by
+// [Client.Login]) and, when opts.Auth has no tenant, the tenant is looked up
+// (GET /tenant/currentTenant) on the first request whose path needs {tenantId},
+// or by [Client.ResolveTenant]. Call [Client.Close] when the client is no longer
+// needed.
 func NewClient(opts ClientOptions) (*Client, error) {
 	targetBaseURL, err := parseBaseURL(opts.BaseURL)
 	if err != nil {
@@ -758,7 +787,6 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	rclient.AddRequestMiddleware(middlewareAddUserAgent(defaultApplication, userAgent))
 	rclient.AddRequestMiddleware(middlewareAddHost("domain"))
 	rclient.AddRequestMiddleware(middlewareRemoveEmptyTenantID())
-	rclient.SetPathParam(core.PathParamTenantID, opts.Auth.Tenant)
 
 	c := &Client{
 		logger:          opts.Logger,
@@ -766,6 +794,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		httpClient:      rclient,
 		dryRunTransport: dryRunTransport,
 		baseTransport:   baseTransport,
+		ownsTransport:   opts.Transport == nil,
 		middleware:      append([]Middleware(nil), opts.Middleware...),
 		baseURL:         targetBaseURL,
 		userAgent:       userAgent,
@@ -781,36 +810,23 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	c.common.MTLSPort = opts.MTLSPort
 	c.common.Logger = opts.Logger
 	c.common.CertChainHeader = buildCertChainHeader(opts.Auth)
-	realtimeClient, err := c.newRealtimeClient(targetBaseURL, opts.Logger)
-	if err != nil {
-		return nil, err
-	}
-	c.common.RealtimeClient = realtimeClient
+	c.common.Realtime = c.Realtime
 	c.common.Connector = c
 	c.initServices()
 
 	c.registerMiddleware()
 
 	c.tokenSource = c.buildTokenSource(opts.Auth)
-	c.bootstrapAuth(opts.Auth, opts.EagerLogin)
-
-	// Auto-resolve the tenant ID if it was not provided by the caller, so that
-	// path-param APIs (e.g. /application/applicationsByTenant/{tenantId}) work
-	// even when C8Y_TENANT is not set in the environment.
-	if c.Auth().Tenant == "" && !opts.SkipTenantLookup {
-		if err := c.ResolveTenant(context.Background()); err != nil {
-			c.Logger().Debug("Failed to auto-resolve tenant ID", "err", err)
-		}
-	}
+	c.refreshAuth()
 
 	return c, nil
 }
 
 // ResolveTenant looks up the tenant of the current credentials via
-// GET /tenant/currentTenant and stores it as the client's tenant and the
-// {tenantId} path parameter. NewClient calls it when no tenant is given, unless
-// ClientOptions.SkipTenantLookup is set; callers that skipped it can call it
-// later with their own context.
+// GET /tenant/currentTenant and stores it as the client's tenant (used for the
+// {tenantId} path parameter). The client does this by itself on the first request
+// whose path needs {tenantId} when no tenant is known; call ResolveTenant to do
+// it earlier, with your own context.
 func (c *Client) ResolveTenant(ctx context.Context) error {
 	result := c.Tenants.Current.Get(ctx, currenttenant.GetOptions{})
 	if result.Err != nil {
@@ -818,7 +834,6 @@ func (c *Client) ResolveTenant(ctx context.Context) error {
 	}
 	if id := result.Data.Name(); id != "" {
 		c.modifyAuth(func(a *authentication.AuthOptions) { a.Tenant = id })
-		c.httpClient.SetPathParam(core.PathParamTenantID, id)
 	}
 	return nil
 }
@@ -837,6 +852,10 @@ func (c *Client) registerMiddleware() error {
 	// WithServiceUser). Registered after the token source middleware so that
 	// context credentials always take priority over client-level credentials.
 	c.httpClient.AddRequestMiddleware(middlewareContextAuthorization(c))
+
+	// Look up the tenant for a {tenantId} path when none is known. After the
+	// middleware above, which set the tenant of the context credentials.
+	c.httpClient.AddRequestMiddleware(middlewareClientTenant(c))
 
 	// Register a pre-prepare request middleware to capture multipart field content
 	// for debug logging. It must run before PrepareRequestMiddleware (which starts
@@ -918,9 +937,6 @@ func (c *Client) SetAuth(opt authentication.AuthOptions) {
 	c.auth = opt
 	c.stateMu.Unlock()
 	c.tokenSource = c.buildTokenSource(opt)
-	if opt.Tenant != "" {
-		c.httpClient.SetPathParam(core.PathParamTenantID, opt.Tenant)
-	}
 	c.updateClientAuth()
 }
 
