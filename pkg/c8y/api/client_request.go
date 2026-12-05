@@ -97,7 +97,7 @@ type RequestOptions struct {
 	//	defer f.Close()
 	//	result := client.Request(ctx, api.RequestOptions{
 	//	    Method: "GET",
-	//	    Path:   "/inventory/binaries/12345",
+	//	    Path:   "/inventory/binaries/" + id,
 	//	    Accept: "application/octet-stream",
 	//	    Output: f,
 	//	})

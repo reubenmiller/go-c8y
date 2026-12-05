@@ -204,7 +204,7 @@ if err != nil {
 defer f.Close()
 result := client.Request(ctx, api.RequestOptions{
 	Method: http.MethodGet,
-	Path:   "/inventory/binaries/12345",
+	Path:   "/inventory/binaries/" + id,
 	Accept: "application/octet-stream",
 	Output: f,
 })
