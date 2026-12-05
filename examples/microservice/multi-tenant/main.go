@@ -81,7 +81,7 @@ func main() {
 	mux.Handle("POST /maintenance", serviceScope(ms.RequireRoles("ROLE_INVENTORY_ADMIN")(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			caller, _ := microservice.CallerFromContext(r.Context())
-			slog.Info("Maintenance requested", "tenant", microservice.TenantFromContext(r.Context()), "by", caller.UserName)
+			slog.Info("Maintenance requested", "tenant", microservice.TenantFromContext(r.Context()), "by", caller.Username)
 			w.WriteHeader(http.StatusAccepted)
 		}),
 	)))

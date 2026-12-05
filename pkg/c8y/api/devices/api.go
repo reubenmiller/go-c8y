@@ -73,7 +73,7 @@ type ListOptions struct {
 	Text string `url:"text,omitempty"`
 
 	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
-	Ids []string `url:"ids,omitempty"`
+	IDs []string `url:"ids,omitempty"`
 
 	// Query is the device query ("q"): the platform adds the device criterion
 	// (fragmentType c8y_IsDevice) to it, so that only devices are returned. It
@@ -146,7 +146,7 @@ type FindOptions struct {
 	FragmentType string `url:"fragmentType,omitempty"`
 
 	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
-	Ids []string `url:"ids,omitempty"`
+	IDs []string `url:"ids,omitempty"`
 
 	Query string `url:"query,omitempty"`
 

@@ -37,8 +37,8 @@ type AuthEndpoints struct {
 	AuthRequestOptions []AuthRequestEditorFn
 }
 
-// GetEndpointUrl get the full url related to a given oauth endpoint
-func GetEndpointUrl(endpoint *url.URL, u string) string {
+// GetEndpointURL get the full url related to a given oauth endpoint
+func GetEndpointURL(endpoint *url.URL, u string) string {
 	if endpoint == nil {
 		return u
 	}

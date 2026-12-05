@@ -130,7 +130,7 @@ func TestGetByUsername(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.GetByUsername(context.Background(), GetByUsernameOptions{Username: "alice", Tenant: "t123"})
+	res := svc.GetByUsername(context.Background(), "alice", GetByUsernameOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("GetByUsername: %v", res.Err)
 	}
@@ -232,7 +232,7 @@ func TestListGroupsWithUser(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListGroupsWithUser(context.Background(), ListGroupsWithUserOptions{UserID: "alice", Tenant: "t123"})
+	res := svc.ListGroupsWithUser(context.Background(), "alice", ListGroupsWithUserOptions{Tenant: "t123"})
 	if res.Err != nil {
 		t.Fatalf("ListGroupsWithUser: %v", res.Err)
 	}
@@ -249,7 +249,7 @@ func TestListGroupsWithUser(t *testing.T) {
 
 	// The paginating variant should yield the same plucked group(s).
 	var count int
-	for g, err := range svc.ListAllGroupsWithUser(context.Background(), ListGroupsWithUserOptions{UserID: "alice", Tenant: "t123"}).Items() {
+	for g, err := range svc.ListAllGroupsWithUser(context.Background(), "alice", ListGroupsWithUserOptions{Tenant: "t123"}).Items() {
 		if err != nil {
 			t.Fatalf("ListAllGroupsWithUser item: %v", err)
 		}

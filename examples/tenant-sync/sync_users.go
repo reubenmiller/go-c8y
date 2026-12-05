@@ -34,7 +34,7 @@ func (s *Syncer) SyncUserGroups(ctx context.Context, specs []UserGroupSpec) erro
 			continue
 		}
 
-		group := s.Client.UserGroups.GetByName(ctx, usergroups.GetByNameOptions{GroupName: spec.Name})
+		group := s.Client.UserGroups.GetByName(ctx, spec.Name, usergroups.GetByNameOptions{})
 
 		action := ActionUnchanged
 		var details []string
@@ -95,8 +95,7 @@ func (s *Syncer) ensureGroupRoles(ctx context.Context, groupID string, created b
 
 	existing := map[string]bool{}
 	if !created {
-		result := s.Client.UserRoles.Groups.List(ctx, rolegroups.ListOptions{
-			GroupID:           groupID,
+		result := s.Client.UserRoles.Groups.List(ctx, groupID, rolegroups.ListOptions{
 			PaginationOptions: pagination.PaginationOptions{PageSize: 2000},
 		})
 		for item, err := range result.Items() {
@@ -121,12 +120,7 @@ func (s *Syncer) ensureGroupRoles(ctx context.Context, groupID string, created b
 			selfLink = role.Data.Self()
 			roleSelfLinks[roleName] = selfLink
 		}
-		result := s.Client.UserRoles.Groups.AssignRole(ctx, rolegroups.AssignRoleOptions{
-			GroupID: groupID,
-			Body: map[string]any{
-				"role": map[string]any{"self": selfLink},
-			},
-		}).IgnoreConflict()
+		result := s.Client.UserRoles.Groups.AssignRole(ctx, groupID, selfLink, rolegroups.AssignRoleOptions{}).IgnoreConflict()
 		if result.Err != nil {
 			return nil, fmt.Errorf("role %q: %w", roleName, result.Err)
 		}
@@ -156,7 +150,7 @@ func (s *Syncer) SyncUsers(ctx context.Context, specs []UserSpec) error {
 			continue
 		}
 
-		existing := s.Client.Users.GetByUsername(ctx, users.GetByUsernameOptions{Username: spec.Username})
+		existing := s.Client.Users.GetByUsername(ctx, spec.Username, users.GetByUsernameOptions{})
 
 		action := ActionUnchanged
 		var details []string
@@ -212,8 +206,7 @@ func (s *Syncer) ensureUserGroups(ctx context.Context, userID, userSelf string, 
 
 	member := map[string]bool{}
 	if !created {
-		result := s.Client.Users.ListGroupsWithUser(ctx, users.ListGroupsWithUserOptions{
-			UserID:            userID,
+		result := s.Client.Users.ListGroupsWithUser(ctx, userID, users.ListGroupsWithUserOptions{
 			PaginationOptions: pagination.PaginationOptions{PageSize: 2000},
 		})
 		for item, err := range result.Items() {
@@ -231,19 +224,14 @@ func (s *Syncer) ensureUserGroups(ctx context.Context, userID, userSelf string, 
 		}
 		groupID, ok := groupIDs[groupName]
 		if !ok {
-			group := s.Client.UserGroups.GetByName(ctx, usergroups.GetByNameOptions{GroupName: groupName})
+			group := s.Client.UserGroups.GetByName(ctx, groupName, usergroups.GetByNameOptions{})
 			if group.Err != nil {
 				return nil, fmt.Errorf("group %q: %w", groupName, group.Err)
 			}
 			groupID = group.Data.ID()
 			groupIDs[groupName] = groupID
 		}
-		result := s.Client.UserGroups.Users.AssignUser(ctx, groupusers.AssignUserOptions{
-			GroupID: groupID,
-			Body: map[string]any{
-				"user": map[string]any{"self": userSelf},
-			},
-		}).IgnoreConflict()
+		result := s.Client.UserGroups.Users.AssignUser(ctx, groupID, userSelf, groupusers.AssignUserOptions{}).IgnoreConflict()
 		if result.Err != nil {
 			return nil, fmt.Errorf("group %q: %w", groupName, result.Err)
 		}

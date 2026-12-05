@@ -36,8 +36,8 @@ func TestGetUser(t *testing.T) {
 	if method != http.MethodGet || path != "/inventory/managedObjects/100/user" {
 		t.Errorf("getUser = %s %s", method, path)
 	}
-	if res.Data.UserName() != "device_100" || !res.Data.Enabled() {
-		t.Errorf("user = %q enabled=%v, want device_100/true", res.Data.UserName(), res.Data.Enabled())
+	if res.Data.Username() != "device_100" || !res.Data.Enabled() {
+		t.Errorf("user = %q enabled=%v, want device_100/true", res.Data.Username(), res.Data.Enabled())
 	}
 }
 
@@ -186,7 +186,7 @@ func TestListFilters(t *testing.T) {
 		ChildAdditionID: "11",
 		ChildAssetID:    "22",
 		ChildDeviceID:   "33",
-		Ids:             []string{"41", "43", "68"},
+		IDs:             []string{"41", "43", "68"},
 	})
 	if res.Err != nil {
 		t.Fatalf("List: %v", res.Err)

@@ -62,8 +62,8 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 type GetOptions struct{}
 
 // Get an audit record
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.AuditRecord] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewAuditRecord)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.AuditRecord] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewAuditRecord)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {

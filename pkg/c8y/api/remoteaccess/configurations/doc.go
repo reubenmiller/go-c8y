@@ -1,4 +1,4 @@
-// Package remoteaccess_configurations provides the remote access
+// Package configurations provides the remote access
 // configurations of a device (name, protocol, hostname, port) and detection of
 // an existing one.
 //
@@ -12,4 +12,4 @@
 //
 //	id, err := client.RemoteAccess.Configurations.ResolveID(ctx, "12345", "name:ssh", nil)
 //	fmt.Println(id, err)
-package remoteaccess_configurations
+package configurations

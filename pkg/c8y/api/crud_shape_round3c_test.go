@@ -192,31 +192,31 @@ func round3cCases(t *testing.T) []restCase {
 		{"plugins.Activate", func(c *Client) error { return c.UIPlugins.Activate(ctx, "7", "b9", plugins.ActivateOptions{}).Err }},
 
 		{"usergroups.users.AssignUser", func(c *Client) error {
-			return c.UserGroups.Users.AssignUser(ctx, ugusers.AssignUserOptions{GroupID: "7", Tenant: "t2", Body: map[string]any{"user": map[string]any{"self": "http://x/user/t2/users/u1"}}}).Err
+			return c.UserGroups.Users.AssignUser(ctx, "7", "http://x/user/t2/users/u1", ugusers.AssignUserOptions{Tenant: "t2"}).Err
 		}},
 		{"usergroups.users.AssignUser raw", func(c *Client) error {
-			return c.UserGroups.Users.AssignUser(ctx, ugusers.AssignUserOptions{GroupID: "7", Body: raw}).Err
+			return c.UserGroups.Users.AssignUser(ctx, "7", "", ugusers.AssignUserOptions{Body: raw}).Err
 		}},
 		{"userroles.usergroups.AssignRole", func(c *Client) error {
-			return c.UserRoles.Groups.AssignRole(ctx, urusergroups.AssignRoleOptions{GroupID: "7", Tenant: "t2", Body: map[string]any{"role": map[string]any{"self": "http://x/user/roles/ROLE_A"}}}).Err
+			return c.UserRoles.Groups.AssignRole(ctx, "7", "http://x/user/roles/ROLE_A", urusergroups.AssignRoleOptions{Tenant: "t2"}).Err
 		}},
 		{"userroles.usergroups.AssignRole raw", func(c *Client) error {
-			return c.UserRoles.Groups.AssignRole(ctx, urusergroups.AssignRoleOptions{GroupID: "7", Body: raw}).Err
+			return c.UserRoles.Groups.AssignRole(ctx, "7", "", urusergroups.AssignRoleOptions{Body: raw}).Err
 		}},
 		{"userroles.users.AssignRole", func(c *Client) error {
-			return c.UserRoles.Users.AssignRole(ctx, urusers.AssignRoleOptions{UserID: "u1", Tenant: "t2", Body: map[string]any{"role": map[string]any{"self": "http://x/user/roles/ROLE_A"}}}).Err
+			return c.UserRoles.Users.AssignRole(ctx, "u1", "http://x/user/roles/ROLE_A", urusers.AssignRoleOptions{Tenant: "t2"}).Err
 		}},
 		{"userroles.users.AssignRole raw", func(c *Client) error {
-			return c.UserRoles.Users.AssignRole(ctx, urusers.AssignRoleOptions{UserID: "u1", Body: raw}).Err
+			return c.UserRoles.Users.AssignRole(ctx, "u1", "", urusers.AssignRoleOptions{Body: raw}).Err
 		}},
 
 		{"users.GetTFA", func(c *Client) error { return c.Users.GetTFA(ctx, "u1", usersapi.GetTFAOptions{Tenant: "t2"}).Err }},
 		{"users.GetTFA current tenant", func(c *Client) error { return c.Users.GetTFA(ctx, "u1", usersapi.GetTFAOptions{}).Err }},
 		{"users.ListGroupsWithUser", func(c *Client) error {
-			return c.Users.ListGroupsWithUser(ctx, usersapi.ListGroupsWithUserOptions{UserID: "u1", Tenant: "t2", PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
+			return c.Users.ListGroupsWithUser(ctx, "u1", usersapi.ListGroupsWithUserOptions{Tenant: "t2", PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
 		}},
 		{"users.ListAllGroupsWithUser", func(c *Client) error {
-			return drainIterator(c.Users.ListAllGroupsWithUser(ctx, usersapi.ListGroupsWithUserOptions{UserID: "u1", PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
+			return drainIterator(c.Users.ListAllGroupsWithUser(ctx, "u1", usersapi.ListGroupsWithUserOptions{PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
 		}},
 		{"users.Logout", func(c *Client) error { return c.Users.Logout(ctx, usersapi.LogoutOptions{}).Err }},
 		{"users.LogoutAllUsers", func(c *Client) error { return c.Users.LogoutAllUsers(ctx, "t2", usersapi.LogoutAllUsersOptions{}).Err }},
@@ -248,28 +248,28 @@ func round3cCases(t *testing.T) []restCase {
 			return c.Users.DevicePermissions.UpdateDevicePermissions(ctx, "7", devicepermissions.UpdateDevicePermissionsOptions{Body: raw}).Err
 		}},
 		{"devicepermissions.ListInventoryRoleAssignments", func(c *Client) error {
-			return c.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentsOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2", UserID: "u1"}, PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
+			return c.Users.DevicePermissions.ListInventoryRoleAssignments(ctx, "u1", devicepermissions.ListInventoryRoleAssignmentsOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2"}, PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
 		}},
 		{"devicepermissions.ListAllInventoryRoleAssignments", func(c *Client) error {
-			return drainIterator(c.Users.DevicePermissions.ListAllInventoryRoleAssignments(ctx, devicepermissions.ListInventoryRoleAssignmentsOptions{UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "u1"}, PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
+			return drainIterator(c.Users.DevicePermissions.ListAllInventoryRoleAssignments(ctx, "u1", devicepermissions.ListInventoryRoleAssignmentsOptions{PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
 		}},
 		{"devicepermissions.AssignInventoryRole", func(c *Client) error {
-			return c.Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.AssignInventoryRoleOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2", UserID: "u1"}, Body: map[string]any{"managedObject": "7", "roles": []any{map[string]any{"id": 1}}}}).Err
+			return c.Users.DevicePermissions.AssignInventoryRole(ctx, "u1", devicepermissions.AssignInventoryRoleOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2"}, Body: map[string]any{"managedObject": "7", "roles": []any{map[string]any{"id": 1}}}}).Err
 		}},
 		{"devicepermissions.AssignInventoryRole raw", func(c *Client) error {
-			return c.Users.DevicePermissions.AssignInventoryRole(ctx, devicepermissions.AssignInventoryRoleOptions{UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "u1"}, Body: raw}).Err
+			return c.Users.DevicePermissions.AssignInventoryRole(ctx, "u1", devicepermissions.AssignInventoryRoleOptions{Body: raw}).Err
 		}},
 		{"devicepermissions.GetInventoryRoleAssignment", func(c *Client) error {
-			return c.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, "5", devicepermissions.GetInventoryRoleAssignmentOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2", UserID: "u1"}}).Err
+			return c.Users.DevicePermissions.GetInventoryRoleAssignment(ctx, "u1", "5", devicepermissions.GetInventoryRoleAssignmentOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2"}}).Err
 		}},
 		{"devicepermissions.UpdateInventoryRoleAssignment", func(c *Client) error {
-			return c.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, "5", devicepermissions.UpdateInventoryRoleAssignmentOptions{UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "u1"}, Body: map[string]any{"managedObject": "7"}}).Err
+			return c.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, "u1", "5", devicepermissions.UpdateInventoryRoleAssignmentOptions{Body: map[string]any{"managedObject": "7"}}).Err
 		}},
 		{"devicepermissions.UpdateInventoryRoleAssignment raw", func(c *Client) error {
-			return c.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, "5", devicepermissions.UpdateInventoryRoleAssignmentOptions{UserScopedOptions: devicepermissions.UserScopedOptions{UserID: "u1"}, Body: raw}).Err
+			return c.Users.DevicePermissions.UpdateInventoryRoleAssignment(ctx, "u1", "5", devicepermissions.UpdateInventoryRoleAssignmentOptions{Body: raw}).Err
 		}},
 		{"devicepermissions.DeleteInventoryRoleAssignment", func(c *Client) error {
-			return c.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, "5", devicepermissions.DeleteInventoryRoleAssignmentOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2", UserID: "u1"}}).Err
+			return c.Users.DevicePermissions.DeleteInventoryRoleAssignment(ctx, "u1", "5", devicepermissions.DeleteInventoryRoleAssignmentOptions{UserScopedOptions: devicepermissions.UserScopedOptions{Tenant: "t2"}}).Err
 		}},
 	}
 }

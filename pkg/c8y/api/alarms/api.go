@@ -156,8 +156,8 @@ type CountOptions struct {
 type GetOptions struct{}
 
 // Get an alarm
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Alarm] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewAlarm)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Alarm] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewAlarm)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -415,7 +415,7 @@ type UpdateOptions struct {
 // opt (Status, Severity, Text, Fragments) written over it.
 //
 //	client.Alarms.Update(ctx, "5", alarms.UpdateOptions{Status: types.AlarmStatusAcknowledged})
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Alarm] {
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Alarm] {
 	body, err := bodydoc.Apply(opt.Body, []bodydoc.Value{
 		{Path: "status", Value: opt.Status},
 		{Path: "severity", Value: opt.Severity},
@@ -424,7 +424,7 @@ func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.R
 	if err != nil {
 		return op.Failed[jsonmodels.Alarm](err, false)
 	}
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewAlarm)
+	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewAlarm)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -640,16 +640,16 @@ type SubscribeStreamOptions = stream.Options
 //	if err := stream.Err(); err != nil {
 //	    return err
 //	}
-func (s *Service) SubscribeStream(ctx context.Context, ID string, opt SubscribeStreamOptions) op.Result[*AlarmStream] {
+func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeStreamOptions) op.Result[*AlarmStream] {
 	// A device reference that is not an id (or "*") is resolved first.
-	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
+	if id != "" && id != "*" && !source.IsID(id) {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
 			return op.Failed[*AlarmStream](err, false)
 		}
-		ID = resolvedID
+		id = resolvedID
 	}
-	pattern := realtime.Alarms(ID)
+	pattern := realtime.Alarms(id)
 	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
 		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Alarm]](ctx, s.svc.Realtime(), err, pattern); ok {

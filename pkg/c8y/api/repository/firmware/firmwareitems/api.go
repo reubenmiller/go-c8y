@@ -457,12 +457,12 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 }
 
 // Get retrieves a firmware
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Firmware] {
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.Firmware] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.Firmware](err, false)
 	}
@@ -482,12 +482,12 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 }
 
 // Delete a firmware
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

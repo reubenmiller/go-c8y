@@ -68,8 +68,8 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 type GetOptions struct{}
 
 // Get a retention rule
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.RetentionRule] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewRetentionRule)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.RetentionRule] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewRetentionRule)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -109,8 +109,8 @@ type UpdateOptions struct {
 }
 
 // Update a retention rule
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.RetentionRule] {
-	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewRetentionRule)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.RetentionRule] {
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewRetentionRule)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -128,8 +128,8 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 type DeleteOptions struct{}
 
 // Delete a retention rule
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID))
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(ID string) *httpcore.TryRequest {

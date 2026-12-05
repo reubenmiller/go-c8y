@@ -16,9 +16,7 @@ func Test_Applications_ListByUser(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 
-	result := client.Applications.ListByUser(ctx, applications.ListByUserOptions{
-		Username: "admin",
-	})
+	result := client.Applications.ListByUser(ctx, "admin", applications.ListByUserOptions{})
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
 	_, err := result.Collect()

@@ -33,5 +33,5 @@ func Test_GetFeatures(t *testing.T) {
 	assert.Equal(t, feature.Key(), getResult.Data.Key())
 	assert.Equal(t, feature.Phase(), getResult.Data.Phase())
 	assert.Equal(t, feature.Active(), getResult.Data.Active())
-	assert.Empty(t, getResult.Data.TenantId(), "Feature tenant id should not be set")
+	assert.Empty(t, getResult.Data.TenantID(), "Feature tenant id should not be set")
 }

@@ -1,4 +1,4 @@
-package remoteaccess_configurations
+package configurations
 
 import (
 	"context"

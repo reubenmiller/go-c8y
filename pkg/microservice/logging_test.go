@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -71,9 +70,11 @@ func TestNewPassesItsLoggerToTheConfiguration(t *testing.T) {
 	assert.Empty(t, global.String(), "nothing is logged through the global logger")
 }
 
-func TestNewMicroservicePassesItsLoggerToTheConfiguration(t *testing.T) {
+func TestNewWithAHostPassesItsLoggerToTheConfiguration(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
-	ms, err := NewMicroservice("http://127.0.0.1:1", func(o *api.ClientOptions) { o.Logger = logger })
+	ms, err := New(Options{Host: "http://127.0.0.1:1", Logger: logger})
 	require.NoError(t, err)
 	assert.Same(t, logger, ms.Config.Logger)
+	assert.Equal(t, "http://127.0.0.1:1", ms.Config.GetHost(), "Options.Host is the host of the configuration")
+	assert.Equal(t, "http://127.0.0.1:1/", ms.Client.BaseURL().String())
 }

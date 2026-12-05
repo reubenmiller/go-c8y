@@ -153,7 +153,7 @@ func (s *Syncer) featureOverride(ctx context.Context, key, tenantID string) (act
 				if err != nil {
 					break
 				}
-				states[item.TenantId()] = item.Active()
+				states[item.TenantID()] = item.Active()
 			}
 		}
 		s.featureOverrides[key] = states

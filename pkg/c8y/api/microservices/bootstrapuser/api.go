@@ -29,8 +29,8 @@ func newService(common *httpcore.Service) *Service {
 type GetOptions struct{}
 
 // Get an microservice bootstrap user
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.BootstrapUser] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewBootstrapUser)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.BootstrapUser] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewBootstrapUser)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {

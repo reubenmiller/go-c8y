@@ -6,8 +6,8 @@ package refresolve
 import (
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
-	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
 )
 
 // Candidate is a resource that identifier may refer to.

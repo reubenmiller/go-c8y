@@ -1,4 +1,4 @@
-package remoteaccess_configurations
+package configurations
 
 import (
 	"context"
@@ -29,7 +29,7 @@ func TestList(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.List(context.Background(), ListOptions{ManagedObjectID: "d1"})
+	res := svc.List(context.Background(), "d1", ListOptions{})
 	if res.Err != nil {
 		t.Fatalf("List: %v", res.Err)
 	}
@@ -90,7 +90,7 @@ func TestCreatePassesBodyThrough(t *testing.T) {
 	defer closeFn()
 
 	body := json.RawMessage(`{"name":"telnet","hostname":"127.0.0.1","port":23,"protocol":"TELNET"}`)
-	res := svc.Create(context.Background(), CreateOptions{ManagedObjectID: "d1", Body: body})
+	res := svc.Create(context.Background(), "d1", CreateOptions{Body: body})
 	if res.Err != nil {
 		t.Fatalf("Create: %v", res.Err)
 	}

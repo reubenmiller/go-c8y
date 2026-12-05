@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/proxy"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
-	"github.com/reubenmiller/go-c8y/v2/pkg/proxy"
 )
 
 // ClientOptions configures a [Client].

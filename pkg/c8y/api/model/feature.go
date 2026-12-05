@@ -29,7 +29,7 @@ type Feature struct {
 	Strategy string `json:"strategy,omitempty"`
 
 	// Tenant id where the feature is active (only set when using the by-tenant api)
-	TenantId string `json:"tenantId,omitempty"`
+	TenantID string `json:"tenantId,omitempty"`
 }
 
 // Check if the feature toggle is set to the default for the tenant

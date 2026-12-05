@@ -73,6 +73,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/zalando/go-keyring"
@@ -732,8 +733,12 @@ func (c *Client) initServices() {
 	c.SmartGroups = servicefactory.New[*smartgroups.Service](&c.common)
 	c.SmartRestTemplates = servicefactory.New[*smartresttemplates.Service](&c.common)
 	c.Users = servicefactory.New1[*users.Service](&c.common, c.ManagedObjects)
-	c.UserGroups = servicefactory.New[*usergroups.Service](&c.common)
-	c.UserRoles = servicefactory.New[*userroles.Service](&c.common)
+	userResolver := membership.Resolvers{User: membership.FromResolveID(c.Users.ResolveID)}
+	c.UserGroups = servicefactory.New1[*usergroups.Service](&c.common, userResolver)
+	c.UserRoles = servicefactory.New1[*userroles.Service](&c.common, membership.Resolvers{
+		User:  userResolver.User,
+		Group: membership.FromResolveID(c.UserGroups.ResolveID),
+	})
 	c.Tenants = servicefactory.New[*tenants.Service](&c.common)
 	c.Features = servicefactory.New[*features.Service](&c.common)
 	c.LoginOptions = servicefactory.New[*loginoptions.Service](&c.common)
@@ -856,6 +861,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	c.common.Logger = opts.Logger
 	c.common.CertChainHeader = buildCertChainHeader(opts.Auth)
 	c.common.Realtime = c.Realtime
+	c.common.Tenant = c.tenantOf
 	c.common.Connector = c
 	c.initServices()
 

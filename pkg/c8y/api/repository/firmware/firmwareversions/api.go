@@ -47,9 +47,9 @@ type Service struct {
 	resolver       *resolver
 }
 
+// CreateOptions are the options of [Service.Create]. The firmware is the
+// positional parameter of Create.
 type CreateOptions struct {
-	FirmwareID string
-
 	Version string
 	URL     string
 	File    UploadFileOptions
@@ -356,15 +356,15 @@ func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version,
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.FirmwareVersion] {
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.FirmwareVersion] {
 	// Resolve ID (supports "version:1.0.0:firmware:12345", "version:1.0.0:name:MyFirmware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.FirmwareVersion](err, false)
 	}
@@ -392,15 +392,15 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "version:1.0.0:firmware:12345", "version:1.0.0:name:MyFirmware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

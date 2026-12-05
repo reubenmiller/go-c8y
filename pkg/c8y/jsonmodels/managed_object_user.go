@@ -10,8 +10,8 @@ func NewManagedObjectUser(b []byte) ManagedObjectUser {
 	return ManagedObjectUser{jsondoc.Facade{JSONDoc: jsondoc.New(b)}}
 }
 
-// UserName returns the username of the device's owner.
-func (m ManagedObjectUser) UserName() string {
+// Username returns the username of the device's owner.
+func (m ManagedObjectUser) Username() string {
 	return m.Get("userName").String()
 }
 

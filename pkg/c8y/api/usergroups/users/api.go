@@ -10,7 +10,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/bodydoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -20,8 +22,8 @@ import (
 var apiGroupUsers = "/user/{tenantId}/groups/{groupId}/users"
 var apiGroupUser = "/user/{tenantId}/groups/{groupId}/users/{userId}"
 
-var paramGroupId = "groupId"
-var paramUserId = "userId"
+var paramGroupID = "groupId"
+var paramUserID = "userId"
 
 // resultProperty is the JSON path used to extract the member users from a user
 // reference collection response. The response format is:
@@ -32,53 +34,63 @@ var paramUserId = "userId"
 // listGroupMembership surface (a collection of users, not of references).
 const resultProperty = "references.#.user"
 
-func newService(s *httpcore.Service) *Service {
+func newService(s *httpcore.Service, r membership.Resolvers) *Service {
 	return &Service{
-		svc: *s,
+		svc:       *s,
+		resolvers: r,
 	}
 }
 
 // Service provides api to manage the users that belong to a user group.
+//
+// The group and the user of each method are references: a group is an id or a
+// "name:<name>" reference, a user is an id (the user name), a self link or a
+// name with "*" wildcards. They are resolved as the ResolveID methods of
+// UserGroups and Users do.
 type Service struct {
-	svc httpcore.Service
+	svc       httpcore.Service
+	resolvers membership.Resolvers
 }
 
 // ListOptions to list the users belonging to a specific user group.
 type ListOptions struct {
 	// Tenant is the tenant the group belongs to. Defaults to the current tenant.
 	Tenant string `url:"-"`
-	// GroupID is the ID of the group whose member users are listed.
-	GroupID string `url:"-"`
 	pagination.PaginationOptions
 }
 
-// List retrieves the users belonging to a specific user group (by a given group
-// ID) in a specific tenant (by a given tenant ID). Each item is the embedded
-// user; the reference wrapper is unwrapped.
-func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.User] {
-	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUser)
+// List retrieves the users belonging to a user group (an id or a
+// "name:<name>" reference) in a specific tenant (opt.Tenant). Each item is the
+// embedded user; the reference wrapper is unwrapped.
+func (s *Service) List(ctx context.Context, group string, opt ListOptions) op.Result[jsonmodels.User] {
+	group, err := s.resolvers.ResolveGroup(ctx, opt.Tenant, group)
+	if err != nil {
+		return op.Failed[jsonmodels.User](err, false)
+	}
+	return httpcore.ExecuteCollection(ctx, s.listB(group, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUser)
 }
 
 // ListAll returns an iterator over all users belonging to a group, automatically paginating.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.User] {
+// The group is resolved for each page.
+func (s *Service) ListAll(ctx context.Context, group string, opts ListOptions) *pagination.Iterator[jsonmodels.User] {
 	return pagination.Paginate(
 		ctx,
 		opts.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.User] {
 			o := opts
 			o.PaginationOptions = pageOpts
-			return s.List(ctx, o)
+			return s.List(ctx, group, o)
 		},
 		jsonmodels.NewUser,
 	)
 }
 
-func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
+func (s *Service) listB(group string, opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramGroupId, opt.GroupID).
+		SetPathParam(paramGroupID, group).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetURL(apiGroupUsers)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
@@ -86,55 +98,84 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // AssignUserOptions are the options of [Service.AssignUser].
 type AssignUserOptions struct {
-	Tenant  string `url:"-"`
-	GroupID string `url:"-"`
+	// Tenant is the tenant the group and the user belong to. Defaults to the
+	// current tenant.
+	Tenant string `url:"-"`
 
-	// Body is the user reference document, sent as it is:
-	// { "user": { "self": "<user self link>" } }.
+	// Body is the user reference document, sent as it is except for
+	// "user.self", which the SDK sets from the user parameter. It is used as it
+	// is when the user parameter is empty (a body which brings its own
+	// { "user": { "self": "<user self link>" } }).
 	Body any `url:"-"`
 }
 
-// AssignUser adds a user to a user group. The body (opt.Body) is the user
-// reference document ({ "user": { "self": "<user self link>" } }); the created
-// reference is returned.
+// AssignUser adds a user to a user group and returns the created reference.
+// group is an id or a "name:<name>" reference. user is a user id, a self link
+// or a name with wildcards; the SDK sends { "user": { "self": "<self link>" } }
+// over opt.Body. A self link is sent unchanged, an id is turned into the self
+// link of the user in the tenant without a request. An empty user sends
+// opt.Body as it is.
 // An already-assigned user (409 Conflict) is an error; add .IgnoreConflict() to
 // treat it as a duplicate.
-func (s *Service) AssignUser(ctx context.Context, opt AssignUserOptions) op.Result[jsonmodels.UserReference] {
-	return httpcore.Execute(ctx, s.assignUserB(opt), jsonmodels.NewUserReference)
+func (s *Service) AssignUser(ctx context.Context, group, user string, opt AssignUserOptions) op.Result[jsonmodels.UserReference] {
+	group, err := s.resolvers.ResolveGroup(ctx, opt.Tenant, group)
+	if err != nil {
+		return op.Failed[jsonmodels.UserReference](err, false)
+	}
+	self, err := s.resolvers.UserSelfLink(ctx, &s.svc, opt.Tenant, user)
+	if err != nil {
+		return op.Failed[jsonmodels.UserReference](err, false)
+	}
+	body, err := bodydoc.Apply(opt.Body, []bodydoc.Value{{Path: "user.self", Value: self}}, nil)
+	if err != nil {
+		return op.Failed[jsonmodels.UserReference](err, false)
+	}
+	return httpcore.Execute(ctx, s.assignUserB(group, opt.Tenant, body), jsonmodels.NewUserReference)
 }
 
-func (s *Service) assignUserB(opt AssignUserOptions) *httpcore.TryRequest {
+func (s *Service) assignUserB(group, tenant string, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetHeader("Content-Type", types.MimeTypeUserReference).
-		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramGroupId, opt.GroupID).
-		SetBody(opt.Body).
+		SetPathParam(core.PathParamTenantID, tenant).
+		SetPathParam(paramGroupID, group).
+		SetBody(body).
 		SetURL(apiGroupUsers)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UnassignUserOptions are the options of [Service.UnassignUser].
 type UnassignUserOptions struct {
-	Tenant  string `url:"-"`
-	GroupID string `url:"-"`
-	UserID  string `url:"-"`
+	// Tenant is the tenant the group and the user belong to. Defaults to the
+	// current tenant.
+	Tenant string `url:"-"`
 }
 
-// UnassignUser removes a user from a user group. A missing membership (404) is
-// an error; add .IgnoreNotFound() to treat it as done.
-func (s *Service) UnassignUser(ctx context.Context, opt UnassignUserOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.unassignUserB(opt))
+// UnassignUser removes a user from a user group. group and user are references
+// as in [Service.AssignUser]; a self link of the user is reduced to the id. A
+// missing membership (404) is an error; add .IgnoreNotFound() to treat it as
+// done.
+func (s *Service) UnassignUser(ctx context.Context, group, user string, opt UnassignUserOptions) op.Result[core.NoContent] {
+	group, err := s.resolvers.ResolveGroup(ctx, opt.Tenant, group)
+	if err != nil {
+		return op.Failed[core.NoContent](err, false)
+	}
+	user, err = s.resolvers.ResolveUser(ctx, opt.Tenant, user)
+	if err != nil {
+		return op.Failed[core.NoContent](err, false)
+	}
+	return httpcore.ExecuteNoContent(ctx, s.unassignUserB(group, user, opt))
 }
 
-func (s *Service) unassignUserB(opt UnassignUserOptions) *httpcore.TryRequest {
+func (s *Service) unassignUserB(group, user string, opt UnassignUserOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetPathParam(paramGroupId, opt.GroupID).
-		SetPathParam(paramUserId, opt.UserID).
+		SetPathParam(paramGroupID, group).
+		SetPathParam(paramUserID, user).
 		SetURL(apiGroupUser)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-func init() { servicefactory.Register(newService) }
+func init() { servicefactory.Register1(newService) }

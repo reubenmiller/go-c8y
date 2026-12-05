@@ -179,11 +179,16 @@ resources:
   - package: binaries
     # `Text` was dropped: it was a copy-paste from inventory options and is not a
     # parameter of GET /inventory/binaries (confirmed unsupported).
+    # The ids query parameter is generated as `IDs`, the Go spelling of the
+    # initialism (round 4, PR 4a).
     options:
       - type: ListOptions
         path: /inventory/binaries
         method: GET
         doc: ListOptions to use when searching for binaries.
+        fields:
+          ids:
+            name: IDs
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions

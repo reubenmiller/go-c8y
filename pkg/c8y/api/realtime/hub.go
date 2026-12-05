@@ -4,7 +4,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 )
 
 // subscription is one Subscribe call: its channel pattern, the channel it

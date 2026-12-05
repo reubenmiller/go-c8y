@@ -69,8 +69,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 type GetOptions struct{}
 
 // Get a usage statistics file report
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.UsageStatisticsFile] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewUsageStatisticsFile)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.UsageStatisticsFile] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewUsageStatisticsFile)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {

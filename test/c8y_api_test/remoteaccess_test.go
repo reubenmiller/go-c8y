@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/remoteaccess_configurations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )
@@ -35,33 +35,30 @@ func Test_RemoteAccess(t *testing.T) {
 	}})
 
 	// create
-	createResult := client.RemoteAccess.Configurations.Create(ctx, remoteaccess_configurations.CreateOptions{
-		ManagedObjectID: mo.Data.ID(),
+	createResult := client.RemoteAccess.Configurations.Create(ctx, mo.Data.ID(), configurations.CreateOptions{
 		Body: map[string]any{
 			"name":            "test",
 			"hostname":        "127.0.0.1",
 			"port":            22,
-			"credentialsType": model.RemoteAccessCredentialsTypeNone,
-			"protocol":        model.RemoteAccessProtocolPassthrough,
+			"credentialsType": types.RemoteAccessCredentialsTypeNone,
+			"protocol":        types.RemoteAccessProtocolPassthrough,
 		},
 	})
 	assert.NoError(t, createResult.Err)
 	assert.NotEmpty(t, createResult.Data.ID())
 
 	// update
-	updateResult := client.RemoteAccess.Configurations.Update(ctx, mo.Data.ID(), createResult.Data.ID(), remoteaccess_configurations.UpdateOptions{Body: map[string]any{
+	updateResult := client.RemoteAccess.Configurations.Update(ctx, mo.Data.ID(), createResult.Data.ID(), configurations.UpdateOptions{Body: map[string]any{
 		"name":            "test",
 		"hostname":        "127.0.1.1",
 		"port":            22,
-		"credentialsType": model.RemoteAccessCredentialsTypeNone,
-		"protocol":        model.RemoteAccessProtocolPassthrough,
+		"credentialsType": types.RemoteAccessCredentialsTypeNone,
+		"protocol":        types.RemoteAccessProtocolPassthrough,
 	}})
 	assert.NoError(t, updateResult.Err)
 	assert.NotEmpty(t, updateResult.Data.ID())
 
-	listResult := client.RemoteAccess.Configurations.List(context.Background(), remoteaccess_configurations.ListOptions{
-		ManagedObjectID: mo.Data.ID(),
-	})
+	listResult := client.RemoteAccess.Configurations.List(context.Background(), mo.Data.ID(), configurations.ListOptions{})
 
 	assert.NoError(t, listResult.Err)
 	assert.GreaterOrEqual(t, listResult.Data.Length(), 1)
@@ -70,6 +67,6 @@ func Test_RemoteAccess(t *testing.T) {
 	}
 
 	// delete
-	deleteResult := client.RemoteAccess.Configurations.Delete(ctx, mo.Data.ID(), createResult.Data.ID(), remoteaccess_configurations.DeleteOptions{})
+	deleteResult := client.RemoteAccess.Configurations.Delete(ctx, mo.Data.ID(), createResult.Data.ID(), configurations.DeleteOptions{})
 	assert.NoError(t, deleteResult.Err)
 }

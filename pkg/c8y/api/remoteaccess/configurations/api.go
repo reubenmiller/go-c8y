@@ -1,4 +1,4 @@
-package remoteaccess_configurations
+package configurations
 
 import (
 	"context"
@@ -8,16 +8,15 @@ import (
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
-	"github.com/reubenmiller/go-c8y/v2/pkg/matcher"
 	"resty.dev/v3"
 )
 
@@ -29,7 +28,7 @@ var paramManagedObjectID = "managedObjectID"
 
 // Service provides api to managed Cloud Remote Access configurations
 //
-// Every ManagedObjectID option field accepts the resolver forms of the Source
+// Every device parameter (and the ManagedObjectID of DetectOptions) accepts the resolver forms of the Source
 // fields of the other services, besides a plain id:
 //   - "12345" - direct ID
 //   - "name:deviceName" - lookup by device name
@@ -57,26 +56,24 @@ func (s *Service) resolveDevice(ctx context.Context, ref string) (string, error)
 	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), ref, nil)
 }
 
-// ListOptions are the options to list the configurations of a device.
-type ListOptions struct {
-	// ManagedObjectID is the device: an id or a resolver form (name:, ext:, query:).
-	ManagedObjectID string `url:"-"`
-}
+// ListOptions are the options to list the configurations of a device. It has
+// no fields yet.
+type ListOptions struct{}
 
-// List remote access configurations
-func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
-	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+// List remote access configurations. device is the id of the device, or a
+// resolver form (name:, ext:, query:).
+func (s *Service) List(ctx context.Context, device string, opt ListOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
 		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
 	}
-	opt.ManagedObjectID = id
-	return httpcore.ExecuteCollection(ctx, s.listB(opt), "", "", jsonmodels.NewRemoteAccessConfiguration)
+	return httpcore.ExecuteCollection(ctx, s.listB(id), "", "", jsonmodels.NewRemoteAccessConfiguration)
 }
 
-func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
+func (s *Service) listB(managedObjectID string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
-		SetPathParam(paramManagedObjectID, opt.ManagedObjectID).
+		SetPathParam(paramManagedObjectID, managedObjectID).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiConfigurations)
 	return httpcore.NewTryRequest(s.svc.Client, req)
@@ -127,7 +124,7 @@ func (s *Service) resolveID(ctx context.Context, managedObjectID, ref string, me
 	if err != nil {
 		return "", err
 	}
-	res := s.List(ctx, ListOptions{ManagedObjectID: managedObjectID})
+	res := s.List(ctx, managedObjectID, ListOptions{})
 	if res.Err != nil {
 		return "", res.Err
 	}
@@ -219,7 +216,7 @@ func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.Rem
 		// A name can look like an id, so match it by name below
 	}
 
-	res := s.List(ctx, ListOptions{ManagedObjectID: opt.ManagedObjectID})
+	res := s.List(ctx, opt.ManagedObjectID, ListOptions{})
 	if res.Err != nil {
 		return jsonmodels.RemoteAccessConfiguration{}, res.Err
 	}
@@ -228,7 +225,7 @@ func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.Rem
 		if err != nil {
 			return jsonmodels.RemoteAccessConfiguration{}, err
 		}
-		if strings.EqualFold(cfg.Protocol(), string(model.RemoteAccessProtocolPassthrough)) {
+		if strings.EqualFold(cfg.Protocol(), string(types.RemoteAccessProtocolPassthrough)) {
 			passthrough = append(passthrough, cfg)
 		}
 	}
@@ -266,25 +263,26 @@ func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.Rem
 	return passthrough[0], nil
 }
 
+// CreateOptions are the options to create a remote access configuration.
 type CreateOptions struct {
-	ManagedObjectID string
-	Body            any
+	// Body is the request body, sent as it is (name, hostname, port, protocol, ...).
+	Body any
 }
 
-// Create remote access configuration
-func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
-	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+// Create remote access configuration. device is the id of the device, or a
+// resolver form (name:, ext:, query:).
+func (s *Service) Create(ctx context.Context, device string, opt CreateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
 		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
 	}
-	opt.ManagedObjectID = id
-	return httpcore.Execute(ctx, s.createB(opt, opt.Body), jsonmodels.NewRemoteAccessConfiguration)
+	return httpcore.Execute(ctx, s.createB(id, opt.Body), jsonmodels.NewRemoteAccessConfiguration)
 }
 
-func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
+func (s *Service) createB(managedObjectID string, body any) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetPathParam(paramManagedObjectID, opt.ManagedObjectID).
+		SetPathParam(paramManagedObjectID, managedObjectID).
 		SetContentType(types.MimeTypeApplicationJSON).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetBody(body).

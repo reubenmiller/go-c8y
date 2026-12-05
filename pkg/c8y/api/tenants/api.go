@@ -123,8 +123,8 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 type GetOptions struct{}
 
 // Get a tenant
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewTenant)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewTenant)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -143,8 +143,8 @@ type UpdateOptions struct {
 }
 
 // Update a tenant
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Tenant] {
-	return httpcore.Execute(ctx, s.updateB(ID, opt.Body), jsonmodels.NewTenant)
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Tenant] {
+	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewTenant)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -165,8 +165,8 @@ type DeleteOptions struct{}
 //
 // Important: Deleting a subtenant cannot be reverted. For security reasons, it is therefore only available in the management tenant. You cannot delete tenants from any tenant but the management tenant.
 // Administrators in Enterprise Tenants are only allowed to suspend active subtenants, but not to delete them.
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID, opt))
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt))
 }
 
 func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {

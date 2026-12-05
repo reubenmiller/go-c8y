@@ -7,6 +7,33 @@
 set -euo pipefail
 
 status=0
+
+# Utility packages which are internal to the module (round 4, PR 4a): they
+# have no importer outside the SDK and no exported signature names their types,
+# so they must not come back under pkg/ (the frozen surface of v2).
+moved=(
+	"pkg/proxy internal/pkg/proxy"
+	"pkg/matcher internal/pkg/matcher"
+	"pkg/wsurl internal/pkg/wsurl"
+	"pkg/wsconnadapter internal/pkg/wsconnadapter"
+	"pkg/zipUtilities internal/pkg/ziputil"
+	"pkg/tools/microservice_builder internal/tools/microservice_builder"
+)
+for entry in "${moved[@]}"; do
+	old=${entry%% *}
+	new=${entry##* }
+	if [ -e "$old" ]; then
+		echo "$old is back under pkg/: it moved to $new and must stay internal"
+		status=1
+	fi
+done
+# Deleted: nothing imported them.
+for old in pkg/encoding pkg/encrypt pkg/mapbuilder; do
+	if [ -e "$old" ]; then
+		echo "$old was deleted (no importer) and must not come back under pkg/"
+		status=1
+	fi
+done
 for pkg in $(go list ./pkg/... | grep -v '/internal/'); do
 	matches=$(go doc -all "$pkg" 2>/dev/null \
 		| grep -E 'resty\.' \

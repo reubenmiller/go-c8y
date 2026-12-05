@@ -18,7 +18,7 @@ func (u User) ID() string {
 	return u.Get("id").String()
 }
 
-func (u User) UserName() string {
+func (u User) Username() string {
 	return u.Get("userName").String()
 }
 

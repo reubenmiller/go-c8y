@@ -13,7 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/hashicorp/yamux"
 	"github.com/multiformats/go-multistream"
-	"github.com/reubenmiller/go-c8y/v2/pkg/wsconnadapter"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsconnadapter"
 )
 
 // Multiplexing (e.g. thin-edge.io remote access plugin): many local connections are carried over

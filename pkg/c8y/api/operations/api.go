@@ -139,8 +139,8 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 }
 
 // Get an operation
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Operation] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewOperation)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Operation] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewOperation)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -305,7 +305,7 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 //	    Status:        types.OperationStatusFailed,
 //	    FailureReason: "timeout",
 //	})
-func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.Result[jsonmodels.Operation] {
+func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Operation] {
 	body, _, retryable, err := bodydoc.Doc{
 		Resolver: s.deviceResolver,
 		Body:     opt.Body,
@@ -319,7 +319,7 @@ func (s *Service) Update(ctx context.Context, ID string, opt UpdateOptions) op.R
 	if err != nil {
 		return op.Failed[jsonmodels.Operation](err, retryable)
 	}
-	return httpcore.Execute(ctx, s.updateB(ID, body), jsonmodels.NewOperation)
+	return httpcore.Execute(ctx, s.updateB(id, body), jsonmodels.NewOperation)
 }
 
 func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
@@ -432,16 +432,16 @@ type SubscribeStreamOptions = stream.Options
 //	if err := stream.Err(); err != nil {
 //	    return err
 //	}
-func (s *Service) SubscribeStream(ctx context.Context, ID string, opt SubscribeStreamOptions) op.Result[*OperationStream] {
+func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeStreamOptions) op.Result[*OperationStream] {
 	// A device reference that is not an id (or "*") is resolved first.
-	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
+	if id != "" && id != "*" && !source.IsID(id) {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
 			return op.Failed[*OperationStream](err, false)
 		}
-		ID = resolvedID
+		id = resolvedID
 	}
-	pattern := realtime.Operations(ID)
+	pattern := realtime.Operations(id)
 	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
 		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Operation]](ctx, s.svc.Realtime(), err, pattern); ok {

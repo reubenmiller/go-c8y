@@ -196,8 +196,8 @@ func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
 }
 
 // Get a measurement by ID
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.Measurement] {
-	return httpcore.Execute(ctx, s.getB(ID), jsonmodels.NewMeasurement)
+func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Measurement] {
+	return httpcore.Execute(ctx, s.getB(id), jsonmodels.NewMeasurement)
 }
 
 func (s *Service) getB(ID string) *httpcore.TryRequest {
@@ -210,8 +210,8 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 }
 
 // Delete removes a single measurement by ID
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.deleteB(ID))
+func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
+	return httpcore.ExecuteNoContent(ctx, s.deleteB(id))
 }
 
 func (s *Service) deleteB(ID string) *httpcore.TryRequest {
@@ -462,7 +462,7 @@ type ListSeriesOptions struct {
 
 	AggregationInterval string `url:"aggregationInterval,omitempty"`
 
-	AggregationType model.MeasurementAggregationType `url:"aggregationType,omitempty"`
+	AggregationType types.MeasurementAggregationType `url:"aggregationType,omitempty"`
 
 	Series []string `url:"series,omitempty"`
 
@@ -563,16 +563,16 @@ type SubscribeStreamOptions = stream.Options
 //	if err := stream.Err(); err != nil {
 //	    return err
 //	}
-func (s *Service) SubscribeStream(ctx context.Context, ID string, opt SubscribeStreamOptions) op.Result[*MeasurementStream] {
+func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeStreamOptions) op.Result[*MeasurementStream] {
 	// A device reference that is not an id (or "*") is resolved first.
-	if ID != "" && ID != "*" && !source.IsID(ID) {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(ID), nil)
+	if id != "" && id != "*" && !source.IsID(id) {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
 			return op.Failed[*MeasurementStream](err, false)
 		}
-		ID = resolvedID
+		id = resolvedID
 	}
-	pattern := realtime.Measurements(ID)
+	pattern := realtime.Measurements(id)
 	err := s.svc.Realtime().ConnectContext(ctx)
 	if err != nil {
 		if dry, ok := realtime.DryRunStream[realtime.StreamData[jsonmodels.Measurement]](ctx, s.svc.Realtime(), err, pattern); ok {

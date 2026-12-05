@@ -17,9 +17,9 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsurl"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
-	"github.com/reubenmiller/go-c8y/v2/pkg/wsurl"
 	"github.com/tidwall/gjson"
 )
 

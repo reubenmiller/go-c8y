@@ -47,9 +47,9 @@ type Service struct {
 	resolver       *resolver
 }
 
+// CreateOptions are the options of [Service.Create]. The software item is the
+// positional parameter of Create.
 type CreateOptions struct {
-	SoftwareID string
-
 	Version string
 	URL     string
 	File    UploadFileOptions
@@ -376,15 +376,15 @@ func (r *resolver) resolveByVersionAndSoftwareName(ctx context.Context, version,
 //   - "version:1.0.0:software:12345" - lookup by version and software ID
 //   - "version:1.0.0:name:MySoftware" - lookup by version and software name
 //   - "version:1.0.0:name:MySoftware:application" - lookup by version, software name and type
-func (s *Service) Get(ctx context.Context, ID string, opt GetOptions) op.Result[jsonmodels.SoftwareVersion] {
+func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.SoftwareVersion] {
 	// Resolve ID (supports "version:1.0.0:software:12345", "version:1.0.0:name:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[jsonmodels.SoftwareVersion](err, false)
 	}
@@ -414,15 +414,15 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "version:1.0.0:software:12345" - lookup by version and software ID
 //   - "version:1.0.0:name:MySoftware" - lookup by version and software name
 //   - "version:1.0.0:name:MySoftware:application" - lookup by version, software name and type
-func (s *Service) Delete(ctx context.Context, ID string, opt DeleteOptions) op.Result[core.NoContent] {
+func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "version:1.0.0:software:12345", "version:1.0.0:name:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
 	meta := make(map[string]any)
-	meta["identifier"] = ID
-	id, err := s.resolver.ResolveID(resolutionCtx, ID, meta)
+	meta["identifier"] = ref
+	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
 		return op.Failed[core.NoContent](err, false)
 	}

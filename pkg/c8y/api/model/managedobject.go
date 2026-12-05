@@ -50,10 +50,10 @@ type ManagedObjectReference struct {
 	ManagedObject ManagedObject `json:"managedObject,omitempty"`
 }
 
-func NewManagedObjectReference(ID string) *ManagedObjectReference {
+func NewManagedObjectReference(id string) *ManagedObjectReference {
 	return &ManagedObjectReference{
 		ManagedObject: ManagedObject{
-			ID: ID,
+			ID: id,
 		},
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"resty.dev/v3"
 )
@@ -179,5 +180,28 @@ func TestListOperations(t *testing.T) {
 	}
 	if len(ids) != 2 || ids[0] != "o1" || ids[1] != "o2" {
 		t.Errorf("ids = %v, want [o1 o2]", ids)
+	}
+}
+
+// TestListGeneralStatusQuery verifies the general statuses are typed and sent
+// as one generalStatus parameter each, the same query as the plain strings of
+// v2.0.0-alpha sent.
+func TestListGeneralStatusQuery(t *testing.T) {
+	var rawQuery string
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		rawQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"bulkOperations":[]}`))
+	})
+	defer closeFn()
+
+	res := svc.List(context.Background(), ListOptions{GeneralStatus: []types.BulkOperationGeneralStatus{
+		types.BulkOperationGeneralScheduled, types.BulkOperationGeneralFailed,
+	}})
+	if res.Err != nil {
+		t.Fatalf("List: %v", res.Err)
+	}
+	if rawQuery != "generalStatus=SCHEDULED&generalStatus=FAILED" {
+		t.Errorf("query = %q, want generalStatus=SCHEDULED&generalStatus=FAILED", rawQuery)
 	}
 }

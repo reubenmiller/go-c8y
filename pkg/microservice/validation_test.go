@@ -24,6 +24,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -228,7 +229,7 @@ func Test_Validation_VerifiedCallerInContext(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, serve(h, basicReq("t123/admin", "good")).Code)
 	assert.Equal(t, "t123", tenant)
-	assert.Equal(t, "t123/admin", caller.UserName)
+	assert.Equal(t, "t123/admin", caller.Username)
 	assert.True(t, caller.HasRoles("ROLE_INVENTORY_ADMIN"))
 }
 
@@ -239,7 +240,7 @@ func Test_Validation_CustomValidator(t *testing.T) {
 	h := ms.TenantContext(TenantContextOptions{
 		Validation: ValidateCached,
 		Validator: func(ctx context.Context, auth authentication.AuthOptions) (CallerInfo, error) {
-			return CallerInfo{Tenant: "t1", UserName: "custom"}, nil
+			return CallerInfo{Tenant: "t1", Username: "custom"}, nil
 		},
 	})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tenant = TenantFromContext(r.Context())
@@ -272,6 +273,13 @@ func Test_RequireRoles(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }
 
+// wrapTransport hides a *http.Transport behind another RoundTripper: the API
+// client replaces the TLS settings of a *http.Transport it is given, and leaves
+// those of a transport it does not know alone.
+func wrapTransport(t *http.Transport) http.RoundTripper {
+	return api.RoundTripperFunc(t.RoundTrip)
+}
+
 // The validation request goes through the transport the client was given, so a
 // platform with a certificate the system does not trust works when the client
 // is told to skip the verification, and the request carries the credentials
@@ -285,12 +293,15 @@ func Test_Validation_UsesTheTransportOfTheClient(t *testing.T) {
 	}))
 	t.Cleanup(platform.Close)
 
+	t.Setenv(microservices.EnvironmentBootstrapTenant, "management")
+	t.Setenv(microservices.EnvironmentBootstrapUsername, "bootstrap")
+	t.Setenv(microservices.EnvironmentBootstrapPassword, "bootstrap-secret")
 	newMS := func(insecure bool) *Microservice {
-		ms, err := NewMicroservice(platform.URL, func(o *api.ClientOptions) {
-			o.InsecureSkipVerify = insecure
-			o.Auth = authentication.AuthOptions{Tenant: "management", Username: "bootstrap", Password: "bootstrap-secret",
-				AuthType: []authentication.AuthType{authentication.AuthTypeBasic}}
-		})
+		opts := Options{Host: platform.URL}
+		if insecure {
+			opts.Transport = wrapTransport(&http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}})
+		}
+		ms, err := New(opts)
 		require.NoError(t, err)
 		return ms
 	}
@@ -300,18 +311,18 @@ func Test_Validation_UsesTheTransportOfTheClient(t *testing.T) {
 		return err
 	}
 
-	require.NoError(t, validate(newMS(true)), "the TLS settings of the client apply")
+	require.NoError(t, validate(newMS(true)), "the TLS settings of the transport apply")
 	want := "Basic " + base64.StdEncoding.EncodeToString([]byte("t123/alice:alice-secret"))
 	assert.Equal(t, want, gotAuthorization.Load(), "the caller's credentials are forwarded, not the bootstrap user's")
 
 	err := validate(newMS(false))
 	require.Error(t, err)
-	assert.ErrorIs(t, err, ErrValidationUnavailable, "without InsecureSkipVerify the certificate is rejected")
+	assert.ErrorIs(t, err, ErrValidationUnavailable, "without a transport which skips the verification the certificate is rejected")
 }
 
-// A client certificate of the options is presented by the client's requests
-// and by the validation requests, although the microservice fills in the
-// transport of the client.
+// A client certificate of the transport of the options is presented by the
+// client's requests and by the validation requests: both send through that
+// transport.
 func Test_Validation_KeepsTheClientCertificate(t *testing.T) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err)
@@ -336,20 +347,25 @@ func Test_Validation_KeepsTheClientCertificate(t *testing.T) {
 	platform.StartTLS()
 	t.Cleanup(platform.Close)
 
-	ms, err := NewMicroservice(platform.URL, func(o *api.ClientOptions) {
-		o.InsecureSkipVerify = true
-		o.Auth = authentication.AuthOptions{Tenant: "management", Username: "bootstrap", Password: "x",
-			Certificate: certPEM, CertificateKey: keyPEM,
-			AuthType: []authentication.AuthType{authentication.AuthTypeBasic}}
-	})
+	clientCert, err := tls.X509KeyPair([]byte(certPEM), []byte(keyPEM))
+	require.NoError(t, err)
+	t.Setenv(microservices.EnvironmentBootstrapTenant, "management")
+	t.Setenv(microservices.EnvironmentBootstrapUsername, "bootstrap")
+	t.Setenv(microservices.EnvironmentBootstrapPassword, "x")
+	ms, err := New(Options{Host: platform.URL, Transport: wrapTransport(&http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true, Certificates: []tls.Certificate{clientCert}},
+	})})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ms.Client.Close() })
 
 	require.NoError(t, ms.Client.Request(t.Context(), api.RequestOptions{Method: http.MethodGet, Path: "/user/currentUser"}).Err)
-	assert.Equal(t, int32(1), peerCerts.Load(), "the client presents its certificate")
+	// the client may send more than one request (for example to get a token),
+	// and each of them presents the certificate
+	fromClient := peerCerts.Load()
+	assert.Positive(t, fromClient, "the client presents its certificate")
 
 	resp, err := ms.httpClientForValidation().Get(platform.URL + "/user/currentUser")
 	require.NoError(t, err)
 	_ = resp.Body.Close()
-	assert.Equal(t, int32(2), peerCerts.Load(), "the validation request uses the client's transport")
+	assert.Equal(t, fromClient+1, peerCerts.Load(), "the validation request uses the client's transport")
 }

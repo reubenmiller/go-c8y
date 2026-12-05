@@ -554,6 +554,31 @@ func middlewareClientTenant(c *Client) resty.RequestMiddleware {
 	}
 }
 
+// tenantOf returns the tenant a request with ctx gets for its {tenantId} path
+// parameter when the call names none (see middlewareClientTenant): the tenant
+// of WithTenant, of the credentials of ctx, of the client, and then the looked
+// up tenant. It is empty for a dry run or a mock response when no tenant is
+// known, as nothing is looked up then.
+func (c *Client) tenantOf(ctx context.Context) (string, error) {
+	if tenant, ok := ctxhelpers.TenantFromContext(ctx); ok && tenant != "" {
+		return tenant, nil
+	}
+	own, ownCredentials := authentication.AuthFromContext(ctx)
+	if ownCredentials && own.Tenant != "" {
+		return own.Tenant, nil
+	}
+	if tenant := c.Auth().Tenant; tenant != "" {
+		return tenant, nil
+	}
+	if isNotSent(ctx) || ownCredentials {
+		return "", nil
+	}
+	if err := c.lookupTenantOnce(ctx); err != nil {
+		return "", fmt.Errorf("look up the tenant (GET /tenant/currentTenant): %w", err)
+	}
+	return c.Auth().Tenant, nil
+}
+
 // lookupTenantOnce runs ResolveTenant for all the requests which need the
 // tenant at the same time. The lookup runs with the cancellation and deadline
 // of the first one's context, but none of its values (see lookupContext); the

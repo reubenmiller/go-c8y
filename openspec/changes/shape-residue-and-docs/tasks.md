@@ -2,17 +2,17 @@ Each numbered group is one SDK PR into `v2` and, where the CLI must change, one 
 
 ## 4a. Identity, names, surface, enums (SDK PR 4a, size M)
 
-- [ ] 4a.1 Drift tests first: extend `shapeIdentityFields` (`GroupID`, `UserID`, `RoleID`, `Username`, `GroupName`, `FirmwareID`, `SoftwareID`), check the options of every request method and the `url:"-"` rule of design.md D3; add the initialism, `UserName` and package-name rules and the enum rule to `TestAPISurfaceRules`; list every current violation under the reason `round 4: PR 4a` so the tests pass; add the permanent exceptions of D3 and D6
-- [ ] 4a.2 Membership: positional `group`, `user` and `role` in `usergroups/users`, `userroles/users` and `userroles/usergroups` (`List`, `ListAll`, `Assign*`, `Unassign*`); the SDK builds `user.self` / `role.self` over `Body` (design.md D1); `usergroups.ListByUser`, `users.ListGroupsWithUser` and the user-scoped methods of `users/devicepermissions` take `user` positionally; dry-run body tests with an id, a self link with `%40`, a `name:` form and an empty member with a template body
-- [ ] 4a.3 Unexport `UserSelfLink`, `UserID`, `RoleSelfLink` and `RoleID`
-- [ ] 4a.4 `GetByUsername(ctx, username, opt)` and `GetByName(ctx, name, opt)`; the `name:` resolver of user groups uses the new signature; test that each sends one request
-- [ ] 4a.5 Remove the unused `CreateOptions.FirmwareID` (firmwareversions, firmwarepatches) and `CreateOptions.SoftwareID` (softwareversions)
-- [ ] 4a.6 Renames: `IDs`, `ExternalIDs`, `TenantID()`, `Username()`, `CallerInfo.Username`, `JWKSURI`, `GetEndpointURL`, `WithURLCompatibleSymbols`; the `binaries` field through the c8ygen overlay, then regenerate; lower-case parameter names; package `remoteaccess_configurations` -> `configurations`
-- [ ] 4a.7 Grep go-c8y-cli v3 and examples/ again for each utility package; move `proxy`, `matcher`, `wsurl`, `wsconnadapter`, `tools/microservice_builder` under `internal/` and `zipUtilities` to `internal/pkg/ziputil`; delete `encoding`, `encrypt` and `mapbuilder` if nothing imports them, else move them; list the moved paths in tools/scripts/check-api-surface.sh
-- [ ] 4a.8 Move the 10 enums of the proposal to `types`; `bulkoperations.ListOptions.GeneralStatus []types.BulkOperationGeneralStatus` with a dry-run query test
-- [ ] 4a.9 `microservice.New(Options{Host, Transport})`; remove `NewMicroservice` and `Options.HTTPClient`; move lifecycle_test.go and logging_test.go to `New`
-- [ ] 4a.10 Delete each `round 4: PR 4a` entry of 4a.1 as it is fixed; the tables hold only `permanent:` entries
-- [ ] 4a.11 CHANGELOG migration table (the proposal's breaking list); README and docs/API_DESIGN.md for the membership calls and the renames; `go build` of every example module
+- [x] 4a.1 Drift tests first: extend `shapeIdentityFields` (`GroupID`, `UserID`, `RoleID`, `Username`, `GroupName`, `FirmwareID`, `SoftwareID`), check the options of every request method and the `url:"-"` rule of design.md D3; add the initialism, `UserName` and package-name rules and the enum rule to `TestAPISurfaceRules`; list every current violation under the reason `round 4: PR 4a` so the tests pass; add the permanent exceptions of D3 and D6
+- [x] 4a.2 Membership: positional `group`, `user` and `role` in `usergroups/users`, `userroles/users` and `userroles/usergroups` (`List`, `ListAll`, `Assign*`, `Unassign*`); the SDK builds `user.self` / `role.self` over `Body` (design.md D1); `usergroups.ListByUser`, `users.ListGroupsWithUser` and the user-scoped methods of `users/devicepermissions` take `user` positionally; dry-run body tests with an id, a self link with `%40`, a `name:` form and an empty member with a template body
+- [x] 4a.3 Unexport `UserSelfLink`, `UserID`, `RoleSelfLink` and `RoleID`
+- [x] 4a.4 `GetByUsername(ctx, username, opt)` and `GetByName(ctx, name, opt)`; the `name:` resolver of user groups uses the new signature; test that each sends one request
+- [x] 4a.5 Remove the unused `CreateOptions.FirmwareID` (firmwareversions, firmwarepatches) and `CreateOptions.SoftwareID` (softwareversions)
+- [x] 4a.6 Renames: `IDs`, `ExternalIDs`, `TenantID()`, `Username()`, `CallerInfo.Username`, `JWKSURI`, `GetEndpointURL`, `WithURLCompatibleSymbols`; the `binaries` field through the c8ygen overlay, then regenerate; lower-case parameter names; package `remoteaccess_configurations` -> `configurations`
+- [x] 4a.7 Grep go-c8y-cli v3 and examples/ again for each utility package; move `proxy`, `matcher`, `wsurl`, `wsconnadapter`, `tools/microservice_builder` under `internal/` and `zipUtilities` to `internal/pkg/ziputil`; delete `encoding`, `encrypt` and `mapbuilder` if nothing imports them, else move them; list the moved paths in tools/scripts/check-api-surface.sh
+- [x] 4a.8 Move the 10 enums of the proposal to `types`; `bulkoperations.ListOptions.GeneralStatus []types.BulkOperationGeneralStatus` with a dry-run query test
+- [x] 4a.9 `microservice.New(Options{Host, Transport})`; remove `NewMicroservice` and `Options.HTTPClient`; move lifecycle_test.go and logging_test.go to `New`
+- [x] 4a.10 Delete each `round 4: PR 4a` entry of 4a.1 as it is fixed; the tables hold only `permanent:` entries
+- [x] 4a.11 CHANGELOG migration table (the proposal's breaking list); README and docs/API_DESIGN.md for the membership calls and the renames; `go build` of every example module
 
 ## 4a (CLI). Follow the shape (CLI PR 4a, size S to M)
 

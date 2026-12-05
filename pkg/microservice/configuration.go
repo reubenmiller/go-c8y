@@ -23,8 +23,7 @@ type Configuration struct {
 	viper *viper.Viper
 
 	// Logger receives the log messages of InitConfiguration. nil uses
-	// slog.Default(). New and NewMicroservice set it to the logger of their
-	// options.
+	// slog.Default(). New sets it to the logger of its options.
 	Logger *slog.Logger
 }
 

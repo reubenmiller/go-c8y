@@ -82,8 +82,8 @@ func (s *Service) createB(id string, opts IdentityOptions) *httpcore.TryRequest 
 
 // SearchOptions is the request body for a bulk external-ID search (POST /identity/search).
 type SearchOptions struct {
-	// ExternalIds is the list of external identifiers to look up.
-	ExternalIds []IdentityOptions `json:"externalIds"`
+	// ExternalIDs is the list of external identifiers to look up.
+	ExternalIDs []IdentityOptions `json:"externalIds"`
 }
 
 func (s *Service) searchB(opts SearchOptions) *httpcore.TryRequest {

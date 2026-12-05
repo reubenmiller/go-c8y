@@ -60,7 +60,7 @@ func (s *Service) Delete(ctx context.Context, externalType, externalID string, o
 // (POST /identity/search). It returns the external-ID mappings as a collection.
 //
 //	result := client.Identity.Search(ctx, identity.SearchOptions{
-//	    ExternalIds: []identity.IdentityOptions{
+//	    ExternalIDs: []identity.IdentityOptions{
 //	        {ExternalID: "device-001", Type: "c8y_Serial"},
 //	    },
 //	})
