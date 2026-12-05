@@ -310,7 +310,7 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 
 ## Examples
 
-Every service package has a package comment with a usage snippet (see [pkg.go.dev](https://pkg.go.dev/github.com/reubenmiller/go-c8y/v2/pkg/c8y/api)). Each `Example` function creates its client with `api.NewClientFromEnvironment`, so its whole body can be copied into a program. It has no `// Output:` comment, so `go test` compiles it and does not run it; a test of the package (`TestExample`) runs it offline against the in-process fake server and checks what it prints:
+Every service package has a package comment with a usage snippet (see [pkg.go.dev](https://pkg.go.dev/github.com/reubenmiller/go-c8y/v2/pkg/c8y/api)). Each `Example` function creates its client with `api.NewClientFromEnvironment` (or `api.NewClient`, for the dry-run and authentication examples), checks the error and closes the client, so its whole body can be copied into a program. An example which needs a server has no `// Output:` comment, so `go test` compiles it and does not run it; a test of the package (`TestExample...`) runs it offline against the in-process fake server and checks what it prints:
 
 - [managed objects](./pkg/c8y/api/inventory/managedobjects/example_test.go): create, get, `ListAll`, `ResolveID`
 - [alarms](./pkg/c8y/api/alarms/example_test.go), [events](./pkg/c8y/api/events/example_test.go), [measurements](./pkg/c8y/api/measurements/example_test.go), [operations](./pkg/c8y/api/operations/example_test.go)

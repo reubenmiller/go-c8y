@@ -29,3 +29,23 @@ func TestExampleWithDryRun(t *testing.T) {
 error: <nil> request: POST
 `, got)
 }
+
+func TestExampleWithRequestHook(t *testing.T) {
+	examplesetup.Env(t)
+	got := examplesetup.CaptureStdout(t, ExampleWithRequestHook)
+	assert.Equal(t, `sending POST /inventory/managedObjects
+201 sensor-01
+`, got)
+}
+
+func TestExampleClient_Request_uploadProgress(t *testing.T) {
+	examplesetup.Env(t)
+	got := examplesetup.CaptureStdout(t, ExampleClient_Request_uploadProgress)
+	assert.Equal(t, `<nil> 1000 1000
+`, got)
+}
+
+func TestExample_newClient(t *testing.T) {
+	examplesetup.Env(t)
+	examplesetup.CaptureStdout(t, Example_newClient)
+}

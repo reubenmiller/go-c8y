@@ -129,7 +129,12 @@ func TestAPISurfaceRules_Docs(t *testing.T) {
 	assert.Empty(t, stale, "docExceptions entries which match nothing (delete them)")
 	assert.Empty(t, bad, "docExceptions entries with a reason which is not allowed")
 	for k := range docExceptions {
-		dir := k[:strings.LastIndex(k, ".")]
+		// the directory ends at the first dot after the last slash, so that a
+		// method entry (<dir>.<Type>.<Method>) is checked like a type entry
+		dir := k
+		if i := strings.Index(k[strings.LastIndex(k, "/")+1:], "."); i >= 0 {
+			dir = k[:strings.LastIndex(k, "/")+1+i]
+		}
 		assert.False(t, docRequiredDirs[dir], "%s: model, jsonmodels and jsondoc take no exception", k)
 	}
 }

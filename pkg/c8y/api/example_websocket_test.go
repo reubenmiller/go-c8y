@@ -3,9 +3,8 @@ package api_test
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
-
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
 
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
@@ -18,13 +17,17 @@ import (
 // ends immediately without an error. The channels which would have been
 // subscribed to are in the result's metadata.
 func ExampleClient_Realtime() {
-	client := testclient.Must(api.ClientOptions{
+	client, err := api.NewClient(api.ClientOptions{
 		BaseURL: "https://example.invalid",
 		Auth: authentication.AuthOptions{
 			Tenant: "t1", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},
 		},
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
 
 	ctx := api.WithDryRun(context.Background(), true)
 	ctx = api.WithDryRunHandler(ctx, func(req *http.Request) {
