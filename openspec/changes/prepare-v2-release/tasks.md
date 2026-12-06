@@ -23,4 +23,4 @@
 - [x] 4.2 Vendor the core spec again; `c8ygen lint --strict` passes
 - [x] 4.3 Group the CHANGELOG by area with migration tables for every breaking change
 - [ ] 4.4 Tag `v2.0.0` (maintainer decision; archive this change after tagging)
-  - Round 4 (client-lifecycle, realtime-streams, honest-results, shape-residue-and-docs) must merge first; order in openspec/config.yaml.
+  - Round 4 (client-lifecycle, realtime-streams, honest-results, shape-residue-and-docs) is merged; round 5 (compile-cost, followup-fixes) must merge first; order in openspec/config.yaml.

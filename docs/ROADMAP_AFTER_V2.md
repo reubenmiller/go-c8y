@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 itself is the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also lands before v2.0.0; its order is in `openspec/config.yaml`.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -13,6 +13,7 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **ListAll twins** for `applications.ListBy*`, `usergroups.ListByUser` and `tenantoptions.ListByCategory`.
 - **Query parameters.** The 23 query parameters the services do not send yet (for example users `withApps`, `withGroups`, `usernameContains`, `terminateUserSessions`, `incrementCount`, `clearConflictingOptions`), and a query-parameter check in `c8ygen lint`.
 - **Generated accessors** for every OAS model (today 4 models have them through the overlay), and typed `IsDevice` and children accessors on `ManagedObject`.
+- **Resend of a POST or PATCH after a 401 renewal**, as an opt-in (`ClientOptions.ResendAfterRenewal` or similar), if the maintainer answers Q1 of followup-fixes with the recommended option a. A 401 means the server did not process the request; bodies that cannot be replayed keep the current behaviour.
 - **Auth helpers.** `authentication.Basic`, `Bearer`, `Certificate` and `FromTokenSource` constructors; OAuth2 and TFA examples.
 - **Observability.** `api.OperationFromContext` for middleware and tracing; docs/OBSERVABILITY.md (an otelhttp recipe); docs/TESTING.md (interfaces defined by the consumer, httptest).
 - **Bulk streams.** `ContinueOnError` and a per-input `BatchResult` as an option.
@@ -32,10 +33,16 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **Deleting the `model` copies** of `ManagedObject`, `Application`, `Feature`, `Firmware`, `Microservice` and `Operation`. They are request types kept by the round 2 decision (one-crud-shape); shape-residue-and-docs documents when to use `model` and when `jsonmodels`.
 - **Deleting `users.GetByUsername` and `usergroups.GetByName`.** `Get` with a name reference sends two requests where the CLI sends one; the methods stay with a positional name (shape-residue-and-docs).
 - **Always adding `has(c8y_IsDevice)` to a `Devices.List` query.** The platform's `q` parameter already limits the result to devices, and the CLI request of v2.59.0 must not change. honest-results only replaces an empty `q`.
+- **Services built per package** (`alarms.New(client).List(...)`) to cut the type path from `api.Client` to every service. It would save about 50 CPU-s more on the go-c8y-cli build after compile-cost and rewrite thousands of call sites (compile-cost D6).
+- **Merging go-c8y-cli command packages** into 10 to 15 packages. About 70 CPU-s after compile-cost, at the cost of build parallelism and the layout of go-c8y-cli PR #777 (compile-cost D6). Revisit only if the build is still too slow.
 - **Doc drift as separate work.** The `StatusNoMatch` example for `Get` and similar errors are fixed inside honest-results and shape-residue-and-docs.
 
 ## Open questions
 
-- **Resend of a POST after a 401.** The token renewal path (client.go:2194-2269) never resends a POST, so a POST that fails because the token expired returns 401 to the caller. client-lifecycle keeps this behaviour; a later change can resend once after a successful renewal, because the first request was not processed.
-- **Exit code of a terminal realtime error in the CLI.** After realtime-streams a stream ends with a terminal error instead of reconnecting without limit, as v1 did. The CLI may map it to exit code 100 through `realtimeConnectError` (pkg/c8ystream/realtime.go:81-92). This is a CLI decision; record it in the CLI breaking-change candidates if the code changes.
-- **`q` combined with other device filters.** Does the platform combine `q` with `type`, `fragmentType` or `text` on `/inventory/managedObjects`? honest-results adds a manual live check; the answer decides whether `devices.ListOptions` documents those fields as usable together with `Query`.
+Round 5 took over the open questions of round 4:
+
+- **Resend of a POST after a 401**: Q1 of `followup-fixes` (recommended: keep for v2.0.0, opt-in afterwards, listed above).
+- **Exit code of a terminal realtime error in the CLI**: Q2 of `followup-fixes` (recommended: exit code 100).
+- **`q` combined with other device filters**: answered for `type` and `fragmentType` by the round 4 live test (ignored, so `Devices.List` folds them); `followup-fixes` PR 5f measures the other filters with a live matrix and applies the fold to `agents.List` and `managedobjects.List`.
+
+New in round 5: Q3 of `followup-fixes` (the no-reference upserts as permanent exceptions to R7) and Q4 of `compile-cost` (which `Result` methods become package functions).
