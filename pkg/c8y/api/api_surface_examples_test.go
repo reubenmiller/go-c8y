@@ -39,7 +39,7 @@ func returnsResult(chain []string) bool {
 	t := clientType
 	for _, name := range chain[:len(chain)-1] {
 		st := t
-		for st.Kind() == reflect.Ptr {
+		for st.Kind() == reflect.Pointer {
 			st = st.Elem()
 		}
 		if st.Kind() != reflect.Struct {
