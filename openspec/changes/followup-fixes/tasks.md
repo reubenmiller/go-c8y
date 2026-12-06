@@ -37,8 +37,8 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5e (CLI). Pin and the realtime exit code (CLI PR 5e, size S)
 
-- [ ] 5e.6 (depends on Q2) With answer a: extend `realtimeConnectError` with `ErrHandshakeFailed` and `ErrServerNoReconnect`, map the error yielded in the `Documents()` loop (pkg/c8ystream/realtime.go:165), test with the fake realtime server that rejects the handshake after a reconnect (exit code 100), add the case to test-cli-realtime, record it in docs/proposals/BREAKING_CHANGE_CANDIDATES.md. With answer b: only a test that pins the default exit code
-- [ ] 5e.7 Pin the SDK PR 5e head; offline suites with no other expectation changes
+- [x] 5e.6 (depends on Q2) With answer a: extend `realtimeConnectError` with `ErrHandshakeFailed` and `ErrServerNoReconnect`, map the error yielded in the `Documents()` loop (pkg/c8ystream/realtime.go:165), test with the fake realtime server that rejects the handshake after a reconnect (exit code 100), add the case to test-cli-realtime, record it in docs/proposals/BREAKING_CHANGE_CANDIDATES.md. With answer b: only a test that pins the default exit code
+- [x] 5e.7 Pin the SDK PR 5e head; offline suites with no other expectation changes
 
 ## 5f. Inventory filters with a query (SDK PR 5f, size M)
 
