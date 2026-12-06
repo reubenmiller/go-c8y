@@ -74,6 +74,20 @@ Implementation note (5e): `pkg/c8y/api/realtime` and `pkg/c8y/notification2` hav
   - `devices.ListOptions.Text`: if `text` is ignored with `q`, **BREAKING** remove the field before v2.0.0 (no alias; the godoc of `devices.ListOptions` points to `ManagedObjects.List` with `FragmentType: "c8y_IsDevice"` and `Text`). If it is applied or index dependent, keep it and document it as best effort.
 - CLI: none of `agents list`, `inventory list`, `inventory count` and `inventory find` passes a filter together with `Query` or `DeviceQuery` today (proposal, Corrections), so no request changes. CLI PR 5f adds a test that pins this.
 
+**Implementation note (PR 5f).** The matrix ran in the test-live job of PR 5f (three devices A, B, C where C is a child of A; each request also restricts itself to the test devices with a name filter in the query; "ignored" is A,B,C, "applied" the subset the filter selects):
+
+| parameter | with `q` | with `query` | outcome |
+|---|---|---|---|
+| `type` | ignored | ignored | fold |
+| `fragmentType` | ignored | ignored | fold |
+| `owner` | ignored | ignored | fold |
+| `text` | applied | applied | keep, document |
+| `onlyRoots` | applied | applied | keep, document |
+| `childDeviceId` | ignored | ignored | validation error |
+| `ids` | ignored | ignored | validation error |
+
+`Devices.List{Text}` with its own `q` returns exactly the device (after the full-text index has it), so task 5f.4 does not apply: `devices.ListOptions.Text` stays. Choices the design left open: `owner` is folded (`(owner eq 'x')`), and the live test asserts that the folded query selects the right device with `q` and with `query`, so the fold into `query` of `managedobjects.List` is checked on the platform; when both `Query` and `DeviceQuery` are set each gets the conditions; `Devices.List` always sends `q`, so its `IDs` is rejected (error naming `IDs` and `Query`); `ChildAdditionID` and `ChildAssetID` are not in the matrix and are sent as before. The fold helper is the internal package `pkg/c8y/internal/inventoryfold` (`Fold`, `Reject`). The workflow runs the matrix test once more with `-v` as its own step, because `go test ./test/...` prints no log of a passing test.
+
 ### D6 Retryable of a failure before the request (B6)
 
 - `bodydoc.Build`: the `Apply` error returns `retryable = false`; the `ResolveRef` error returns `core.IsTemporary(err)`; the `ResolveBodyRefs` error stays `false` (changed by the Implementation note of 5d2 below: it returns `core.IsTemporary(err)`).

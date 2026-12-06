@@ -4,6 +4,25 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Inventory filters together with a query
+
+Part 5f of the change `openspec/changes/followup-fixes` (round 5). The live matrix `TestLive_InventoryQueryMatrix` sent every inventory list filter together with `q` and with `query` to a real tenant: `type`, `fragmentType`, `owner`, `childDeviceId` and `ids` are ignored, `text` and `onlyRoots` are applied. A list used to send the ignored ones anyway and return too many objects. go-c8y-cli v3 never combines them, so it is unchanged.
+
+* **Breaking** (behavior): `Agents.List` and `ListAll` with a `Query` fold `Type` and `FragmentType` into it (`(type eq 'x') and has(f)`) and send no `type` or `fragmentType` parameter; before, the platform dropped them.
+* **Breaking** (behavior): `ManagedObjects.List`, `ListAll` and `Count` with `Query` or `DeviceQuery` fold `Type`, `FragmentType` and `Owner` into each query that is set. `IDs` and `ChildDeviceID` cannot be expressed in the query language: with `Query` or `DeviceQuery` set the call fails with an error that names both fields (`Retryable == false`) and sends no request. `Text` and `OnlyRoots` are sent as they are.
+* **Breaking** (behavior): `Devices.List` and `ListAll` fail when `IDs` is set (they always send `q`, which makes the platform drop `ids`), without a request. Use `ManagedObjects.List` with `IDs`.
+* `Devices.ListOptions.Text` stays: the platform applies `text` together with `q` (asserted by the live test), and the godoc says the full-text index is asynchronous.
+
+| Before | After |
+|---|---|
+| `Agents.List(ctx, agents.ListOptions{Query: q, Type: "t"})` returned every agent that matches `q` (type dropped) | only the agents of type `t` that match `q` |
+| `ManagedObjects.List(ctx, ListOptions{DeviceQuery: q, Type: "t", Owner: "u"})` returned objects of any type and owner | only objects of type `t` and owner `u` that match `q` |
+| `ManagedObjects.List(ctx, ListOptions{DeviceQuery: q, IDs: ids})` returned every object that matches `q` | `Err` naming `IDs` and `DeviceQuery`, no request; drop the query or put the condition into it |
+| `Devices.List(ctx, devices.ListOptions{IDs: ids})` returned every device | `Err` naming `IDs` and `Query`, no request; use `ManagedObjects.List(ctx, managedobjects.ListOptions{IDs: ids})` |
+
+* Tests: `TestLive_InventoryQueryMatrix` asserts all 14 outcomes and the folded forms (test-live job only); the offline tests `TestAgentsList_FoldsTypeAndFragmentTypeIntoQuery`, `TestManagedObjectsListAndCount_FoldFiltersIntoQuery`, `TestManagedObjectsList_RejectsFiltersThePlatformIgnoresWithQuery` and `TestDevicesList_RejectsIDs` cover the requests.
+* Docs: the options godoc of the three lists and `docs/API_DESIGN.md` (inventory family).
+
 ### Compile cost (fewer methods on Result)
 
 Part 5b of the change `openspec/changes/archive/2026-12-07-compile-cost` (round 5, the maintainer's answer to Q4 is option c). Go compiles every method of `op.Result[T]` for each of its over a hundred instantiations in every package that uses the SDK, so each method removed saves about 131 functions per importing package. go-c8y-cli v3 is updated in the same round (six call sites) and prints the same output.

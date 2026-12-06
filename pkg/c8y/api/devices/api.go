@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -69,10 +70,16 @@ type ListOptions struct {
 	// "has(<FragmentType>)" (the platform ignores the parameter when q is set).
 	FragmentType string `url:"fragmentType,omitempty"`
 
-	// Text is a full-text search, sent as the text parameter next to q.
+	// Text is a full-text search, sent as the text parameter next to q. The
+	// platform applies it together with q (checked by
+	// TestLive_InventoryQueryMatrix); it depends on the full-text index, which
+	// is asynchronous, so a device created a moment ago may not be found yet.
 	Text string `url:"text,omitempty"`
 
-	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
+	// IDs is a read-only collection of managed objects fetched for a given list
+	// of ids, for example "?ids=41,43,68". List always sends q and the platform
+	// ignores ids next to it, so List and ListAll fail when IDs is set: use
+	// ManagedObjects.List with IDs for that.
 	IDs []string `url:"ids,omitempty"`
 
 	// Query is the device query ("q"): the platform adds the device criterion
@@ -95,7 +102,16 @@ var emptyQuery = "$filter=(has(" + FragmentIsDevice + "))"
 // with Items() or Collect(), or use ListAll for every page. With an empty
 // opt.Query the request has q=$filter=(has(c8y_IsDevice)), never an empty q.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
+	if err := rejectIDs(opt); err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
+}
+
+// rejectIDs fails a list with IDs: List always sends a query and the platform
+// ignores ids next to it.
+func rejectIDs(opt ListOptions) error {
+	return inventoryfold.Reject("Query", inventoryfold.Unsupported{Field: "IDs", Set: len(opt.IDs) > 0})
 }
 
 // ListAll returns an iterator for all devices. By default it uses the _id
@@ -124,11 +140,8 @@ func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Ite
 func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	// the platform ignores type and fragmentType when q is set (checked by
 	// TestLive_DevicesList_QueryCombinedWithFilters), so they go into q
-	if opt.Type != "" || opt.FragmentType != "" {
-		q := model.NewInventoryQuery().AddFilterEqStr("type", opt.Type).HasFragment(opt.FragmentType)
-		opt.Query = model.AndFilter(opt.Query, q.Filter...)
-		opt.Type, opt.FragmentType = "", ""
-	}
+	opt.Query = inventoryfold.Fold(opt.Query, inventoryfold.Filters{Type: opt.Type, FragmentType: opt.FragmentType})
+	opt.Type, opt.FragmentType = "", ""
 	if opt.Query == "" {
 		opt.Query = emptyQuery
 	}
@@ -145,7 +158,10 @@ type FindOptions struct {
 
 	FragmentType string `url:"fragmentType,omitempty"`
 
-	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
+	// IDs is a read-only collection of managed objects fetched for a given list
+	// of ids, for example "?ids=41,43,68". List always sends q and the platform
+	// ignores ids next to it, so List and ListAll fail when IDs is set: use
+	// ManagedObjects.List with IDs for that.
 	IDs []string `url:"ids,omitempty"`
 
 	Query string `url:"query,omitempty"`

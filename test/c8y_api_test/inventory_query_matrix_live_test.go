@@ -93,21 +93,21 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 		return run(url.Values{"q": {baseQuery}, "pageSize": {"100"}}) == "{A,B,C}"
 	}, 60*time.Second, 2*time.Second, "the base query must find the three test devices")
 
-	type probe struct {
-		name      string
-		params    url.Values
-		applied   string // outcome when the platform applies the filter
-		assertQ   bool   // outcome with q is known and asserted
-		wantWithQ string
-	}
-	probes := []probe{
-		{name: "type", params: url.Values{"type": {typeA}}, applied: "{A}", assertQ: true, wantWithQ: "{A,B,C}"},
-		{name: "fragmentType", params: url.Values{"fragmentType": {fragmentA}}, applied: "{A}", assertQ: true, wantWithQ: "{A,B,C}"},
-		{name: "text", params: url.Values{"text": {nameA}}, applied: "{A}"},
-		{name: "owner", params: url.Values{"owner": {"ci_qm_nobody_" + suffix}}, applied: "{}"},
-		{name: "onlyRoots", params: url.Values{"onlyRoots": {"true"}}, applied: "{A,B}"},
-		{name: "childDeviceId", params: url.Values{"childDeviceId": {idC}}, applied: "{A}"},
-		{name: "ids", params: url.Values{"ids": {idA + "," + idB}}, applied: "{A,B}"},
+	// The outcome of every parameter is asserted for both q and query, so a
+	// change of the platform fails the job. Ignored: the filter had no effect.
+	const ignored = "{A,B,C}"
+	probes := []struct {
+		name   string
+		params url.Values
+		want   string
+	}{
+		{"type", url.Values{"type": {typeA}}, ignored},
+		{"fragmentType", url.Values{"fragmentType": {fragmentA}}, ignored},
+		{"text", url.Values{"text": {nameA}}, "{A}"},
+		{"owner", url.Values{"owner": {"ci_qm_nobody_" + suffix}}, ignored},
+		{"onlyRoots", url.Values{"onlyRoots": {"true"}}, "{A,B}"},
+		{"childDeviceId", url.Values{"childDeviceId": {idC}}, ignored},
+		{"ids", url.Values{"ids": {idA + "," + idB}}, ignored},
 	}
 	for _, p := range probes {
 		for _, q := range []string{"q", "query"} {
@@ -116,19 +116,56 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 				params[k] = v
 			}
 			got := run(params)
-			verdict := "other"
-			switch got {
-			case p.applied:
-				verdict = "APPLIED"
-			case "{A,B,C}":
-				verdict = "IGNORED"
-			}
-			t.Logf("MATRIX %-14s with %-5s -> %-10s %s (applied would be %s)", p.name, q, got, verdict, p.applied)
-			if p.assertQ && q == "q" {
-				assert.Equal(t, p.wantWithQ, got, "%s with q: the platform ignores it", p.name)
-			}
+			t.Logf("MATRIX %-14s with %-5s -> %s", p.name, q, got)
+			assert.Equal(t, p.want, got, "%s with %s", p.name, q)
 		}
 	}
+
+	// the folded forms select what the ignored parameters do not: the same
+	// conditions as query language, raw and through the SDK
+	t.Run("folded", func(t *testing.T) {
+		for _, q := range []string{"q", "query"} {
+			assert.Equal(t, "{A}", run(url.Values{q: {"$filter=(" + baseQuery[len("$filter="):] + " and (type eq '" + typeA + "'))"}}), "type eq with %s", q)
+			assert.Equal(t, "{A}", run(url.Values{q: {"$filter=(" + baseQuery[len("$filter="):] + " and has(" + fragmentA + "))"}}), "has() with %s", q)
+			assert.Equal(t, "{}", run(url.Values{q: {"$filter=(" + baseQuery[len("$filter="):] + " and (owner eq 'ci_qm_nobody_" + suffix + "'))"}}), "owner eq with %s", q)
+		}
+		collect := func(opt managedobjects.ListOptions) string {
+			opt.PageSize = 100
+			items, err := client.ManagedObjects.List(ctx, opt).Collect()
+			require.NoError(t, err)
+			var got []string
+			for _, it := range items {
+				if l, ok := label[it.ID()]; ok {
+					got = append(got, l)
+				}
+			}
+			sort.Strings(got)
+			return "{" + strings.Join(got, ",") + "}"
+		}
+		for name, base := range map[string]managedobjects.ListOptions{
+			"Query":       {Query: baseQuery},
+			"DeviceQuery": {DeviceQuery: baseQuery},
+		} {
+			withType := base
+			withType.Type = typeA
+			assert.Equal(t, "{A}", collect(withType), "ManagedObjects.List Type with %s", name)
+			withFragment := base
+			withFragment.FragmentType = fragmentA
+			assert.Equal(t, "{A}", collect(withFragment), "ManagedObjects.List FragmentType with %s", name)
+			withOwner := base
+			withOwner.Owner = "ci_qm_nobody_" + suffix
+			assert.Equal(t, "{}", collect(withOwner), "ManagedObjects.List Owner with %s", name)
+
+			withIDs := base
+			withIDs.IDs = []string{idA}
+			res := client.ManagedObjects.List(ctx, withIDs)
+			require.Error(t, res.Err, "IDs with %s", name)
+			assert.Nil(t, res.Request, "no request is made")
+			withChild := base
+			withChild.ChildDeviceID = idC
+			require.Error(t, client.ManagedObjects.List(ctx, withChild).Err, "ChildDeviceID with %s", name)
+		}
+	})
 
 	// text through the SDK: poll until the full-text index finds the device
 	// without q, then see what Devices.List does with Text and its q
@@ -152,4 +189,5 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 		return len(textGot) > 0
 	}, 60*time.Second, 2*time.Second)
 	t.Logf("MATRIX Devices.List{Text} (indexed) -> {%s}", strings.Join(textGot, ","))
+	assert.Equal(t, []string{"A"}, textGot, "Devices.List applies Text together with its q")
 }

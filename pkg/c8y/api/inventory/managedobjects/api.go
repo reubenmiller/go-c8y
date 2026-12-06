@@ -18,6 +18,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -125,15 +126,27 @@ type Service struct {
 
 // ListOptions filter managed object
 type ListOptions struct {
+	// Type filters by managed object type. With Query or DeviceQuery it is
+	// folded into the query as "(type eq '<Type>')": the platform ignores the
+	// type parameter when a query is sent.
 	Type string `url:"type,omitempty"`
 
+	// FragmentType filters by fragment. With Query or DeviceQuery it is folded
+	// into the query as "has(<FragmentType>)" (ignored by the platform
+	// otherwise).
 	FragmentType string `url:"fragmentType,omitempty"`
 
+	// Text is a full-text search. The platform applies it together with a
+	// query.
 	Text string `url:"text,omitempty"`
 
+	// Owner filters by owner. With Query or DeviceQuery it is folded into the
+	// query as "(owner eq '<Owner>')": the platform ignores the owner parameter
+	// when a query is sent.
 	Owner string `url:"owner,omitempty"`
 
-	// OnlyRoots returns only managed objects without a parent.
+	// OnlyRoots returns only managed objects without a parent. The platform
+	// applies it together with a query.
 	OnlyRoots bool `url:"onlyRoots,omitempty"`
 
 	// ChildAdditionID lists the managed objects that have the given child addition.
@@ -143,19 +156,60 @@ type ListOptions struct {
 	ChildAssetID string `url:"childAssetId,omitempty"`
 
 	// ChildDeviceID lists the managed objects that have the given child device.
+	// The platform ignores it when a query is sent and the query language has
+	// no condition for it, so List and Count fail with Query or DeviceQuery set.
 	ChildDeviceID string `url:"childDeviceId,omitempty"`
 
-	// Read-only collection of managed objects fetched for a given list of ids (placeholder {ids}),for example "?ids=41,43,68".
+	// IDs is a read-only collection of managed objects fetched for a given list
+	// of ids, for example "?ids=41,43,68". The platform ignores it when a query
+	// is sent, so List and Count fail with Query or DeviceQuery set.
 	IDs []string `url:"ids,omitempty,comma"`
 
+	// Query is the inventory query ("query").
 	Query string `url:"query,omitempty"`
 
+	// DeviceQuery is the device query ("q").
 	DeviceQuery string `url:"q,omitempty"`
 
 	GetOptions
 
 	// Pagination options
 	pagination.PaginationOptions
+}
+
+// withQueryFilters prepares opt for a request. When a query (Query or
+// DeviceQuery) is set, the platform ignores Type, FragmentType and Owner as
+// separate parameters, so they are folded into each query that is set; IDs and
+// ChildDeviceID cannot be expressed in the query and are rejected. Without a
+// query the options are returned unchanged. No request is made on error.
+func (opt ListOptions) withQueryFilters() (ListOptions, error) {
+	if opt.Query == "" && opt.DeviceQuery == "" {
+		return opt, nil
+	}
+	field := "Query"
+	switch {
+	case opt.Query != "" && opt.DeviceQuery != "":
+		field = "Query and DeviceQuery"
+	case opt.DeviceQuery != "":
+		field = "DeviceQuery"
+	}
+	if err := inventoryfold.Reject(field,
+		inventoryfold.Unsupported{Field: "IDs", Set: len(opt.IDs) > 0},
+		inventoryfold.Unsupported{Field: "ChildDeviceID", Set: opt.ChildDeviceID != ""},
+	); err != nil {
+		return opt, err
+	}
+	f := inventoryfold.Filters{Type: opt.Type, FragmentType: opt.FragmentType, Owner: opt.Owner}
+	if f.Any() {
+		if opt.Query != "" {
+			opt.Query = inventoryfold.Fold(opt.Query, f)
+		}
+		if opt.DeviceQuery != "" {
+			opt.DeviceQuery = inventoryfold.Fold(opt.DeviceQuery, f)
+		}
+		opt.Type, opt.FragmentType, opt.Owner = "", "", ""
+	}
+	return opt, nil
 }
 
 // List managed objects
