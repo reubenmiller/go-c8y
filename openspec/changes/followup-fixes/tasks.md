@@ -25,7 +25,7 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5d (CLI). Pin (CLI PR 5d, size S)
 
-- [ ] 5d.7 Pin the SDK PR 5d head; check whether any command prints `Result.Status` for a missing certificate authority, and if so record `OK` -> `Failed` in docs/proposals/BREAKING_CHANGE_CANDIDATES.md; offline suites with no expectation changes
+- [x] 5d.7 Pin the SDK PR 5d head; check whether any command prints `Result.Status` for a missing certificate authority, and if so record `OK` -> `Failed` in docs/proposals/BREAKING_CHANGE_CANDIDATES.md; offline suites with no expectation changes
 
 ## 5e. Stream close race and example results (SDK PR 5e, size S)
 

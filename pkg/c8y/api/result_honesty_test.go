@@ -15,6 +15,7 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -199,8 +200,8 @@ func TestRetryableMatchesIsTemporary(t *testing.T) {
 // B6: a body which does not marshal fails before a request is sent and is
 // not retryable, on every create path.
 func TestCreateMarshalFailureIsNotRetryable(t *testing.T) {
-	requests := 0
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests++ }))
+	var requests atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { requests.Add(1) }))
 	t.Cleanup(ts.Close)
 	c := newHonestyClient(t, ts.URL)
 	ctx := context.Background()
@@ -242,7 +243,7 @@ func TestCreateMarshalFailureIsNotRetryable(t *testing.T) {
 		assert.Equal(t, op.StatusFailed, r.status, name)
 		assert.False(t, r.retryable, name)
 	}
-	assert.Zero(t, requests, "a body which does not marshal is not sent")
+	assert.Zero(t, requests.Load(), "a body which does not marshal is not sent")
 }
 
 // B6: a device which is looked up by name and the lookup fails with a 503 is
