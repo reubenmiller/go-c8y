@@ -133,7 +133,7 @@ type CreateOptions struct {
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.BulkOperation] {
 	body, err := source.ResolveBodyRefs(ctx, opt.Body, s.resolveGroup, "groupId")
 	if err != nil {
-		return op.Failed[jsonmodels.BulkOperation](err, false)
+		return httpcore.FailedBefore[jsonmodels.BulkOperation](err)
 	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewBulkOperation)
 }

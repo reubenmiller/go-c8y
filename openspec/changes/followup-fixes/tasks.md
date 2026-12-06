@@ -22,6 +22,7 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 - [x] 5d.4 B8: `IgnoreStatusCodes` sets `StatusDuplicate` (409) or `StatusSkipped` and `Idempotent` when it clears an error
 - [x] 5d.5 B8 class tests: status probes with 404, 409 and a new 500 server (both directions of "error implies Failed or Partial" and "Failed implies error"); the go/ast rule against `op.Result` literals with `Err` outside package `op`
 - [x] 5d.6 Offline tests for every scenario of the result-semantics delta; docs/API_DESIGN.md (`Retryable`, the `IgnoreStatusCodes` status); CHANGELOG
+- [x] 5d.8 (follow-up PR 5d2) B6: the `ResolveBodyRefs` error of `bodydoc.Build` and of the bulk operations, notification2 and registration create calls is `Retryable == core.IsTemporary(Err)`; the go/ast rule has no `ResolveBodyRefs` exception; `TestResolverFailureRetryable` covers body references (503, refused connection, 404, 403); design D6 Implementation note
 
 ## 5d (CLI). Pin (CLI PR 5d, size S)
 

@@ -135,7 +135,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			}, "groupId")
 		}
 		if err != nil {
-			return op.Failed[jsonmodels.DeviceRequest](err, false)
+			return httpcore.FailedBefore[jsonmodels.DeviceRequest](err)
 		}
 	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewDeviceRequest)

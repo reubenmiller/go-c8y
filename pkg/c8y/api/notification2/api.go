@@ -241,7 +241,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			body, err = s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
 		}
 		if err != nil {
-			return op.Failed[jsonmodels.Notification2Subscription](err, false)
+			return httpcore.FailedBefore[jsonmodels.Notification2Subscription](err)
 		}
 	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewNotification2Subscription)
