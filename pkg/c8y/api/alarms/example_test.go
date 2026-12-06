@@ -20,7 +20,10 @@ func Example() {
 	defer client.Close()
 	ctx := context.Background()
 
-	client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "sensor-01", "c8y_IsDevice": map[string]any{}}})
+	device := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "sensor-01", "c8y_IsDevice": map[string]any{}}})
+	if device.Err != nil {
+		log.Fatal(device.Err)
+	}
 
 	// The source can be an id, or a resolver reference such as a device name.
 	created := client.Alarms.Create(ctx, alarms.CreateOptions{

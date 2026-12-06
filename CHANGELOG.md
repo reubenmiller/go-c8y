@@ -21,6 +21,13 @@ Part 5d of the change `openspec/changes/followup-fixes` (round 5). A failed resu
 | `IgnoreStatusCodes(422)` on a 422: `Err == nil`, `Status == StatusFailed` | `Err == nil`, `Status == StatusSkipped` (`StatusDuplicate` for 409), `Idempotent == true` |
 | `op.Result[T]{Err: err, ...}` in service code | `op.Failed[T](err, retryable)` or `op.FailedWithStatus[T](err, status, retryable)` |
 
+### Stream close race and example results
+
+Part 5e of the change `openspec/changes/followup-fixes` (round 5). No exported signature or default changes, so there is no migration table.
+
+* Fixed: a `Close` that landed between the `isClosed` check and the context check of a stream could make `Items` yield `context.Canceled` (the cancel `Close` itself causes) instead of ending without an error, as documented. `core.step` re-checks `isClosed()` in both context branches. The streams of `pkg/c8y/api/realtime` and `pkg/c8y/notification2` are built on it and close the stream before they cancel anything, so they needed no change.
+* Examples: the setup calls of the `alarms`, `operations`, `pagination` and `users` examples check their result like the other examples, and the snippets of `docs/API_DESIGN.md` and `docs/proposals/DATAPREP_AND_DTM.md` that dropped an `op.Result` keep it. `TestAPISurfaceRules_ExamplesCheckResults` fails for a statement in an `Example` function, a program under `examples/` or a Go block of README.md and docs/ that calls a method of the client returning `op.Result` and drops it.
+
 ### Compile cost (thin generic methods)
 
 Part 5a of the change `openspec/changes/compile-cost` (round 5). Performance only: no exported signature, behavior or default changes, so there is no migration table, and go-c8y-cli v3 builds against it with no code change.

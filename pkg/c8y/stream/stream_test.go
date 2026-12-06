@@ -205,3 +205,48 @@ func TestOptions_Empty_KeepsAll(t *testing.T) {
 	}
 	assert.Equal(t, 4, n)
 }
+
+// hookCtx runs hook on the n-th call of Err: the moment a Close from another
+// goroutine lands between the isClosed check and the ctxErr call.
+type hookCtx struct {
+	context.Context
+	n    int
+	hook func()
+}
+
+func (h *hookCtx) Err() error {
+	h.n--
+	if h.n == 0 && h.hook != nil {
+		h.hook()
+	}
+	return h.Context.Err()
+}
+
+// A Close which lands between the isClosed check and the ctxErr call at the top
+// of the loop ends the stream without the error of the context it cancelled.
+func TestClose_BetweenChecks_LoopTop_EndsWithoutError(t *testing.T) {
+	hc := &hookCtx{Context: context.Background(), n: 1}
+	s := newTestStream(hc, make(chan string), nil, nil)
+	hc.hook = func() { _ = s.Close() }
+	var errs []error
+	for _, err := range s.Items() {
+		errs = append(errs, err)
+	}
+	assert.Empty(t, errs)
+	assert.NoError(t, s.Err())
+}
+
+// The same Close after the source reported a closed channel.
+func TestClose_BetweenChecks_AfterClosedChannel_EndsWithoutError(t *testing.T) {
+	ch := make(chan string)
+	close(ch)
+	hc := &hookCtx{Context: context.Background(), n: 2}
+	s := newTestStream(hc, ch, nil, nil)
+	hc.hook = func() { _ = s.Close() }
+	var errs []error
+	for _, err := range s.Items() {
+		errs = append(errs, err)
+	}
+	assert.Empty(t, errs)
+	assert.NoError(t, s.Err())
+}

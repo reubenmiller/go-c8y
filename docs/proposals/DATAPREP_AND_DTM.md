@@ -484,13 +484,19 @@ hall := client.DigitalTwin.Assets.SubAssets.GetOrCreate(ctx, "ext:site-berlin", 
 })
 
 // Assign an existing asset. Safe to repeat: the server ignores a repeat.
-client.DigitalTwin.Assets.SubAssets.Assign(ctx, "ext:hall-1", "ext:pump-07", dtm.AssignOptions{})
+if err := client.DigitalTwin.Assets.SubAssets.Assign(ctx, "ext:hall-1", "ext:pump-07", dtm.AssignOptions{}).Err; err != nil {
+    return err
+}
 
 // Assign a device by name. Safe to repeat.
-client.DigitalTwin.Assets.Devices.Assign(ctx, "ext:pump-07", "name:pump-07-controller", dtm.AssignOptions{})
+if err := client.DigitalTwin.Assets.Devices.Assign(ctx, "ext:pump-07", "name:pump-07-controller", dtm.AssignOptions{}).Err; err != nil {
+    return err
+}
 
 // Unassign. Not assigned (server 422 "is not a child of object") -> StatusSkipped.
-client.DigitalTwin.Assets.Devices.Unassign(ctx, "ext:pump-07", "name:pump-07-controller", dtm.UnassignOptions{})
+if err := client.DigitalTwin.Assets.Devices.Unassign(ctx, "ext:pump-07", "name:pump-07-controller", dtm.UnassignOptions{}).Err; err != nil {
+    return err
+}
 
 // Read the tree back
 tree := client.DigitalTwin.Assets.Get(ctx, "ext:site-berlin", dtm.GetOptions{
@@ -523,10 +529,13 @@ res := client.DigitalTwin.Assets.LinkedSeries.Link(ctx, "ext:pump-07", dtm.LinkO
 Several at once (one `POST /linkedSeries` request, add or update by key):
 
 ```go
-client.DigitalTwin.Assets.LinkedSeries.Set(ctx, "ext:pump-07", dtm.SetOptions{Series: []dtm.LinkedSeries{
+set := client.DigitalTwin.Assets.LinkedSeries.Set(ctx, "ext:pump-07", dtm.SetOptions{Series: []dtm.LinkedSeries{
     {Fragment: "c8y_Flow", Series: "F", Label: "Flow rate"},
     {Fragment: "c8y_Pressure", Series: "P", Label: "Outlet pressure"},
 }})
+if set.Err != nil {
+    return set.Err
+}
 ```
 
 Find which assets a device feeds (for example before deleting the device):
