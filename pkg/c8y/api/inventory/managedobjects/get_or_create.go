@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -325,7 +326,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 
 	// Convert state to Result
 	if finalState.err != nil {
-		return op.WithMeta(op.WithMeta(op.WithHTTPStatus(op.Failed[jsonmodels.ManagedObject](finalState.err, true), finalState.httpStatus), "externalID", finalState.externalID), "externalIDType", finalState.externalIDType)
+		return op.WithMeta(op.WithMeta(op.WithHTTPStatus(httpcore.FailedBefore[jsonmodels.ManagedObject](finalState.err), finalState.httpStatus), "externalID", finalState.externalID), "externalIDType", finalState.externalIDType)
 	}
 
 	if finalState.duplicate {

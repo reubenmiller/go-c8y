@@ -67,11 +67,11 @@ if api.IsDeferredExecution(ctx) {
 }
 ```
 
-### Result Methods
+### Result methods and functions
 
 ```go
 // Check if result has deferred execution
-if result.IsDeferred() {
+if op.IsDeferred(result) {
     // Inspect result.Request before executing
 }
 

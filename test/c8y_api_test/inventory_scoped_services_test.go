@@ -162,103 +162,109 @@ func TestScopedServices(t *testing.T) {
 				t.Fatal("Create returned no id")
 			}
 
-			t.Run("list", func(t *testing.T) {
-				res := svc.list(ctx)
-				if res.Err != nil {
-					t.Fatalf("List: %v", res.Err)
-				}
-				if !containsID(res.Seq(), id) {
-					t.Errorf("List does not contain %s", id)
-				}
-				items, err := svc.listAll(ctx)
-				if err != nil {
-					t.Fatalf("ListAll: %v", err)
-				}
-				found := false
-				for _, item := range items {
-					found = found || item.ID() == id
-				}
-				if !found {
-					t.Errorf("ListAll does not contain %s", id)
-				}
-			})
-
-			t.Run("resolve", func(t *testing.T) {
-				cases := []struct {
-					ref        string
-					wantSource string
-				}{
-					{id, ""},
-					{"id:" + id, ""},
-					{"name:" + name, "name"},
-					{svc.queryRef(name), "query"},
-				}
-				for _, tc := range cases {
-					meta := map[string]any{}
-					got, err := svc.resolveID(ctx, tc.ref, meta)
-					if err != nil || got != id {
-						t.Errorf("ResolveID(%q) = %q, %v; want %q", tc.ref, got, err, id)
-					}
-					if source, _ := meta["source"].(string); source != tc.wantSource {
-						t.Errorf("ResolveID(%q) meta source = %q, want %q", tc.ref, source, tc.wantSource)
-					}
-				}
-			})
-
-			t.Run("resolve errors", func(t *testing.T) {
-				var lookupErr *core.LookupError
-
-				_, err := svc.resolveID(ctx, "name:nosuch", nil)
-				if _, _, ok := core.NameNotFound(err); !ok || !core.IsNotFound(err) || !errors.As(err, &lookupErr) {
-					t.Errorf("name not found: got %v, want a lookup error which is a NameNotFoundError", err)
-				}
-				if want := svc.resource + " not found: nosuch"; err == nil || !strings.HasSuffix(err.Error(), want) {
-					t.Errorf("name not found: message %v, want suffix %q", err, want)
-				}
-
-				_, err = svc.resolveID(ctx, "query:name eq 'nosuch'", nil)
-				if !core.IsNotFound(err) || !errors.As(err, &lookupErr) {
-					t.Errorf("query not found: got %v, want a lookup error which is a 404", err)
-				}
-				if _, _, ok := core.NameNotFound(err); ok {
-					t.Errorf("query not found: %v must not be a NameNotFoundError", err)
-				}
-				if want := svc.resource + " not found: name eq 'nosuch'"; err == nil || err.Error() != want {
-					t.Errorf("query not found: message %v, want %q", err, want)
-				}
-
-				_, err = svc.resolveID(ctx, "", nil)
-				if want := "empty " + svc.resource + " reference"; err == nil || err.Error() != want {
-					t.Errorf("empty reference: got %v, want %q", err, want)
-				}
-
-				_, err = svc.resolveID(ctx, "bogus:x", nil)
-				if want := "unknown " + svc.resource + " resolver scheme: \"bogus\""; err == nil || err.Error() != want {
-					t.Errorf("unknown scheme: got %v, want %q", err, want)
-				}
-			})
-
-			t.Run("get update delete by name", func(t *testing.T) {
-				ref := "name:" + name
-				got := svc.get(ctx, ref)
-				if got.Err != nil || got.Data.ID() != id {
-					t.Fatalf("Get(%s) = %v, %v", ref, got.Data.ID(), got.Err)
-				}
-				updated := svc.update(ctx, ref, map[string]any{"description": "updated"})
-				if updated.Err != nil || updated.Data.Get("description").String() != "updated" {
-					t.Fatalf("Update(%s): %v", ref, updated.Err)
-				}
-				if res := svc.delete(ctx, ref); res.Err != nil {
-					t.Fatalf("Delete(%s): %v", ref, res.Err)
-				}
-				if res := svc.get(ctx, id); !core.IsNotFound(res.Err) {
-					t.Errorf("Get after Delete: got %v, want not found", res.Err)
-				}
-				if res := svc.get(ctx, ref); !core.IsNotFound(res.Err) {
-					t.Errorf("Get by name after Delete: got %v, want not found", res.Err)
-				}
-			})
+			t.Run("list", func(t *testing.T) { checkScopedList(t, ctx, svc, id) })
+			t.Run("resolve", func(t *testing.T) { checkScopedResolve(t, ctx, svc, name, id) })
+			t.Run("resolve errors", func(t *testing.T) { checkScopedResolveErrors(t, ctx, svc) })
+			t.Run("get update delete by name", func(t *testing.T) { checkScopedGetUpdateDelete(t, ctx, svc, name, id) })
 		})
+	}
+}
+
+func checkScopedList(t *testing.T, ctx context.Context, svc scopedService, id string) {
+	res := svc.list(ctx)
+	if res.Err != nil {
+		t.Fatalf("List: %v", res.Err)
+	}
+	if !containsID(op.Seq(res), id) {
+		t.Errorf("List does not contain %s", id)
+	}
+	items, err := svc.listAll(ctx)
+	if err != nil {
+		t.Fatalf("ListAll: %v", err)
+	}
+	found := false
+	for _, item := range items {
+		found = found || item.ID() == id
+	}
+	if !found {
+		t.Errorf("ListAll does not contain %s", id)
+	}
+}
+
+func checkScopedResolve(t *testing.T, ctx context.Context, svc scopedService, name, id string) {
+	cases := []struct {
+		ref        string
+		wantSource string
+	}{
+		{id, ""},
+		{"id:" + id, ""},
+		{"name:" + name, "name"},
+		{svc.queryRef(name), "query"},
+	}
+	for _, tc := range cases {
+		meta := map[string]any{}
+		got, err := svc.resolveID(ctx, tc.ref, meta)
+		if err != nil || got != id {
+			t.Errorf("ResolveID(%q) = %q, %v; want %q", tc.ref, got, err, id)
+		}
+		if source, _ := meta["source"].(string); source != tc.wantSource {
+			t.Errorf("ResolveID(%q) meta source = %q, want %q", tc.ref, source, tc.wantSource)
+		}
+	}
+}
+
+func checkScopedResolveErrors(t *testing.T, ctx context.Context, svc scopedService) {
+	var lookupErr *core.LookupError
+
+	_, err := svc.resolveID(ctx, "name:nosuch", nil)
+	if _, _, ok := core.NameNotFound(err); !ok || !core.IsNotFound(err) || !errors.As(err, &lookupErr) {
+		t.Errorf("name not found: got %v, want a lookup error which is a NameNotFoundError", err)
+	}
+	wantErrorMessage(t, "name not found", err, svc.resource+" not found: nosuch", strings.HasSuffix)
+
+	_, err = svc.resolveID(ctx, "query:name eq 'nosuch'", nil)
+	if !core.IsNotFound(err) || !errors.As(err, &lookupErr) {
+		t.Errorf("query not found: got %v, want a lookup error which is a 404", err)
+	}
+	if _, _, ok := core.NameNotFound(err); ok {
+		t.Errorf("query not found: %v must not be a NameNotFoundError", err)
+	}
+	wantErrorMessage(t, "query not found", err, svc.resource+" not found: name eq 'nosuch'", func(got, want string) bool { return got == want })
+
+	_, err = svc.resolveID(ctx, "", nil)
+	wantErrorMessage(t, "empty reference", err, "empty "+svc.resource+" reference", func(got, want string) bool { return got == want })
+
+	_, err = svc.resolveID(ctx, "bogus:x", nil)
+	wantErrorMessage(t, "unknown scheme", err, "unknown "+svc.resource+" resolver scheme: \"bogus\"", func(got, want string) bool { return got == want })
+}
+
+// wantErrorMessage fails the test when err is nil or its message does not
+// match want (match is strings.HasSuffix or an equality).
+func wantErrorMessage(t *testing.T, what string, err error, want string, match func(got, want string) bool) {
+	t.Helper()
+	if err == nil || !match(err.Error(), want) {
+		t.Errorf("%s: message %v, want %q", what, err, want)
+	}
+}
+
+func checkScopedGetUpdateDelete(t *testing.T, ctx context.Context, svc scopedService, name, id string) {
+	ref := "name:" + name
+	got := svc.get(ctx, ref)
+	if got.Err != nil || got.Data.ID() != id {
+		t.Fatalf("Get(%s) = %v, %v", ref, got.Data.ID(), got.Err)
+	}
+	updated := svc.update(ctx, ref, map[string]any{"description": "updated"})
+	if updated.Err != nil || updated.Data.Get("description").String() != "updated" {
+		t.Fatalf("Update(%s): %v", ref, updated.Err)
+	}
+	if res := svc.delete(ctx, ref); res.Err != nil {
+		t.Fatalf("Delete(%s): %v", ref, res.Err)
+	}
+	if res := svc.get(ctx, id); !core.IsNotFound(res.Err) {
+		t.Errorf("Get after Delete: got %v, want not found", res.Err)
+	}
+	if res := svc.get(ctx, ref); !core.IsNotFound(res.Err) {
+		t.Errorf("Get by name after Delete: got %v, want not found", res.Err)
 	}
 }
 

@@ -76,7 +76,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 		// Upload binary if needed
 		url, err := s.uploadBinaryIfNeeded(execCtx, opt.URL, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.FirmwareVersion](err, true)
+			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
 		}
 
 		// Build version body. url and c8y_Global are always written (url empty when
@@ -133,9 +133,8 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	if !source.IsID(opt.FirmwareID) {
 		firmwareResult := s.firmware.Get(ctx, opt.FirmwareID, firmwareitems.GetOptions{})
 		if firmwareResult.Err != nil {
-			return op.Failed[jsonmodels.FirmwareVersion](
+			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](
 				fmt.Errorf("failed to resolve firmware name: %w", firmwareResult.Err),
-				true,
 			)
 		}
 		opt.FirmwareID = firmwareResult.Data.ID()
@@ -366,7 +365,7 @@ func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.FirmwareVersion](err, false)
+		return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
 	}
 	meta["id"] = id
 
@@ -402,7 +401,7 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	meta["id"] = id
 
@@ -438,9 +437,8 @@ func (s *Service) CreateVersion(ctx context.Context, opt CreateVersionOptions) o
 				Name: opt.FirmwareName,
 			})
 			if firmwareResult.Err != nil {
-				return op.Failed[jsonmodels.FirmwareVersion](
+				return httpcore.FailedBefore[jsonmodels.FirmwareVersion](
 					fmt.Errorf("failed to get/create firmware item: %w", firmwareResult.Err),
-					true,
 				)
 			}
 			firmwareID = firmwareResult.Data.ID()
@@ -491,9 +489,8 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 		// Step 1: Delete any existing version (if it exists)
 		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{}).IgnoreNotFound()
 		if deleteResult.Err != nil {
-			return op.Failed[jsonmodels.FirmwareVersion](
+			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](
 				fmt.Errorf("failed to delete existing version: %w", deleteResult.Err),
-				true,
 			)
 		}
 
@@ -545,7 +542,7 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 		// Upload new binary if needed
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.FirmwareVersion](err, true)
+			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
 		}
 
 		// Build update body
@@ -590,7 +587,7 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 
 	// Upload the file
 	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.IsError() {
+	if binaryResult.Err != nil {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
 	}
 

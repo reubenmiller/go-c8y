@@ -2059,7 +2059,7 @@ func (c *Client) loginInternalSSOWithTFA(ctx context.Context, opts LoginOptions)
 		TFACode:   tfaCode,
 		GrantType: logintokens.GrantTypePassword,
 	})
-	if tok.IsError() {
+	if tok.Err != nil {
 		return "", tok.Err
 	}
 	token = tok.Data.AccessToken()
@@ -2113,7 +2113,7 @@ func (c *Client) loginInternalSSO(ctx context.Context) (string, error) {
 		Password:  c.Auth().Password,
 		GrantType: logintokens.GrantTypePassword,
 	})
-	if tok.IsError() {
+	if tok.Err != nil {
 		return "", tok.Err
 	}
 	return tok.Data.AccessToken(), nil

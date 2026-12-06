@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )
@@ -81,7 +82,7 @@ func Test_Resolver_WithDeferredExecution(t *testing.T) {
 
 	// Create a Get request with plain ID - this should still defer
 	plainIDResult := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
-	assert.True(t, plainIDResult.IsDeferred(), "Plain ID should allow deferred execution")
+	assert.True(t, op.IsDeferred(plainIDResult), "Plain ID should allow deferred execution")
 }
 
 func Test_Resolver_DeleteWithName(t *testing.T) {
@@ -93,7 +94,7 @@ func Test_Resolver_DeleteWithName(t *testing.T) {
 	prepared := client.ManagedObjects.Delete(ctx, "deleteMe123", managedobjects.DeleteOptions{})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred())
+	assert.True(t, op.IsDeferred(prepared))
 }
 
 type customTestResolver struct{}

@@ -65,7 +65,7 @@ type ListOptions struct{}
 func (s *Service) List(ctx context.Context, device string, opt ListOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
 	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
-		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+		return httpcore.FailedBefore[jsonmodels.RemoteAccessConfiguration](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listB(id), "", "", jsonmodels.NewRemoteAccessConfiguration)
 }
@@ -89,7 +89,7 @@ type GetOptions struct{}
 func (s *Service) Get(ctx context.Context, device, configurationID string, opt GetOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
 	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
-		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+		return httpcore.FailedBefore[jsonmodels.RemoteAccessConfiguration](err)
 	}
 	return httpcore.Execute(ctx, s.getB(id, configurationID), jsonmodels.NewRemoteAccessConfiguration)
 }
@@ -274,7 +274,7 @@ type CreateOptions struct {
 func (s *Service) Create(ctx context.Context, device string, opt CreateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
 	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
-		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+		return httpcore.FailedBefore[jsonmodels.RemoteAccessConfiguration](err)
 	}
 	return httpcore.Execute(ctx, s.createB(id, opt.Body), jsonmodels.NewRemoteAccessConfiguration)
 }
@@ -302,7 +302,7 @@ type UpdateOptions struct {
 func (s *Service) Update(ctx context.Context, device, configurationID string, opt UpdateOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
 	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
-		return op.Failed[jsonmodels.RemoteAccessConfiguration](err, true)
+		return httpcore.FailedBefore[jsonmodels.RemoteAccessConfiguration](err)
 	}
 	return httpcore.Execute(ctx, s.updateB(id, configurationID, opt), jsonmodels.NewRemoteAccessConfiguration)
 }
@@ -329,7 +329,7 @@ type DeleteOptions struct{}
 func (s *Service) Delete(ctx context.Context, device, configurationID string, opt DeleteOptions) op.Result[core.NoContent] {
 	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
-		return op.Failed[core.NoContent](err, true)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, configurationID))
 }

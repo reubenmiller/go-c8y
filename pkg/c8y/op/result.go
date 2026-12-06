@@ -198,8 +198,21 @@ func Failed[T any](err error, retryable bool) Result[T] {
 	}
 }
 
-// IsDeferred returns true if this result has deferred execution
-func (r Result[T]) IsDeferred() bool {
+// FailedWithStatus creates a failed result of a request which got an HTTP
+// status, or which is reported with one (the not-found error of a lookup that
+// found nothing). It is Failed with HTTPStatus set. Callers copy Attempts,
+// Duration, RequestID and Meta from the call it stands for.
+func FailedWithStatus[T any](err error, httpStatus int, retryable bool) Result[T] {
+	r := Failed[T](err, retryable)
+	r.HTTPStatus = httpStatus
+	return r
+}
+
+// IsDeferred returns true if r has deferred execution: it was built with
+// api.WithDeferredExecution and Execute has not run it yet. It is a function
+// and not a method of Result to keep the method set small (see the package
+// documentation).
+func IsDeferred[T any](r Result[T]) bool {
 	return r.executor != nil
 }
 
@@ -271,17 +284,26 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 	return r
 }
 
-// IgnoreStatusCodes clears the error if the HTTP status is one of codes.
+// IgnoreStatusCodes clears the error if the HTTP status is one of codes. The
+// Status becomes StatusDuplicate for 409 and StatusSkipped for any other code,
+// and Idempotent is set, like IgnoreNotFound and IgnoreConflict do.
 //
-//	result := client.Events.Update(ctx, id, events.UpdateOptions{Body: data}).IgnoreStatusCodes(404, 409)
+//	result := op.IgnoreStatusCodes(client.Events.Update(ctx, id, events.UpdateOptions{Body: data}), 404, 409)
 //
-// Not inlined, see pkg/c8y/internal/compilecost.
+// It is a function and not a method of Result to keep the method set small
+// (see the package documentation). Not inlined, see
+// pkg/c8y/internal/compilecost.
 //
 //go:noinline
-func (r Result[T]) IgnoreStatusCodes(codes ...int) Result[T] {
+func IgnoreStatusCodes[T any](r Result[T], codes ...int) Result[T] {
 	for _, code := range codes {
 		if r.HTTPStatus == code {
 			r.Err = nil
+			r.Status = StatusSkipped
+			if code == http.StatusConflict {
+				r.Status = StatusDuplicate
+			}
+			r.Idempotent = true
 			r = WithMeta(r, "ignoredStatus", code)
 			break
 		}
@@ -299,10 +321,12 @@ func (r Result[T]) IgnoreStatusCodes(codes ...int) Result[T] {
 // success, and neither is a result with a non-nil Err or an empty Status (a
 // deferred result which has not been executed yet).
 //
-// Not inlined, see pkg/c8y/internal/compilecost.
+// It is a function and not a method of Result to keep the method set small
+// (see the package documentation). Not inlined, see
+// pkg/c8y/internal/compilecost.
 //
 //go:noinline
-func (r Result[T]) IsSuccess() bool {
+func IsSuccess[T any](r Result[T]) bool {
 	if r.Err != nil {
 		return false
 	}
@@ -311,16 +335,6 @@ func (r Result[T]) IsSuccess() bool {
 		return true
 	}
 	return false
-}
-
-// IsError returns true if the result contains an error
-func (r Result[T]) IsError() bool {
-	return r.Err != nil || r.Status == StatusFailed
-}
-
-// IsNotFound returns true if the HTTP status is 404
-func (r Result[T]) IsNotFound() bool {
-	return r.HTTPStatus == 404
 }
 
 // Unwrap returns the data and error in the standard Go two-value form,
@@ -386,14 +400,14 @@ func (r Result[T]) Items() iter.Seq2[T, error] {
 
 // Combine merges two results, preferring errors
 func Combine[T, U, V any](r1 Result[T], r2 Result[U], fn func(T, U) V) Result[V] {
-	if r1.IsError() {
+	if r1.Err != nil {
 		return Result[V]{
 			Status:    r1.Status,
 			Err:       r1.Err,
 			Timestamp: time.Now(),
 		}
 	}
-	if r2.IsError() {
+	if r2.Err != nil {
 		return Result[V]{
 			Status:    r2.Status,
 			Err:       r2.Err,

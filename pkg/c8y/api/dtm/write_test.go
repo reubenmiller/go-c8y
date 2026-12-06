@@ -219,8 +219,8 @@ func TestAssetUpsert(t *testing.T) {
 		prepared := f.client().Assets.Upsert(ctx, "pump-07", dtm.CreateOptions{
 			Body: map[string]any{"name": "Pump 07"},
 		})
-		if !prepared.IsDeferred() || len(f.reqs()) != 0 {
-			t.Fatalf("deferred=%v requests=%d", prepared.IsDeferred(), len(f.reqs()))
+		if !op.IsDeferred(prepared) || len(f.reqs()) != 0 {
+			t.Fatalf("deferred=%v requests=%d", op.IsDeferred(prepared), len(f.reqs()))
 		}
 		wantStatus(t, prepared.Execute(context.Background()), op.StatusSkipped)
 	})

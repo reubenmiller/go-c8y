@@ -269,7 +269,7 @@ func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Application](err, false)
+		return httpcore.FailedBefore[jsonmodels.Application](err)
 	}
 
 	return httpcore.Execute(ctx, s.getB(resolvedID), jsonmodels.NewApplication, meta)
@@ -322,7 +322,7 @@ func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Application](err, false)
+		return httpcore.FailedBefore[jsonmodels.Application](err)
 	}
 
 	return httpcore.Execute(ctx, s.updateB(resolvedID, opt.Body), jsonmodels.NewApplication, meta)
@@ -357,7 +357,7 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)
@@ -391,7 +391,7 @@ func (s *Service) Copy(ctx context.Context, id string, opt CopyOptions) op.Resul
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Application](err, false)
+		return httpcore.FailedBefore[jsonmodels.Application](err)
 	}
 
 	return httpcore.Execute(ctx, s.copyB(resolvedID, opt), jsonmodels.NewApplication, meta)
@@ -439,7 +439,7 @@ func (s *Service) Unsubscribe(ctx context.Context, tenantID string, id string, o
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.unsubscribeB(tenantID, resolvedID), meta)
@@ -472,7 +472,7 @@ func (s *Service) Upload(ctx context.Context, id string, opt UploadOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Application](err, false)
+		return httpcore.FailedBefore[jsonmodels.Application](err)
 	}
 
 	return httpcore.Execute(ctx, s.uploadB(resolvedID, core.UploadFileOptions(opt)), jsonmodels.NewApplication, meta)
@@ -497,7 +497,7 @@ type ListBinariesOptions struct{}
 func (s *Service) ListBinaries(ctx context.Context, id string, opt ListBinariesOptions) op.Result[jsonmodels.ApplicationBinary] {
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.ApplicationBinary](err, false)
+		return httpcore.FailedBefore[jsonmodels.ApplicationBinary](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listBinariesB(resolvedID), "attachments", types.ResponseFieldStatistics, jsonmodels.NewApplicationBinary)
 }
@@ -521,7 +521,7 @@ type DeleteBinaryOptions struct{}
 func (s *Service) DeleteBinary(ctx context.Context, id string, binaryID string, opt DeleteBinaryOptions) op.Result[core.NoContent] {
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, nil)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.deleteBinaryB(resolvedID, binaryID))
 }

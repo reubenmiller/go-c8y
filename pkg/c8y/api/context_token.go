@@ -141,7 +141,7 @@ func (c *Client) fetchTokenFor(auth authentication.AuthOptions) (*authentication
 		Password:  auth.Password,
 		GrantType: logintokens.GrantTypePassword,
 	})
-	if tok.IsError() {
+	if tok.Err != nil {
 		return nil, tok.Err
 	}
 	raw := tok.Data.AccessToken()

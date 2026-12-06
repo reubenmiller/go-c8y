@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -50,7 +51,7 @@ func Test_UserRoles_Users_List_Pagination(t *testing.T) {
 
 	prepared := client.UserRoles.Users.List(ctx, "user1", opts)
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.RawQuery, "pageSize=5")
 	assert.Contains(t, prepared.Request.URL.RawQuery, "withTotalElements=true")

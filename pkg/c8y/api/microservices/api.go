@@ -269,7 +269,7 @@ func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Microservice](err, false)
+		return httpcore.FailedBefore[jsonmodels.Microservice](err)
 	}
 
 	return httpcore.Execute(ctx, s.getB(resolvedID), jsonmodels.NewMicroservice, meta)
@@ -324,7 +324,7 @@ func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Microservice](err, false)
+		return httpcore.FailedBefore[jsonmodels.Microservice](err)
 	}
 
 	return httpcore.Execute(ctx, s.updateB(resolvedID, opt.Body), jsonmodels.NewMicroservice, meta)
@@ -357,7 +357,7 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)
@@ -412,7 +412,7 @@ func (s *Service) Unsubscribe(ctx context.Context, tenantID string, id string, o
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.unsubscribeB(tenantID, resolvedID), meta)
@@ -495,7 +495,7 @@ func (s *Service) Upload(ctx context.Context, id string, opt UploadOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.MicroserviceBinary](err, false)
+		return httpcore.FailedBefore[jsonmodels.MicroserviceBinary](err)
 	}
 
 	return httpcore.Execute(ctx, s.uploadB(resolvedID, core.UploadFileOptions(opt)), jsonmodels.NewMicroserviceBinary, meta)

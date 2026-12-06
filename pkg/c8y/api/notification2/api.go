@@ -193,7 +193,7 @@ func (s *Service) resolveSource(ctx context.Context, source string) (string, err
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Notification2Subscription] {
 	resolved, err := s.resolveSource(ctx, opt.Source)
 	if err != nil {
-		return op.Failed[jsonmodels.Notification2Subscription](err, true)
+		return httpcore.FailedBefore[jsonmodels.Notification2Subscription](err)
 	}
 	opt.Source = resolved
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewNotification2Subscription)
@@ -277,7 +277,7 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 func (s *Service) DeleteBySource(ctx context.Context, opt DeleteBySourceOptions) op.Result[core.NoContent] {
 	resolved, err := s.resolveSource(ctx, opt.Source)
 	if err != nil {
-		return op.Failed[core.NoContent](err, true)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	opt.Source = resolved
 	return httpcore.ExecuteNoContent(ctx, s.deleteBySourceB(opt))

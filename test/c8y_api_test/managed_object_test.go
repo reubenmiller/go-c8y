@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -192,7 +193,7 @@ func Test_ManagedObject_GetOrCreateByNameExists_Deferred(t *testing.T) {
 		"foo": "bar",
 	}})
 
-	assert.True(t, req.IsDeferred())
+	assert.True(t, op.IsDeferred(req))
 	assert.NotEmpty(t, req.Meta["operation"])
 
 	result := req.Execute(context.Background())
@@ -212,7 +213,7 @@ func Test_ManagedObject_GetOrCreateByNameNotExists_Deferred(t *testing.T) {
 		"foo": "bar",
 	}})
 
-	assert.True(t, req.IsDeferred())
+	assert.True(t, op.IsDeferred(req))
 	assert.NotEmpty(t, req.Meta["operation"])
 	result := req.Execute(context.Background())
 	t.Cleanup(func() {

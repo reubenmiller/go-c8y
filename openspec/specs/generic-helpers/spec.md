@@ -15,7 +15,7 @@ Defines the generic convenience API on results, iterators and JSON documents (Go
 - **THEN** `r.Map(fn)` does not call `fn` and returns a result with the same error
 
 ### Requirement: Typed decoding
-`op.Result[T]` SHALL provide `Decode[U any]() (U, error)`, `IterAs[U any]() iter.Seq2[U, error]`, `Collect() ([]T, error)`, and `Seq() iter.Seq[T]` (the non-panicking replacement for `op.Iter`). `jsondoc.JSONDoc` SHALL provide `Decode[U any]() (U, error)`, `GetAs[U any](key string) (U, error)`, and `Fragment[U interface{ FragmentKey() string }]() (U, error)`, available on every `jsonmodels` type through embedding. The constraint is written structurally so `jsondoc` does not import `model`; every `model.Fragment` satisfies it.
+`op.Result[T]` SHALL provide `Decode[U any]() (U, error)`, `IterAs[U any]() iter.Seq2[U, error]`, and `Collect() ([]T, error)`. Package `op` SHALL provide `Seq[T any](r Result[T]) iter.Seq[T]` (the non-panicking replacement for `op.Iter`), a package function and not a method, so that it is only compiled where it is called (see the `compile-cost` capability). `jsondoc.JSONDoc` SHALL provide `Decode[U any]() (U, error)`, `GetAs[U any](key string) (U, error)`, and `Fragment[U interface{ FragmentKey() string }]() (U, error)`, available on every `jsonmodels` type through embedding. The constraint is written structurally so `jsondoc` does not import `model`; every `model.Fragment` satisfies it.
 
 #### Scenario: Decode a managed object into a user struct
 - **WHEN** `client.ManagedObjects.Get(ctx, id, opts).Decode[MyDevice]()` is called
@@ -32,6 +32,10 @@ Defines the generic convenience API on results, iterators and JSON documents (Go
 #### Scenario: Result without raw JSON
 - **WHEN** `Decode[MyDevice]()` is called on a `Result[int64]`
 - **THEN** it returns an error saying the result data has no JSON document
+
+#### Scenario: Items of a result as a plain sequence
+- **WHEN** `op.Seq(r)` is ranged over for a list result with 3 items
+- **THEN** it yields the 3 items, and `r.Seq()` does not compile
 
 ### Requirement: Iterator transformation methods
 `pagination.Iterator[T]` SHALL provide `Map[R any](fn func(T) R) iter.Seq2[R, error]` and `As[U any]() iter.Seq2[U, error]`, which preserve pagination and stop at the first page error.

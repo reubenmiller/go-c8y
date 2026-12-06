@@ -36,7 +36,7 @@ func errorResult[T, R any](r Result[T]) Result[R] {
 //
 //	names := result.Map(func(mo jsonmodels.ManagedObject) string { return mo.Name() })
 func (r Result[T]) Map[R any](fn func(T) R) Result[R] {
-	if r.IsError() {
+	if r.Err != nil {
 		return errorResult[T, R](r)
 	}
 	out := errorResult[T, R](r)
@@ -47,7 +47,7 @@ func (r Result[T]) Map[R any](fn func(T) R) Result[R] {
 // FlatMap chains another operation on the result's data. fn is not called for
 // a failed result; the error is kept.
 func (r Result[T]) FlatMap[R any](fn func(T) Result[R]) Result[R] {
-	if r.IsError() {
+	if r.Err != nil {
 		return errorResult[T, R](r)
 	}
 	return fn(r.Data)
@@ -106,10 +106,12 @@ func (r Result[T]) IterAs[U any]() iter.Seq2[U, error] {
 // Seq iterates the items of a collection result, stopping at the first error.
 // Use Items to see errors.
 //
-// Not inlined, see pkg/c8y/internal/compilecost.
+// It is a function and not a method of Result to keep the method set small
+// (see the package documentation). Not inlined, see
+// pkg/c8y/internal/compilecost.
 //
 //go:noinline
-func (r Result[T]) Seq() iter.Seq[T] {
+func Seq[T any](r Result[T]) iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for item, err := range r.Items() {
 			if err != nil || !yield(item) {

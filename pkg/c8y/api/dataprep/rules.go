@@ -338,7 +338,7 @@ func (s *RuleService) waitDeployed(ctx context.Context, name string, since time.
 		}
 		select {
 		case <-ctx.Done():
-			return op.Failed[jsonmodels.DataPrepRule](fmt.Errorf("rule %q: deployment did not finish within %s: %w", name, opt.Timeout, ctx.Err()), true)
+			return httpcore.FailedBefore[jsonmodels.DataPrepRule](fmt.Errorf("rule %q: deployment did not finish within %s: %w", name, opt.Timeout, ctx.Err()))
 		case <-time.After(interval):
 		}
 	}

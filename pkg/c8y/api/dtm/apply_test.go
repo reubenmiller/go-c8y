@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testclient"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
@@ -616,8 +617,8 @@ func TestApplyDeferred(t *testing.T) {
 	m, _ := dtm.LoadModel(writeModel(t))
 	ctx := api.WithDeferredExecution(context.Background(), true)
 	prepared := f.client().Apply(ctx, dtm.ApplyOptions{Body: m})
-	if !prepared.IsDeferred() || f.writeCount() != 0 {
-		t.Fatalf("deferred=%v writes=%d", prepared.IsDeferred(), f.writeCount())
+	if !op.IsDeferred(prepared) || f.writeCount() != 0 {
+		t.Fatalf("deferred=%v writes=%d", op.IsDeferred(prepared), f.writeCount())
 	}
 	if res := prepared.Execute(context.Background()); res.Err != nil || res.Data.Changes() == 0 {
 		t.Errorf("execute: %v", res.Err)

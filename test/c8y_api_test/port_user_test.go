@@ -15,6 +15,7 @@ import (
 	userrolesusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -350,7 +351,7 @@ func Test_AssignRoleToUser(t *testing.T) {
 	require.NoError(t, groupsResult.Err)
 	assert.Equal(t, 200, groupsResult.HTTPStatus)
 	assert.GreaterOrEqual(t, groupsResult.Data.Length(), 1)
-	for item := range groupsResult.Seq() {
+	for item := range op.Seq(groupsResult) {
 		val := item.ID()
 		require.NotEmpty(t, val)
 	}

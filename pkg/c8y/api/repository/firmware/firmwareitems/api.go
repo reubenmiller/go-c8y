@@ -186,7 +186,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			AddChildAddition: opt.File.IsSet(),
 		})
 
-		if result.IsError() {
+		if result.Err != nil {
 			return op.Failed[jsonmodels.Firmware](result.Err, result.Retryable)
 		}
 
@@ -195,7 +195,6 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Data:       jsonmodels.NewFirmware(result.Data.Bytes()),
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
-			Err:        result.Err,
 			Meta:       result.Meta,
 			DryRun:     result.DryRun,
 			Request:    result.Request,
@@ -219,7 +218,7 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 
 	// Upload the file
 	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.IsError() {
+	if binaryResult.Err != nil {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
 	}
 
@@ -466,7 +465,7 @@ func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Firmware](err, false)
+		return httpcore.FailedBefore[jsonmodels.Firmware](err)
 	}
 	meta["id"] = id
 
@@ -491,7 +490,7 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	meta["id"] = id
 
@@ -541,7 +540,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 		if opt.URL != "" || opt.File.FilePath != "" {
 			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 			if err != nil {
-				return op.Failed[jsonmodels.Firmware](err, true)
+				return httpcore.FailedBefore[jsonmodels.Firmware](err)
 			}
 			if url != "" {
 				updateBody["url"] = url
@@ -553,7 +552,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
 						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
-						if additionResult.IsError() {
+						if additionResult.Err != nil {
 							// Don't fail the update if child addition fails, just note in meta
 							updateBody["_childAdditionError"] = additionResult.Err.Error()
 						}

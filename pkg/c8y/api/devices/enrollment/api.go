@@ -124,7 +124,7 @@ func executeWithCertParse(ctx context.Context, req *httpcore.TryRequest) op.Resu
 	}
 
 	if err != nil {
-		result := op.Failed[X509Certificate](err, true)
+		result := httpcore.FailedBefore[X509Certificate](err)
 		if resp != nil {
 			result = op.WithHTTPStatus(op.WithDuration(result, resp.Duration()), resp.StatusCode())
 		} else {

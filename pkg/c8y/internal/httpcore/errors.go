@@ -107,3 +107,16 @@ func failed[T any](err error, retryable bool) op.Result[T] {
 	}
 	return op.Failed[T](err, retryable)
 }
+
+// FailedBefore returns the failed result of a step which ran before the
+// request was sent (resolving a device or an external id, uploading a binary
+// first). The result is retryable when the step failed in a way which goes
+// away on its own (core.IsTemporary), for example a timeout or a 5xx response
+// of a lookup, and not retryable for a marshal, validation or not-found error.
+//
+// Use op.Failed(err, false) for an error which a retry can not fix, for example
+// a body which does not marshal. A literal true is rejected by
+// TestAPISurfaceRules.
+func FailedBefore[T any](err error) op.Result[T] {
+	return op.Failed[T](err, core.IsTemporary(err))
+}

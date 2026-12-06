@@ -12,6 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
 )
 
@@ -183,5 +184,62 @@ func TestGet_NotFoundIsAnAPIError(t *testing.T) {
 	}
 	if !strings.Contains(res.Err.Error(), "no certificate authority found") {
 		t.Errorf("message = %q", res.Err.Error())
+	}
+	if res.Status != op.StatusFailed || res.HTTPStatus != http.StatusNotFound || res.Retryable {
+		t.Errorf("Status = %s, HTTPStatus = %d, Retryable = %v, want Failed, 404, false", res.Status, res.HTTPStatus, res.Retryable)
+	}
+	if res.Attempts != 1 {
+		t.Errorf("Attempts = %d, want the attempts of the list call (1)", res.Attempts)
+	}
+}
+
+// Without a CA, Delete is the not-found error of the lookup, with the Failed
+// status, and the caller opts in with IgnoreNotFound.
+func TestDelete_NoCAIsNotFound(t *testing.T) {
+	var requests []string
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"certificates":[]}`))
+	})
+	defer closeFn()
+
+	res := svc.Delete(context.Background(), DeleteOptions{Tenant: "t123"})
+	if !core.ErrHasStatus(res.Err, http.StatusNotFound) || res.Status != op.StatusFailed || res.HTTPStatus != http.StatusNotFound {
+		t.Fatalf("Delete without a CA: err = %v, Status = %s, HTTPStatus = %d", res.Err, res.Status, res.HTTPStatus)
+	}
+	if res.Attempts != 1 {
+		t.Errorf("Attempts = %d, want 1", res.Attempts)
+	}
+	ignored := res.IgnoreNotFound()
+	if ignored.Err != nil || ignored.Status != op.StatusSkipped {
+		t.Errorf("IgnoreNotFound: err = %v, Status = %s, want Skipped", ignored.Err, ignored.Status)
+	}
+	if len(requests) != 1 {
+		t.Errorf("requests = %v, want only the lookup", requests)
+	}
+}
+
+// With a CA, Delete removes it by its fingerprint.
+func TestDelete_ByFingerprint(t *testing.T) {
+	var requests []string
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"certificates":[{"fingerprint":"` + fingerprintA + `"}]}`))
+	})
+	defer closeFn()
+
+	res := svc.Delete(context.Background(), DeleteOptions{Tenant: "t123"})
+	if res.Err != nil {
+		t.Fatalf("Delete: %v", res.Err)
+	}
+	want := "DELETE /tenant/tenants/t123/trusted-certificates/" + fingerprintA
+	if len(requests) != 2 || requests[1] != want {
+		t.Errorf("requests = %v, want the lookup and %q", requests, want)
 	}
 }

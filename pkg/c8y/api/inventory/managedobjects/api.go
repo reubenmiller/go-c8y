@@ -73,7 +73,7 @@ func newService(s *httpcore.Service) *Service {
 			return "", nil, result.Err
 		}
 
-		for item := range result.Seq() {
+		for item := range op.Seq(result) {
 			return item.ID(), map[string]any{
 				"id":    item.ID(),
 				"name":  item.Name(),
@@ -472,7 +472,7 @@ func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeS
 	if id != "" && id != "*" && !source.IsID(id) {
 		resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
-			return op.Failed[*ManagedObjectStream](err, false)
+			return httpcore.FailedBefore[*ManagedObjectStream](err)
 		}
 		id = resolvedID
 	}

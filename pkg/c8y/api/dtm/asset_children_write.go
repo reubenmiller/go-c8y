@@ -19,7 +19,7 @@ func (s *SubAssetService) Create(ctx context.Context, parent string, opt CreateO
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, parent, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.createB(id, opt.Body), jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -49,7 +49,7 @@ func (s *SubAssetService) GetOrCreate(ctx context.Context, parent, externalID st
 		}
 		parentID, err := s.assets.ResolveID(ctx, parent, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+			return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 		}
 
 		existing := s.assets.GetByExternalID(ctx, externalID, GetByExternalIDOptions{})
@@ -90,7 +90,7 @@ func (s *SubAssetService) Assign(ctx context.Context, parent, child string, opt 
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.assets.linkB(resty.MethodPost, apiSubAsset, paramSubAssetID, parentID, childID), jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -103,7 +103,7 @@ func (s *SubAssetService) Unassign(ctx context.Context, parent, child string, op
 	meta := map[string]any{}
 	parentID, childID, err := s.assets.resolvePair(ctx, parent, child, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.assets.linkB(resty.MethodDelete, apiSubAsset, paramSubAssetID, parentID, childID), meta)
 }
@@ -115,7 +115,7 @@ func (s *AssetDeviceService) Assign(ctx context.Context, asset string, device st
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.assets.linkB(resty.MethodPost, apiAssetDevice, paramDeviceID, assetID, deviceID), jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -128,7 +128,7 @@ func (s *AssetDeviceService) Unassign(ctx context.Context, asset string, device 
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, device, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.assets.linkB(resty.MethodDelete, apiAssetDevice, paramDeviceID, assetID, deviceID), meta)
 }

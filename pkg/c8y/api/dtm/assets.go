@@ -100,7 +100,7 @@ func (s *AssetService) Get(ctx context.Context, ref string, opt GetOptions) op.R
 	meta := map[string]any{}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -253,7 +253,7 @@ func (s *AssetService) lookupOne(ctx context.Context, query, label, source strin
 		return "", res.Err
 	}
 	var found []jsonmodels.DigitalTwinAsset
-	for item := range res.Seq() {
+	for item := range op.Seq(res) {
 		found = append(found, item)
 	}
 	switch len(found) {

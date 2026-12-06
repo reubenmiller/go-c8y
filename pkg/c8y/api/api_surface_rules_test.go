@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -15,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	notification2api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/realtime"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -431,7 +433,8 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 // swallowedStatus returns what an exported method does to hide a status from
 // its caller (rule R10): a return which ends with .IgnoreNotFound(),
 // .IgnoreConflict() or .IgnoreStatusCodes(...), and a call of op.Skipped with
-// the reason "not found".
+// the reason "not found". IgnoreStatusCodes is the function op.IgnoreStatusCodes
+// (a return which calls it, however it is qualified, is caught like the methods).
 func swallowedStatus(fd *ast.FuncDecl) []string {
 	var msgs []string
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
@@ -469,11 +472,12 @@ func TestAPISurfaceRules_FindsSwallowedStatus(t *testing.T) {
 	}
 	assert.NotEmpty(t, swallowedStatus(parse(`return httpcore.ExecuteNoContent(ctx, req).IgnoreNotFound()`)))
 	assert.NotEmpty(t, swallowedStatus(parse(`return httpcore.Execute(ctx, req, f).IgnoreConflict()`)))
-	assert.NotEmpty(t, swallowedStatus(parse(`return httpcore.Execute(ctx, req, f).IgnoreStatusCodes(404, 409)`)))
+	assert.NotEmpty(t, swallowedStatus(parse(`return op.IgnoreStatusCodes(httpcore.Execute(ctx, req, f), 404, 409)`)))
 	assert.NotEmpty(t, swallowedStatus(parse(`return op.Skipped(core.NoContent{}, "not found")`)))
 	assert.NotEmpty(t, swallowedStatus(parse(`return func() op.Result { return exec().IgnoreNotFound() }()`)), "a call whose result is returned from a function literal")
 	assert.Empty(t, swallowedStatus(parse(`return httpcore.ExecuteNoContent(ctx, req)`)))
 	assert.Empty(t, swallowedStatus(parse(`result := s.Update(ctx).IgnoreConflict(); return result`)), "an internal step assigns the result")
+	assert.Empty(t, swallowedStatus(parse(`result := op.IgnoreStatusCodes(s.Update(ctx), 409); return result`)), "an internal step assigns the result of op.IgnoreStatusCodes")
 	assert.Empty(t, swallowedStatus(parse(`return op.Skipped(data, "no changes detected")`)))
 }
 
@@ -702,6 +706,29 @@ func TestAPISurfaceRules_StreamsHaveNoRemovedMethods(t *testing.T) {
 	assert.True(t, ok, "the Notification 2.0 stream adds AcknowledgeMessage")
 	_, ok = reflect.TypeOf(&realtime.StreamData[string]{}).MethodByName("RealtimeAction")
 	assert.True(t, ok)
+}
+
+// compile-cost: every method of op.Result is compiled for each of its over a
+// hundred instantiations in every package that imports the SDK, so the method
+// set is fixed; the rest are package functions of op (see the package
+// documentation of op). The generic methods (Map, FlatMap, Decode, IterAs) are
+// not part of a type's method set and cost nothing until they are called.
+func TestAPISurfaceRules_ResultMethodSet(t *testing.T) {
+	want := []string{"Collect", "Documents", "Execute", "First", "IgnoreConflict", "IgnoreNotFound", "Items", "RawBody", "Unwrap"}
+	typ := reflect.TypeOf(op.Result[int]{})
+	var got []string
+	for i := range typ.NumMethod() {
+		got = append(got, typ.Method(i).Name)
+	}
+	sort.Strings(got)
+	assert.Equal(t, want, got, "the method set of op.Result is fixed: a new method costs about 130 functions in every package that imports the SDK, so add a function to package op instead (see the op package documentation, and go test ./pkg/c8y/internal/compilecost)")
+
+	// the package functions which replace the removed methods
+	r := op.Result[int]{Status: op.StatusOK}
+	assert.True(t, op.IsSuccess(r))
+	assert.False(t, op.IsDeferred(r))
+	assert.Equal(t, 404, op.IgnoreStatusCodes(op.FailedWithStatus[int](errors.New("x"), 404, false), 404).HTTPStatus)
+	assert.NotNil(t, op.Seq(r))
 }
 
 // ResolveID names, on small declarations.

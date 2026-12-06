@@ -82,7 +82,7 @@ func TestList(t *testing.T) {
 	})
 	require.NoError(t, res.Err)
 	var keys []string
-	for item := range res.Seq() {
+	for item := range op.Seq(res) {
 		keys = append(keys, item.Key())
 	}
 	assert.Equal(t, []string{"linux-fleet"}, keys)

@@ -41,7 +41,7 @@ func Update[T any](
 	meta := map[string]any{"identifier": ref}
 	id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, meta)
 	if err != nil {
-		return op.Failed[T](err, false)
+		return httpcore.FailedBefore[T](err)
 	}
 	meta["id"] = id
 
@@ -107,7 +107,7 @@ func GetOrCreate[T any](ctx context.Context, operation string, find Find[T], cre
 			},
 			func(ctx context.Context) op.Result[T] {
 				if findErr != nil {
-					return op.Failed[T](findErr, false)
+					return httpcore.FailedBefore[T](findErr)
 				}
 				return create(ctx)
 			})
@@ -136,7 +136,7 @@ func Upsert[T any](
 			update,
 			func(ctx context.Context) op.Result[T] {
 				if findErr != nil {
-					return op.Failed[T](findErr, false)
+					return httpcore.FailedBefore[T](findErr)
 				}
 				return create(ctx)
 			})
@@ -204,7 +204,7 @@ func SetURL(body any, url string) (any, error) {
 // request to be meaningful.
 func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file core.UploadFileOptions) (any, string, error) {
 	res := bins.Create(ctxhelpers.ResolutionContext(ctx), binaries.CreateOptions(file))
-	if res.IsError() {
+	if res.Err != nil {
 		return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
 	}
 	out, err := SetURL(body, res.Data.Self())
@@ -293,7 +293,7 @@ func CreateFromBody[T interface{ ID() string }](
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
 		body, binaryID, err := UploadAndSetURL(execCtx, w.Binaries, body, file)
 		if err != nil {
-			return op.Failed[T](err, true)
+			return httpcore.FailedBefore[T](err)
 		}
 		body, err = finish(body)
 		if err != nil {

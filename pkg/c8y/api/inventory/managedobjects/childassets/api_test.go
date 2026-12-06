@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
 )
 
@@ -37,7 +38,7 @@ func TestListPlucksReferences(t *testing.T) {
 		t.Errorf("list path = %q", path)
 	}
 	var ids []string
-	for item := range res.Seq() {
+	for item := range op.Seq(res) {
 		ids = append(ids, item.ID())
 	}
 	if strings.Join(ids, ",") != "11,12" {

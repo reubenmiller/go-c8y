@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/devicestatistics"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -39,14 +40,14 @@ func Test_DeviceStatistics_Monthly_RequestInspection(t *testing.T) {
 		Date:   "2024-01-01",
 	})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodGet, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/tenant/statistics/device/t123/monthly/2024-01-01")
 
 	// Execute with dry run to confirm full round-trip
 	result := prepared.Execute(api.WithDryRun(context.Background(), true))
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -60,7 +61,7 @@ func Test_DeviceStatistics_Monthly_DeviceIDFilter(t *testing.T) {
 		DeviceID: "12345",
 	})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.Path, "/tenant/statistics/device/t123/monthly/2024-01-01")
 	assert.Contains(t, prepared.Request.URL.RawQuery, "deviceId=12345")
@@ -79,7 +80,7 @@ func Test_DeviceStatistics_Monthly_Pagination(t *testing.T) {
 
 	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, opts)
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.RawQuery, "pageSize=10")
 	assert.Contains(t, prepared.Request.URL.RawQuery, "withTotalPages=true")
@@ -111,14 +112,14 @@ func Test_DeviceStatistics_Daily_RequestInspection(t *testing.T) {
 		Date:   "2024-01-15",
 	})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodGet, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/tenant/statistics/device/t123/daily/2024-01-15")
 
 	// Execute with dry run
 	result := prepared.Execute(api.WithDryRun(context.Background(), true))
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -132,7 +133,7 @@ func Test_DeviceStatistics_Daily_DeviceIDFilter(t *testing.T) {
 		DeviceID: "67890",
 	})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.Path, "/tenant/statistics/device/t123/daily/2024-01-15")
 	assert.Contains(t, prepared.Request.URL.RawQuery, "deviceId=67890")
@@ -150,7 +151,7 @@ func Test_DeviceStatistics_Daily_Pagination(t *testing.T) {
 
 	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, opts)
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.RawQuery, "pageSize=20")
 }

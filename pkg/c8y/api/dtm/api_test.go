@@ -131,7 +131,7 @@ func mustOK[T any](t *testing.T, r op.Result[T]) T {
 
 func collect[T any](r op.Result[T]) []T {
 	var out []T
-	for item := range r.Seq() {
+	for item := range op.Seq(r) {
 		out = append(out, item)
 	}
 	return out
@@ -299,7 +299,7 @@ func TestDeferredGetResolvesButDoesNotSend(t *testing.T) {
 	if prepared.Err != nil {
 		t.Fatalf("prepare: %v", prepared.Err)
 	}
-	if !prepared.IsDeferred() {
+	if !op.IsDeferred(prepared) {
 		t.Fatal("result is not deferred")
 	}
 	if got := prepared.Request.URL.Path; got != "/service/dtm/assets/205477" {

@@ -151,7 +151,7 @@ type GetOptions struct {
 func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.UserGroup] {
 	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.UserGroup](err, false)
+		return httpcore.FailedBefore[jsonmodels.UserGroup](err)
 	}
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewUserGroup)
 }
@@ -231,7 +231,7 @@ type UpdateOptions struct {
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.UserGroup] {
 	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.UserGroup](err, false)
+		return httpcore.FailedBefore[jsonmodels.UserGroup](err)
 	}
 	return httpcore.Execute(ctx, s.updateB(id, opt), jsonmodels.NewUserGroup)
 }
@@ -262,7 +262,7 @@ type DeleteOptions struct {
 func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.Result[core.NoContent] {
 	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt))
 }
@@ -291,7 +291,7 @@ type ListByUserOptions struct {
 func (s *Service) ListByUser(ctx context.Context, user string, opt ListByUserOptions) op.Result[jsonmodels.UserGroup] {
 	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
-		return op.Failed[jsonmodels.UserGroup](err, false)
+		return httpcore.FailedBefore[jsonmodels.UserGroup](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listByUserB(user, opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }

@@ -180,9 +180,7 @@ func (s *Service) CreateFromFile(ctx context.Context, applicationID string, file
 		// Download from URL to temp file
 		file, err = os.CreateTemp("", "application-*.zip")
 		if err != nil {
-			return op.Result[jsonmodels.ApplicationVersion]{
-				Err: fmt.Errorf("could not create temp file: %w", err),
-			}
+			return op.Failed[jsonmodels.ApplicationVersion](fmt.Errorf("could not create temp file: %w", err), false)
 		}
 		shouldCleanup = true
 
@@ -190,35 +188,27 @@ func (s *Service) CreateFromFile(ctx context.Context, applicationID string, file
 		if downloadErr != nil {
 			file.Close()
 			os.Remove(file.Name())
-			return op.Result[jsonmodels.ApplicationVersion]{
-				Err: fmt.Errorf("failed to download from url: %w", downloadErr),
-			}
+			return httpcore.FailedBefore[jsonmodels.ApplicationVersion](fmt.Errorf("failed to download from url: %w", downloadErr))
 		}
 		defer resp.Body.Close()
 
 		if _, writeErr := io.Copy(file, resp.Body); writeErr != nil {
 			file.Close()
 			os.Remove(file.Name())
-			return op.Result[jsonmodels.ApplicationVersion]{
-				Err: fmt.Errorf("failed to write downloaded content: %w", writeErr),
-			}
+			return op.Failed[jsonmodels.ApplicationVersion](fmt.Errorf("failed to write downloaded content: %w", writeErr), false)
 		}
 
 		// Seek back to start for reading
 		if _, seekErr := file.Seek(0, 0); seekErr != nil {
 			file.Close()
 			os.Remove(file.Name())
-			return op.Result[jsonmodels.ApplicationVersion]{
-				Err: fmt.Errorf("failed to seek file: %w", seekErr),
-			}
+			return op.Failed[jsonmodels.ApplicationVersion](fmt.Errorf("failed to seek file: %w", seekErr), false)
 		}
 	} else {
 		// Open local file
 		file, err = os.Open(filenameOrURL)
 		if err != nil {
-			return op.Result[jsonmodels.ApplicationVersion]{
-				Err: fmt.Errorf("failed to open file: %w", err),
-			}
+			return op.Failed[jsonmodels.ApplicationVersion](fmt.Errorf("failed to open file: %w", err), false)
 		}
 	}
 

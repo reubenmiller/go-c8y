@@ -302,7 +302,7 @@ type ListGroupsWithUserOptions struct {
 func (s *Service) ListGroupsWithUser(ctx context.Context, user string, opt ListGroupsWithUserOptions) op.Result[jsonmodels.UserGroup] {
 	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
-		return op.Failed[jsonmodels.UserGroup](err, false)
+		return httpcore.FailedBefore[jsonmodels.UserGroup](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listGroupsWithUserB(user, opt), "references.#.group", types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }

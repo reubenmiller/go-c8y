@@ -66,7 +66,6 @@ func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.
 		cert := jsonmodels.NewTrustedCertificate(doc.Bytes())
 		return op.Result[jsonmodels.TrustedCertificate]{
 			Data:       cert,
-			Err:        nil,
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
 			Attempts:   result.Attempts,
@@ -76,14 +75,22 @@ func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.
 		}
 	}
 	// No certificate found - simulate a not found error
-	return op.Result[jsonmodels.TrustedCertificate]{
-		Err:        &core.Error{Code: http.StatusNotFound, Type: "certificate/notFound", Message: "no certificate authority found"},
-		Status:     result.Status,
-		HTTPStatus: 404,
-		Attempts:   result.Attempts,
-		Duration:   result.Duration,
-		RequestID:  result.RequestID,
-		Meta:       result.Meta,
+	notFound := op.FailedWithStatus[jsonmodels.TrustedCertificate](
+		&core.Error{Code: http.StatusNotFound, Type: "certificate/notFound", Message: "no certificate authority found"},
+		http.StatusNotFound, false)
+	copyCallInfo(&notFound, result)
+	return notFound
+}
+
+// copyCallInfo copies what describes the request of from (the attempts, the
+// duration, the request id and the metadata) to a failure which is reported for
+// it.
+func copyCallInfo[T, U any](to *op.Result[T], from op.Result[U]) {
+	to.Attempts = from.Attempts
+	to.Duration = from.Duration
+	to.RequestID = from.RequestID
+	if from.Meta != nil {
+		to.Meta = from.Meta
 	}
 }
 
@@ -173,11 +180,11 @@ func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 // returned.
 func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
 	result := s.Create(ctx, opt)
-	if result.IsError() && !core.ErrHasStatus(result.Err, http.StatusConflict) {
+	if result.Err != nil && !core.ErrHasStatus(result.Err, http.StatusConflict) {
 		return result
 	}
 	existing := s.Get(ctx, GetOptions{Tenant: opt.Tenant})
-	if result.IsError() && existing.Err == nil && !ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsDeferredExecution(ctx) {
+	if result.Err != nil && existing.Err == nil && !ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsDeferredExecution(ctx) {
 		// The certificate authority exists: apply the settings as Create does
 		return s.applySettings(ctx, opt, existing)
 	}
@@ -198,16 +205,10 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 	// Step 1: get the CA certificate so we can extract the fingerprint. The
 	// lookup is always sent, also in a dry run, so the delete is complete.
 	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
-	if cert.IsError() {
-		return op.Result[core.NoContent]{
-			Err:        cert.Err,
-			Status:     cert.Status,
-			HTTPStatus: cert.HTTPStatus,
-			Attempts:   cert.Attempts,
-			Duration:   cert.Duration,
-			RequestID:  cert.RequestID,
-			Meta:       cert.Meta,
-		}
+	if cert.Err != nil {
+		failed := op.FailedWithStatus[core.NoContent](cert.Err, cert.HTTPStatus, cert.Retryable)
+		copyCallInfo(&failed, cert)
+		return failed
 	}
 	// Step 2: delete by fingerprint
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt, cert.Data.Fingerprint()))

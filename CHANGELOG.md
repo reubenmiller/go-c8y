@@ -4,6 +4,43 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Compile cost (fewer methods on Result)
+
+Part 5b of the change `openspec/changes/archive/2026-12-07-compile-cost` (round 5, the maintainer's answer to Q4 is option c). Go compiles every method of `op.Result[T]` for each of its over a hundred instantiations in every package that uses the SDK, so each method removed saves about 131 functions per importing package. go-c8y-cli v3 is updated in the same round (six call sites) and prints the same output.
+
+* **Breaking**: `Result.IsError()` and `Result.IsNotFound()` are removed. `IsError` was `Err != nil || Status == StatusFailed`, and since the honest failures of PR 5d every failed result has `Err` set, so `r.Err != nil` is the same answer. `IsNotFound` only looked at `HTTPStatus == 404`; `api.IsNotFound(r.Err)` also matches a not-found lookup error (a name or external id which matches nothing), and is the one answer to the question.
+* **Breaking**: `Result.IsSuccess()`, `IsDeferred()`, `IgnoreStatusCodes(codes...)` and `Seq()` are the package functions `op.IsSuccess(r)`, `op.IsDeferred(r)`, `op.IgnoreStatusCodes(r, codes...)` and `op.Seq(r)`, with the behavior of the methods. `Result` keeps `Unwrap`, `Items`, `First`, `Collect`, `Execute`, `IgnoreNotFound`, `IgnoreConflict`, `Documents` and `RawBody` (and the generic methods `Map`, `FlatMap`, `Decode` and `IterAs`, which cost nothing until they are called). `Iterator.Seq()` stays a method.
+* Performance: the probe package (one line that reads `c.BaseURL()`) compiles 2,081 functions and 315 KB on arm64 (Go 1.27.0), down from 2,870 and 411 KB; the cold build of go-c8y-cli for linux/amd64 goes from about 237 to about 205 CPU-s on the research prototype (454 before round 5). `TestCompiledFunctionBudget` budgets go to 2,150 functions and 330 KB (arm64; 420 KB on amd64).
+* Tests: `TestAPISurfaceRules_ResultMethodSet` fails with the name of a method which is added to or removed from `op.Result` (it checks the nine methods and that the four functions exist), and the R10 rule of `TestAPISurfaceRules` also catches `return op.IgnoreStatusCodes(...)` in an exported service method. `pkg/c8y/op/success_test.go` and `result_generic_test.go` cover the four functions; `TestIgnoreStatusCodes*` and the deferred tests use them.
+* Docs: `pkg/c8y/op/doc.go` ("a method only when callers need it on most results"), `docs/API_DESIGN.md` (the `Result` section, R10, compile cost), `docs/DEFERRED_EXECUTION.md` and the README use the new forms.
+
+| Before | After |
+|---|---|
+| `if res.IsError() {` | `if res.Err != nil {` |
+| `if res.IsNotFound() {` | `if api.IsNotFound(res.Err) {` (also true for a not-found lookup error) |
+| `if res.IsSuccess() {` | `if op.IsSuccess(res) {` |
+| `res.Request != nil \|\| res.IsDeferred()` | `res.Request != nil \|\| op.IsDeferred(res)` |
+| `client.Events.Update(ctx, id, o).IgnoreStatusCodes(404, 409)` | `op.IgnoreStatusCodes(client.Events.Update(ctx, id, o), 404, 409)` |
+| `for o := range loginOptions.Seq() {` | `for o := range op.Seq(loginOptions) {` |
+
+### Honest failures: Retryable and Status
+
+Part 5d of the change `openspec/changes/followup-fixes` (round 5). A failed result says why it failed and whether sending it again can help. go-c8y-cli v3 is updated in the same round and prints the same output.
+
+* **Breaking** (behavior): `Result.Retryable` of a failure before the request is sent is `api.IsTemporary(err)`. A body which does not marshal, a fragment which does not merge, a validation error and a not-found lookup are not retryable (they were all `true` before: the create methods of alarms, events, measurements and operations, the device lookups, the uploads of the repository services, `GetOrCreate` and `Upsert` of the repository items, `remoteaccess/configurations`, `notification2`, `devicepermissions`, `devices/enrollment` and the steps of `managedobjects.CreateWithBinary`/`CreateAddition`). A lookup that failed on the network, with a timeout or with a 5xx response is retryable: this also holds for the lookups of a reference (`name:...`, an external id, a query) in every service, which returned `Retryable == false` for any failure before (for example `Applications.Get`, the agents, groups and profiles, the user and role assignments, the repository and microservice services and `dtm`). Before this a retry loop on `Retryable` resent a request that failed the same way each time, and gave up on a lookup that met a 503.
+* **Breaking** (behavior): `CertificateAuthority.Get` and `Delete` return the `404` of a tenant without a certificate authority with `Status == op.StatusFailed` (it was `op.StatusOK`, the status of the list call, next to a non-nil `Err`). The error, `HTTPStatus` (404), `Attempts`, `Duration` and `RequestID` do not change. The results of `applications/versions.CreateFromFile` (temp file, download, copy, seek and open errors) have `Status == op.StatusFailed` too (they had an empty status), and `ui/applicationplugins.ListPlugins` keeps `Retryable` and `Request` of a failed application lookup.
+* **Breaking** (behavior): `Result.IgnoreStatusCodes(codes...)` sets `Status` to `op.StatusDuplicate` for 409 and `op.StatusSkipped` for any other code, and `Idempotent`, when it clears an error, like `IgnoreNotFound` and `IgnoreConflict`. It left `op.StatusFailed` before, so `IsError()` stayed true after the opt-in.
+* Added `op.FailedWithStatus[T](err, httpStatus, retryable)`: a failed result with its HTTP status, for a failure which is reported for a request.
+* Tests: `TestResultStatusAgreesWithErr` (every result with an error is `Failed` or `Partial`, every `Failed` result has an error, the opt-ins clear it, over servers that answer 404, 409 and 500), `TestRetryableMatchesIsTemporary`, `TestCreateMarshalFailureIsNotRetryable`, `TestResolverFailureRetryable` and `TestAPISurfaceRules_FailedResults` (no literal `true` in `op.Failed(err, true)`, no literal `false` for the error of a `Resolve...` lookup, no `op.Result{Err: ...}` outside package `op`).
+
+| Before | After |
+|---|---|
+| `Retryable == true` after a marshal, merge, validation or not-found failure of a create or a lookup | `Retryable == api.IsTemporary(Err)` |
+| `Retryable == false` after a reference lookup that failed on the network or with a 5xx response | `Retryable == api.IsTemporary(Err)` (true) |
+| `CertificateAuthority.Get(...)` without a certificate authority: `Err` 404 with `Status == StatusOK` | `Status == StatusFailed` |
+| `IgnoreStatusCodes(422)` on a 422: `Err == nil`, `Status == StatusFailed` | `Err == nil`, `Status == StatusSkipped` (`StatusDuplicate` for 409), `Idempotent == true` |
+| `op.Result[T]{Err: err, ...}` in service code | `op.Failed[T](err, retryable)` or `op.FailedWithStatus[T](err, status, retryable)` |
+
 ### Stream close race and example results
 
 Part 5e of the change `openspec/changes/followup-fixes` (round 5). No exported signature or default changes, so there is no migration table.
@@ -13,7 +50,7 @@ Part 5e of the change `openspec/changes/followup-fixes` (round 5). No exported s
 
 ### Compile cost (thin generic methods)
 
-Part 5a of the change `openspec/changes/compile-cost` (round 5). Performance only: no exported signature, behavior or default changes, so there is no migration table, and go-c8y-cli v3 builds against it with no code change.
+Part 5a of the change `openspec/changes/archive/2026-12-07-compile-cost` (round 5). Performance only: no exported signature, behavior or default changes, so there is no migration table, and go-c8y-cli v3 builds against it with no code change.
 
 * Performance: a package that uses `api.Client` compiled 3,940 functions and 1.0 MB of code for one line of code, because Go compiles every method of every reachable instantiation of `op.Result`, `pagination.Iterator` and `stream.Stream` again in the importing package. The closure-returning methods (`Result.Items`, `First`, `Seq`, `Collect`, `Documents`; `Iterator.Seq`, `Pages`, `Collect`, `Documents`; `Stream.Items`, `Documents`) and the `Result` methods with a body (`Execute`, `IgnoreNotFound`, `IgnoreConflict`, `IgnoreStatusCodes`, `IsSuccess`, `RawBody`) are now one-line calls into `//go:noinline` functions, and the logic of `Result.Documents` is in an unexported function which is not generic. The probe now compiles 2,870 functions and 411 KB on arm64, 517 KB on amd64 (Go 1.27.0), and the cold build of go-c8y-cli for linux/amd64 takes about half the CPU time (454 to 237 CPU-s measured on the research prototype). Cost: one extra heap allocation per `Items()` or `Documents()` call (the closure), not per item; see `BenchmarkResultItems` and `BenchmarkResultDocuments` in `pkg/c8y/op`.
 * `TestCompiledFunctionBudget` (pkg/c8y/internal/compilecost) budgets go from 4,175 to 2,950 functions and gain a text budget of 420 KB (arm64; 540 KB on amd64, where the same code is larger). A new check fails when the closure of a method of `Result`, `Iterator` or `Stream` is compiled more often than the type has shapes, and names the method (for example `op.Result.Items: 106 closure copies for 12 shapes`). `TestClosureCheckFindsMissingDirective` runs it on a fixture package.
