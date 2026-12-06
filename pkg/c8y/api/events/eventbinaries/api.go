@@ -53,6 +53,9 @@ type UpdateOptions core.UploadFileOptions
 
 // Upload a binary file to an event
 func (s *Service) Create(ctx context.Context, eventID string, opt CreateOptions) op.Result[jsonmodels.EventBinary] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.EventBinary](err, false)
+	}
 	return httpcore.Execute(ctx, s.createB(eventID, core.UploadFileOptions(opt)), jsonmodels.NewEventBinary)
 }
 
@@ -77,6 +80,9 @@ func (s *Service) createB(eventID string, opt core.UploadFileOptions) *httpcore.
 // content is buffered in memory before the upload.
 func (s *Service) Upsert(ctx context.Context, eventID string, opt CreateOptions) op.Result[jsonmodels.EventBinary] {
 	upload := core.UploadFileOptions(opt)
+	if err := upload.Validate(); err != nil {
+		return op.Failed[jsonmodels.EventBinary](err, false)
+	}
 	var rewind func() error
 	if upload.FilePath == "" && upload.Reader != nil {
 		var err error
@@ -126,6 +132,9 @@ func replayable(r io.Reader) (io.Reader, func() error, error) {
 
 // Update an event binary
 func (s *Service) Update(ctx context.Context, eventID string, opt UpdateOptions) op.Result[jsonmodels.EventBinary] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.EventBinary](err, false)
+	}
 	return httpcore.Execute(ctx, s.updateB(eventID, core.UploadFileOptions(opt)), jsonmodels.NewEventBinary)
 }
 

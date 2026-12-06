@@ -486,6 +486,9 @@ type UploadOptions core.UploadFileOptions
 //   - Upload(ctx, "12345", opts) - direct ID
 //   - Upload(ctx, "name:my-microservice", opts) - lookup by name
 func (s *Service) Upload(ctx context.Context, id string, opt UploadOptions) op.Result[jsonmodels.MicroserviceBinary] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.MicroserviceBinary](err, false)
+	}
 	// Resolve ID (supports "name:serviceName", "contextPath:/path", etc.)
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 

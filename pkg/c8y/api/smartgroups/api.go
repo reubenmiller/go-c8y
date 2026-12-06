@@ -71,7 +71,7 @@ type ListOptions struct {
 	// language), not "q": the real platform ignores "q" for managed-object
 	// filtering, so a name lookup silently returns nothing. (Some fake servers
 	// accept either, which hid this.)
-	Query string `url:"query"`
+	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions

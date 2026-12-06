@@ -2,12 +2,14 @@ package httpcore
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"resty.dev/v3"
 )
 
 // objectField extracts the JSON "object" multipart field built by
@@ -111,6 +113,30 @@ func TestNewMultiPartFileFieldsObjectType(t *testing.T) {
 			obj := objectField(t, tt.opt)
 			if obj["type"] != tt.want {
 				t.Errorf("type = %v, want %v", obj["type"], tt.want)
+			}
+		})
+	}
+}
+
+// An upload method checks the options first. A method which forgets fails the
+// request with core.ErrNoUploadSource instead of panicking on a nil reader.
+func TestMultiPartFileWithoutSource(t *testing.T) {
+	for name, build := range map[string]func(core.UploadFileOptions) []*resty.MultipartField{
+		"NewMultiPartFile":       NewMultiPartFile,
+		"NewMultiPartFileFields": NewMultiPartFileFields,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var file *resty.MultipartField
+			for _, f := range build(core.UploadFileOptions{}) {
+				if f.Name == "file" {
+					file = f
+				}
+			}
+			if file == nil || file.Reader == nil {
+				t.Fatalf("the file part must have a reader, got %+v", file)
+			}
+			if _, err := file.Reader.Read(make([]byte, 1)); !errors.Is(err, core.ErrNoUploadSource) {
+				t.Fatalf("Read error = %v, want core.ErrNoUploadSource", err)
 			}
 		})
 	}

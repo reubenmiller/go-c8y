@@ -131,6 +131,9 @@ func (s *Service) listByTagB(applicationID string, tag string) *httpcore.TryRequ
 
 // Create creates a new version of an application
 func (s *Service) Create(ctx context.Context, applicationID string, opts CreateOptions) op.Result[jsonmodels.ApplicationVersion] {
+	if err := opts.File.Validate(); err != nil {
+		return op.Failed[jsonmodels.ApplicationVersion](err, false)
+	}
 	return httpcore.Execute(ctx, s.createB(applicationID, opts), jsonmodels.NewApplicationVersion)
 }
 
@@ -142,10 +145,13 @@ func (s *Service) createB(applicationID string, opts CreateOptions) *httpcore.Tr
 
 	applicationVersion, _ := json.Marshal(opts)
 
-	binary := opts.File.Reader
-	if opts.File.Progress != nil && binary != nil {
-		binary = core.NewProgressReader(binary, core.ReaderSize(binary), opts.File.Progress)
+	// GetReader honours FilePath as well as Reader, and the progress callback.
+	// A Reader wins over FilePath, which CreateFromFile may set to a URL.
+	upload := opts.File
+	if upload.Reader != nil {
+		upload.FilePath = ""
 	}
+	binary, _ := upload.GetReader().(io.Reader)
 
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).

@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"reflect"
 	"sort"
@@ -66,8 +67,10 @@ func statusProbeArgs(ctx context.Context, m reflect.Method) (args []reflect.Valu
 			args = append(args, reflect.ValueOf(ctx))
 		case isPlainString(in):
 			args = append(args, reflect.ValueOf("1"))
-		case in.Kind() == reflect.Struct && !needsUpload(in):
-			args = append(args, reflect.New(in).Elem())
+		case in.Kind() == reflect.Struct:
+			a := reflect.New(in).Elem()
+			setUploadSource(a)
+			args = append(args, a)
 		default:
 			return nil, false
 		}
@@ -75,21 +78,47 @@ func statusProbeArgs(ctx context.Context, m reflect.Method) (args []reflect.Valu
 	return args, true
 }
 
-var uploadOptionsType = reflect.TypeOf(core.UploadFileOptions{})
+var (
+	uploadOptionsType = reflect.TypeOf(core.UploadFileOptions{})
+	readerType        = reflect.TypeOf((*io.Reader)(nil)).Elem()
+)
 
-// needsUpload reports whether options is, or holds, the options of an upload.
-// A call with the zero value of those makes the HTTP client read a file which
-// is not there, so the probe leaves the method out.
+// needsUpload reports whether options is, or holds, the options of an upload:
+// core.UploadFileOptions (or a type converted from it), or an io.Reader field.
 func needsUpload(options reflect.Type) bool {
 	if options.ConvertibleTo(uploadOptionsType) {
 		return true
 	}
 	for i := 0; i < options.NumField(); i++ {
-		if f := options.Field(i).Type; f.Kind() == reflect.Struct && f.ConvertibleTo(uploadOptionsType) {
+		f := options.Field(i).Type
+		if f.Kind() == reflect.Interface && f.Implements(readerType) {
+			return true
+		}
+		if f.Kind() == reflect.Struct && f.ConvertibleTo(uploadOptionsType) {
 			return true
 		}
 	}
 	return false
+}
+
+// setUploadSource gives the upload options in v (see needsUpload) a one-byte
+// Reader, so that a probe with the zero value of the other options reaches the
+// request instead of failing for the missing source.
+func setUploadSource(v reflect.Value) {
+	if v.Type().ConvertibleTo(uploadOptionsType) {
+		v.FieldByName("Reader").Set(reflect.ValueOf(strings.NewReader("x")))
+		return
+	}
+	for i := 0; i < v.NumField(); i++ {
+		f := v.Field(i)
+		switch {
+		case !f.CanSet():
+		case f.Kind() == reflect.Interface && f.Type().Implements(readerType):
+			f.Set(reflect.ValueOf(strings.NewReader("x")))
+		case f.Kind() == reflect.Struct && f.Type().ConvertibleTo(uploadOptionsType):
+			setUploadSource(f)
+		}
+	}
 }
 
 // statusProbeServices returns each service value reachable from the exported
@@ -304,6 +333,7 @@ func dryRunProbeMethod(name string) bool {
 // with the reason ("permanent: <why>"). An entry which matches nothing fails
 // the test.
 var dryRunExceptions = map[string]string{
+	"repository/configuration.Service.Update":                 "permanent: a File is uploaded for real in a dry run, because the url of the item must reference an uploaded binary for the rendered request to be meaningful (repoitem.UploadAndSetURL)",
 	"trustedcertificates/certificateauthority.Service.Delete": "permanent: the fingerprint is looked up first, and the lookup is a read which is sent in a dry run so that the request is complete",
 	"trustedcertificates/certificateauthority.Service.Update": "permanent: the fingerprint is looked up first, and the lookup is a read which is sent in a dry run so that the request is complete",
 	"ui/applicationplugins.Service.Delete":                    "permanent: the application and the catalog of plugins are read first, in a dry run too, because the update is built from them",

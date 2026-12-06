@@ -376,18 +376,18 @@ type ResetPasswordOptions struct {
 	Tenant string `url:"tenantId,omitempty" json:"-"`
 
 	// Token is the one-time reset token from the 401 "passwordresettoken" header.
-	Token string `json:"token"`
+	Token string `url:"-" json:"token"`
 
 	// Email is the user's email / login name (the value typed in the login form).
-	Email string `json:"email"`
+	Email string `url:"-" json:"email"`
 
 	// NewPassword is the replacement password chosen by the user.
-	NewPassword string `json:"newPassword"`
+	NewPassword string `url:"-" json:"newPassword"`
 
 	// PasswordStrength indicates the complexity of NewPassword. Use CalculatePasswordStrength
 	// to derive this value; the server still requires it even though it is
 	// deprecated in the upstream TypeScript client library.
-	PasswordStrength types.PasswordStrength `json:"passwordStrength"`
+	PasswordStrength types.PasswordStrength `url:"-" json:"passwordStrength"`
 }
 
 // ResetPassword performs a token-based forced password reset.
@@ -399,12 +399,16 @@ func (s *Service) ResetPassword(ctx context.Context, opt ResetPasswordOptions) o
 }
 
 func (s *Service) resetPasswordB(opt ResetPasswordOptions) *httpcore.TryRequest {
+	// Only the tenant is a query parameter. The token, email and new password
+	// are in the body, never in the URL (which servers and proxies log).
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
-		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
 		SetBody(opt).
 		SetURL(apiPasswordReset)
+	if opt.Tenant != "" {
+		req.SetQueryParam("tenantId", opt.Tenant)
+	}
 	return httpcore.NewTryRequest(s.svc.Client, req).WithNoAuth()
 }
 
