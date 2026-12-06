@@ -11,7 +11,10 @@
 package compilecost
 
 import (
+	"io/fs"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
@@ -113,6 +116,7 @@ type symbol struct {
 // nmSizes returns the text symbols (T and t) of the package's export file.
 func nmSizes(t *testing.T, pkg string) []symbol {
 	t.Helper()
+	statModule(t)
 	out, err := exec.Command("go", "list", "-export", "-f", "{{.Export}}", pkg).Output()
 	if err != nil {
 		t.Fatalf("go list: %v", err)
@@ -123,6 +127,38 @@ func nmSizes(t *testing.T, pkg string) []symbol {
 		t.Fatalf("go tool nm: %v", err)
 	}
 	return parseNM(string(nm))
+}
+
+// statModule stats every Go file, go.mod and go.sum of the module. go test
+// caches a result as long as the test binary and the files the test process
+// opens or stats are unchanged, and it does not see what the go commands run
+// by the test read. The test binary does not depend on the SDK, so without
+// this a cached pass would hide a change of the SDK, also in CI, which
+// restores the build cache.
+func statModule(t *testing.T) {
+	t.Helper()
+	gomod, err := exec.Command("go", "env", "GOMOD").Output()
+	if err != nil {
+		t.Fatalf("go env GOMOD: %v", err)
+	}
+	root := filepath.Dir(strings.TrimSpace(string(gomod)))
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case d.IsDir() && path != root && strings.HasPrefix(d.Name(), "."):
+			return filepath.SkipDir
+		case d.IsDir():
+			return nil
+		case strings.HasSuffix(path, ".go"), d.Name() == "go.mod", d.Name() == "go.sum":
+			_, err = os.Stat(path)
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("stat the module files: %v", err)
+	}
 }
 
 // parseNM reads the lines "address size type name" of go tool nm -size.
