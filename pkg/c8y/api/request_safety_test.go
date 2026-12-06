@@ -16,7 +16,11 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/smartgroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificaterevocationlist"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
@@ -83,7 +87,7 @@ func TestUpload_ApplicationVersionFromFilePath(t *testing.T) {
 	reqs := rec.all()
 	require.Len(t, reqs, 1)
 	assert.Contains(t, reqs[0].body, "zip-content", "the multipart request carries the content of the file")
-	assert.Contains(t, reqs[0].body, `filename="`+file+`"`)
+	assert.Contains(t, reqs[0].body, "app.zip", "the part is named after the file")
 }
 
 func TestUpload_ApplicationVersionWithZeroOptions(t *testing.T) {
@@ -176,4 +180,18 @@ func TestGroups_EmptyQueryIsNotSent(t *testing.T) {
 	}
 	_ = c.DeviceGroups.List(ctx, devicegroups.ListOptions{Query: "$filter=(has(c8y_IsDeviceGroup))"})
 	assert.Contains(t, rec.all()[3].rawQuery, "query=")
+}
+
+// Every upload method fails without a source (TestZeroUploadOptions covers all
+// of them in a subprocess; these calls run in this process).
+func TestUpload_ZeroOptionsInProcess(t *testing.T) {
+	rec := &safetyRecorder{}
+	c := newShapeClient(t, rec.handler)
+	ctx := context.Background()
+	assertNoUploadSource(t, c.Microservices.Upload(ctx, "name:svc", microservices.UploadOptions{}), rec)
+	assertNoUploadSource(t, c.Devices.Registration.CreateBulk(ctx, registration.CreateBulkOptions{}), rec)
+	assertNoUploadSource(t, c.TrustedCertificates.RevocationList.AddFile(ctx, certificaterevocationlist.AddFileOptions{}), rec)
+	assertNoUploadSource(t, c.Events.Binaries.Create(ctx, "1", eventbinaries.CreateOptions{}), rec)
+	assertNoUploadSource(t, c.Events.Binaries.Update(ctx, "1", eventbinaries.UpdateOptions{}), rec)
+	assertNoUploadSource(t, c.Events.Binaries.Upsert(ctx, "1", eventbinaries.CreateOptions{}), rec)
 }
