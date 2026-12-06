@@ -58,7 +58,9 @@ The DWARF flag alone saves 4% at baseline (454 to 435) and 12% on P3 (205.5 to 1
 - go-c8y-cli PR 5a: pin bump with no code change, `.goreleaser.yml` (one flag), a new compile-cost test. PR 5b: 6 call sites in 6 files (pkg/c8ylogin/legacyflow.go, pkg/c8ystream/adapt.go, pkg/cmd/inventory/parents/get_get.manual.go, pkg/cmd/sessions/create/create.manual.go, pkg/repodetails/versionlookup.go, pkg/testing/mocksession/mocksession.go: four `Seq()` and two `IsDeferred()`). No CLI request, output or exit code changes.
 - Not changed: the go-c8y-cli package layout (one package per command group, go-c8y-cli PR #777) and the `client.Alarms.List(...)` style of the SDK.
 
-## Open questions for the maintainer
+## Questions for the maintainer
+
+Answered on 2026-12-07: **Q4 (c)**.
 
 **Q4. Which `Result` methods become package functions or go away (PR 5b)?** Each method removed saves about 131 functions per importing package and about 5 CPU-s on the cold CLI build; the six together take the build from 237 to 205.5 CPU-s.
 

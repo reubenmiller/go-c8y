@@ -46,7 +46,9 @@ Source: the follow-up bug research of 2026-12-06 (probes `r5_upload_probe_test.g
 - SDK: pkg/c8y/internal/httpcore (multipart.go, a `FailedBefore` helper), pkg/c8y/api/core (`ErrNoUploadSource`), the ten upload methods, pkg/c8y/api/client_request.go, users/api.go, applications/api.go, pkg/c8y/stream/stream.go, pkg/c8y/internal/bodydoc, the create paths of events, operations, alarms and measurements, the resolver and upload sites (45), certificateauthority, applications/versions, ui/applicationplugins, pkg/c8y/op (`FailedWithStatus`, `IgnoreStatusCodes`), agents, managedobjects and devices list options, the tests in pkg/c8y/api (service_shape_status_test.go, api_surface_*_test.go), test/c8y_api_test (live matrix), doc comments in 40 packages, five example_test.go files, docs/API_DESIGN.md, CHANGELOG.
 - go-c8y-cli v3: pin bumps; a test that `binaries create` without `--file` stops with a usage error before the SDK; a test that `agents list`, `inventory list`, `inventory count` and `inventory find` never pass a filter together with a query; the Q2 change if the answer is exit code 100. CLI requests, output and exit codes stay those of v2.59.0 except where Q2 says otherwise. If the JSON output of a CLI command shows `Result.Status` for a missing certificate authority (B8), the change from `OK` to `Failed` goes into docs/proposals/BREAKING_CHANGE_CANDIDATES.md of the CLI.
 
-## Open questions for the maintainer
+## Questions for the maintainer
+
+Answered on 2026-12-07: **Q1 (a)**, **Q2 (a)**, **Q3 (a)**. PR 5h is not part of round 5; the opt-in resend is listed in docs/ROADMAP_AFTER_V2.md.
 
 **Q1. Should a POST or PATCH be sent again after a 401 that renewed the token?** Today `tokenRenewalRetry` (pkg/c8y/api/client.go:2262) returns before the renewal logic for any method outside `idempotentMethods` (:2285), so a POST that hit an expired token returns 401 (documented at docs/API_DESIGN.md:726 and docs/ROADMAP_AFTER_V2.md). A 401 means the server did not process the request, so a single resend is safe when the body can be sent twice. go-c8y v1, and so v2.59.0, returned the 401.
 
