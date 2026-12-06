@@ -84,20 +84,23 @@ func TestCompiledFunctionBudget(t *testing.T) {
 }
 
 // TestClosureCheckFindsMissingDirective runs the closure check on a fixture
-// whose generic type has a closure-returning method with the directive (Good)
-// and one without (Bad), instantiated for eight types of one shape.
+// whose generic types, one with value and one with pointer receivers, each
+// have a closure-returning method with the directive (Good) and one without
+// (Bad), instantiated for eight types of one shape.
 func TestClosureCheckFindsMissingDirective(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the fixture package")
 	}
-	const lib = "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/compilecost/testdata/fixture/lib.Box"
-	msgs := closureCopies(nmSizes(t, "./testdata/fixture/use"), []string{lib})
-	if len(msgs) != 1 {
-		t.Fatalf("want one message, for Box.Bad only, got %d: %q", len(msgs), msgs)
+	const lib = "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/compilecost/testdata/fixture/lib."
+	msgs := closureCopies(nmSizes(t, "./testdata/fixture/use"), []string{lib + "Box", lib + "PtrBox"})
+	if len(msgs) != 2 {
+		t.Fatalf("want two messages, for Box.Bad and PtrBox.Bad only, got %d: %q", len(msgs), msgs)
 	}
-	for _, want := range []string{"Box.Bad", "closure copies for 1 shapes", "go:noinline"} {
-		if !strings.Contains(msgs[0], want) {
-			t.Errorf("message %q does not contain %q", msgs[0], want)
+	for i, method := range []string{"lib.Box.Bad:", "lib.PtrBox.Bad:"} {
+		for _, want := range []string{method, "closure copies for 1 shapes", "go:noinline"} {
+			if !strings.Contains(msgs[i], want) {
+				t.Errorf("message %q does not contain %q", msgs[i], want)
+			}
 		}
 	}
 }
@@ -192,16 +195,20 @@ func closureOf(rest string) (method, closure string, ok bool) {
 // splitInstance splits the symbol of a method of an instantiation of typ,
 // such as "pkg.Result[args].Items.func1" or "pkg.(*Iterator[args]).Seq", into
 // the type arguments and the text after the closing bracket (and parenthesis).
+// The symbol of a pointer method puts "(*" after the package path, not before
+// it. A symbol which only names typ in its type arguments does not match.
 func splitInstance(name, typ string) (args, rest string, ok bool) {
-	i := strings.Index(name, typ+"[")
-	if i < 0 {
-		i = strings.Index(name, "(*"+typ+"[")
-		if i < 0 {
-			return "", "", false
+	start := -1
+	if strings.HasPrefix(name, typ+"[") {
+		start = len(typ) + 1
+	} else if dot := strings.LastIndex(typ, "."); dot >= 0 {
+		if ptr := typ[:dot] + ".(*" + typ[dot+1:] + "["; strings.HasPrefix(name, ptr) {
+			start = len(ptr)
 		}
-		i += 2
 	}
-	start := i + len(typ) + 1
+	if start < 0 {
+		return "", "", false
+	}
 	depth := 1
 	for j := start; j < len(name); j++ {
 		switch name[j] {

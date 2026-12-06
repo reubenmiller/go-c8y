@@ -1,4 +1,4 @@
-// Package use instantiates lib.Box for several types of one shape.
+// Package use instantiates lib.Box and lib.PtrBox for several types of one shape.
 package use
 
 import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/compilecost/testdata/fixture/lib"
@@ -37,4 +37,12 @@ type Boxes struct {
 	B5 lib.Box[T5]
 	B6 lib.Box[T6]
 	B7 lib.Box[T7]
+	P0 *lib.PtrBox[T0]
+	P1 *lib.PtrBox[T1]
+	P2 *lib.PtrBox[T2]
+	P3 *lib.PtrBox[T3]
+	P4 *lib.PtrBox[T4]
+	P5 *lib.PtrBox[T5]
+	P6 *lib.PtrBox[T6]
+	P7 *lib.PtrBox[T7]
 }
