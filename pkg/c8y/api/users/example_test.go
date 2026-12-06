@@ -19,8 +19,12 @@ func Example() {
 	defer client.Close()
 	ctx := context.Background()
 
-	client.Users.Create(ctx, users.CreateOptions{Body: map[string]any{"userName": "alice.smith", "email": "alice@example.com", "password": "Passw0rd!2345"}})
-	client.Users.Create(ctx, users.CreateOptions{Body: map[string]any{"userName": "bob.jones", "email": "bob@example.com", "password": "Passw0rd!2345"}})
+	for _, name := range []string{"alice.smith", "bob.jones"} {
+		created := client.Users.Create(ctx, users.CreateOptions{Body: map[string]any{"userName": name, "email": name + "@example.com", "password": "Passw0rd!2345"}})
+		if created.Err != nil {
+			log.Fatal(created.Err)
+		}
+	}
 
 	id, err := client.Users.ResolveID(ctx, "alice*", nil)
 	fmt.Println(id, err)

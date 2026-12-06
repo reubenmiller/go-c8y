@@ -211,6 +211,11 @@ func (s *core) step() (raw any, err error, ok bool) {
 			return nil, nil, false
 		}
 		if err := s.ctxErr(); err != nil {
+			// A Close which landed after the check above cancelled the context:
+			// Close closes s.closed first, so it is visible here.
+			if s.isClosed() {
+				return nil, nil, false
+			}
 			s.finish(err)
 			return nil, err, true
 		}
@@ -225,6 +230,11 @@ func (s *core) step() (raw any, err error, ok bool) {
 			return nil, nil, false
 		}
 		if err := s.ctxErr(); err != nil {
+			// A Close which landed after the check above cancelled the context:
+			// Close closes s.closed first, so it is visible here.
+			if s.isClosed() {
+				return nil, nil, false
+			}
 			s.finish(err)
 			return nil, err, true
 		}
