@@ -21,7 +21,10 @@ func ExampleIterator() {
 	ctx := context.Background()
 
 	for i := 1; i <= 7; i++ {
-		client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": fmt.Sprintf("sensor-%02d", i), "type": "example_Sensor"}})
+		sensor := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": fmt.Sprintf("sensor-%02d", i), "type": "example_Sensor"}})
+		if sensor.Err != nil {
+			log.Fatal(sensor.Err)
+		}
 	}
 
 	// Walk every event, two per request.

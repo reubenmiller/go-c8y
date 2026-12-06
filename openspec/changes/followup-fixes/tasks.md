@@ -29,11 +29,11 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5e. Stream close race and example results (SDK PR 5e, size S)
 
-- [ ] 5e.1 B3: re-check `isClosed()` in both `ctxErr` branches of `core.step`
-- [ ] 5e.2 B3: deterministic hook-context tests for both branches next to the 200-run loop; `go test -race -count=3 ./pkg/c8y/stream/...`
-- [ ] 5e.3 B3: check pkg/c8y/notification2 and pkg/c8y/api/realtime for their own close-then-cancel order; fix and test the same way if found
-- [ ] 5e.4 B7: check the result of the five setup calls (alarms, operations, pagination, users x2); the go/ast Example rule over pkg, examples/ and the Go blocks of README.md and docs/, with a negative fixture
-- [ ] 5e.5 Offline tests for the realtime-streams and public-surface (examples) scenarios
+- [x] 5e.1 B3: re-check `isClosed()` in both `ctxErr` branches of `core.step`
+- [x] 5e.2 B3: deterministic hook-context tests for both branches next to the 200-run loop; `go test -race -count=3 ./pkg/c8y/stream/...`
+- [x] 5e.3 B3: check pkg/c8y/notification2 and pkg/c8y/api/realtime for their own close-then-cancel order; fix and test the same way if found
+- [x] 5e.4 B7: check the result of the five setup calls (alarms, operations, pagination, users x2); the go/ast Example rule over pkg, examples/ and the Go blocks of README.md and docs/, with a negative fixture
+- [x] 5e.5 Offline tests for the realtime-streams and public-surface (examples) scenarios
 
 ## 5e (CLI). Pin and the realtime exit code (CLI PR 5e, size S)
 

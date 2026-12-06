@@ -54,6 +54,8 @@ if err := s.ctxErr(); err != nil {
 
 This is sound because `close()` closes `s.closed` before it cancels `s.ctx`: an error caused by `Close` always finds `isClosed()` true on the re-check, and a caller cancel that races with `Close` resolves to `Close`, which is the documented order. `Documents()` already swallows `Canceled` and is unaffected. The hook-context test (a context whose `Err()` calls `Close` once) becomes a permanent deterministic test next to the 200-run loop, and a second one covers the branch after the source reports a closed channel. Task 5e.3 checks pkg/c8y/notification2 and pkg/c8y/api/realtime for their own copies of the close-then-cancel order.
 
+Implementation note (5e): `pkg/c8y/api/realtime` and `pkg/c8y/notification2` have no close-then-cancel order of their own: both build their streams with `stream.New`, whose `close()` closes `s.closed` before it runs the cleanup that cancels the subscription context (`patternSubscription.close` cancels the stream context after the release and unsubscribe calls). The `isClosed()` re-check in `core.step` covers both, so task 5e.3 found nothing to fix. The Example rule resolves a selector chain rooted at the client variable against the type of `api.Client` with reflection instead of loading type information with go/types: it is exact for calls on the client and needs no extra dependency; a Go block of a Markdown file is parsed as a file or as a function body and a fragment that is neither is skipped.
+
 ### D4 Doc comments everywhere (B4)
 
 - Write the 168 doc comments, largest packages first (pagination, api/notification2, api/core, microservices: 71 of them), and the 76 var/const comments (types 20, dtm 10, notification2 6, logintokens 4, op 4).
