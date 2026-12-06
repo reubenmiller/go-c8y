@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )
@@ -105,7 +106,7 @@ func Test_SoftwareResolver(t *testing.T) {
 		softwareitems.GetOptions{},
 	)
 	assert.NoError(t, deferredGet.Err)
-	assert.True(t, deferredGet.IsDeferred())
+	assert.True(t, op.IsDeferred(deferredGet))
 	assert.NotEmpty(t, deferredGet.Meta["id"])
 
 	// execute
@@ -341,7 +342,7 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 			softwareitems.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 		assert.Equal(t, software.Data.ID(), deferredResult.Meta["id"])
 
@@ -360,7 +361,7 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 			}},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 	})
 
@@ -371,7 +372,7 @@ func Test_SoftwareDeferredExecution(t *testing.T) {
 			softwareitems.DeleteOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 	})
 }

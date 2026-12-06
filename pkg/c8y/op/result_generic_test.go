@@ -79,7 +79,7 @@ func TestResultIterAsCollectSeq(t *testing.T) {
 	assert.Len(t, all, 3)
 
 	n := 0
-	for range r.Seq() {
+	for range op.Seq(r) {
 		n++
 	}
 	assert.Equal(t, 3, n)

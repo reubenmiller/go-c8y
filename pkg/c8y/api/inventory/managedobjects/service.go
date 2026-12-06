@@ -88,96 +88,107 @@ type CreateWithBinaryOptions struct {
 // Example use cases: configuration files, software binaries, firmware files, device certificates
 func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOptions) op.Result[jsonmodels.ManagedObject] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		var binaryID string
-		var binaryURL string
-
-		// Step 1: Upload binary if file is provided
-		if !opt.File.IsZero() {
-			binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
-			if binaryResult.IsError() {
-				return httpcore.FailedBefore[jsonmodels.ManagedObject](
-					fmt.Errorf("failed to upload binary: %w", binaryResult.Err),
-				)
-			}
-			binaryID = binaryResult.Data.ID()
-			binaryURL = binaryResult.Data.Self()
-
-			// Set URL in body if requested
-			if opt.SetURLField {
-				urlPath := opt.URLFieldPath
-				if urlPath == "" {
-					urlPath = "url"
-				}
-				opt.Body[urlPath] = binaryURL
-			}
-		}
-
-		// Step 2: Create the managed object
-		// either by attaching it as a child addition or an independent managed object
-		var createResult op.Result[jsonmodels.ManagedObject]
-		if opt.Parent != "" {
-			createResult = s.ChildAdditions.Create(execCtx, opt.Parent, childadditions.CreateOptions{Body: opt.Body})
-		} else {
-			createResult = s.Create(execCtx, CreateOptions{Body: opt.Body})
-		}
-
-		if createResult.IsError() {
-			return createResult
-		}
-
-		// Step 3: Link binary as child addition if requested and binary was uploaded
-		if binaryID != "" && opt.AddChildAddition {
-			additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
-			if additionResult.IsError() {
-				if opt.FailOnChildAdditionError {
-					// Cleanup: Attempt to delete all created resources
-					// Always attempt all cleanups, collect errors, and report them together
-					var cleanupErrors []error
-
-					// Try to delete the managed object
-					deleteResult := s.Delete(execCtx, createResult.Data.ID(), DeleteOptions{}).IgnoreNotFound()
-					if deleteResult.IsError() {
-						cleanupErrors = append(cleanupErrors, fmt.Errorf("managed object cleanup failed: %w", deleteResult.Err))
-					}
-
-					// Try to delete the binary
-					if binaryID != "" {
-						binaryDeleteResult := s.binariesService.Delete(execCtx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound()
-						if binaryDeleteResult.IsError() {
-							cleanupErrors = append(cleanupErrors, fmt.Errorf("binary cleanup failed: %w", binaryDeleteResult.Err))
-						}
-					}
-
-					// Build comprehensive error message
-					if len(cleanupErrors) > 0 {
-						cleanupMsg := ""
-						for i, err := range cleanupErrors {
-							if i > 0 {
-								cleanupMsg += "; "
-							}
-							cleanupMsg += err.Error()
-						}
-						return httpcore.FailedBefore[jsonmodels.ManagedObject](
-							fmt.Errorf("failed to link child addition: %w (cleanup errors: %s)", additionResult.Err, cleanupMsg),
-						)
-					}
-
-					// All cleanup successful
-					return httpcore.FailedBefore[jsonmodels.ManagedObject](
-						fmt.Errorf("failed to link child addition: %w (managed object and binary cleaned up)", additionResult.Err),
-					)
-				} else {
-					// Non-fatal: log the error in meta and continue
-					createResult.Meta["childAdditionError"] = additionResult.Err.Error()
-				}
-			} else {
-				createResult.Meta["binaryID"] = binaryID
-				createResult.Meta["childAdditionCreated"] = true
-			}
-		}
-
-		return createResult
+		return s.createWithBinary(execCtx, opt)
 	}), "operation", "createWithBinary"))
+}
+
+// createWithBinary runs the steps of CreateWithBinary: upload the binary,
+// create the managed object, link the binary as a child addition.
+func (s *Service) createWithBinary(execCtx context.Context, opt CreateWithBinaryOptions) op.Result[jsonmodels.ManagedObject] {
+	var binaryID string
+
+	// Step 1: Upload binary if file is provided
+	if !opt.File.IsZero() {
+		var err error
+		binaryID, err = s.uploadBinary(execCtx, opt)
+		if err != nil {
+			return httpcore.FailedBefore[jsonmodels.ManagedObject](err)
+		}
+	}
+
+	// Step 2: Create the managed object
+	// either by attaching it as a child addition or an independent managed object
+	var createResult op.Result[jsonmodels.ManagedObject]
+	if opt.Parent != "" {
+		createResult = s.ChildAdditions.Create(execCtx, opt.Parent, childadditions.CreateOptions{Body: opt.Body})
+	} else {
+		createResult = s.Create(execCtx, CreateOptions{Body: opt.Body})
+	}
+
+	if createResult.Err != nil {
+		return createResult
+	}
+
+	// Step 3: Link binary as child addition if requested and binary was uploaded
+	if binaryID != "" && opt.AddChildAddition {
+		return s.linkBinary(execCtx, opt, createResult, binaryID)
+	}
+	return createResult
+}
+
+// uploadBinary uploads opt.File and, when requested, sets the URL of the binary
+// in opt.Body. It returns the id of the binary.
+func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOptions) (string, error) {
+	binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
+	if binaryResult.Err != nil {
+		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
+	}
+
+	// Set URL in body if requested
+	if opt.SetURLField {
+		urlPath := opt.URLFieldPath
+		if urlPath == "" {
+			urlPath = "url"
+		}
+		opt.Body[urlPath] = binaryResult.Data.Self()
+	}
+	return binaryResult.Data.ID(), nil
+}
+
+// linkBinary links the uploaded binary to the created managed object as a child
+// addition. When that fails it either records the error in the meta of the
+// result or, with FailOnChildAdditionError, removes what was created.
+func (s *Service) linkBinary(execCtx context.Context, opt CreateWithBinaryOptions, createResult op.Result[jsonmodels.ManagedObject], binaryID string) op.Result[jsonmodels.ManagedObject] {
+	additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
+	switch {
+	case additionResult.Err == nil:
+		createResult.Meta["binaryID"] = binaryID
+		createResult.Meta["childAdditionCreated"] = true
+	case opt.FailOnChildAdditionError:
+		return s.cleanupAfterLinkFailure(execCtx, createResult.Data.ID(), binaryID, additionResult.Err)
+	default:
+		// Non-fatal: log the error in meta and continue
+		createResult.Meta["childAdditionError"] = additionResult.Err.Error()
+	}
+	return createResult
+}
+
+// cleanupAfterLinkFailure deletes the managed object and the binary which
+// CreateWithBinary created. It always attempts both deletes, collects the
+// errors and reports them together with the error of the link.
+func (s *Service) cleanupAfterLinkFailure(execCtx context.Context, managedObjectID, binaryID string, linkErr error) op.Result[jsonmodels.ManagedObject] {
+	var cleanupErrors []string
+
+	// Try to delete the managed object
+	if res := s.Delete(execCtx, managedObjectID, DeleteOptions{}).IgnoreNotFound(); res.Err != nil {
+		cleanupErrors = append(cleanupErrors, fmt.Errorf("managed object cleanup failed: %w", res.Err).Error())
+	}
+
+	// Try to delete the binary
+	if res := s.binariesService.Delete(execCtx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound(); res.Err != nil {
+		cleanupErrors = append(cleanupErrors, fmt.Errorf("binary cleanup failed: %w", res.Err).Error())
+	}
+
+	if len(cleanupErrors) > 0 {
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](
+			fmt.Errorf("failed to link child addition: %w (cleanup errors: %s)", linkErr, strings.Join(cleanupErrors, "; ")),
+		)
+	}
+
+	// All cleanup successful
+	return httpcore.FailedBefore[jsonmodels.ManagedObject](
+		fmt.Errorf("failed to link child addition: %w (managed object and binary cleaned up)", linkErr),
+	)
 }
 
 // Get gets a managed object. id is an id or a resolver form (name:, ext:<type>:<id>,

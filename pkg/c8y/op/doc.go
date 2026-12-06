@@ -3,12 +3,17 @@
 //
 // # Methods and functions
 //
-// Read a result with a method, build one with a function:
+// A method only when callers need it on most results, a package function for
+// the rest:
 //
-//   - Everything a caller asks of a result is a method: r.IsError(),
-//     r.IsSuccess(), r.IgnoreNotFound(), r.Items(), r.First(), r.Execute(ctx),
-//     and so on.
-//   - Everything that builds or prepares a result is a package function:
+//   - Result has these methods: Unwrap, Items, First, Collect, Execute,
+//     IgnoreNotFound, IgnoreConflict, Documents and RawBody (and the generic
+//     methods Map, FlatMap, Decode and IterAs, which cost nothing until they
+//     are called). The error is the field: r.Err != nil, and
+//     api.IsNotFound(r.Err) asks whether it is a not-found error.
+//   - Everything else a caller asks of a result is a package function:
+//     op.IsSuccess(r), op.IsDeferred(r), op.IgnoreStatusCodes(r, 404, 409) and
+//     op.Seq(r). So is everything that builds or prepares a result:
 //     op.WithMeta(r, k, v), op.WithHTTPStatus(r, s), op.ExecuteOrDefer(ctx, r),
 //     and so on. Mostly the SDK services call these, not their users.
 //

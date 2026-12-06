@@ -31,7 +31,7 @@ type DocumentSource interface {
 func (r Result[T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
 	// the logic is in a function which is not generic, so that it is compiled
 	// once in this package and not in every package that uses the SDK
-	return documents(r.Err, r.DryRun || r.IsDeferred(), r.Status, any(r.Data))
+	return documents(r.Err, r.DryRun || IsDeferred(r), r.Status, any(r.Data))
 }
 
 // documents is not inlined: an inlined copy would copy its closure into every

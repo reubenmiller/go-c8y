@@ -6,6 +6,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )
@@ -21,7 +22,7 @@ func Test_DeferredExecution_GetOrCreate_ByName(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
+	assert.True(t, op.IsDeferred(prepared), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
 	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
@@ -40,7 +41,7 @@ func Test_DeferredExecution_GetOrCreate_ByFragment(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
+	assert.True(t, op.IsDeferred(prepared), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
 	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
@@ -58,7 +59,7 @@ func Test_DeferredExecution_GetOrCreate_ByQuery(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
+	assert.True(t, op.IsDeferred(prepared), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
 	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])
@@ -75,7 +76,7 @@ func Test_DeferredExecution_GetOrCreate_ByExternalID(t *testing.T) {
 	}})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred(), "GetOrCreate should support deferred execution")
+	assert.True(t, op.IsDeferred(prepared), "GetOrCreate should support deferred execution")
 
 	// Metadata should indicate operation type
 	assert.Equal(t, "getOrCreate", prepared.Meta["operation"])

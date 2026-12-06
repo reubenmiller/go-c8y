@@ -211,8 +211,7 @@ func Test_Request_ErrorResult(t *testing.T) {
 	client, _ := newProgressClient(t, 65536)
 	res := client.Request(context.Background(), RequestOptions{Method: http.MethodGet, Path: "/missing"})
 	require.Error(t, res.Err)
-	assert.True(t, res.IsError())
-	assert.True(t, res.IsNotFound())
+	assert.True(t, IsNotFound(res.Err))
 	var apiErr *core.Error
 	require.ErrorAs(t, res.Err, &apiErr)
 	assert.Equal(t, http.StatusNotFound, apiErr.Code)

@@ -10,6 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwarepatches"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareversions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -252,7 +253,7 @@ func Test_FirmwarePatchDeferredExecution(t *testing.T) {
 			firmwarepatches.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 		assert.Equal(t, result.Data.ID(), deferredResult.Meta["id"])
 

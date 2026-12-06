@@ -29,7 +29,7 @@ func TestRequest_SimpleGET(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)
 	assert.NotEmpty(t, result.Response)
 }
@@ -44,7 +44,7 @@ func TestRequest_QueryString(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 
 	// Verify we can parse JSON response
 	managedObjects := result.Data.Get("managedObjects")
@@ -72,7 +72,7 @@ func TestRequest_QueryStruct(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 	queryParams := result.Request.URL.Query().Encode()
 	assert.Contains(t, queryParams, "type=c8y_Device")
 	assert.Contains(t, queryParams, "pageSize=10")
@@ -92,7 +92,7 @@ func TestRequest_QueryURLValues(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 	queryParams := result.Request.URL.Query().Encode()
 	assert.Contains(t, queryParams, "type=c8y_Device")
 	assert.Contains(t, queryParams, "pageSize=10")
@@ -109,7 +109,7 @@ func TestRequest_InlineQueryParams(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 	queryParams := result.Request.URL.Query().Encode()
 	assert.Contains(t, queryParams, "type=c8y_Device")
 	assert.Contains(t, queryParams, "pageSize=10")
@@ -135,7 +135,7 @@ func TestRequest_POST(t *testing.T) {
 	})
 
 	require.NoError(t, result.Err)
-	require.False(t, result.IsError())
+	require.NoError(t, result.Err)
 	assert.Equal(t, 201, result.HTTPStatus)
 
 	// Verify JSON parsing
@@ -156,7 +156,7 @@ func TestRequest_CustomHeaders(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 	assert.Equal(t, "test-value", result.Request.Header.Get("X-Custom-Header"))
 }
 
@@ -181,7 +181,7 @@ func TestRequest_ProcessingMode(t *testing.T) {
 	})
 
 	assert.NoError(t, result.Err)
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 	assert.Equal(t, string(types.ProcessingModeQuiescent), result.Request.Header.Get(types.HeaderProcessingMode))
 }
 
@@ -196,7 +196,7 @@ func TestRequest_IgnoreAccept(t *testing.T) {
 
 	assert.NoError(t, result.Err)
 	assert.NotContains(t, result.Request.Header, "Accept")
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 }
 
 func TestRequest_CustomAccept(t *testing.T) {
@@ -211,7 +211,7 @@ func TestRequest_CustomAccept(t *testing.T) {
 	assert.NoError(t, result.Err)
 	assert.Contains(t, result.Request.Header, "Accept")
 	assert.Equal(t, "application/vnd.com.nsn.cumulocity.managedObjectCollection+json", result.Request.Header.Get("Accept"))
-	assert.False(t, result.IsError())
+	assert.NoError(t, result.Err)
 }
 
 func TestRequest_ResultJSON(t *testing.T) {
@@ -225,7 +225,7 @@ func TestRequest_ResultJSON(t *testing.T) {
 	})
 
 	require.NoError(t, result.Err)
-	require.False(t, result.IsError(), "Expected successful response, got status %d: %s", result.HTTPStatus, string(result.Response))
+	require.NoError(t, result.Err, "Expected successful response, got status %d: %s", result.HTTPStatus, string(result.Response))
 
 	// Test JSON with path
 	mos := result.Data.Get("managedObjects")
@@ -279,7 +279,7 @@ func TestRequest_InvalidPath(t *testing.T) {
 	})
 
 	assert.Error(t, result.Err)
-	assert.True(t, result.IsError())
+	assert.Error(t, result.Err)
 	assert.Contains(t, result.Err.Error(), "invalid path")
 }
 

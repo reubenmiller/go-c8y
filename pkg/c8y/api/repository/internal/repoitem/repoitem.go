@@ -204,7 +204,7 @@ func SetURL(body any, url string) (any, error) {
 // request to be meaningful.
 func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file core.UploadFileOptions) (any, string, error) {
 	res := bins.Create(ctxhelpers.ResolutionContext(ctx), binaries.CreateOptions(file))
-	if res.IsError() {
+	if res.Err != nil {
 		return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
 	}
 	out, err := SetURL(body, res.Data.Self())

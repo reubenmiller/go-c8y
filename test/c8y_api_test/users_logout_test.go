@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,12 +24,12 @@ func Test_Users_Logout_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 	prepared := client.Users.Logout(ctx, users.LogoutOptions{})
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodPost, prepared.Request.Method)
 	assert.Equal(t, "/user/logout", prepared.Request.URL.Path)
 	result := prepared.Execute(api.WithDryRun(context.Background(), true))
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -43,11 +44,11 @@ func Test_Users_LogoutAllUsers_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 	prepared := client.Users.LogoutAllUsers(ctx, "t123", users.LogoutAllUsersOptions{})
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodPost, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/user/logout/t123/allUsers")
 	result := prepared.Execute(api.WithDryRun(context.Background(), true))
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }

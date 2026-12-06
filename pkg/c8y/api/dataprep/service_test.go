@@ -134,7 +134,7 @@ func TestListSortsAndFilters(t *testing.T) {
 
 	all := svc.Rules.List(context.Background(), dataprep.ListOptions{})
 	var names []string
-	for r := range all.Seq() {
+	for r := range op.Seq(all) {
 		names = append(names, r.Name())
 	}
 	if all.Err != nil || !slices.Equal(names, []string{"thermo", "tiny-edge-events", "tiny-edge-measurements"}) {
@@ -143,14 +143,14 @@ func TestListSortsAndFilters(t *testing.T) {
 
 	filtered := svc.Rules.List(context.Background(), dataprep.ListOptions{Name: "tiny-edge-*", Tags: []string{"event"}})
 	var got []string
-	for r := range filtered.Seq() {
+	for r := range op.Seq(filtered) {
 		got = append(got, r.Name()+"|"+r.TopicPattern())
 	}
 	if !slices.Equal(got, []string{"tiny-edge-events|te/device/*///e/*"}) {
 		t.Errorf("filtered = %v", got)
 	}
 
-	for r := range all.Seq() {
+	for r := range op.Seq(all) {
 		if r.Name() == "thermo" {
 			st := r.DeploymentStatus()
 			if st.Error() == "" || !r.Disabled() || r.ClientIDPattern() != "th-*" {
@@ -257,8 +257,8 @@ func TestDeploy(t *testing.T) {
 		f.handle(http.MethodPut, pathDeployed, reply(http.StatusOK, ""))
 		ctx := api.WithDeferredExecution(context.Background(), true)
 		prepared := f.client().Rules.Deploy(ctx, "tiny-edge-events", dataprep.DeployOptions{Package: samplePackage()})
-		if !prepared.IsDeferred() || f.count() != 0 || prepared.Meta["package"] == nil {
-			t.Fatalf("deferred=%v requests=%d meta=%v", prepared.IsDeferred(), f.count(), prepared.Meta)
+		if !op.IsDeferred(prepared) || f.count() != 0 || prepared.Meta["package"] == nil {
+			t.Fatalf("deferred=%v requests=%d meta=%v", op.IsDeferred(prepared), f.count(), prepared.Meta)
 		}
 		wantStatus(t, prepared.Execute(context.Background()), op.StatusCreated)
 	})

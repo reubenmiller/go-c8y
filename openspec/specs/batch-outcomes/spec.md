@@ -34,7 +34,7 @@ The SDK SHALL set `BatchError.Applied` to `BatchAppliedPartial` when `fragmentTy
 - **THEN** `Applied == core.BatchAppliedUnknown`
 
 ### Requirement: Partial outcome status
-When `Applied` is `BatchAppliedPartial`, the result SHALL have `Status == op.StatusPartial`, `IsError() == true`, and `Retryable == false`.
+When `Applied` is `BatchAppliedPartial`, the result SHALL have `Status == op.StatusPartial`, `Err != nil`, and `Retryable == false`.
 
 #### Scenario: Partial result is not retryable
 - **WHEN** a bulk create returns a partial-write error

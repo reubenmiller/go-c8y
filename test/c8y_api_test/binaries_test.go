@@ -26,7 +26,7 @@ func Test_CreateBinary(t *testing.T) {
 		FilePath: tempFile,
 	})
 	t.Cleanup(func() {
-		if !binary.IsError() {
+		if binary.Err == nil {
 			client.Binaries.Delete(context.Background(), binary.Data.ID(), binaries.DeleteOptions{})
 		}
 	})

@@ -12,6 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -161,7 +162,7 @@ func Test_RequestApprover_DeferredAsksOnExecute(t *testing.T) {
 		return true, nil
 	})
 	prepared := client.Events.Delete(WithDeferredExecution(ctx, true), "1", events.DeleteOptions{})
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	assert.Equal(t, 0, calls, "preparing must not ask")
 	assert.Empty(t, srv.sent())
 	require.NoError(t, prepared.Execute(ctx).Err)

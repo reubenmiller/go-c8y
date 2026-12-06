@@ -59,7 +59,7 @@ func TestInventoryService_CreateUpdateDeleteBinary(t *testing.T) {
 	// Download the updated binary and check if it matches the new binary contents
 	downloadedBinary2 := client.Binaries.Download(context.Background(), binary2.Data.ID(), binaries.DownloadOptions{})
 	assert.NoError(t, downloadedBinary2.Err)
-	if downloadedBinary2.IsError() {
+	if downloadedBinary2.Err != nil {
 		return // Skip rest of test if download failed
 	}
 	defer downloadedBinary2.Data.Close()

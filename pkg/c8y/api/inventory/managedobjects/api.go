@@ -73,7 +73,7 @@ func newService(s *httpcore.Service) *Service {
 			return "", nil, result.Err
 		}
 
-		for item := range result.Seq() {
+		for item := range op.Seq(result) {
 			return item.ID(), map[string]any{
 				"id":    item.ID(),
 				"name":  item.Name(),

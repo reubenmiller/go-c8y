@@ -28,19 +28,22 @@ import (
 //
 // History: with Go 1.27.0 the probe compiled 3,940 functions and 1.0 MB of
 // text. The closure-returning methods of op.Result, pagination.Iterator and
-// stream.Stream, and every Result method with a body, are now one-line calls
-// into //go:noinline functions (see the op package documentation), which cut
-// it to 2,870 functions and 411 KB on arm64, 517 KB on amd64 (round 5, PR 5a).
-// The cold build of go-c8y-cli went from 454 to 237 CPU-s.
+// stream.Stream, and every Result method with a body, are one-line calls into
+// //go:noinline functions (see the op package documentation): 2,870 functions
+// and 411 KB on arm64, 517 KB on amd64 (round 5, PR 5a). Six methods of
+// op.Result became package functions or were removed (IsError, IsNotFound,
+// IsSuccess, IsDeferred, IgnoreStatusCodes, Seq): 2,081 functions and 315 KB
+// on arm64 (round 5, PR 5b). The cold build of go-c8y-cli went from 454 to
+// about 205 CPU-s.
 const (
 	// budget is the most functions the probe may contain. The count does not
 	// depend on the architecture.
-	budget = 2950
+	budget = 2150
 	// textBudgetArm64 and textBudgetAmd64 are the most bytes of code (the T and
 	// t symbols of go tool nm -size) the probe may contain. The same functions
-	// are about 26% larger on amd64 (measured 410,720 and 517,454 bytes).
-	textBudgetArm64 = 420_000
-	textBudgetAmd64 = 540_000
+	// are about 26% larger on amd64 (measured 410,720 and 517,454 bytes before PR 5b, 314,592 bytes on arm64 after it).
+	textBudgetArm64 = 330_000
+	textBudgetAmd64 = 420_000
 )
 
 // textBudget returns the text budget of the architecture of the test.

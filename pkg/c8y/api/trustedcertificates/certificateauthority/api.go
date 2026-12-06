@@ -180,11 +180,11 @@ func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 // returned.
 func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
 	result := s.Create(ctx, opt)
-	if result.IsError() && !core.ErrHasStatus(result.Err, http.StatusConflict) {
+	if result.Err != nil && !core.ErrHasStatus(result.Err, http.StatusConflict) {
 		return result
 	}
 	existing := s.Get(ctx, GetOptions{Tenant: opt.Tenant})
-	if result.IsError() && existing.Err == nil && !ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsDeferredExecution(ctx) {
+	if result.Err != nil && existing.Err == nil && !ctxhelpers.IsDryRun(ctx) && !ctxhelpers.IsDeferredExecution(ctx) {
 		// The certificate authority exists: apply the settings as Create does
 		return s.applySettings(ctx, opt, existing)
 	}
@@ -205,7 +205,7 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 	// Step 1: get the CA certificate so we can extract the fingerprint. The
 	// lookup is always sent, also in a dry run, so the delete is complete.
 	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
-	if cert.IsError() {
+	if cert.Err != nil {
 		failed := op.FailedWithStatus[core.NoContent](cert.Err, cert.HTTPStatus, cert.Retryable)
 		copyCallInfo(&failed, cert)
 		return failed

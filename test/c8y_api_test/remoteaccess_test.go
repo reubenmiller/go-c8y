@@ -7,6 +7,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )
@@ -62,7 +63,7 @@ func Test_RemoteAccess(t *testing.T) {
 
 	assert.NoError(t, listResult.Err)
 	assert.GreaterOrEqual(t, listResult.Data.Length(), 1)
-	for item := range listResult.Seq() {
+	for item := range op.Seq(listResult) {
 		assert.NotEmpty(t, item.Hostname())
 	}
 

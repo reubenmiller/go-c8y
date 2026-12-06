@@ -228,7 +228,7 @@ func TestRotateBinariesDeferred(t *testing.T) {
 
 	ctx := ctxhelpers.WithDeferredExecution(context.Background(), true)
 	res := svc.RotateBinaries(ctx, "123", RotateBinariesOptions{Keep: 1})
-	if !res.IsDeferred() {
+	if !op.IsDeferred(res) {
 		t.Fatalf("result is not deferred")
 	}
 	if len(b.deleted) != 0 {
