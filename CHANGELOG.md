@@ -12,6 +12,27 @@ Part 5a of the change `openspec/changes/compile-cost` (round 5). Performance onl
 * `TestCompiledFunctionBudget` (pkg/c8y/internal/compilecost) budgets go from 4,175 to 2,950 functions and gain a text budget of 420 KB (arm64; 540 KB on amd64, where the same code is larger). A new check fails when the closure of a method of `Result`, `Iterator` or `Stream` is compiled more often than the type has shapes, and names the method (for example `op.Result.Items: 106 closure copies for 12 shapes`). `TestClosureCheckFindsMissingDirective` runs it on a fixture package.
 * Docs: the thin-method rule is in the package documentation of `pkg/c8y/op` and in "Compile cost of generic methods" of `docs/API_DESIGN.md`.
 
+### Request safety (uploads and query strings)
+
+Part 5c of the change `openspec/changes/followup-fixes` (round 5). go-c8y-cli v3 is pinned to it in the same round; it never calls the affected methods with these inputs, so its behavior does not change.
+
+* **Security fix**: `users.ResetPassword` sent the one-time reset token, the email and the new password in the query string of `PUT /user/passwordReset` as well as in the body, because the options were passed to `httpcore.QueryParameters` and the fields had no `url` tag. Query strings are logged by proxies and servers. Now only `tenantId` is in the query; the token, email and new password are only in the JSON body, as in go-c8y-cli v2.59.0. The four body fields are tagged `url:"-"` so a later change cannot bring them back.
+* **Breaking** (behavior): an upload method called without a source no longer panics or sends an empty request. When the options set neither `FilePath` nor `Reader`, `applications.Upload`, `applications/versions.Create`, `binaries.Create` and `Update`, `devices/registration.CreateBulk`, `events/eventbinaries.Create`, `Update` and `Upsert`, `microservices.Upload` and `trustedcertificates/certificaterevocationlist.AddFile` return a failed result (`Status == op.StatusFailed`, `Retryable == false`, `errors.Is(err, core.ErrNoUploadSource)`) and send no request. `Client.Request` does the same for a `FormFile` without a reader. Before, eight of these methods panicked with a nil pointer and `binaries.Update` and `eventbinaries.Update` sent an empty PUT that replaced the binary. A repository `Create`, `GetOrCreate` and `Upsert` with an empty `File`, and `managedobjects.CreateWithBinary`, still mean "no upload".
+* Added `core.ErrNoUploadSource` and `core.UploadFileOptions.Validate`.
+* Fixed `applications/versions.Create` ignoring `File.FilePath`: with only `FilePath` set it sent a part without content (and panicked on a nil reader). It reads the file now, as the other uploads do.
+* **Breaking** (behavior): `applications.ListByTenantOptions.Tenant` and `ListByOwnerOptions.Tenant` are tagged `url:"-"`: the tenant is a path segment, and a `Tenant=` query parameter is no longer sent.
+* **Breaking** (behavior): `devicegroups`, `smartgroups` and `deviceprofiles` `ListOptions.Query` is `url:"query,omitempty"`: an empty query sends no `query=` parameter (go-c8y-cli v2.59.0 never sent an empty one: its commands always add the group or profile filter).
+* Tests: `TestZeroUploadOptions` calls every method whose options hold upload fields with zero options in a subprocess; `TestNoFieldNamesInQuery` fails when a query key equals the Go name of an option field; `TestAPISurfaceRules` fails when a type passed to `httpcore.QueryParameters` has an exported field without a `url` tag.
+
+| Before | After |
+|---|---|
+| `client.Binaries.Create(ctx, binaries.CreateOptions{})` panics | `result.Err` matches `core.ErrNoUploadSource`, no request |
+| `client.Binaries.Update(ctx, id, binaries.UpdateOptions{})` sends an empty PUT | `result.Err` matches `core.ErrNoUploadSource`, no request |
+| `versions.Create` with `File{FilePath: "app.zip"}` sends no content | sends the content of `app.zip` |
+| `users.ResetPassword` puts `Token`, `Email`, `NewPassword` and `PasswordStrength` in the query | only `tenantId` is in the query; the rest is in the body |
+| `applications.ListByTenant(ctx, ListByTenantOptions{Tenant: "t1"})` adds `?Tenant=t1` | the path has `t1`; no `Tenant` parameter |
+| `devicegroups.List(ctx, ListOptions{})` sends `query=` | sends no `query` |
+
 ### Client lifecycle
 
 Part 1a of the change `openspec/changes/archive/2026-12-05-client-lifecycle` (round 4): a constructor which sends nothing, a client which can be closed, and no resty type in the public API. go-c8y-cli v3 is updated in the same round and keeps its behavior. Part 1b (retry rule, circuit breaker, `UserAgent`, environment variables) closes the change, see "Retry rule, circuit breaker, User-Agent and configuration" below.

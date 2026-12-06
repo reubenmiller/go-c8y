@@ -364,6 +364,24 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 		}
 	}
 
+	// Only tagged fields reach the query string: every exported field of an
+	// options type which a function passes to httpcore.QueryParameters has a
+	// url tag ("-" for a path segment or a body value).
+	structs := map[string]*ast.StructType{}
+	for _, ty := range src.types {
+		if st, ok := ty.spec.Type.(*ast.StructType); ok {
+			structs[ty.pkg+"."+ty.name] = st
+		}
+	}
+	for _, f := range src.funcs {
+		if f.decl.Body == nil {
+			continue
+		}
+		for _, field := range untaggedQueryFields(f.decl, f.pkg, structs) {
+			add(field, "an exported field of a type passed to httpcore.QueryParameters needs a url tag (url:\"-\" for a path segment or a body value)")
+		}
+	}
+
 	// R8: context helpers
 	for name, f := range apiFuncs {
 		ps := f.decl.Type.Params.List

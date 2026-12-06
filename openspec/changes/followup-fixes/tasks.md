@@ -2,12 +2,12 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5c. Request safety: uploads and query strings (SDK PR 5c, size S)
 
-- [ ] 5c.1 B1: `core.ErrNoUploadSource`; a pre-flight check returning `op.Failed(core.ErrNoUploadSource, false)` in the eight panicking methods, in `binaries.Update` and `eventbinaries.Update`, and in `Client.Request` for a form file without a reader; the defensive `ReaderError` in `NewMultiPartFile` and `NewMultiPartFileFields`; `applications/versions.Create` uses `File.GetReader()`
-- [ ] 5c.2 B1 class test `TestZeroUploadOptions` (subprocess, every method whose options hold upload fields, exception table for the documented skips); `needsUpload` no longer excludes methods from `statusProbeArgs` (the probes pass a one-byte reader)
-- [ ] 5c.3 B2: `users.ResetPassword` sends only `tenantId` in the query (`SetQueryParam`) and tags the body fields `url:"-"`; `url:"-"` on `applications.ListByTenantOptions.Tenant` and `ListByOwnerOptions.Tenant`
-- [ ] 5c.4 B2 class tests: `TestNoFieldNamesInQuery` (strict probe, including pointer, time and enum fields and the methods that resolve first) and the go/ast query-tag rule in `TestAPISurfaceRules`
-- [ ] 5c.5 B2 sibling: compare what v2.59.0 sent for `devicegroups list`, `smartgroups list` and `deviceprofiles list` with an empty query; add `omitempty` to their `ListOptions.Query` only if v2.59.0 did not send `query=`
-- [ ] 5c.6 Offline tests for every scenario of the two service-shape requirements; CHANGELOG (security fix for `ResetPassword`)
+- [x] 5c.1 B1: `core.ErrNoUploadSource`; a pre-flight check returning `op.Failed(core.ErrNoUploadSource, false)` in the eight panicking methods, in `binaries.Update` and `eventbinaries.Update`, and in `Client.Request` for a form file without a reader; the defensive `ReaderError` in `NewMultiPartFile` and `NewMultiPartFileFields`; `applications/versions.Create` uses `File.GetReader()`
+- [x] 5c.2 B1 class test `TestZeroUploadOptions` (subprocess, every method whose options hold upload fields, exception table for the documented skips); `needsUpload` no longer excludes methods from `statusProbeArgs` (the probes pass a one-byte reader)
+- [x] 5c.3 B2: `users.ResetPassword` sends only `tenantId` in the query (`SetQueryParam`) and tags the body fields `url:"-"`; `url:"-"` on `applications.ListByTenantOptions.Tenant` and `ListByOwnerOptions.Tenant`
+- [x] 5c.4 B2 class tests: `TestNoFieldNamesInQuery` (strict probe, including pointer, time and enum fields and the methods that resolve first) and the go/ast query-tag rule in `TestAPISurfaceRules`
+- [x] 5c.5 B2 sibling: compare what v2.59.0 sent for `devicegroups list`, `smartgroups list` and `deviceprofiles list` with an empty query; add `omitempty` to their `ListOptions.Query` only if v2.59.0 did not send `query=`
+- [x] 5c.6 Offline tests for every scenario of the two service-shape requirements; CHANGELOG (security fix for `ResetPassword`)
 
 ## 5c (CLI). Pin (CLI PR 5c, size S)
 

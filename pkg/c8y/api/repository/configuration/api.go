@@ -180,6 +180,8 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			HTTPStatus: result.HTTPStatus,
 			Err:        result.Err,
 			Meta:       result.Meta,
+			DryRun:     result.DryRun,
+			Request:    result.Request,
 		}
 
 		return configResult

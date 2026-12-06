@@ -44,4 +44,5 @@ var shapeExceptions = map[string]string{
 	"tenants/tenantoptions.Service.UpdateEditableFlag":              "permanent: Editable is the value of the request body",
 	"trustedcertificates.Service.Proof":                             "permanent: Code and PrivateKey are the inputs of the proof of possession, values of the request body",
 	"trustedcertificates.Service.ProofEndToEnd":                     "permanent: Code and PrivateKey are the inputs of the proof of possession, values of the request body",
+	"users.Service.ResetPassword":                                   "permanent: Token, Email, NewPassword and PasswordStrength are values of the request body, tagged url:\"-\" so that they never reach the query string",
 }

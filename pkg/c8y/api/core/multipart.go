@@ -1,10 +1,14 @@
 package core
 
 import (
+	"errors"
 	"io"
 	"os"
 )
 
+// UploadFileOptions are the fields shared by the options of the upload
+// methods. The content is read from FilePath or Reader; a call which sets
+// neither fails with [ErrNoUploadSource] and sends no request.
 type UploadFileOptions struct {
 	FilePath    string
 	Reader      io.Reader
@@ -34,6 +38,15 @@ type UploadFileOptions struct {
 // Check if a read is defined or not. Either the FilePath or Reader must be set
 func (s *UploadFileOptions) IsZero() bool {
 	return s.FilePath == "" && s.Reader == nil
+}
+
+// Validate returns [ErrNoUploadSource] when neither FilePath nor Reader is
+// set. Upload methods call it before anything is built or sent.
+func (s UploadFileOptions) Validate() error {
+	if s.IsZero() {
+		return ErrNoUploadSource
+	}
+	return nil
 }
 
 func (s *UploadFileOptions) IsSet() bool {
@@ -82,3 +95,7 @@ func SafeOpenFile(path string) io.ReadCloser {
 	}
 	return file
 }
+
+// ErrNoUploadSource is the error of an upload whose options set neither
+// FilePath nor Reader. The call fails before any request is sent.
+var ErrNoUploadSource = errors.New("upload: set FilePath or Reader")

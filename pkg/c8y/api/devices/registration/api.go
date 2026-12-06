@@ -321,6 +321,9 @@ type CreateBulkOptions core.UploadFileOptions
 // the multipart request; Name and ContentType name the part. Rows that fail
 // are listed in the result's FailedCreationList, the request itself succeeds.
 func (s *Service) CreateBulk(ctx context.Context, opt CreateBulkOptions) op.Result[jsonmodels.BulkNewDeviceRequests] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.BulkNewDeviceRequests](err, false)
+	}
 	return httpcore.Execute(ctx, s.createBulkB(core.UploadFileOptions(opt)), jsonmodels.NewBulkNewDeviceRequests)
 }
 

@@ -182,8 +182,9 @@ func (s *Service) listByNameB(name string, opt ListByNameOptions) *httpcore.TryR
 }
 
 type ListByTenantOptions struct {
-	// Unique identifier of a Cumulocity tenant
-	Tenant string
+	// Unique identifier of a Cumulocity tenant (a path segment, not a query
+	// parameter)
+	Tenant string `url:"-"`
 
 	// Pagination options
 	pagination.PaginationOptions
@@ -206,8 +207,9 @@ func (s *Service) listByTenantB(opt ListByTenantOptions) *httpcore.TryRequest {
 }
 
 type ListByOwnerOptions struct {
-	// Unique identifier of a Cumulocity tenant
-	Tenant string
+	// Unique identifier of a Cumulocity tenant (a path segment, not a query
+	// parameter)
+	Tenant string `url:"-"`
 
 	// Pagination options
 	pagination.PaginationOptions
@@ -461,6 +463,9 @@ type UploadOptions core.UploadFileOptions
 //   - Upload(ctx, "12345", opts) - direct ID
 //   - Upload(ctx, "name:myapp", opts) - lookup by name
 func (s *Service) Upload(ctx context.Context, id string, opt UploadOptions) op.Result[jsonmodels.Application] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.Application](err, false)
+	}
 	// Resolve ID (supports "name:appName", etc.)
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
