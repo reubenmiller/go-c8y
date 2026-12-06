@@ -12,68 +12,196 @@ package compilecost
 
 import (
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-// budget is the most functions the probe package may contain. Raise it only
-// for a deliberate API addition, and say why in the pull request. The count
-// was 3,615 when the budget was set (5,291 before op.Result was slimmed).
+// The budgets of the probe package (one function that reads c.BaseURL() from
+// an *api.Client). Raise them only for a deliberate API addition, and say why
+// in the pull request and in the line below.
 //
-// Raised from 3,800 to 3,850 for the Digital Twin Manager read-only service
-// (client.DigitalTwin): six op.Result and four pagination.Iterator
-// instantiations for its models, 3,836 functions in all.
-//
-// Raised to 3,875 for DigitalTwin.Apply and Plan (3,857). They return
-// op.Result[*ApplyReport]: a pointer shares one shape with every other
-// pointer type, where a struct report cost about 75 functions.
-//
-// Raised to 3,950 for the Data Preparation service (client.DataPreparation),
-// 3,920 with both services: its rule, deployment status and test result
-// models add about 63 functions.
-//
-// Raised to 3,975 for Tenants.UsageStatisticsFiles, which wires an existing
-// generated service into the client (3,954).
-//
-// Raised to 4,100 for op.Result.RawBody (4,082, up from 3,954), which a consumer
-// holding only an op.DocumentSource needs to reach the response body without
-// reflection. The logic is in a function which is not generic, so the cost is
-// the method alone: 128 functions across the Result instantiations.
-//
-// Raised to 4,110 for the request metadata of every result (Attempts,
-// Idempotent, RequestID, Retryable): the four Execute functions call one
-// generic function which fills it in (4,104).
-//
-// Raised to 4,175 for the Deployment Manager service (client.DeploymentManager,
-// 4,160): five op.Result and two pagination.Iterator instantiations for its
-// deployment, target state, gate configuration, fleet statistics and
-// threshold models.
-const budget = 4175
+// History: with Go 1.27.0 the probe compiled 3,940 functions and 1.0 MB of
+// text. The closure-returning methods of op.Result, pagination.Iterator and
+// stream.Stream, and every Result method with a body, are now one-line calls
+// into //go:noinline functions (see the op package documentation), which cut
+// it to 2,870 functions and 411 KB (round 5, PR 5a). The cold build of
+// go-c8y-cli went from 454 to 237 CPU-s.
+const (
+	// budget is the most functions the probe may contain.
+	budget = 2950
+	// textBudget is the most bytes of code (the T and t symbols of go tool nm
+	// -size) the probe may contain.
+	textBudget = 420_000
+)
+
+// The generic types whose closures are checked, as they appear in a symbol:
+// the package path and the type name.
+var checkedTypes = []string{
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op.Result",
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination.Iterator",
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream.Stream",
+}
 
 func TestCompiledFunctionBudget(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the api package")
 	}
-	out, err := exec.Command("go", "list", "-export", "-f", "{{.Export}}", "./probe").Output()
-	if err != nil {
-		t.Fatalf("go list: %v", err)
+	nm := nmSizes(t, "./probe")
+	count, text := 0, 0
+	for _, s := range nm {
+		count++
+		text += s.size
 	}
-	export := strings.TrimSpace(string(out))
-	nm, err := exec.Command("go", "tool", "nm", export).Output()
-	if err != nil {
-		t.Fatalf("go tool nm: %v", err)
-	}
-	count := 0
-	for line := range strings.Lines(string(nm)) {
-		fields := strings.Fields(line)
-		if len(fields) >= 3 && (fields[1] == "T" || fields[1] == "t") {
-			count++
-		}
-	}
-	t.Logf("functions compiled into a package that uses api.Client: %d (budget %d)", count, budget)
+	t.Logf("functions compiled into a package that uses api.Client: %d (budget %d), text %d bytes (budget %d)", count, budget, text, textBudget)
 	if count > budget {
 		t.Errorf("a package that uses api.Client now compiles %d functions, over the budget of %d.\n"+
 			"Each method on a generic type such as op.Result costs every importing package one function per instantiation.\n"+
 			"Prefer a package function (see the op package documentation), or raise the budget if the addition is deliberate.", count, budget)
 	}
+	if text > textBudget {
+		t.Errorf("a package that uses api.Client now compiles %d bytes of code, over the budget of %d.\n"+
+			"A method with a body, or a closure which is not //go:noinline, is compiled for every instantiation of its type.\n"+
+			"See the op package documentation.", text, textBudget)
+	}
+	for _, msg := range closureCopies(nm, checkedTypes) {
+		t.Error(msg)
+	}
+}
+
+// TestClosureCheckFindsMissingDirective runs the closure check on a fixture
+// whose generic type has a closure-returning method with the directive (Good)
+// and one without (Bad), instantiated for eight types of one shape.
+func TestClosureCheckFindsMissingDirective(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds the fixture package")
+	}
+	const lib = "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/compilecost/testdata/fixture/lib.Box"
+	msgs := closureCopies(nmSizes(t, "./testdata/fixture/use"), []string{lib})
+	if len(msgs) != 1 {
+		t.Fatalf("want one message, for Box.Bad only, got %d: %q", len(msgs), msgs)
+	}
+	for _, want := range []string{"Box.Bad", "closure copies for 1 shapes", "go:noinline"} {
+		if !strings.Contains(msgs[0], want) {
+			t.Errorf("message %q does not contain %q", msgs[0], want)
+		}
+	}
+}
+
+type symbol struct {
+	name string
+	size int
+}
+
+// nmSizes returns the text symbols (T and t) of the package's export file.
+func nmSizes(t *testing.T, pkg string) []symbol {
+	t.Helper()
+	out, err := exec.Command("go", "list", "-export", "-f", "{{.Export}}", pkg).Output()
+	if err != nil {
+		t.Fatalf("go list: %v", err)
+	}
+	export := strings.TrimSpace(string(out))
+	nm, err := exec.Command("go", "tool", "nm", "-size", export).Output()
+	if err != nil {
+		t.Fatalf("go tool nm: %v", err)
+	}
+	return parseNM(string(nm))
+}
+
+// parseNM reads the lines "address size type name" of go tool nm -size.
+func parseNM(nm string) []symbol {
+	var out []symbol
+	for line := range strings.Lines(nm) {
+		fields := strings.Fields(line)
+		if len(fields) < 4 || (fields[2] != "T" && fields[2] != "t") {
+			continue
+		}
+		size, err := strconv.Atoi(fields[1])
+		if err != nil {
+			continue
+		}
+		out = append(out, symbol{name: strings.Join(fields[3:], " "), size: size})
+	}
+	return out
+}
+
+// closureCopies checks, for each method of the generic types, that the number
+// of closure symbols (name.funcN) is at most the number of distinct shapes
+// (go.shape.* type arguments) of the type: a closure is compiled once per
+// shape, not once per instantiation. Copies have the same symbol name, so the
+// symbols are counted, not the names. It returns one message per method over
+// the limit.
+func closureCopies(syms []symbol, types []string) []string {
+	type key struct{ typ, method, closure string }
+	shapes := map[string]map[string]bool{} // type -> shape type arguments
+	copies := map[key]int{}                // closure -> number of symbols
+	for _, s := range syms {
+		for _, typ := range types {
+			args, rest, ok := splitInstance(s.name, typ)
+			if !ok {
+				continue
+			}
+			if strings.Contains(args, "go.shape.") {
+				if shapes[typ] == nil {
+					shapes[typ] = map[string]bool{}
+				}
+				shapes[typ][args] = true
+			}
+			method, closure, ok := strings.Cut(strings.TrimPrefix(rest, "."), ".func")
+			if !ok {
+				continue
+			}
+			if strings.Contains(closure, "-range") {
+				continue // the body of a range-over-func loop in the closure, not a copy of it
+			}
+			// copies of one closure have the same name: count the symbols
+			copies[key{typ, method, "func" + closure}]++
+		}
+	}
+	var msgs []string
+	for k, n := range copies {
+		if limit := len(shapes[k.typ]); n > limit {
+			msgs = append(msgs, shortName(k.typ)+"."+k.method+": "+strconv.Itoa(n)+" closure copies for "+
+				strconv.Itoa(limit)+" shapes; is //go:noinline missing? See the op package documentation.")
+		}
+	}
+	slices.Sort(msgs)
+	return msgs
+}
+
+// splitInstance splits the symbol of a method of an instantiation of typ,
+// such as "pkg.Result[args].Items.func1" or "pkg.(*Iterator[args]).Seq", into
+// the type arguments and the text after the closing bracket (and parenthesis).
+func splitInstance(name, typ string) (args, rest string, ok bool) {
+	i := strings.Index(name, typ+"[")
+	if i < 0 {
+		i = strings.Index(name, "(*"+typ+"[")
+		if i < 0 {
+			return "", "", false
+		}
+		i += 2
+	}
+	start := i + len(typ) + 1
+	depth := 1
+	for j := start; j < len(name); j++ {
+		switch name[j] {
+		case '[':
+			depth++
+		case ']':
+			depth--
+			if depth == 0 {
+				return name[start:j], strings.TrimPrefix(name[j+1:], ")"), true
+			}
+		}
+	}
+	return "", "", false
+}
+
+// shortName is the type name with its package's last path element: op.Result.
+func shortName(typ string) string {
+	if i := strings.LastIndex(typ, "/"); i >= 0 {
+		return typ[i+1:]
+	}
+	return typ
 }

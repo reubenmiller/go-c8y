@@ -4,6 +4,14 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Compile cost (thin generic methods)
+
+Part 5a of the change `openspec/changes/compile-cost` (round 5). Performance only: no exported signature, behavior or default changes, so there is no migration table, and go-c8y-cli v3 builds against it with no code change.
+
+* Performance: a package that uses `api.Client` compiled 3,940 functions and 1.0 MB of code for one line of code, because Go compiles every method of every reachable instantiation of `op.Result`, `pagination.Iterator` and `stream.Stream` again in the importing package. The closure-returning methods (`Result.Items`, `First`, `Seq`, `Collect`, `Documents`; `Iterator.Seq`, `Pages`, `Collect`, `Documents`; `Stream.Items`, `Documents`) and the `Result` methods with a body (`Execute`, `IgnoreNotFound`, `IgnoreConflict`, `IgnoreStatusCodes`, `IsSuccess`, `RawBody`) are now one-line calls into `//go:noinline` functions, and the logic of `Result.Documents` is in an unexported function which is not generic. The probe now compiles 2,870 functions and 411 KB (Go 1.27.0), and the cold build of go-c8y-cli for linux/amd64 takes about half the CPU time (454 to 237 CPU-s measured on the research prototype). Cost: one extra heap allocation per `Items()` or `Documents()` call (the closure), not per item; see `BenchmarkResultItems` and `BenchmarkResultDocuments` in `pkg/c8y/op`.
+* `TestCompiledFunctionBudget` (pkg/c8y/internal/compilecost) budgets go from 4,175 to 2,950 functions and gain a text budget of 420 KB. A new check fails when the closure of a method of `Result`, `Iterator` or `Stream` is compiled more often than the type has shapes, and names the method (for example `op.Result.Items: 106 closure copies for 12 shapes`). `TestClosureCheckFindsMissingDirective` runs it on a fixture package.
+* Docs: the thin-method rule is in the package documentation of `pkg/c8y/op` and in "Compile cost of generic methods" of `docs/API_DESIGN.md`.
+
 ### Client lifecycle
 
 Part 1a of the change `openspec/changes/archive/2026-12-05-client-lifecycle` (round 4): a constructor which sends nothing, a client which can be closed, and no resty type in the public API. go-c8y-cli v3 is updated in the same round and keeps its behavior. Part 1b (retry rule, circuit breaker, `UserAgent`, environment variables) closes the change, see "Retry rule, circuit breaker, User-Agent and configuration" below.

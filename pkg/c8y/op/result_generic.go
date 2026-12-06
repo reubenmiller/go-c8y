@@ -105,6 +105,10 @@ func (r Result[T]) IterAs[U any]() iter.Seq2[U, error] {
 
 // Seq iterates the items of a collection result, stopping at the first error.
 // Use Items to see errors.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) Seq() iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for item, err := range r.Items() {
@@ -116,6 +120,10 @@ func (r Result[T]) Seq() iter.Seq[T] {
 }
 
 // Collect returns all items of a collection result, or the first error.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) Collect() ([]T, error) {
 	if r.Err != nil {
 		return nil, r.Err

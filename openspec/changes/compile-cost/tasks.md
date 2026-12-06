@@ -2,13 +2,13 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 5a. Thin generic methods and guards (SDK PR 5a, size S)
 
-- [ ] 5a.1 `//go:noinline` on `Result.Items`, `First`, `Seq`, `Collect`, `Documents`; `Iterator.Seq`, `Pages`, `Collect`, `Documents`; `Stream.Items`, `Documents`; each with a one-line comment that points to pkg/c8y/internal/compilecost (from P1)
-- [ ] 5a.2 `//go:noinline` on `Result.Execute`, `IgnoreNotFound`, `IgnoreConflict`, `IgnoreStatusCodes`, `IsSuccess`, `RawBody`; move the body of `Result.Documents` into the unexported, non-generic, `//go:noinline` `documents(err, skip, status, value)` (from P2)
-- [ ] 5a.3 `TestCompiledFunctionBudget`: function budget 2,950; text budget 420 KB (`go tool nm -size`); closure-copy check per method of `Result`, `Iterator` and `Stream` against the number of `go.shape` instantiations, with a message that names the method; replace the comment history with one paragraph giving the numbers and Go version of this change
-- [ ] 5a.4 Negative test of the closure check on a small fixture package (a generic type whose closure-returning method has no directive)
-- [ ] 5a.5 Keep the `Items`/`Documents` micro-benchmark as `BenchmarkResultItems` and `BenchmarkResultDocuments` in pkg/c8y/op
-- [ ] 5a.6 pkg/c8y/op/doc.go: add the thin-method rule and the measured effect; same paragraph in docs/API_DESIGN.md next to the `Result` section; CHANGELOG (performance, no API change)
-- [ ] 5a.7 `go test -race ./pkg/...` and `TEST_MODE=offline go test ./test/c8y_api_test/...` unchanged
+- [x] 5a.1 `//go:noinline` on `Result.Items`, `First`, `Seq`, `Collect`, `Documents`; `Iterator.Seq`, `Pages`, `Collect`, `Documents`; `Stream.Items`, `Documents`; each with a one-line comment that points to pkg/c8y/internal/compilecost (from P1)
+- [x] 5a.2 `//go:noinline` on `Result.Execute`, `IgnoreNotFound`, `IgnoreConflict`, `IgnoreStatusCodes`, `IsSuccess`, `RawBody`; move the body of `Result.Documents` into the unexported, non-generic, `//go:noinline` `documents(err, skip, status, value)` (from P2)
+- [x] 5a.3 `TestCompiledFunctionBudget`: function budget 2,950; text budget 420 KB (`go tool nm -size`); closure-copy check per method of `Result`, `Iterator` and `Stream` against the number of `go.shape` instantiations, with a message that names the method; replace the comment history with one paragraph giving the numbers and Go version of this change
+- [x] 5a.4 Negative test of the closure check on a small fixture package (a generic type whose closure-returning method has no directive)
+- [x] 5a.5 Keep the `Items`/`Documents` micro-benchmark as `BenchmarkResultItems` and `BenchmarkResultDocuments` in pkg/c8y/op
+- [x] 5a.6 pkg/c8y/op/doc.go: add the thin-method rule and the measured effect; same paragraph in docs/API_DESIGN.md next to the `Result` section; CHANGELOG (performance, no API change)
+- [x] 5a.7 `go test -race ./pkg/...` and `TEST_MODE=offline go test ./test/c8y_api_test/...` unchanged
 
 ## 5a (CLI). Pin, release flags and guard (CLI PR 5a, size S)
 

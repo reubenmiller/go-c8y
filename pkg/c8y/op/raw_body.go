@@ -78,6 +78,10 @@ type RawBodySource interface {
 //     deferred result): the zero Body (Kind BodyNone, Raw nil).
 //
 // The result is safe to use on the zero Result. Raw is not copied.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) RawBody() Body {
 	// the logic is in a function which is not generic, so that it is compiled
 	// once and not for every instantiation of Result (see the package doc)

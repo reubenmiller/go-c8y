@@ -24,20 +24,34 @@ type DocumentSource interface {
 //     or one document per item when it is a JSON array (a collection);
 //   - json.RawMessage / []byte Data yields it as is;
 //   - any other Data is JSON-encoded (e.g. the map of a tenant-options call).
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
+	// the logic is in a function which is not generic, so that it is compiled
+	// once in this package and not in every package that uses the SDK
+	return documents(r.Err, r.DryRun || r.IsDeferred(), r.Status, any(r.Data))
+}
+
+// documents is not inlined: an inlined copy would copy its closure into every
+// caller, which is the wrapper of every Result instantiation.
+//
+//go:noinline
+func documents(err error, skip bool, status Status, value any) iter.Seq2[jsondoc.JSONDoc, error] {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
-		if r.Err != nil {
-			yield(jsondoc.Empty(), r.Err)
+		if err != nil {
+			yield(jsondoc.Empty(), err)
 			return
 		}
-		if r.DryRun || r.IsDeferred() {
+		if skip {
 			return // dry run or deferred: nothing was received
 		}
-		switch r.Status {
+		switch status {
 		case StatusNoContent, StatusSkipped:
 			return
 		}
-		switch data := any(r.Data).(type) {
+		switch data := value.(type) {
 		case nil:
 			return
 		case DocumentSource:

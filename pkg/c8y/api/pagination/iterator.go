@@ -65,6 +65,10 @@ func (it *Iterator[T]) Items() iter.Seq2[T, error] {
 //	}
 //
 // Use Items() to get the error in the loop, or Collect() to read everything.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (it *Iterator[T]) Seq() iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for item, err := range it.items {
@@ -87,6 +91,10 @@ func (it *Iterator[T]) Seq() iter.Seq[T] {
 // Err().
 //
 //	items, err := client.Alarms.ListAll(ctx, opts).Collect()
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (it *Iterator[T]) Collect() ([]T, error) {
 	var out []T
 	for item, err := range it.items {
@@ -116,6 +124,10 @@ func (it *Iterator[T]) Collect() ([]T, error) {
 // Pages and Items are independent views over the same query — range over one
 // or the other, not both. Returns an empty sequence for iterators created via
 // NewIterator (which have no underlying page envelopes).
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (it *Iterator[T]) Pages() iter.Seq2[jsondoc.JSONDoc, error] {
 	if it.pages == nil {
 		return func(yield func(jsondoc.JSONDoc, error) bool) {}

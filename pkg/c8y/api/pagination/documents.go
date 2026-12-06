@@ -8,6 +8,10 @@ import (
 
 // Documents returns the items of all pages as JSON documents (see
 // op.DocumentSource). Items that are not jsondoc.Unwrapper values are skipped.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (it *Iterator[T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
 	return func(yield func(jsondoc.JSONDoc, error) bool) {
 		for item, err := range it.Items() {
