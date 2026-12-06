@@ -12,10 +12,10 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 5a (CLI). Pin, release flags and guard (CLI PR 5a, size S)
 
-- [ ] 5a.8 Pin the SDK PR 5a head; build with no code change
-- [ ] 5a.9 `.goreleaser.yml`: add `-gcflags=all=-dwarf=false` to the `flags` of the shared build defaults; `goreleaser check` passes; confirm in a snapshot build log that the compile commands carry `-dwarf=false` (this task does not depend on the SDK and may land first)
-- [ ] 5a.10 Command-package budget test (`pkg/cmd/alarms`, `go list -export` plus `go tool nm`), budget = count measured in the PR plus 5%, skipped with `-short`; record the count and the cold-build CPU time of linux/amd64 (measured as in design.md Context, one build at a time) in the PR description
-- [ ] 5a.11 Offline suites with no expectation changes
+- [x] 5a.8 Pin the SDK PR 5a head; build with no code change
+- [x] 5a.9 `.goreleaser.yml`: add `-gcflags=all=-dwarf=false` to the `flags` of the shared build defaults; `goreleaser check` passes; confirm in a snapshot build log that the compile commands carry `-dwarf=false` (this task does not depend on the SDK and may land first)
+- [x] 5a.10 Command-package budget test (`pkg/cmd/alarms`, `go list -export` plus `go tool nm`), budget = count measured in the PR plus 5%, skipped with `-short`; record the count and the cold-build CPU time of linux/amd64 (measured as in design.md Context, one build at a time) in the PR description
+- [x] 5a.11 Offline suites with no expectation changes
 
 ## 5b. Fewer methods on Result (SDK PR 5b, size M) (depends on Q4)
 
