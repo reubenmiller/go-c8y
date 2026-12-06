@@ -261,7 +261,7 @@ func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.UIPlugin](err, false)
+		return httpcore.FailedBefore[jsonmodels.UIPlugin](err)
 	}
 	return httpcore.Execute(ctx, s.getB(resolvedID), jsonmodels.NewUIPlugin, meta)
 }
@@ -303,7 +303,7 @@ func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.UIPlugin](err, false)
+		return httpcore.FailedBefore[jsonmodels.UIPlugin](err)
 	}
 	return httpcore.Execute(ctx, s.updateB(resolvedID, opt.Body), jsonmodels.NewUIPlugin, meta)
 }
@@ -327,7 +327,7 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(ctxhelpers.ResolutionContext(ctx), id, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID), meta)
 }

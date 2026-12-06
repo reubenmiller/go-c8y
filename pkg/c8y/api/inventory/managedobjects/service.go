@@ -95,9 +95,8 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 		if !opt.File.IsZero() {
 			binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
 			if binaryResult.IsError() {
-				return op.Failed[jsonmodels.ManagedObject](
+				return httpcore.FailedBefore[jsonmodels.ManagedObject](
 					fmt.Errorf("failed to upload binary: %w", binaryResult.Err),
-					true,
 				)
 			}
 			binaryID = binaryResult.Data.ID()
@@ -158,16 +157,14 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 							}
 							cleanupMsg += err.Error()
 						}
-						return op.Failed[jsonmodels.ManagedObject](
+						return httpcore.FailedBefore[jsonmodels.ManagedObject](
 							fmt.Errorf("failed to link child addition: %w (cleanup errors: %s)", additionResult.Err, cleanupMsg),
-							true,
 						)
 					}
 
 					// All cleanup successful
-					return op.Failed[jsonmodels.ManagedObject](
+					return httpcore.FailedBefore[jsonmodels.ManagedObject](
 						fmt.Errorf("failed to link child addition: %w (managed object and binary cleaned up)", additionResult.Err),
-						true,
 					)
 				} else {
 					// Non-fatal: log the error in meta and continue
@@ -194,7 +191,7 @@ func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](err, false)
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](err)
 	}
 
 	return httpcore.Execute(ctx, s.getB(resolvedID, opt), jsonmodels.NewManagedObject, meta)
@@ -212,7 +209,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](err, false)
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](err)
 	}
 
 	body, err := opt.Document()
@@ -418,7 +415,7 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	meta := make(map[string]any)
 	resolvedID, err := s.ResolveID(resolutionCtx, id, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)

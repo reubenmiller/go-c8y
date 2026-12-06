@@ -16,16 +16,16 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5d. Honest failures: Retryable and Status (SDK PR 5d, size S)
 
-- [ ] 5d.1 B6: `bodydoc.Build` returns false for the `Apply` error and `core.IsTemporary(err)` for the `ResolveRef` error; internal `httpcore.FailedBefore[T]`; replace the literal `true` at the create, resolver and upload sites (about 45)
-- [ ] 5d.2 B6 class test (`Retryable == core.IsTemporary(Err)` over the probes plus one marshal failure per create path) and the go/ast rule against a literal `true` in `op.Failed`
-- [ ] 5d.3 B8: `op.FailedWithStatus`; fix `certificateauthority.Get` and `Delete`, the five literals of `applications/versions`, `ui/applicationplugins.ListPlugins` and `microservices/service_users.go:35`
-- [ ] 5d.4 B8: `IgnoreStatusCodes` sets `StatusDuplicate` (409) or `StatusSkipped` and `Idempotent` when it clears an error
-- [ ] 5d.5 B8 class tests: status probes with 404, 409 and a new 500 server (both directions of "error implies Failed or Partial" and "Failed implies error"); the go/ast rule against `op.Result` literals with `Err` outside package `op`
-- [ ] 5d.6 Offline tests for every scenario of the result-semantics delta; docs/API_DESIGN.md (`Retryable`, the `IgnoreStatusCodes` status); CHANGELOG
+- [x] 5d.1 B6: `bodydoc.Build` returns false for the `Apply` error and `core.IsTemporary(err)` for the `ResolveRef` error; internal `httpcore.FailedBefore[T]`; replace the literal `true` at the create, resolver and upload sites (about 45)
+- [x] 5d.2 B6 class test (`Retryable == core.IsTemporary(Err)` over the probes plus one marshal failure per create path) and the go/ast rule against a literal `true` in `op.Failed`
+- [x] 5d.3 B8: `op.FailedWithStatus`; fix `certificateauthority.Get` and `Delete`, the five literals of `applications/versions`, `ui/applicationplugins.ListPlugins` and `microservices/service_users.go:35`
+- [x] 5d.4 B8: `IgnoreStatusCodes` sets `StatusDuplicate` (409) or `StatusSkipped` and `Idempotent` when it clears an error
+- [x] 5d.5 B8 class tests: status probes with 404, 409 and a new 500 server (both directions of "error implies Failed or Partial" and "Failed implies error"); the go/ast rule against `op.Result` literals with `Err` outside package `op`
+- [x] 5d.6 Offline tests for every scenario of the result-semantics delta; docs/API_DESIGN.md (`Retryable`, the `IgnoreStatusCodes` status); CHANGELOG
 
 ## 5d (CLI). Pin (CLI PR 5d, size S)
 
-- [ ] 5d.7 Pin the SDK PR 5d head; check whether any command prints `Result.Status` for a missing certificate authority, and if so record `OK` -> `Failed` in docs/proposals/BREAKING_CHANGE_CANDIDATES.md; offline suites with no expectation changes
+- [x] 5d.7 Pin the SDK PR 5d head; check whether any command prints `Result.Status` for a missing certificate authority, and if so record `OK` -> `Failed` in docs/proposals/BREAKING_CHANGE_CANDIDATES.md; offline suites with no expectation changes
 
 ## 5e. Stream close race and example results (SDK PR 5e, size S)
 

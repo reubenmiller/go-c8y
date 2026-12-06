@@ -112,7 +112,7 @@ func (s *Service) get(ctx context.Context, applicationID string) op.Result[Appli
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	id, err := s.applications.ResolveID(lookupCtx, applicationID, nil)
 	if err != nil {
-		return op.Failed[ApplicationWithPlugins](err, false)
+		return httpcore.FailedBefore[ApplicationWithPlugins](err)
 	}
 	return httpcore.Execute(lookupCtx, s.getB(id), NewApplicationWithPlugins)
 }
@@ -169,7 +169,9 @@ type ListPluginsOptions struct{}
 func (s *Service) ListPlugins(ctx context.Context, applicationID string, opt ListPluginsOptions) op.Result[jsondoc.JSONDoc] {
 	app := s.get(ctx, applicationID)
 	if app.Err != nil {
-		return op.Result[jsondoc.JSONDoc]{Err: app.Err, Status: app.Status, HTTPStatus: app.HTTPStatus}
+		failed := op.FailedWithStatus[jsondoc.JSONDoc](app.Err, app.HTTPStatus, app.Retryable)
+		failed.Request = app.Request
+		return failed
 	}
 	catalog, err := s.catalog(ctx)
 	if err != nil {

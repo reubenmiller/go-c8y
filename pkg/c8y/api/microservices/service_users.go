@@ -28,18 +28,14 @@ func (s *Service) ListServiceUsers(ctx context.Context, id string, opt ListServi
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	appID, err := s.ResolveID(lookupCtx, id, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.ApplicationUser](err, false)
+		return httpcore.FailedBefore[jsonmodels.ApplicationUser](err)
 	}
 	user := s.BootstrapUser.Get(lookupCtx, appID, bootstrapuser.GetOptions{})
 	if user.Err != nil {
-		return op.Result[jsonmodels.ApplicationUser]{
-			Err:        user.Err,
-			Status:     op.StatusFailed,
-			HTTPStatus: user.HTTPStatus,
-			Retryable:  user.Retryable,
-			Request:    user.Request,
-			DryRun:     user.DryRun,
-		}
+		failed := op.FailedWithStatus[jsonmodels.ApplicationUser](user.Err, user.HTTPStatus, user.Retryable)
+		failed.Request = user.Request
+		failed.DryRun = user.DryRun
+		return failed
 	}
 	ctx = authentication.WithAuth(ctx, authentication.AuthOptions{
 		Tenant:   user.Data.Tenant(),

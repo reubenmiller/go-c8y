@@ -178,7 +178,6 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Data:       jsonmodels.NewConfiguration(result.Data.Bytes()),
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
-			Err:        result.Err,
 			Meta:       result.Meta,
 		}
 
@@ -504,7 +503,7 @@ func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Configuration](err, false)
+		return httpcore.FailedBefore[jsonmodels.Configuration](err)
 	}
 	meta["id"] = id
 
@@ -533,11 +532,11 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Configuration]{}, func(execCtx context.Context) op.Result[jsonmodels.Configuration] {
 		id, err := s.resolveRef(execCtx, ref, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, false)
+			return httpcore.FailedBefore[jsonmodels.Configuration](err)
 		}
 		body, binaryID, err := repoitem.UploadAndSetURL(execCtx, s.binaries, opt.Body, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, true)
+			return httpcore.FailedBefore[jsonmodels.Configuration](err)
 		}
 		res := httpcore.Execute(execCtx, s.updateB(id, body), jsonmodels.NewConfiguration)
 		if res.Err != nil {
@@ -558,7 +557,7 @@ func (s *Service) update(ctx context.Context, ref string, body any) op.Result[js
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Configuration](err, false)
+		return httpcore.FailedBefore[jsonmodels.Configuration](err)
 	}
 	meta["id"] = id
 
@@ -618,7 +617,7 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	meta["id"] = id
 
@@ -673,7 +672,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 		if opt.URL != "" || opt.File.FilePath != "" {
 			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 			if err != nil {
-				return op.Failed[jsonmodels.Configuration](err, true)
+				return httpcore.FailedBefore[jsonmodels.Configuration](err)
 			}
 			if url != "" {
 				updateBody["url"] = url

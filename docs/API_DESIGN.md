@@ -126,7 +126,7 @@ The `Status` field provides semantic information about the operation outcome:
 
 `IsSuccess()` is true for `StatusOK`, `StatusCreated`, `StatusUpdated`, `StatusNoContent` and `StatusSkipped` when `Err` is nil, so a successful delete (HTTP 204) is a success. It is false for a result with an error and for a deferred result which has not been executed yet. Check `result.Err == nil` to decide whether a call worked, and use `Status` to tell apart the statuses above.
 
-`Retryable` is the one answer to whether a failed request may succeed when it is sent again (a timeout, a connection failure, 429 or 5xx; see `api.IsTemporary`). There is no `IsRetryable()` method.
+`Retryable` is the one answer to whether a failed request may succeed when it is sent again (a timeout, a connection failure, 429 or 5xx; see `api.IsTemporary`). There is no `IsRetryable()` method. A failure before the request is sent has `Retryable == api.IsTemporary(Err)`: a body which does not marshal, a fragment which does not merge, a validation error and a lookup which finds nothing are not retryable; a lookup which failed on the network or with a 5xx response is. Service code builds such a failure with `op.Failed(err, false)` after a marshal or merge and with the internal `httpcore.FailedBefore(err)` after a lookup or an upload; `TestAPISurfaceRules` rejects a literal `true` in `op.Failed`.
 
 ### Result Usage Patterns
 
@@ -804,6 +804,8 @@ if api.ErrHasStatus(result.Err, 404) {
 
 A response which is not 2xx is an error, for every method (rule R10). Deleting a resource that is already gone returns the 404: `Err` is not nil, `api.IsNotFound(result.Err)` is true and `Status == op.StatusFailed`. A reference which matches nothing (`name:gone`, an external id, a query) is a lookup error for which `api.IsNotFound` is true too, and no request is sent. Creating or assigning a resource that exists returns the 409 the same way.
 
+Status and error agree: every result with an `Err` has `Status == op.StatusFailed` (or `op.StatusPartial` for a batch), and every `op.StatusFailed` result has an `Err`. Service code builds a failure with `op.Failed` or `op.FailedWithStatus` (a hand-built `op.Result{Err: ...}` outside package `op` fails `TestAPISurfaceRules`).
+
 A caller who wants an idempotent call says so at the call site, with `IgnoreNotFound()`, `IgnoreConflict()` or `IgnoreStatusCodes(...)`:
 
 ```go
@@ -820,7 +822,7 @@ res := client.Identity.Create(ctx, id, identity.CreateOptions{ExternalID: "ext1"
 // res.Status == op.StatusDuplicate when it existed
 ```
 
-`IgnoreNotFound` accepts a 404 response and a not-found lookup error and gives `op.StatusSkipped`; `IgnoreConflict` accepts a 409 and gives `op.StatusDuplicate`. Both set `Idempotent` and `Meta["ignoredStatus"]` and leave every other error alone. Methods which do several requests (`DeployHosted`, `GetOrCreate`, `Upsert`, `Deploy`) ignore a status in a step which is idempotent by design, and say so in their godoc.
+`IgnoreNotFound` accepts a 404 response and a not-found lookup error and gives `op.StatusSkipped`; `IgnoreConflict` accepts a 409 and gives `op.StatusDuplicate`. `IgnoreStatusCodes(codes...)` does the same for the codes it is given: `op.StatusDuplicate` for 409 and `op.StatusSkipped` for any other code (a 422, a 403). All three set `Idempotent` and `Meta["ignoredStatus"]` and leave every other error alone. Methods which do several requests (`DeployHosted`, `GetOrCreate`, `Upsert`, `Deploy`) ignore a status in a step which is idempotent by design, and say so in their godoc.
 
 ### Error Information
 

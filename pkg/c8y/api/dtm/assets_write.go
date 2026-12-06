@@ -95,7 +95,7 @@ func (s *AssetService) Update(ctx context.Context, ref string, opt UpdateOptions
 	meta := map[string]any{}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.updateB(id, opt.Body, opt.WriteOptions), jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -145,7 +145,7 @@ func (s *AssetService) Delete(ctx context.Context, ref string, opt DeleteOptions
 	meta := map[string]any{"cascade": opt.Cascade}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }

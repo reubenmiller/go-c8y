@@ -68,7 +68,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 
 		url, err := s.uploadBinaryIfNeeded(execCtx, opt.URL, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.FirmwarePatch](err, true)
+			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
 
 		patchBody := map[string]any{
@@ -110,9 +110,8 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	if !source.IsID(opt.FirmwareID) {
 		firmwareResult := s.firmware.Get(ctx, opt.FirmwareID, firmwareitems.GetOptions{})
 		if firmwareResult.Err != nil {
-			return op.Failed[jsonmodels.FirmwarePatch](
+			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](
 				fmt.Errorf("failed to resolve firmware: %w", firmwareResult.Err),
-				true,
 			)
 		}
 		opt.FirmwareID = firmwareResult.Data.ID()
@@ -179,7 +178,7 @@ func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.FirmwarePatch](err, false)
+		return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 	}
 	meta["id"] = id
 
@@ -211,7 +210,7 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	meta["id"] = id
 
@@ -409,9 +408,8 @@ func (s *Service) CreatePatch(ctx context.Context, opt CreatePatchOptions) op.Re
 		} else if opt.FirmwareName != "" {
 			firmwareResult := s.firmware.Get(execCtx, firmwareitems.ByName(opt.FirmwareName), firmwareitems.GetOptions{})
 			if firmwareResult.Err != nil {
-				return op.Failed[jsonmodels.FirmwarePatch](
+				return httpcore.FailedBefore[jsonmodels.FirmwarePatch](
 					fmt.Errorf("failed to resolve firmware: %w", firmwareResult.Err),
-					true,
 				)
 			}
 			firmwareID = firmwareResult.Data.ID()
@@ -468,7 +466,7 @@ func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Resul
 
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.FirmwarePatch](err, true)
+			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
 
 		updateBody := map[string]any{

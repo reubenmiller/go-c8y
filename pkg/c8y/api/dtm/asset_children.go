@@ -43,7 +43,7 @@ func (s *SubAssetService) List(ctx context.Context, parent string, opt SubAssetL
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, parent, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listB(apiSubAssets, paramAssetID, id, opt), resultPropertyAssets, types.ResponseFieldStatistics, jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -127,7 +127,7 @@ func (s *AssetDeviceService) List(ctx context.Context, asset string, opt DeviceL
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](err, false)
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](err)
 	}
 	opt.Query = normalizeQuery(opt.Query)
 	return httpcore.ExecuteCollection(ctx, s.listB(id, opt), resultPropertyDevices, types.ResponseFieldStatistics, jsonmodels.NewManagedObject, meta)

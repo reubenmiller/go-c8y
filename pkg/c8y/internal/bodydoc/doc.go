@@ -3,6 +3,7 @@ package bodydoc
 import (
 	"context"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -51,7 +52,7 @@ func (d Doc) Build(ctx context.Context) (body any, meta map[string]any, retryabl
 	if d.Ref != "" {
 		id, err := ResolveRef(ctx, d.Resolver, d.Ref, meta)
 		if err != nil {
-			return nil, meta, true, err
+			return nil, meta, core.IsTemporary(err), err
 		}
 		values = append(values[:len(values):len(values)], Value{Path: d.RefPath, Value: id})
 	}
@@ -59,7 +60,7 @@ func (d Doc) Build(ctx context.Context) (body any, meta map[string]any, retryabl
 		return nil, meta, false, err
 	}
 	body, err = Apply(body, values, d.Fragments)
-	return body, meta, true, err
+	return body, meta, false, err
 }
 
 // ResolveRef resolves a device reference with r, records the id in meta and

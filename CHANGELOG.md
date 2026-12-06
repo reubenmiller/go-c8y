@@ -4,6 +4,24 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Honest failures: Retryable and Status
+
+Part 5d of the change `openspec/changes/followup-fixes` (round 5). A failed result says why it failed and whether sending it again can help. go-c8y-cli v3 is updated in the same round and prints the same output.
+
+* **Breaking** (behavior): `Result.Retryable` of a failure before the request is sent is `api.IsTemporary(err)`. A body which does not marshal, a fragment which does not merge, a validation error and a not-found lookup are not retryable (they were all `true` before: the create methods of alarms, events, measurements and operations, the device lookups, the uploads of the repository services, `GetOrCreate` and `Upsert` of the repository items, `remoteaccess/configurations`, `notification2`, `devicepermissions`, `devices/enrollment` and the steps of `managedobjects.CreateWithBinary`/`CreateAddition`). A lookup that failed on the network, with a timeout or with a 5xx response is retryable: this also holds for the lookups of a reference (`name:...`, an external id, a query) in every service, which returned `Retryable == false` for any failure before (for example `Applications.Get`, the agents, groups and profiles, the user and role assignments, the repository and microservice services and `dtm`). Before this a retry loop on `Retryable` resent a request that failed the same way each time, and gave up on a lookup that met a 503.
+* **Breaking** (behavior): `CertificateAuthority.Get` and `Delete` return the `404` of a tenant without a certificate authority with `Status == op.StatusFailed` (it was `op.StatusOK`, the status of the list call, next to a non-nil `Err`). The error, `HTTPStatus` (404), `Attempts`, `Duration` and `RequestID` do not change. The results of `applications/versions.CreateFromFile` (temp file, download, copy, seek and open errors) have `Status == op.StatusFailed` too (they had an empty status), and `ui/applicationplugins.ListPlugins` keeps `Retryable` and `Request` of a failed application lookup.
+* **Breaking** (behavior): `Result.IgnoreStatusCodes(codes...)` sets `Status` to `op.StatusDuplicate` for 409 and `op.StatusSkipped` for any other code, and `Idempotent`, when it clears an error, like `IgnoreNotFound` and `IgnoreConflict`. It left `op.StatusFailed` before, so `IsError()` stayed true after the opt-in.
+* Added `op.FailedWithStatus[T](err, httpStatus, retryable)`: a failed result with its HTTP status, for a failure which is reported for a request.
+* Tests: `TestResultStatusAgreesWithErr` (every result with an error is `Failed` or `Partial`, every `Failed` result has an error, the opt-ins clear it, over servers that answer 404, 409 and 500), `TestRetryableMatchesIsTemporary`, `TestCreateMarshalFailureIsNotRetryable`, `TestResolverFailureRetryable` and `TestAPISurfaceRules_FailedResults` (no literal `true` in `op.Failed(err, true)`, no literal `false` for the error of a `Resolve...` lookup, no `op.Result{Err: ...}` outside package `op`).
+
+| Before | After |
+|---|---|
+| `Retryable == true` after a marshal, merge, validation or not-found failure of a create or a lookup | `Retryable == api.IsTemporary(Err)` |
+| `Retryable == false` after a reference lookup that failed on the network or with a 5xx response | `Retryable == api.IsTemporary(Err)` (true) |
+| `CertificateAuthority.Get(...)` without a certificate authority: `Err` 404 with `Status == StatusOK` | `Status == StatusFailed` |
+| `IgnoreStatusCodes(422)` on a 422: `Err == nil`, `Status == StatusFailed` | `Err == nil`, `Status == StatusSkipped` (`StatusDuplicate` for 409), `Idempotent == true` |
+| `op.Result[T]{Err: err, ...}` in service code | `op.Failed[T](err, retryable)` or `op.FailedWithStatus[T](err, status, retryable)` |
+
 ### Stream close race and example results
 
 Part 5e of the change `openspec/changes/followup-fixes` (round 5). No exported signature or default changes, so there is no migration table.
