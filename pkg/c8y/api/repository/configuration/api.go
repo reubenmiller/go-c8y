@@ -503,7 +503,7 @@ func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Configuration](err, false)
+		return httpcore.FailedBefore[jsonmodels.Configuration](err)
 	}
 	meta["id"] = id
 
@@ -532,7 +532,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Configuration]{}, func(execCtx context.Context) op.Result[jsonmodels.Configuration] {
 		id, err := s.resolveRef(execCtx, ref, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, false)
+			return httpcore.FailedBefore[jsonmodels.Configuration](err)
 		}
 		body, binaryID, err := repoitem.UploadAndSetURL(execCtx, s.binaries, opt.Body, opt.File)
 		if err != nil {
@@ -557,7 +557,7 @@ func (s *Service) update(ctx context.Context, ref string, body any) op.Result[js
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Configuration](err, false)
+		return httpcore.FailedBefore[jsonmodels.Configuration](err)
 	}
 	meta["id"] = id
 
@@ -617,7 +617,7 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	meta["id"] = id
 

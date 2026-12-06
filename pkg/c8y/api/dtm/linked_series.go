@@ -43,7 +43,7 @@ func (s *LinkedSeriesService) List(ctx context.Context, asset string, opt Linked
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinLinkedSeries](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinLinkedSeries](err)
 	}
 	return httpcore.Execute(ctx, s.listB(id, opt), linkedSeriesItems, meta)
 }
@@ -91,7 +91,7 @@ func (s *LinkedSeriesService) Count(ctx context.Context, asset string, opt Linke
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[int64](err, false)
+		return httpcore.FailedBefore[int64](err)
 	}
 	return httpcore.Execute(ctx, s.countB(id, opt), parseCount, meta)
 }
@@ -119,7 +119,7 @@ func (s *LinkedSeriesService) GetSource(ctx context.Context, asset string, fragm
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinSeriesSource](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinSeriesSource](err)
 	}
 	return httpcore.Execute(ctx, s.getSourceB(id, fragment, series), jsonmodels.NewDigitalTwinSeriesSource, meta)
 }
@@ -179,7 +179,7 @@ func (s *LinkedSeriesService) Opposites(ctx context.Context, device string, opt 
 	meta := map[string]any{}
 	id, err := s.assets.resolveDevice(ctx, device, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinLinkedAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinLinkedAsset](err)
 	}
 	// The response is a bare JSON array, so the whole body is the collection.
 	return httpcore.ExecuteCollection(ctx, s.oppositesB(id, opt), "", "", jsonmodels.NewDigitalTwinLinkedAsset, meta)

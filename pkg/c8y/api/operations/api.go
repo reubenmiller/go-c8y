@@ -437,7 +437,7 @@ func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeS
 	if id != "" && id != "*" && !source.IsID(id) {
 		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
-			return op.Failed[*OperationStream](err, false)
+			return httpcore.FailedBefore[*OperationStream](err)
 		}
 		id = resolvedID
 	}

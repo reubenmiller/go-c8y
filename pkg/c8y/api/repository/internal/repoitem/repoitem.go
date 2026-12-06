@@ -41,7 +41,7 @@ func Update[T any](
 	meta := map[string]any{"identifier": ref}
 	id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, meta)
 	if err != nil {
-		return op.Failed[T](err, false)
+		return httpcore.FailedBefore[T](err)
 	}
 	meta["id"] = id
 

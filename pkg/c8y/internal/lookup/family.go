@@ -5,6 +5,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -25,7 +26,7 @@ type Family struct {
 func (f Family) Get(ctx context.Context, ref string, opt managedobjects.GetOptions) op.Result[jsonmodels.ManagedObject] {
 	id, err := f.Resolve(ctx, ref, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](err, false)
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](err)
 	}
 	return f.MO.Get(ctx, id, opt)
 }
@@ -34,7 +35,7 @@ func (f Family) Get(ctx context.Context, ref string, opt managedobjects.GetOptio
 func (f Family) Update(ctx context.Context, ref string, opt managedobjects.UpdateOptions) op.Result[jsonmodels.ManagedObject] {
 	id, err := f.Resolve(ctx, ref, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](err, false)
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](err)
 	}
 	return f.MO.Update(ctx, id, opt)
 }
@@ -43,7 +44,7 @@ func (f Family) Update(ctx context.Context, ref string, opt managedobjects.Updat
 func (f Family) Delete(ctx context.Context, ref string, opt managedobjects.DeleteOptions) op.Result[core.NoContent] {
 	id, err := f.Resolve(ctx, ref, nil)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return f.MO.Delete(ctx, id, opt)
 }

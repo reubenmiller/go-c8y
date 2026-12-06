@@ -112,7 +112,7 @@ func (s *Service) get(ctx context.Context, applicationID string) op.Result[Appli
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	id, err := s.applications.ResolveID(lookupCtx, applicationID, nil)
 	if err != nil {
-		return op.Failed[ApplicationWithPlugins](err, false)
+		return httpcore.FailedBefore[ApplicationWithPlugins](err)
 	}
 	return httpcore.Execute(lookupCtx, s.getB(id), NewApplicationWithPlugins)
 }

@@ -19,7 +19,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
@@ -197,6 +199,17 @@ func TestRetryableMatchesIsTemporary(t *testing.T) {
 	}
 }
 
+// failureOutcome is what the B6 tests check of a failed result.
+type failureOutcome struct {
+	err       error
+	status    op.Status
+	retryable bool
+}
+
+func outcomeOf[T any](r op.Result[T]) failureOutcome {
+	return failureOutcome{err: r.Err, status: r.Status, retryable: r.Retryable}
+}
+
 // B6: a body which does not marshal fails before a request is sent and is
 // not retryable, on every create path.
 func TestCreateMarshalFailureIsNotRetryable(t *testing.T) {
@@ -207,36 +220,25 @@ func TestCreateMarshalFailureIsNotRetryable(t *testing.T) {
 	ctx := context.Background()
 	inf := []model.Fragment{model.Frag("c8y_X", math.Inf(1))}
 
-	results := map[string]struct {
-		err       error
-		status    op.Status
-		retryable bool
-	}{}
-	add := func(name string, err error, status op.Status, retryable bool) {
-		results[name] = struct {
-			err       error
-			status    op.Status
-			retryable bool
-		}{err, status, retryable}
-	}
+	results := map[string]failureOutcome{}
 	r1 := c.Operations.Create(ctx, operations.CreateOptions{DeviceID: "1", Description: "d", Fragments: inf})
-	add("operations fragments", r1.Err, r1.Status, r1.Retryable)
+	results["operations fragments"] = outcomeOf(r1)
 	r2 := c.Operations.Create(ctx, operations.CreateOptions{DeviceID: "1", Description: "d", Body: map[string]any{"x": math.Inf(1)}})
-	add("operations body", r2.Err, r2.Status, r2.Retryable)
+	results["operations body"] = outcomeOf(r2)
 	r3 := c.Operations.Update(ctx, "1", operations.UpdateOptions{Status: "FAILED", Fragments: inf})
-	add("operations update", r3.Err, r3.Status, r3.Retryable)
+	results["operations update"] = outcomeOf(r3)
 	r4 := c.Events.Create(ctx, events.CreateOptions{Source: "1", Type: "t", Text: "x", Fragments: inf})
-	add("events fragments", r4.Err, r4.Status, r4.Retryable)
+	results["events fragments"] = outcomeOf(r4)
 	r5 := c.Events.Create(ctx, events.CreateOptions{Source: "1", Type: "t", Text: "x", Body: map[string]any{"x": math.Inf(1)}})
-	add("events body", r5.Err, r5.Status, r5.Retryable)
+	results["events body"] = outcomeOf(r5)
 	r6 := c.Alarms.Create(ctx, alarms.CreateOptions{Source: "1", Type: "t", Text: "x", Fragments: inf})
-	add("alarms fragments", r6.Err, r6.Status, r6.Retryable)
+	results["alarms fragments"] = outcomeOf(r6)
 	r7 := c.Alarms.Create(ctx, alarms.CreateOptions{Source: "1", Type: "t", Text: "x", Body: map[string]any{"x": math.Inf(1)}})
-	add("alarms body", r7.Err, r7.Status, r7.Retryable)
+	results["alarms body"] = outcomeOf(r7)
 	r8 := c.Measurements.Create(ctx, measurements.CreateOptions{Source: "1", Type: "t", Fragments: inf})
-	add("measurements fragments", r8.Err, r8.Status, r8.Retryable)
+	results["measurements fragments"] = outcomeOf(r8)
 	r9 := c.Measurements.Create(ctx, measurements.CreateOptions{Source: "1", Type: "t", Body: map[string]any{"x": math.Inf(1)}})
-	add("measurements body", r9.Err, r9.Status, r9.Retryable)
+	results["measurements body"] = outcomeOf(r9)
 
 	for name, r := range results {
 		assert.Error(t, r.err, name)
@@ -246,18 +248,28 @@ func TestCreateMarshalFailureIsNotRetryable(t *testing.T) {
 	assert.Zero(t, requests.Load(), "a body which does not marshal is not sent")
 }
 
-// B6: a device which is looked up by name and the lookup fails with a 503 is
-// retryable; one which is not found is not.
+// B6: a reference which is looked up by name (a device, an application, an
+// agent) and the lookup fails with a 503 is retryable; one which is not found
+// or not allowed is not.
 func TestResolverFailureRetryable(t *testing.T) {
 	for _, tc := range []struct {
 		status    int
 		retryable bool
 	}{{http.StatusServiceUnavailable, true}, {http.StatusNotFound, false}, {http.StatusForbidden, false}} {
 		c := honestyStatusServer(t, tc.status)
-		res := c.Operations.Create(context.Background(), operations.CreateOptions{DeviceID: "name:dev1", Description: "d", Fragments: []model.Fragment{model.Frag("c8y_X", map[string]any{})}})
-		require.Error(t, res.Err, tc.status)
-		assert.Equal(t, op.StatusFailed, res.Status, tc.status)
-		assert.Equal(t, tc.retryable, res.Retryable, "lookup answered %d", tc.status)
+		ctx := context.Background()
+		results := map[string]failureOutcome{}
+		res := c.Operations.Create(ctx, operations.CreateOptions{DeviceID: "name:dev1", Description: "d", Fragments: []model.Fragment{model.Frag("c8y_X", map[string]any{})}})
+		results["operations create"] = outcomeOf(res)
+		app := c.Applications.Get(ctx, "name:app1", applications.GetOptions{})
+		results["applications get"] = outcomeOf(app)
+		agent := c.Agents.Get(ctx, "name:agent1", agents.GetOptions{})
+		results["agents get"] = outcomeOf(agent)
+		for name, r := range results {
+			require.Error(t, r.err, "%s, lookup answered %d", name, tc.status)
+			assert.Equal(t, op.StatusFailed, r.status, "%s, lookup answered %d", name, tc.status)
+			assert.Equal(t, tc.retryable, r.retryable, "%s, lookup answered %d", name, tc.status)
+		}
 	}
 }
 
@@ -330,8 +342,9 @@ func TestFailedWithStatus(t *testing.T) {
 
 // honestyRuleViolations returns file:line of the non-test code under root
 // (outside package op) which passes a literal true as the retryable argument
-// of op.Failed, or builds an op.Result literal with an Err field.
-func honestyRuleViolations(t *testing.T, root string) (literalTrue, handBuilt []string) {
+// of op.Failed, passes a literal false for the error of a lookup, or builds an
+// op.Result literal with an Err field.
+func honestyRuleViolations(t *testing.T, root string) (literalTrue, lookupFalse, handBuilt []string) {
 	t.Helper()
 	opDir := filepath.ToSlash(filepath.Join(root, "c8y", "op"))
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -348,11 +361,12 @@ func honestyRuleViolations(t *testing.T, root string) (literalTrue, handBuilt []
 			return perr
 		}
 		literalTrue = append(literalTrue, literalTrueFailed(fset, f)...)
+		lookupFalse = append(lookupFalse, lookupFailedNotRetryable(fset, f)...)
 		handBuilt = append(handBuilt, handBuiltResults(fset, f)...)
 		return nil
 	})
 	require.NoError(t, err)
-	return literalTrue, handBuilt
+	return literalTrue, lookupFalse, handBuilt
 }
 
 // isOpIdent reports whether e is op.<name> or op.<name>[T].
@@ -383,6 +397,65 @@ func literalTrueFailed(fset *token.FileSet, f *ast.File) (out []string) {
 	return out
 }
 
+// lookupFailedNotRetryable finds op.Failed(err, false) where err was last
+// assigned from a call whose name starts with Resolve or resolve (a lookup,
+// which can fail on the network or with a 5xx response). ResolveBodyRefs
+// keeps false (design D6 of followup-fixes).
+func lookupFailedNotRetryable(fset *token.FileSet, f *ast.File) (out []string) {
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil {
+			continue
+		}
+		assignedFrom := map[string]string{}
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.AssignStmt:
+				if len(x.Rhs) == 1 {
+					for _, l := range x.Lhs {
+						if id, ok := l.(*ast.Ident); ok {
+							assignedFrom[id.Name] = calleeName(x.Rhs[0])
+						}
+					}
+				}
+			case *ast.CallExpr:
+				if len(x.Args) != 2 || !isOpIdent(x.Fun, "Failed") {
+					return true
+				}
+				errID, ok1 := x.Args[0].(*ast.Ident)
+				lit, ok2 := x.Args[1].(*ast.Ident)
+				if !ok1 || !ok2 || lit.Name != "false" {
+					return true
+				}
+				if callee := assignedFrom[errID.Name]; strings.HasPrefix(strings.ToLower(callee), "resolve") && callee != "ResolveBodyRefs" {
+					out = append(out, fset.Position(x.Pos()).String())
+				}
+			}
+			return true
+		})
+	}
+	return out
+}
+
+// calleeName returns the name of the function or method e calls, or "".
+func calleeName(e ast.Expr) string {
+	call, ok := e.(*ast.CallExpr)
+	if !ok {
+		return ""
+	}
+	fun := call.Fun
+	if ix, ok := fun.(*ast.IndexExpr); ok {
+		fun = ix.X
+	}
+	switch x := fun.(type) {
+	case *ast.SelectorExpr:
+		return x.Sel.Name
+	case *ast.Ident:
+		return x.Name
+	}
+	return ""
+}
+
 func handBuiltResults(fset *token.FileSet, f *ast.File) (out []string) {
 	ast.Inspect(f, func(n ast.Node) bool {
 		lit, ok := n.(*ast.CompositeLit)
@@ -402,8 +475,9 @@ func handBuiltResults(fset *token.FileSet, f *ast.File) (out []string) {
 }
 
 func TestAPISurfaceRules_FailedResults(t *testing.T) {
-	literalTrue, handBuilt := honestyRuleViolations(t, "../..")
+	literalTrue, lookupFalse, handBuilt := honestyRuleViolations(t, "../..")
 	assert.Empty(t, literalTrue, "op.Failed(err, true): use httpcore.FailedBefore(err) after a lookup or upload, op.Failed(err, false) after a marshal or merge")
+	assert.Empty(t, lookupFalse, "op.Failed(err, false) after a lookup: use httpcore.FailedBefore(err)")
 	assert.Empty(t, handBuilt, "op.Result{Err: ...}: use op.Failed or op.FailedWithStatus")
 }
 
@@ -418,6 +492,11 @@ func TestAPISurfaceRules_FindsFailedResults(t *testing.T) {
 	assert.Len(t, literalTrueFailed(fset, f), 2)
 	fset, f = parse("func a() { _ = op.Failed[T](err, false); _ = op.Failed(err, retryable); _ = httpcore.FailedBefore[T](err) }")
 	assert.Empty(t, literalTrueFailed(fset, f))
+
+	fset, f = parse("func a() { id, err := s.ResolveID(ctx, ref, nil); if err != nil { return op.Failed[T](err, false) } }\nfunc b() { _, err := resolve(ctx, ref); _ = op.Failed(err, false) }")
+	assert.Len(t, lookupFailedNotRetryable(fset, f), 2)
+	fset, f = parse("func a() { _, err := s.ResolveID(ctx, ref, nil); _ = httpcore.FailedBefore[T](err); b, err := json.Marshal(v); _ = op.Failed[T](err, false) }\nfunc c() { _, err := s.ResolveBodyRefs(ctx, b); _ = op.Failed[T](err, false) }")
+	assert.Empty(t, lookupFailedNotRetryable(fset, f))
 
 	fset, f = parse("func a() { _ = op.Result[T]{Err: err}; _ = op.Result[T]{Data: d, Err: err} }")
 	assert.Len(t, handBuiltResults(fset, f), 2)

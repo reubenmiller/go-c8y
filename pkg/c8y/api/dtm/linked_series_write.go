@@ -60,7 +60,7 @@ func (s *LinkedSeriesService) Set(ctx context.Context, asset string, opt SetOpti
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.setB(id, series, opt.WriteOptions), jsonmodels.NewDigitalTwinAsset, meta)
 }
@@ -93,7 +93,7 @@ func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
@@ -124,7 +124,7 @@ func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragm
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, source.ID, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinSeriesSource](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinSeriesSource](err)
 	}
 	source.ID = deviceID
 	req := s.svc.Client.R().
@@ -153,7 +153,7 @@ func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fr
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
@@ -176,7 +176,7 @@ func (s *LinkedSeriesService) SetLabel(ctx context.Context, asset string, fragme
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinLinkedSeries](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinLinkedSeries](err)
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
@@ -232,7 +232,7 @@ func (s *LinkedSeriesService) Link(ctx context.Context, asset string, opt LinkOp
 		meta := map[string]any{}
 		assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, opt.Device, meta)
 		if err != nil {
-			return op.Failed[jsonmodels.DigitalTwinLinkedSeries](err, false)
+			return httpcore.FailedBefore[jsonmodels.DigitalTwinLinkedSeries](err)
 		}
 		desired := desiredLink(opt, deviceID)
 

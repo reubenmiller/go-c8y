@@ -55,7 +55,7 @@ type ListOptions struct {
 func (s *Service) List(ctx context.Context, user string, opt ListOptions) op.Result[jsonmodels.RoleReference] {
 	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
-		return op.Failed[jsonmodels.RoleReference](err, false)
+		return httpcore.FailedBefore[jsonmodels.RoleReference](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listB(user, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewRoleReference)
 }
@@ -107,7 +107,7 @@ type AssignRoleOptions struct {
 func (s *Service) AssignRole(ctx context.Context, user, role string, opt AssignRoleOptions) op.Result[jsonmodels.RoleReference] {
 	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
-		return op.Failed[jsonmodels.RoleReference](err, false)
+		return httpcore.FailedBefore[jsonmodels.RoleReference](err)
 	}
 	self, err := s.resolvers.RoleSelfLink(ctx, &s.svc, opt.Tenant, role)
 	if err != nil {
@@ -144,11 +144,11 @@ type UnassignRoleOptions struct {
 func (s *Service) UnassignRole(ctx context.Context, user, role string, opt UnassignRoleOptions) op.Result[core.NoContent] {
 	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	role, err = s.resolvers.ResolveRole(ctx, opt.Tenant, role)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.unassignRoleB(user, role, opt))
 }

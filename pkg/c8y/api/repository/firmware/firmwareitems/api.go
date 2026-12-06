@@ -463,7 +463,7 @@ func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.Firmware](err, false)
+		return httpcore.FailedBefore[jsonmodels.Firmware](err)
 	}
 	meta["id"] = id
 
@@ -488,7 +488,7 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	meta["identifier"] = ref
 	id, err := s.resolver.ResolveID(resolutionCtx, ref, meta)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	meta["id"] = id
 

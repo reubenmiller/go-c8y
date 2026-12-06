@@ -100,7 +100,7 @@ func (s *AssetService) Get(ctx context.Context, ref string, opt GetOptions) op.R
 	meta := map[string]any{}
 	id, err := s.ResolveID(ctx, ref, meta)
 	if err != nil {
-		return op.Failed[jsonmodels.DigitalTwinAsset](err, false)
+		return httpcore.FailedBefore[jsonmodels.DigitalTwinAsset](err)
 	}
 	return httpcore.Execute(ctx, s.getB(id, opt), jsonmodels.NewDigitalTwinAsset, meta)
 }

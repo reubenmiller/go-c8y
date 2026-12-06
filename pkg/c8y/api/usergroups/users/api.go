@@ -65,7 +65,7 @@ type ListOptions struct {
 func (s *Service) List(ctx context.Context, group string, opt ListOptions) op.Result[jsonmodels.User] {
 	group, err := s.resolvers.ResolveGroup(ctx, opt.Tenant, group)
 	if err != nil {
-		return op.Failed[jsonmodels.User](err, false)
+		return httpcore.FailedBefore[jsonmodels.User](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.listB(group, opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUser)
 }
@@ -120,7 +120,7 @@ type AssignUserOptions struct {
 func (s *Service) AssignUser(ctx context.Context, group, user string, opt AssignUserOptions) op.Result[jsonmodels.UserReference] {
 	group, err := s.resolvers.ResolveGroup(ctx, opt.Tenant, group)
 	if err != nil {
-		return op.Failed[jsonmodels.UserReference](err, false)
+		return httpcore.FailedBefore[jsonmodels.UserReference](err)
 	}
 	self, err := s.resolvers.UserSelfLink(ctx, &s.svc, opt.Tenant, user)
 	if err != nil {
@@ -159,11 +159,11 @@ type UnassignUserOptions struct {
 func (s *Service) UnassignUser(ctx context.Context, group, user string, opt UnassignUserOptions) op.Result[core.NoContent] {
 	group, err := s.resolvers.ResolveGroup(ctx, opt.Tenant, group)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	user, err = s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
-		return op.Failed[core.NoContent](err, false)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.unassignUserB(group, user, opt))
 }

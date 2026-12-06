@@ -393,7 +393,7 @@ type CreateListOptions struct {
 func (s *Service) CreateList(ctx context.Context, opt CreateListOptions) op.Result[jsonmodels.Measurement] {
 	body, err := s.resolveListSources(ctx, opt.Body)
 	if err != nil {
-		return op.Failed[jsonmodels.Measurement](err, false)
+		return httpcore.FailedBefore[jsonmodels.Measurement](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.createListB(body), resultProperty, "", jsonmodels.NewMeasurement)
 }
@@ -568,7 +568,7 @@ func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeS
 	if id != "" && id != "*" && !source.IsID(id) {
 		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source.ParseRef(id), nil)
 		if err != nil {
-			return op.Failed[*MeasurementStream](err, false)
+			return httpcore.FailedBefore[*MeasurementStream](err)
 		}
 		id = resolvedID
 	}

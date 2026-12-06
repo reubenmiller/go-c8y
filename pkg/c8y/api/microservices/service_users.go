@@ -28,7 +28,7 @@ func (s *Service) ListServiceUsers(ctx context.Context, id string, opt ListServi
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	appID, err := s.ResolveID(lookupCtx, id, nil)
 	if err != nil {
-		return op.Failed[jsonmodels.ApplicationUser](err, false)
+		return httpcore.FailedBefore[jsonmodels.ApplicationUser](err)
 	}
 	user := s.BootstrapUser.Get(lookupCtx, appID, bootstrapuser.GetOptions{})
 	if user.Err != nil {
