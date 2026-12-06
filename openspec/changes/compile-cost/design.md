@@ -106,3 +106,9 @@ The SDK probe does not see CLI code that adds instantiations (a shared CLI type 
 - PR 5b: the budgets lowered to 2,150 and 330 KB; a compile test in pkg/c8y/op that the removed methods are gone (a `go vet`-style check in `TestAPISurfaceRules` over the method set of `Result`, listing the nine allowed methods plus the generic ones); offline tests for each scenario of the deltas.
 - CLI PR 5a: the new command-package budget test; GoReleaser `check` in CI; the offline suites unchanged.
 - CLI PR 5b: build, `go vet ./...`, the tests of the six touched packages, offline suites unchanged.
+
+## Implementation note (PR 5a)
+
+- The text budget depends on the architecture. The 420 KB figure was measured on darwin/arm64; on linux/amd64 and windows/amd64 the same 2,870 functions are 517,454 and 517,490 bytes (CI of PR 5a), so `TestCompiledFunctionBudget` uses 420,000 bytes on arm64 and 540,000 bytes everywhere else. The function budget (2,950) and the closure check do not depend on the architecture. PR 5b scales its 330 KB the same way (about 26% more on amd64, so 420 KB there).
+- The function count of `pkg/cmd/alarms` in the CLI test is 3,098 (not the probe's 2,870), so the command-package budget is 3,253.
+- Go's test cache does not see the export file that `go list -export` returns, so a cached `go test` of the compilecost package can hide a change; run it with `-count=1`.

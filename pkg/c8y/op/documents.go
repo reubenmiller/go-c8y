@@ -51,51 +51,62 @@ func documents(err error, skip bool, status Status, value any) iter.Seq2[jsondoc
 		case StatusNoContent, StatusSkipped:
 			return
 		}
-		switch data := value.(type) {
-		case nil:
+		yieldValue(value, yield)
+	}
+}
+
+// yieldValue yields the documents of the data of a result (see Result.Documents).
+func yieldValue(value any, yield func(jsondoc.JSONDoc, error) bool) {
+	switch data := value.(type) {
+	case nil:
+		return
+	case DocumentSource:
+		// e.g. a realtime stream: the result holds the source of documents
+		for doc, err := range data.Documents() {
+			if !yield(doc, err) {
+				return
+			}
+		}
+	case jsondoc.Unwrapper:
+		yieldDocument(data.GetJSONDoc(), yield)
+	case json.RawMessage:
+		yieldBytes(data, yield)
+	case []byte:
+		yieldBytes(data, yield)
+	default:
+		raw, err := json.Marshal(data)
+		if err != nil {
+			yield(jsondoc.Empty(), err)
 			return
-		case DocumentSource:
-			// e.g. a realtime stream: the result holds the source of documents
-			for doc, err := range data.Documents() {
-				if !yield(doc, err) {
-					return
-				}
-			}
-		case jsondoc.Unwrapper:
-			doc := data.GetJSONDoc()
-			if len(doc.Raw()) == 0 {
-				return
-			}
-			if value := doc.Get(); value.IsArray() {
-				// a collection (e.g. the plucked items of a collection
-				// response): one document per item, like a page of a
-				// pagination iterator
-				for _, item := range value.Array() {
-					if !yield(jsondoc.New([]byte(item.Raw)), nil) {
-						return
-					}
-				}
-				return
-			}
-			yield(doc, nil)
-		case json.RawMessage:
-			if len(data) > 0 {
-				yield(jsondoc.New(data), nil)
-			}
-		case []byte:
-			if len(data) > 0 {
-				yield(jsondoc.New(data), nil)
-			}
-		default:
-			raw, err := json.Marshal(data)
-			if err != nil {
-				yield(jsondoc.Empty(), err)
-				return
-			}
-			if string(raw) == "null" {
-				return
-			}
-			yield(jsondoc.New(raw), nil)
+		}
+		if string(raw) != "null" {
+			yieldBytes(raw, yield)
 		}
 	}
+}
+
+// yieldDocument yields the document, or one document per item when it is a
+// JSON array (a collection): the plucked items of a collection response, like
+// a page of a pagination iterator. An empty document yields nothing.
+func yieldDocument(doc jsondoc.JSONDoc, yield func(jsondoc.JSONDoc, error) bool) {
+	if len(doc.Raw()) == 0 {
+		return
+	}
+	if value := doc.Get(); value.IsArray() {
+		for _, item := range value.Array() {
+			if !yield(jsondoc.New([]byte(item.Raw)), nil) {
+				return
+			}
+		}
+		return
+	}
+	yield(doc, nil)
+}
+
+// yieldBytes yields the JSON bytes as one document, unless they are empty.
+func yieldBytes(raw []byte, yield func(jsondoc.JSONDoc, error) bool) {
+	if len(raw) == 0 {
+		return
+	}
+	yield(jsondoc.New(raw), nil)
 }

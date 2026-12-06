@@ -12,6 +12,7 @@ package compilecost
 
 import (
 	"os/exec"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,15 +27,26 @@ import (
 // text. The closure-returning methods of op.Result, pagination.Iterator and
 // stream.Stream, and every Result method with a body, are now one-line calls
 // into //go:noinline functions (see the op package documentation), which cut
-// it to 2,870 functions and 411 KB (round 5, PR 5a). The cold build of
-// go-c8y-cli went from 454 to 237 CPU-s.
+// it to 2,870 functions and 411 KB on arm64, 517 KB on amd64 (round 5, PR 5a).
+// The cold build of go-c8y-cli went from 454 to 237 CPU-s.
 const (
-	// budget is the most functions the probe may contain.
+	// budget is the most functions the probe may contain. The count does not
+	// depend on the architecture.
 	budget = 2950
-	// textBudget is the most bytes of code (the T and t symbols of go tool nm
-	// -size) the probe may contain.
-	textBudget = 420_000
+	// textBudgetArm64 and textBudgetAmd64 are the most bytes of code (the T and
+	// t symbols of go tool nm -size) the probe may contain. The same functions
+	// are about 26% larger on amd64 (measured 410,720 and 517,454 bytes).
+	textBudgetArm64 = 420_000
+	textBudgetAmd64 = 540_000
 )
+
+// textBudget returns the text budget of the architecture of the test.
+func textBudget() int {
+	if runtime.GOARCH == "arm64" {
+		return textBudgetArm64
+	}
+	return textBudgetAmd64
+}
 
 // The generic types whose closures are checked, as they appear in a symbol:
 // the package path and the type name.
@@ -54,16 +66,17 @@ func TestCompiledFunctionBudget(t *testing.T) {
 		count++
 		text += s.size
 	}
-	t.Logf("functions compiled into a package that uses api.Client: %d (budget %d), text %d bytes (budget %d)", count, budget, text, textBudget)
+	maxText := textBudget()
+	t.Logf("functions compiled into a package that uses api.Client: %d (budget %d), text %d bytes (budget %d on %s)", count, budget, text, maxText, runtime.GOARCH)
 	if count > budget {
 		t.Errorf("a package that uses api.Client now compiles %d functions, over the budget of %d.\n"+
 			"Each method on a generic type such as op.Result costs every importing package one function per instantiation.\n"+
 			"Prefer a package function (see the op package documentation), or raise the budget if the addition is deliberate.", count, budget)
 	}
-	if text > textBudget {
+	if text > maxText {
 		t.Errorf("a package that uses api.Client now compiles %d bytes of code, over the budget of %d.\n"+
 			"A method with a body, or a closure which is not //go:noinline, is compiled for every instantiation of its type.\n"+
-			"See the op package documentation.", text, textBudget)
+			"See the op package documentation.", text, maxText)
 	}
 	for _, msg := range closureCopies(nm, checkedTypes) {
 		t.Error(msg)
@@ -148,15 +161,9 @@ func closureCopies(syms []symbol, types []string) []string {
 				}
 				shapes[typ][args] = true
 			}
-			method, closure, ok := strings.Cut(strings.TrimPrefix(rest, "."), ".func")
-			if !ok {
-				continue
+			if method, closure, ok := closureOf(rest); ok {
+				copies[key{typ, method, closure}]++
 			}
-			if strings.Contains(closure, "-range") {
-				continue // the body of a range-over-func loop in the closure, not a copy of it
-			}
-			// copies of one closure have the same name: count the symbols
-			copies[key{typ, method, "func" + closure}]++
 		}
 	}
 	var msgs []string
@@ -168,6 +175,18 @@ func closureCopies(syms []symbol, types []string) []string {
 	}
 	slices.Sort(msgs)
 	return msgs
+}
+
+// closureOf splits the text after the type of a method symbol, such as
+// ".Items.func1", into the method and the closure ("func1"). It reports false
+// for a symbol which is not a closure, and for the body of a range-over-func
+// loop in a closure (".Items.func1-range1"), which is not a copy of it.
+func closureOf(rest string) (method, closure string, ok bool) {
+	method, closure, ok = strings.Cut(strings.TrimPrefix(rest, "."), ".func")
+	if !ok || strings.Contains(closure, "-range") {
+		return "", "", false
+	}
+	return method, "func" + closure, true
 }
 
 // splitInstance splits the symbol of a method of an instantiation of typ,

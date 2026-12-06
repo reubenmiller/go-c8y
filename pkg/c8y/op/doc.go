@@ -35,7 +35,7 @@
 //
 // Measured with Go 1.27.0: a package which only reads c.BaseURL() from an
 // *api.Client compiled 3,940 functions and 1.0 MB of code before this rule,
-// and 2,870 functions and 411 KB after it. The cost is one more heap
+// and 2,870 functions and 411 KB (arm64; 517 KB on amd64) after it. The cost is one more heap
 // allocation per call of Items or Documents (the closure), not per item;
 // BenchmarkResultItems and BenchmarkResultDocuments measure it. The test
 // fails with the name of the method when a directive is removed or a method
