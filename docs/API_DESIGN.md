@@ -594,10 +594,16 @@ The membership services (`UserGroups.Users`, `UserRoles.Users`, `UserRoles.Group
 
 ```go
 // add a user to a group; the SDK sends {"user":{"self":"<self link of the user>"}}
-client.UserGroups.Users.AssignUser(ctx, "name:admins", "peterpi@example.com", groupusers.AssignUserOptions{})
+if err := client.UserGroups.Users.AssignUser(ctx, "name:admins", "peterpi@example.com", groupusers.AssignUserOptions{}).Err; err != nil {
+    return err
+}
 // assign a role to a user: {"role":{"self":"<self link of the role>"}}
-client.UserRoles.Users.AssignRole(ctx, "peterpi@example.com", "ROLE_ALARM_READ", userrolesusers.AssignRoleOptions{})
-client.UserGroups.Users.UnassignUser(ctx, "name:admins", "peterpi@example.com", groupusers.UnassignUserOptions{})
+if err := client.UserRoles.Users.AssignRole(ctx, "peterpi@example.com", "ROLE_ALARM_READ", userrolesusers.AssignRoleOptions{}).Err; err != nil {
+    return err
+}
+if err := client.UserGroups.Users.UnassignUser(ctx, "name:admins", "peterpi@example.com", groupusers.UnassignUserOptions{}).Err; err != nil {
+    return err
+}
 ```
 
 A group is an id or `name:<name>` (one `groupByName` request), a user an id, a self link or a name with `*` wildcards, a role an id, a self link or a name with wildcards. A self link is sent unchanged and an id is turned into the self link in the tenant of the call without a request. An empty member sends `opt.Body` as it is, for a body with its own `user.self` or `role.self`. `Users.GetByUsername(ctx, username, opt)` and `UserGroups.GetByName(ctx, name, opt)` are single lookups (one request); `Get` with a `name:` reference resolves the name first and then gets the group by id.
