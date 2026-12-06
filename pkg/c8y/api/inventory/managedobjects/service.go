@@ -95,9 +95,8 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 		if !opt.File.IsZero() {
 			binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
 			if binaryResult.IsError() {
-				return op.Failed[jsonmodels.ManagedObject](
+				return httpcore.FailedBefore[jsonmodels.ManagedObject](
 					fmt.Errorf("failed to upload binary: %w", binaryResult.Err),
-					true,
 				)
 			}
 			binaryID = binaryResult.Data.ID()
@@ -158,16 +157,14 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 							}
 							cleanupMsg += err.Error()
 						}
-						return op.Failed[jsonmodels.ManagedObject](
+						return httpcore.FailedBefore[jsonmodels.ManagedObject](
 							fmt.Errorf("failed to link child addition: %w (cleanup errors: %s)", additionResult.Err, cleanupMsg),
-							true,
 						)
 					}
 
 					// All cleanup successful
-					return op.Failed[jsonmodels.ManagedObject](
+					return httpcore.FailedBefore[jsonmodels.ManagedObject](
 						fmt.Errorf("failed to link child addition: %w (managed object and binary cleaned up)", additionResult.Err),
-						true,
 					)
 				} else {
 					// Non-fatal: log the error in meta and continue

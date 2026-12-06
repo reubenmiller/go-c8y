@@ -168,7 +168,7 @@ type DeleteInventoryRoleAssignmentOptions struct {
 func (s *Service) GetDevicePermissions(ctx context.Context, managedObjectID string, opt GetDevicePermissionsOptions) op.Result[jsonmodels.DevicePermissionOwners] {
 	id, err := s.resolveDevice(ctx, managedObjectID)
 	if err != nil {
-		return op.Failed[jsonmodels.DevicePermissionOwners](err, true)
+		return httpcore.FailedBefore[jsonmodels.DevicePermissionOwners](err)
 	}
 	return httpcore.Execute(ctx, s.getDevicePermissionsB(id), jsonmodels.NewDevicePermissionOwners)
 }
@@ -209,7 +209,7 @@ func (s *Service) getDevicePermissionsB(managedObjectID string) *httpcore.TryReq
 func (s *Service) UpdateDevicePermissions(ctx context.Context, managedObjectID string, opt UpdateDevicePermissionsOptions) op.Result[core.NoContent] {
 	id, err := s.resolveDevice(ctx, managedObjectID)
 	if err != nil {
-		return op.Failed[core.NoContent](err, true)
+		return httpcore.FailedBefore[core.NoContent](err)
 	}
 	return httpcore.ExecuteNoContent(ctx, s.updateDevicePermissionsB(id, opt.Body))
 }

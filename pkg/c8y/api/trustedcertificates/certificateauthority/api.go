@@ -66,7 +66,6 @@ func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.
 		cert := jsonmodels.NewTrustedCertificate(doc.Bytes())
 		return op.Result[jsonmodels.TrustedCertificate]{
 			Data:       cert,
-			Err:        nil,
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
 			Attempts:   result.Attempts,
@@ -76,14 +75,22 @@ func (s *Service) Get(ctx context.Context, opt GetOptions) op.Result[jsonmodels.
 		}
 	}
 	// No certificate found - simulate a not found error
-	return op.Result[jsonmodels.TrustedCertificate]{
-		Err:        &core.Error{Code: http.StatusNotFound, Type: "certificate/notFound", Message: "no certificate authority found"},
-		Status:     result.Status,
-		HTTPStatus: 404,
-		Attempts:   result.Attempts,
-		Duration:   result.Duration,
-		RequestID:  result.RequestID,
-		Meta:       result.Meta,
+	notFound := op.FailedWithStatus[jsonmodels.TrustedCertificate](
+		&core.Error{Code: http.StatusNotFound, Type: "certificate/notFound", Message: "no certificate authority found"},
+		http.StatusNotFound, false)
+	copyCallInfo(&notFound, result)
+	return notFound
+}
+
+// copyCallInfo copies what describes the request of from (the attempts, the
+// duration, the request id and the metadata) to a failure which is reported for
+// it.
+func copyCallInfo[T, U any](to *op.Result[T], from op.Result[U]) {
+	to.Attempts = from.Attempts
+	to.Duration = from.Duration
+	to.RequestID = from.RequestID
+	if from.Meta != nil {
+		to.Meta = from.Meta
 	}
 }
 
@@ -199,15 +206,9 @@ func (s *Service) Delete(ctx context.Context, opt DeleteOptions) op.Result[core.
 	// lookup is always sent, also in a dry run, so the delete is complete.
 	cert := s.Get(ctxhelpers.ResolutionContext(ctx), GetOptions(opt))
 	if cert.IsError() {
-		return op.Result[core.NoContent]{
-			Err:        cert.Err,
-			Status:     cert.Status,
-			HTTPStatus: cert.HTTPStatus,
-			Attempts:   cert.Attempts,
-			Duration:   cert.Duration,
-			RequestID:  cert.RequestID,
-			Meta:       cert.Meta,
-		}
+		failed := op.FailedWithStatus[core.NoContent](cert.Err, cert.HTTPStatus, cert.Retryable)
+		copyCallInfo(&failed, cert)
+		return failed
 	}
 	// Step 2: delete by fingerprint
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(opt, cert.Data.Fingerprint()))

@@ -169,7 +169,9 @@ type ListPluginsOptions struct{}
 func (s *Service) ListPlugins(ctx context.Context, applicationID string, opt ListPluginsOptions) op.Result[jsondoc.JSONDoc] {
 	app := s.get(ctx, applicationID)
 	if app.Err != nil {
-		return op.Result[jsondoc.JSONDoc]{Err: app.Err, Status: app.Status, HTTPStatus: app.HTTPStatus}
+		failed := op.FailedWithStatus[jsondoc.JSONDoc](app.Err, app.HTTPStatus, app.Retryable)
+		failed.Request = app.Request
+		return failed
 	}
 	catalog, err := s.catalog(ctx)
 	if err != nil {

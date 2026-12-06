@@ -32,14 +32,10 @@ func (s *Service) ListServiceUsers(ctx context.Context, id string, opt ListServi
 	}
 	user := s.BootstrapUser.Get(lookupCtx, appID, bootstrapuser.GetOptions{})
 	if user.Err != nil {
-		return op.Result[jsonmodels.ApplicationUser]{
-			Err:        user.Err,
-			Status:     op.StatusFailed,
-			HTTPStatus: user.HTTPStatus,
-			Retryable:  user.Retryable,
-			Request:    user.Request,
-			DryRun:     user.DryRun,
-		}
+		failed := op.FailedWithStatus[jsonmodels.ApplicationUser](user.Err, user.HTTPStatus, user.Retryable)
+		failed.Request = user.Request
+		failed.DryRun = user.DryRun
+		return failed
 	}
 	ctx = authentication.WithAuth(ctx, authentication.AuthOptions{
 		Tenant:   user.Data.Tenant(),

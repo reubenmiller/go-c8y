@@ -63,7 +63,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Measurement](err, true)
+			return httpcore.FailedBefore[jsonmodels.Measurement](err)
 		}
 		opt.Source = resolvedID
 	}
@@ -127,7 +127,7 @@ func (s *Service) Export(ctx context.Context, accept string, opt ExportOptions) 
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[core.BinaryResponse](err, true)
+			return httpcore.FailedBefore[core.BinaryResponse](err)
 		}
 		opt.Source = resolvedID
 	}
@@ -179,7 +179,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[core.NoContent](err, true)
+			return httpcore.FailedBefore[core.NoContent](err)
 		}
 		opt.Source = resolvedID
 	}
@@ -310,7 +310,7 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, sourceID, meta)
 		if err != nil {
-			return op.Failed[jsonmodels.Measurement](err, true)
+			return httpcore.FailedBefore[jsonmodels.Measurement](err)
 		}
 		sourceID = resolvedID
 
@@ -335,13 +335,13 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	// Marshal base measurement to JSON
 	baseJSON, err := json.Marshal(baseMeasurement)
 	if err != nil {
-		return op.Failed[jsonmodels.Measurement](err, true)
+		return op.Failed[jsonmodels.Measurement](err, false)
 	}
 
 	// Deep-merge each custom fragment under its key; later entries win.
 	finalJSON, err := model.MergeFragments(baseJSON, opts.Fragments)
 	if err != nil {
-		return op.Failed[jsonmodels.Measurement](err, true)
+		return op.Failed[jsonmodels.Measurement](err, false)
 	}
 
 	// Create the measurement with the merged JSON and add metadata
@@ -488,7 +488,7 @@ func (s *Service) ListSeries(ctx context.Context, opt ListSeriesOptions) op.Resu
 		meta := make(map[string]any)
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, meta)
 		if err != nil {
-			return op.Failed[jsonmodels.MeasurementSeries](err, true)
+			return httpcore.FailedBefore[jsonmodels.MeasurementSeries](err)
 		}
 		opt.Source = resolvedID
 		deviceID = resolvedID

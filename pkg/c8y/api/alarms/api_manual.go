@@ -19,7 +19,7 @@ func (s *Service) Count(ctx context.Context, opt CountOptions) op.Result[int64] 
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[int64](err, true)
+			return httpcore.FailedBefore[int64](err)
 		}
 		opt.Source = resolvedID
 	}

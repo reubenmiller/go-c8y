@@ -107,7 +107,7 @@ func GetOrCreate[T any](ctx context.Context, operation string, find Find[T], cre
 			},
 			func(ctx context.Context) op.Result[T] {
 				if findErr != nil {
-					return op.Failed[T](findErr, false)
+					return httpcore.FailedBefore[T](findErr)
 				}
 				return create(ctx)
 			})
@@ -136,7 +136,7 @@ func Upsert[T any](
 			update,
 			func(ctx context.Context) op.Result[T] {
 				if findErr != nil {
-					return op.Failed[T](findErr, false)
+					return httpcore.FailedBefore[T](findErr)
 				}
 				return create(ctx)
 			})
@@ -293,7 +293,7 @@ func CreateFromBody[T interface{ ID() string }](
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
 		body, binaryID, err := UploadAndSetURL(execCtx, w.Binaries, body, file)
 		if err != nil {
-			return op.Failed[T](err, true)
+			return httpcore.FailedBefore[T](err)
 		}
 		body, err = finish(body)
 		if err != nil {

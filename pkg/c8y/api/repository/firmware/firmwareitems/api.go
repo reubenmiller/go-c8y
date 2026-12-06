@@ -195,7 +195,6 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Data:       jsonmodels.NewFirmware(result.Data.Bytes()),
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
-			Err:        result.Err,
 			Meta:       result.Meta,
 		}
 
@@ -539,7 +538,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 		if opt.URL != "" || opt.File.FilePath != "" {
 			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 			if err != nil {
-				return op.Failed[jsonmodels.Firmware](err, true)
+				return httpcore.FailedBefore[jsonmodels.Firmware](err)
 			}
 			if url != "" {
 				updateBody["url"] = url

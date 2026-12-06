@@ -67,7 +67,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Alarm](err, true)
+			return httpcore.FailedBefore[jsonmodels.Alarm](err)
 		}
 		opt.Source = resolvedID
 	}
@@ -236,8 +236,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // the resolved source id) and, when it fails, whether the failure is retryable.
 func (s *Service) document(ctx context.Context, opt CreateOptions) (any, map[string]any, bool, error) {
 	if opt.Body == nil {
-		body, meta, err := s.buildAlarmBody(ctx, opt)
-		return body, meta, true, err
+		return s.buildAlarmBody(ctx, opt)
 	}
 
 	// A pre-built body: its device reference is resolved, the typed fields go over it.
@@ -260,15 +259,15 @@ func (s *Service) document(ctx context.Context, opt CreateOptions) (any, map[str
 
 // buildAlarmBody resolves the source device from CreateOptions and builds the
 // alarm request body as JSON from the typed fields. It returns the marshalled
-// body, resolver metadata (e.g. the resolved source id/name), and any error
+// body, resolver metadata (e.g. the resolved source id/name), whether a failure
+// is retryable (only a failed lookup of the source can be) and any error
 // encountered.
-func (s *Service) buildAlarmBody(ctx context.Context, opts CreateOptions) ([]byte, map[string]any, error) {
-	meta := make(map[string]any)
+func (s *Service) buildAlarmBody(ctx context.Context, opts CreateOptions) (body any, meta map[string]any, retryable bool, err error) {
+	meta = make(map[string]any)
 	sourceID := opts.Source
 	if sourceID != "" {
-		var err error
 		if sourceID, err = bodydoc.ResolveRef(ctx, s.deviceResolver, sourceID, meta); err != nil {
-			return nil, meta, err
+			return nil, meta, core.IsTemporary(err), err
 		}
 	}
 
@@ -297,15 +296,15 @@ func (s *Service) buildAlarmBody(ctx context.Context, opts CreateOptions) ([]byt
 	// Marshal base alarm to JSON
 	baseJSON, err := json.Marshal(baseAlarm)
 	if err != nil {
-		return nil, meta, err
+		return nil, meta, false, err
 	}
 
 	// Deep-merge each custom fragment under its key; later entries win.
 	baseJSON, err = model.MergeFragments(baseJSON, opts.Fragments)
 	if err != nil {
-		return nil, meta, err
+		return nil, meta, false, err
 	}
-	return baseJSON, meta, nil
+	return baseJSON, meta, false, nil
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
@@ -505,7 +504,7 @@ func (s *Service) UpdateList(ctx context.Context, opt UpdateListOptions) op.Resu
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Alarm](err, true)
+			return httpcore.FailedBefore[jsonmodels.Alarm](err)
 		}
 		opt.Source = resolvedID
 	}
@@ -582,7 +581,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
 		if err != nil {
-			return op.Failed[core.NoContent](err, true)
+			return httpcore.FailedBefore[core.NoContent](err)
 		}
 		opt.Source = resolvedID
 	}

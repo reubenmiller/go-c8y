@@ -59,7 +59,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Operation](err, true)
+			return httpcore.FailedBefore[jsonmodels.Operation](err)
 		}
 		opt.DeviceID = resolvedID
 	}
@@ -70,7 +70,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
 		if err != nil {
-			return op.Failed[jsonmodels.Operation](err, true)
+			return httpcore.FailedBefore[jsonmodels.Operation](err)
 		}
 		opt.AgentID = resolvedID
 	}
@@ -231,7 +231,7 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, deviceID, meta)
 		if err != nil {
-			return op.Failed[jsonmodels.Operation](err, true)
+			return httpcore.FailedBefore[jsonmodels.Operation](err)
 		}
 		deviceID = resolvedID
 
@@ -253,13 +253,13 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	// Marshal base operation to JSON
 	baseJSON, err := json.Marshal(baseOperation)
 	if err != nil {
-		return op.Failed[jsonmodels.Operation](err, true)
+		return op.Failed[jsonmodels.Operation](err, false)
 	}
 
 	// Deep-merge each custom fragment under its key; later entries win.
 	finalJSON, err := model.MergeFragments(baseJSON, opts.Fragments)
 	if err != nil {
-		return op.Failed[jsonmodels.Operation](err, true)
+		return op.Failed[jsonmodels.Operation](err, false)
 	}
 
 	// Create the operation with the merged JSON and add metadata
@@ -363,7 +363,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
 		if err != nil {
-			return op.Failed[core.NoContent](err, true)
+			return httpcore.FailedBefore[core.NoContent](err)
 		}
 		opt.DeviceID = resolvedID
 	}
@@ -374,7 +374,7 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 
 		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
 		if err != nil {
-			return op.Failed[core.NoContent](err, true)
+			return httpcore.FailedBefore[core.NoContent](err)
 		}
 		opt.AgentID = resolvedID
 	}

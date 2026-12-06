@@ -76,7 +76,7 @@ func (s *Service) Create(ctx context.Context, softwareID string, opt CreateOptio
 		// Upload binary if needed
 		url, err := s.uploadBinaryIfNeeded(execCtx, opt.URL, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.SoftwareVersion](err, true)
+			return httpcore.FailedBefore[jsonmodels.SoftwareVersion](err)
 		}
 
 		// Build version body. url and c8y_Global are always written (url empty when
@@ -135,9 +135,8 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 	if opt.SoftwareID != "" && !source.IsID(opt.SoftwareID) {
 		softwareResult := s.software.Get(ctx, opt.SoftwareID, softwareitems.GetOptions{})
 		if softwareResult.Err != nil {
-			return op.Failed[jsonmodels.SoftwareVersion](
+			return httpcore.FailedBefore[jsonmodels.SoftwareVersion](
 				fmt.Errorf("failed to resolve software name: %w", softwareResult.Err),
-				true,
 			)
 		}
 		opt.SoftwareID = softwareResult.Data.ID()
@@ -463,9 +462,8 @@ func (s *Service) CreateVersion(ctx context.Context, opt CreateVersionOptions) o
 				"softwareType": opt.SoftwareType,
 			}})
 			if softwareResult.Err != nil {
-				return op.Failed[jsonmodels.SoftwareVersion](
+				return httpcore.FailedBefore[jsonmodels.SoftwareVersion](
 					fmt.Errorf("failed to get/create software item: %w", softwareResult.Err),
-					true,
 				)
 			}
 			softwareID = softwareResult.Data.ID()
@@ -516,9 +514,8 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 		// Step 1: Delete any existing version (if it exists)
 		deleteResult := s.Delete(execCtx, versionID, DeleteOptions{}).IgnoreNotFound()
 		if deleteResult.Err != nil {
-			return op.Failed[jsonmodels.SoftwareVersion](
+			return httpcore.FailedBefore[jsonmodels.SoftwareVersion](
 				fmt.Errorf("failed to delete existing version: %w", deleteResult.Err),
-				true,
 			)
 		}
 
@@ -570,7 +567,7 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 		// Upload new binary if needed
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.SoftwareVersion](err, true)
+			return httpcore.FailedBefore[jsonmodels.SoftwareVersion](err)
 		}
 
 		// Build update body

@@ -198,6 +198,16 @@ func Failed[T any](err error, retryable bool) Result[T] {
 	}
 }
 
+// FailedWithStatus creates a failed result of a request which got an HTTP
+// status, or which is reported with one (the not-found error of a lookup that
+// found nothing). It is Failed with HTTPStatus set. Callers copy Attempts,
+// Duration, RequestID and Meta from the call it stands for.
+func FailedWithStatus[T any](err error, httpStatus int, retryable bool) Result[T] {
+	r := Failed[T](err, retryable)
+	r.HTTPStatus = httpStatus
+	return r
+}
+
 // IsDeferred returns true if this result has deferred execution
 func (r Result[T]) IsDeferred() bool {
 	return r.executor != nil
@@ -271,7 +281,9 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 	return r
 }
 
-// IgnoreStatusCodes clears the error if the HTTP status is one of codes.
+// IgnoreStatusCodes clears the error if the HTTP status is one of codes. The
+// Status becomes StatusDuplicate for 409 and StatusSkipped for any other code,
+// and Idempotent is set, like IgnoreNotFound and IgnoreConflict do.
 //
 //	result := client.Events.Update(ctx, id, events.UpdateOptions{Body: data}).IgnoreStatusCodes(404, 409)
 //
@@ -282,6 +294,11 @@ func (r Result[T]) IgnoreStatusCodes(codes ...int) Result[T] {
 	for _, code := range codes {
 		if r.HTTPStatus == code {
 			r.Err = nil
+			r.Status = StatusSkipped
+			if code == http.StatusConflict {
+				r.Status = StatusDuplicate
+			}
+			r.Idempotent = true
 			r = WithMeta(r, "ignoredStatus", code)
 			break
 		}

@@ -178,7 +178,6 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Data:       jsonmodels.NewConfiguration(result.Data.Bytes()),
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
-			Err:        result.Err,
 			Meta:       result.Meta,
 		}
 
@@ -537,7 +536,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 		}
 		body, binaryID, err := repoitem.UploadAndSetURL(execCtx, s.binaries, opt.Body, opt.File)
 		if err != nil {
-			return op.Failed[jsonmodels.Configuration](err, true)
+			return httpcore.FailedBefore[jsonmodels.Configuration](err)
 		}
 		res := httpcore.Execute(execCtx, s.updateB(id, body), jsonmodels.NewConfiguration)
 		if res.Err != nil {
@@ -673,7 +672,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 		if opt.URL != "" || opt.File.FilePath != "" {
 			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 			if err != nil {
-				return op.Failed[jsonmodels.Configuration](err, true)
+				return httpcore.FailedBefore[jsonmodels.Configuration](err)
 			}
 			if url != "" {
 				updateBody["url"] = url
