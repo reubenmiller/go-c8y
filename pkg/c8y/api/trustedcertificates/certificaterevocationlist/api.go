@@ -72,6 +72,9 @@ type AddFileOptions core.UploadFileOptions
 
 // Add CRL list from file
 func (s *Service) AddFile(ctx context.Context, opt AddFileOptions) op.Result[core.NoContent] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[core.NoContent](err, false)
+	}
 	return httpcore.ExecuteNoContent(ctx, s.addFileB(core.UploadFileOptions(opt)))
 }
 

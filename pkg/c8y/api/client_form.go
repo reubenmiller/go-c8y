@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"mime"
@@ -66,9 +67,12 @@ func multipartFields(form map[string]io.Reader) ([]*resty.MultipartField, error)
 func multipartField(name string, r io.Reader) (*resty.MultipartField, error) {
 	switch v := r.(type) {
 	case *FormFile:
-		return fileField(name, v.Reader, v.FileName, v.ContentType), nil
+		if v == nil {
+			return formFileField(name, FormFile{})
+		}
+		return formFileField(name, *v)
 	case FormFile:
-		return fileField(name, v.Reader, v.FileName, v.ContentType), nil
+		return formFileField(name, v)
 	case *FormField:
 		return textField(name, v.Reader, v.ContentType)
 	case FormField:
@@ -86,6 +90,15 @@ func multipartField(name string, r io.Reader) (*resty.MultipartField, error) {
 		ContentType: types.MimeTypeApplicationOctetStream,
 		Reader:      r,
 	}, nil
+}
+
+// formFileField fails with [core.ErrNoUploadSource] for a file without a
+// reader, which would panic when the request is sent.
+func formFileField(name string, f FormFile) (*resty.MultipartField, error) {
+	if f.Reader == nil {
+		return nil, fmt.Errorf("form file %q: %w", name, core.ErrNoUploadSource)
+	}
+	return fileField(name, f.Reader, f.FileName, f.ContentType), nil
 }
 
 func fileField(name string, r io.Reader, fileName, contentType string) *resty.MultipartField {

@@ -122,3 +122,15 @@ The five setup calls become `res := client.ManagedObjects.Create(...); if res.Er
 - B7 the Example rule with a negative fixture.
 - B8 the status probes (404, 409, 500) and the literal rule; offline tests for `CertificateAuthority.Get` and `Delete` without a CA and for `IgnoreStatusCodes`.
 - All offline except the B5 matrix; `go test -race ./pkg/...` and `TEST_MODE=offline go test ./test/c8y_api_test/...`. CLI: offline suites with no expectation changes.
+
+## Implementation notes
+
+### PR 5c (request safety)
+
+- `core.UploadFileOptions.Validate` (a value-receiver method returning `ErrNoUploadSource`) is the pre-flight check, so the eight methods share one line instead of repeating `IsZero` and `op.Failed`. `applications.Upload` and `microservices.Upload` check before the reference is resolved, so no lookup request is sent either.
+- `applications/versions.Create` reads the file through `File.GetReader()`, but an explicit `Reader` still wins over `FilePath`: `CreateFromFile` sets `FilePath` to the URL it downloaded from, which must not be opened as a path.
+- `TestZeroUploadOptions` accepts two kinds of exception: methods that succeed without a file by design (`skips`: the repository `Create`, `GetOrCreate` and `Upsert`, `managedobjects.CreateWithBinary`) and methods that fail with a validation error of their own on the parent reference (`CreatePatch`, `CreateVersion`, `DeleteAndCreate`, `dataprep` `Deploy`). `DeleteAndCreate` sends its lookup request before it fails, so the table does not require "no request" for that kind.
+- `TestNoFieldNamesInQuery` only compares query keys with Go field names. The probe of the design that also failed on a `url:"-"` value found in any query key was dropped: `logintokens.Create` sends its `Tenant` (tagged `url:"-"`) deliberately as `tenant_id`. `users.ResetPassword` joins the `url:"-"` shape exceptions (`TestServiceShape`) as a body-field exception.
+- Giving the upload methods a one-byte reader in `statusProbeArgs` made `TestDryRunSendsNothing` reach them. It found that `configuration.Create` and `firmwareitems.Create` dropped `DryRun` and `Request` when they converted the managed object result, so a dry run of a create with a file was reported as `Skipped` without `DryRun`. Both conversions keep the two fields now. `configuration.Update` uploads the file for real in a dry run (`repoitem.UploadAndSetURL`, documented there) and is a permanent `dryRunExceptions` entry.
+- 5c.5: go-c8y-cli v2.59.0 builds the query of `devicegroups list`, `smartgroups list` and `deviceprofiles list` from a static filter (`has(c8y_IsDeviceGroup)`, `type eq 'c8y_DynamicGroup'`, `type eq 'c8y_Profile'`) and the flags, so it never sent an empty `query=`. `omitempty` is added to the three `ListOptions.Query` fields.
+- 5c.7: the CLI upload commands stop with exit 101 `--file is required` before an SDK call (`tests/offline/common/upload_without_file.yaml`). go-c8y-cli v2.59.0 had no such check (it sent the request without the file, or panicked for `binaries update` and `events updateBinary`); the difference predates 5c and is listed in the CLI breaking-change candidates.

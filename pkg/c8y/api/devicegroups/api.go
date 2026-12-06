@@ -71,7 +71,7 @@ func ByName(name string) string { return "name:" + name }
 type ListOptions struct {
 	Type         string `url:"type,omitempty"`
 	FragmentType string `url:"fragmentType,omitempty"`
-	Query        string `url:"query"`
+	Query        string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions

@@ -15,6 +15,11 @@ import (
 )
 
 func NewMultiPartFileFields(opt core.UploadFileOptions) []*resty.MultipartField {
+	if opt.IsZero() {
+		// Defence in depth: an upload method checks this first, so a method
+		// that forgets fails the request instead of panicking
+		opt.Reader = core.ReaderError{Err: core.ErrNoUploadSource}
+	}
 	obj := make(map[string]any)
 	// Caller-supplied custom properties form the base; the explicit name/type
 	// (flags) win, then fall back to a "name"/"type" in the properties, then to
@@ -70,6 +75,11 @@ func NewMultiPartFileFields(opt core.UploadFileOptions) []*resty.MultipartField 
 }
 
 func NewMultiPartFile(opt core.UploadFileOptions) []*resty.MultipartField {
+	if opt.IsZero() {
+		// Defence in depth: an upload method checks this first, so a method
+		// that forgets fails the request instead of panicking
+		opt.Reader = core.ReaderError{Err: core.ErrNoUploadSource}
+	}
 	fields := make([]*resty.MultipartField, 0, 2)
 	fields = append(fields, &resty.MultipartField{
 		Name:     "file",

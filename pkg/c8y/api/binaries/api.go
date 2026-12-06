@@ -86,6 +86,9 @@ type UpdateOptions core.UploadFileOptions
 
 // Create/Upload a binary
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Binary] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.Binary](err, false)
+	}
 	return httpcore.Execute(ctx, s.createB(core.UploadFileOptions(opt)), jsonmodels.NewBinary)
 }
 
@@ -100,6 +103,9 @@ func (s *Service) createB(opt core.UploadFileOptions) *httpcore.TryRequest {
 
 // Update/replace a binary
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.Binary] {
+	if err := core.UploadFileOptions(opt).Validate(); err != nil {
+		return op.Failed[jsonmodels.Binary](err, false)
+	}
 	return httpcore.Execute(ctx, s.updateB(id, core.UploadFileOptions(opt)), jsonmodels.NewBinary)
 }
 

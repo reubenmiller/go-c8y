@@ -196,6 +196,8 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Status:     result.Status,
 			HTTPStatus: result.HTTPStatus,
 			Meta:       result.Meta,
+			DryRun:     result.DryRun,
+			Request:    result.Request,
 		}
 
 		return firmwareResult
