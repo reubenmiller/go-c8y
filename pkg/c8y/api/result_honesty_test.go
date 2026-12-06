@@ -23,10 +23,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificateauthority"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -269,6 +272,16 @@ func TestResolverFailureRetryable(t *testing.T) {
 		results["applications get"] = outcomeOf(app)
 		agent := c.Agents.Get(ctx, "name:agent1", agents.GetOptions{})
 		results["agents get"] = outcomeOf(agent)
+		// A reference inside a body (bodydoc.Build, ResolveBodyRefs) follows
+		// the same rule as the reference of a typed field.
+		opBody := c.Operations.Create(ctx, operations.CreateOptions{Body: map[string]any{"deviceId": "name:dev1", "description": "d", "c8y_X": map[string]any{}}})
+		results["operations create body"] = outcomeOf(opBody)
+		bulk := c.BulkOperations.Create(ctx, bulkoperations.CreateOptions{Body: map[string]any{"groupId": "name:grp1"}})
+		results["bulkoperations create body"] = outcomeOf(bulk)
+		sub := c.Notification2.Create(ctx, notification2.CreateOptions{Body: map[string]any{"source": map[string]any{"id": "name:dev1"}}})
+		results["notification2 create body"] = outcomeOf(sub)
+		reg := c.Devices.Registration.Create(ctx, registration.CreateOptions{Body: map[string]any{"groupId": "name:grp1"}})
+		results["registration create body"] = outcomeOf(reg)
 		for name, r := range results {
 			require.Error(t, r.err, "%s, lookup answered %d", name, tc.status)
 			assert.Equal(t, op.StatusFailed, r.status, "%s, lookup answered %d", name, tc.status)
@@ -402,8 +415,8 @@ func literalTrueFailed(fset *token.FileSet, f *ast.File) (out []string) {
 
 // lookupFailedNotRetryable finds op.Failed(err, false) where err was last
 // assigned from a call whose name starts with Resolve or resolve (a lookup,
-// which can fail on the network or with a 5xx response). ResolveBodyRefs
-// keeps false (design D6 of followup-fixes).
+// which can fail on the network or with a 5xx response), ResolveBodyRefs
+// included (design D6 of followup-fixes, note of PR 5d2).
 func lookupFailedNotRetryable(fset *token.FileSet, f *ast.File) (out []string) {
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
@@ -430,7 +443,7 @@ func lookupFailedNotRetryable(fset *token.FileSet, f *ast.File) (out []string) {
 				if !ok1 || !ok2 || lit.Name != "false" {
 					return true
 				}
-				if callee := assignedFrom[errID.Name]; strings.HasPrefix(strings.ToLower(callee), "resolve") && callee != "ResolveBodyRefs" {
+				if callee := assignedFrom[errID.Name]; strings.HasPrefix(strings.ToLower(callee), "resolve") {
 					out = append(out, fset.Position(x.Pos()).String())
 				}
 			}
@@ -498,8 +511,10 @@ func TestAPISurfaceRules_FindsFailedResults(t *testing.T) {
 
 	fset, f = parse("func a() { id, err := s.ResolveID(ctx, ref, nil); if err != nil { return op.Failed[T](err, false) } }\nfunc b() { _, err := resolve(ctx, ref); _ = op.Failed(err, false) }")
 	assert.Len(t, lookupFailedNotRetryable(fset, f), 2)
-	fset, f = parse("func a() { _, err := s.ResolveID(ctx, ref, nil); _ = httpcore.FailedBefore[T](err); b, err := json.Marshal(v); _ = op.Failed[T](err, false) }\nfunc c() { _, err := s.ResolveBodyRefs(ctx, b); _ = op.Failed[T](err, false) }")
+	fset, f = parse("func a() { _, err := s.ResolveID(ctx, ref, nil); _ = httpcore.FailedBefore[T](err); b, err := json.Marshal(v); _ = op.Failed[T](err, false) }")
 	assert.Empty(t, lookupFailedNotRetryable(fset, f))
+	fset, f = parse("func c() { _, err := s.ResolveBodyRefs(ctx, b); _ = op.Failed[T](err, false) }")
+	assert.Len(t, lookupFailedNotRetryable(fset, f), 1)
 
 	fset, f = parse("func a() { _ = op.Result[T]{Err: err}; _ = op.Result[T]{Data: d, Err: err} }")
 	assert.Len(t, handBuiltResults(fset, f), 2)

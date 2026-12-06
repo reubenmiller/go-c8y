@@ -57,7 +57,7 @@ func (d Doc) Build(ctx context.Context) (body any, meta map[string]any, retryabl
 		values = append(values[:len(values):len(values)], Value{Path: d.RefPath, Value: id})
 	}
 	if body, err = d.Resolver.ResolveBodyRefs(ctx, body, paths...); err != nil {
-		return nil, meta, false, err
+		return nil, meta, core.IsTemporary(err), err
 	}
 	body, err = Apply(body, values, d.Fragments)
 	return body, meta, false, err
