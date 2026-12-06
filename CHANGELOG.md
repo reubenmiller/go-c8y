@@ -36,7 +36,7 @@ Part 5d of the change `openspec/changes/followup-fixes` (round 5). A failed resu
 | Before | After |
 |---|---|
 | `Retryable == true` after a marshal, merge, validation or not-found failure of a create or a lookup | `Retryable == api.IsTemporary(Err)` |
-| `Retryable == false` after the lookup of a reference inside a body (`Body` option of the operations, bulk operations, notification2 and registration create calls) that failed on the network or with a 5xx response | `Retryable == api.IsTemporary(Err)` (true) |
+| `Retryable == false` after the lookup of a reference inside a body (`Body` option of the alarms, events, measurements, operations, bulk operations, notification2 and registration create calls) that failed on the network or with a 5xx response | `Retryable == api.IsTemporary(Err)` (true) |
 | `Retryable == false` after a reference lookup that failed on the network or with a 5xx response | `Retryable == api.IsTemporary(Err)` (true) |
 | `CertificateAuthority.Get(...)` without a certificate authority: `Err` 404 with `Status == StatusOK` | `Status == StatusFailed` |
 | `IgnoreStatusCodes(422)` on a 422: `Err == nil`, `Status == StatusFailed` | `Err == nil`, `Status == StatusSkipped` (`StatusDuplicate` for 409), `Idempotent == true` |

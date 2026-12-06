@@ -256,14 +256,20 @@ func TestCreateMarshalFailureIsNotRetryable(t *testing.T) {
 }
 
 // B6: a reference which is looked up by name (a device, an application, an
-// agent) and the lookup fails with a 503 is retryable; one which is not found
-// or not allowed is not.
+// agent) and the lookup fails with a 503 or on the network is retryable; one
+// which is not found or not allowed is not. A status of 0 is a server which
+// refuses connections.
 func TestResolverFailureRetryable(t *testing.T) {
 	for _, tc := range []struct {
 		status    int
 		retryable bool
-	}{{http.StatusServiceUnavailable, true}, {http.StatusNotFound, false}, {http.StatusForbidden, false}} {
-		c := honestyStatusServer(t, tc.status)
+	}{{http.StatusServiceUnavailable, true}, {0, true}, {http.StatusNotFound, false}, {http.StatusForbidden, false}} {
+		var c *Client
+		if tc.status == 0 {
+			c = honestyUnreachableClient(t)
+		} else {
+			c = honestyStatusServer(t, tc.status)
+		}
 		ctx := context.Background()
 		results := map[string]failureOutcome{}
 		res := c.Operations.Create(ctx, operations.CreateOptions{DeviceID: "name:dev1", Description: "d", Fragments: []model.Fragment{model.Frag("c8y_X", map[string]any{})}})
@@ -276,6 +282,10 @@ func TestResolverFailureRetryable(t *testing.T) {
 		// the same rule as the reference of a typed field.
 		opBody := c.Operations.Create(ctx, operations.CreateOptions{Body: map[string]any{"deviceId": "name:dev1", "description": "d", "c8y_X": map[string]any{}}})
 		results["operations create body"] = outcomeOf(opBody)
+		srcBody := func() map[string]any { return map[string]any{"source": map[string]any{"id": "name:dev1"}} }
+		results["alarms create body"] = outcomeOf(c.Alarms.Create(ctx, alarms.CreateOptions{Body: srcBody()}))
+		results["events create body"] = outcomeOf(c.Events.Create(ctx, events.CreateOptions{Body: srcBody()}))
+		results["measurements create body"] = outcomeOf(c.Measurements.Create(ctx, measurements.CreateOptions{Body: srcBody()}))
 		bulk := c.BulkOperations.Create(ctx, bulkoperations.CreateOptions{Body: map[string]any{"groupId": "name:grp1"}})
 		results["bulkoperations create body"] = outcomeOf(bulk)
 		sub := c.Notification2.Create(ctx, notification2.CreateOptions{Body: map[string]any{"source": map[string]any{"id": "name:dev1"}}})
