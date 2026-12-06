@@ -185,35 +185,47 @@ func parseNM(nm string) []symbol {
 // symbols are counted, not the names. It returns one message per method over
 // the limit.
 func closureCopies(syms []symbol, types []string) []string {
-	type key struct{ typ, method, closure string }
-	shapes := map[string]map[string]bool{} // type -> shape type arguments
-	copies := map[key]int{}                // closure -> number of symbols
+	c := closureCount{shapes: map[string]map[string]bool{}, copies: map[closureKey]int{}}
 	for _, s := range syms {
 		for _, typ := range types {
-			args, rest, ok := splitInstance(s.name, typ)
-			if !ok {
-				continue
-			}
-			if strings.Contains(args, "go.shape.") {
-				if shapes[typ] == nil {
-					shapes[typ] = map[string]bool{}
-				}
-				shapes[typ][args] = true
-			}
-			if method, closure, ok := closureOf(rest); ok {
-				copies[key{typ, method, closure}]++
-			}
+			c.add(s.name, typ)
 		}
 	}
 	var msgs []string
-	for k, n := range copies {
-		if limit := len(shapes[k.typ]); n > limit {
+	for k, n := range c.copies {
+		if limit := len(c.shapes[k.typ]); n > limit {
 			msgs = append(msgs, shortName(k.typ)+"."+k.method+": "+strconv.Itoa(n)+" closure copies for "+
 				strconv.Itoa(limit)+" shapes; is //go:noinline missing? See the op package documentation.")
 		}
 	}
 	slices.Sort(msgs)
 	return msgs
+}
+
+// closureKey names a closure of a method of a generic type.
+type closureKey struct{ typ, method, closure string }
+
+// closureCount holds the shapes of each type and the symbols of each closure.
+type closureCount struct {
+	shapes map[string]map[string]bool // type -> shape type arguments
+	copies map[closureKey]int         // closure -> number of symbols
+}
+
+// add counts the symbol if it belongs to an instantiation of typ.
+func (c closureCount) add(name, typ string) {
+	args, rest, ok := splitInstance(name, typ)
+	if !ok {
+		return
+	}
+	if strings.Contains(args, "go.shape.") {
+		if c.shapes[typ] == nil {
+			c.shapes[typ] = map[string]bool{}
+		}
+		c.shapes[typ][args] = true
+	}
+	if method, closure, ok := closureOf(rest); ok {
+		c.copies[closureKey{typ, method, closure}]++
+	}
 }
 
 // closureOf splits the text after the type of a method symbol, such as
