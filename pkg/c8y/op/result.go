@@ -205,6 +205,10 @@ func (r Result[T]) IsDeferred() bool {
 
 // Execute runs the deferred operation if present, otherwise returns self
 // This allows: prepared := client.Events.Delete(ctx, id, events.DeleteOptions{}); result := prepared.Execute(ctx)
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) Execute(ctx context.Context) Result[T] {
 	if r.executor != nil {
 		return r.executor(ctx)
@@ -227,6 +231,10 @@ func (r Result[T]) Execute(ctx context.Context) Result[T] {
 //	if deleteResult.Err != nil {
 //	    // Only real errors, not 404s
 //	}
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) IgnoreNotFound() Result[T] {
 	if r.HTTPStatus == 404 || (r.Err != nil && core.IsNotFound(r.Err)) {
 		r.Err = nil
@@ -249,6 +257,10 @@ func (r Result[T]) IgnoreNotFound() Result[T] {
 //	if subscribeResult.Err != nil {
 //	    // Only real errors, not 409s
 //	}
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) IgnoreConflict() Result[T] {
 	if r.HTTPStatus == 409 {
 		r.Err = nil
@@ -262,6 +274,10 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 // IgnoreStatusCodes clears the error if the HTTP status is one of codes.
 //
 //	result := client.Events.Update(ctx, id, events.UpdateOptions{Body: data}).IgnoreStatusCodes(404, 409)
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) IgnoreStatusCodes(codes ...int) Result[T] {
 	for _, code := range codes {
 		if r.HTTPStatus == code {
@@ -282,6 +298,10 @@ func (r Result[T]) IgnoreStatusCodes(codes ...int) Result[T] {
 // StatusDuplicate (409), StatusNoMatch, StatusPartial and StatusFailed are not
 // success, and neither is a result with a non-nil Err or an empty Status (a
 // deferred result which has not been executed yet).
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) IsSuccess() bool {
 	if r.Err != nil {
 		return false
@@ -319,6 +339,10 @@ func (r Result[T]) Unwrap() (T, error) {
 // if the request itself failed.
 //
 //	first, err := collection.First()
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) First() (T, error) {
 	for item, err := range r.Items() {
 		return item, err
@@ -333,6 +357,10 @@ func (r Result[T]) First() (T, error) {
 // additional packages. For the first item only, use [Result.First]:
 //
 //	for item, err := range collection.Items() { ... }
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (r Result[T]) Items() iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		if r.Err != nil {

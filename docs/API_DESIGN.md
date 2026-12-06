@@ -174,6 +174,10 @@ Generic methods exist only on value types (`op.Result`, `pagination.Iterator`,
 `jsondoc.JSONDoc` and every `jsonmodels` type). Service methods stay
 non-generic so services can be wrapped in your own interfaces for mocking.
 
+### Compile cost of generic methods
+
+Go compiles every method of every reachable instantiation of a generic type again in each package that uses it. `api.Client` reaches over a hundred `op.Result[T]` instantiations, so a package that only names `*api.Client` used to compile 3,940 functions and 1.0 MB of code. A method of `op.Result`, `pagination.Iterator` or `stream.Stream` is therefore a one-line call into a `//go:noinline` function (not generic where possible), and a function which returns a closure is always `//go:noinline`, so the closure is compiled once per shape (12 for `Result`) and not once per instantiation (106). Measured with Go 1.27.0: 2,870 functions and 411 KB (arm64; 517 KB on amd64) afterwards. The price is one more allocation per `Items()` or `Documents()` call, not per item. `TestCompiledFunctionBudget` in `pkg/c8y/internal/compilecost` keeps the function count (2,950), the text size (420 KB on arm64, 540 KB on amd64) and the number of closure copies per method within budget and names the method which broke it; see the package documentation of `pkg/c8y/op`.
+
 ## JSON Models
 
 The SDK provides flexible JSON handling through the `jsondoc` package, allowing both structured and unstructured access:

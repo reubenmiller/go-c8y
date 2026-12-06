@@ -272,6 +272,10 @@ type actioner interface{ RealtimeAction() string }
 // options, up to MaxMessages. The first error ends the iteration: it is the
 // error of the subscription, of the caller's context or of the client. A stream
 // closed with Close, or one which reached MaxMessages, ends without an error.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (s *Stream[T]) Items() iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		for {
@@ -322,6 +326,10 @@ func (s *core) close() error {
 // the same options as Items, until the subscription ends or MaxMessages
 // documents were read, then closes the stream. A cancelled context ends it
 // normally, without an error.
+//
+// Not inlined, see pkg/c8y/internal/compilecost.
+//
+//go:noinline
 func (s *Stream[T]) Documents() iter.Seq2[jsondoc.JSONDoc, error] {
 	return s.c.documents()
 }
