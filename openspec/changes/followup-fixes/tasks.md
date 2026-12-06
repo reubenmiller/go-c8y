@@ -11,8 +11,8 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5c (CLI). Pin (CLI PR 5c, size S)
 
-- [ ] 5c.7 Pin the SDK PR 5c head; add a test that `c8y binaries create` without `--file` (and the other upload commands) stops with a usage error before an SDK call; confirm again that the CLI calls neither `ResetPassword` nor `ListByTenant`/`ListByOwner`
-- [ ] 5c.8 Offline suites with no expectation changes
+- [x] 5c.7 Pin the SDK PR 5c head; add a test that `c8y binaries create` without `--file` (and the other upload commands) stops with a usage error before an SDK call; confirm again that the CLI calls neither `ResetPassword` nor `ListByTenant`/`ListByOwner`
+- [x] 5c.8 Offline suites with no expectation changes
 
 ## 5d. Honest failures: Retryable and Status (SDK PR 5d, size S)
 
