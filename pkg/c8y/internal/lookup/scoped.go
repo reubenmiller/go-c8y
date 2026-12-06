@@ -75,7 +75,7 @@ func (s Scoped[T]) first(ctx context.Context, query, label, source string, meta 
 	if result.Err != nil {
 		return "", result.Err
 	}
-	for item := range result.Seq() {
+	for item := range op.Seq(result) {
 		if meta != nil {
 			meta["id"] = item.ID()
 			meta["name"] = item.Name()

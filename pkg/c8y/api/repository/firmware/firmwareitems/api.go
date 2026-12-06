@@ -186,7 +186,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			AddChildAddition: opt.File.IsSet(),
 		})
 
-		if result.IsError() {
+		if result.Err != nil {
 			return op.Failed[jsonmodels.Firmware](result.Err, result.Retryable)
 		}
 
@@ -216,7 +216,7 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 
 	// Upload the file
 	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.IsError() {
+	if binaryResult.Err != nil {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
 	}
 
@@ -550,7 +550,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
 						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
-						if additionResult.IsError() {
+						if additionResult.Err != nil {
 							// Don't fail the update if child addition fails, just note in meta
 							updateBody["_childAdditionError"] = additionResult.Err.Error()
 						}

@@ -253,7 +253,7 @@ func (s *AssetService) lookupOne(ctx context.Context, query, label, source strin
 		return "", res.Err
 	}
 	var found []jsonmodels.DigitalTwinAsset
-	for item := range res.Seq() {
+	for item := range op.Seq(res) {
 		found = append(found, item)
 	}
 	switch len(found) {

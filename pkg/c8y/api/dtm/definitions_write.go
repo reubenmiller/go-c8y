@@ -216,7 +216,7 @@ func (s *DefinitionService) find(ctx context.Context, identifier string, context
 	if list.Err != nil {
 		return op.WithHTTPStatus(op.Failed[jsonmodels.DigitalTwinDefinition](list.Err, false), list.HTTPStatus), false
 	}
-	for def := range list.Seq() {
+	for def := range op.Seq(list) {
 		if def.Identifier() == identifier && sameSet(def.Contexts(), contexts) {
 			return op.OK(def), true
 		}

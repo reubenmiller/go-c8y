@@ -19,19 +19,19 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 
 ## 5b. Fewer methods on Result (SDK PR 5b, size M) (depends on Q4)
 
-- [ ] 5b.1 (Q4) Apply the chosen option. For option c: remove `IsError` and `IsNotFound`; add `op.IsSuccess`, `op.IsDeferred`, `op.IgnoreStatusCodes` and `op.Seq` with the behaviour of the methods; remove the four methods (P3, minus the two functions)
-- [ ] 5b.2 Rewrite the SDK call sites (39 outside tests, 135 in tests and examples, 62 files on the prototype); the prototype's rewriter (tools/rewritecall in the research scratchpad) is a starting point, not a committed tool
-- [ ] 5b.3 The R10 rule in `TestAPISurfaceRules` also catches `return op.IgnoreStatusCodes(...)` in an exported service method; add the `Result` method-set check of the `compile-cost` delta
-- [ ] 5b.4 Lower the budgets to 2,150 functions and 330 KB
-- [ ] 5b.5 Offline tests for each scenario of the `compile-cost`, `generic-helpers` and `service-shape` deltas
-- [ ] 5b.6 Docs: pkg/c8y/op/doc.go (the method rule), docs/API_DESIGN.md (`IsSuccess` at :127, R10 at :577 and :797), README, CHANGELOG migration table (the six rows of proposal.md)
+- [x] 5b.1 (Q4) Apply the chosen option. For option c: remove `IsError` and `IsNotFound`; add `op.IsSuccess`, `op.IsDeferred`, `op.IgnoreStatusCodes` and `op.Seq` with the behaviour of the methods; remove the four methods (P3, minus the two functions)
+- [x] 5b.2 Rewrite the SDK call sites (39 outside tests, 135 in tests and examples, 62 files on the prototype); the prototype's rewriter (tools/rewritecall in the research scratchpad) is a starting point, not a committed tool
+- [x] 5b.3 The R10 rule in `TestAPISurfaceRules` also catches `return op.IgnoreStatusCodes(...)` in an exported service method; add the `Result` method-set check of the `compile-cost` delta
+- [x] 5b.4 Lower the budgets to 2,150 functions and 330 KB
+- [x] 5b.5 Offline tests for each scenario of the `compile-cost`, `generic-helpers` and `service-shape` deltas
+- [x] 5b.6 Docs: pkg/c8y/op/doc.go (the method rule), docs/API_DESIGN.md (`IsSuccess` at :127, R10 at :577 and :797), README, CHANGELOG migration table (the six rows of proposal.md)
 
 ## 5b (CLI). Follow the method set (CLI PR 5b, size S) (depends on Q4)
 
-- [ ] 5b.7 Rewrite the 6 call sites (four `Seq()` to `op.Seq(...)`, two `IsDeferred()` to `op.IsDeferred(...)`; files listed in proposal.md, Impact), as in `r5-cost/p3-cli`
-- [ ] 5b.8 Lower the command-package budget to the new count plus 5%; record the cold-build CPU time in the PR description
-- [ ] 5b.9 `go vet ./...`, tests of the touched packages, offline suites with no expectation changes
+- [x] 5b.7 Rewrite the 6 call sites (four `Seq()` to `op.Seq(...)`, two `IsDeferred()` to `op.IsDeferred(...)`; files listed in proposal.md, Impact), as in `r5-cost/p3-cli`
+- [x] 5b.8 Lower the command-package budget to the new count plus 5%; record the cold-build CPU time in the PR description
+- [x] 5b.9 `go vet ./...`, tests of the touched packages, offline suites with no expectation changes
 
 ## 5x. Close
 
-- [ ] 5x.1 Both PR pairs merged (or 5b dropped by Q4 option a); archive this change (the `compile-cost` capability becomes a main spec)
+- [x] 5x.1 Both PR pairs merged (or 5b dropped by Q4 option a); archive this change (the `compile-cost` capability becomes a main spec)

@@ -291,7 +291,7 @@ func (s *Service) PollNewDeviceRequest(ctx context.Context, id string, interval 
 			case <-ticker.C:
 				s.svc.Log().Info("Polling for device request")
 				result := s.Get(ctx, id, GetOptions{})
-				if result.IsError() {
+				if result.Err != nil {
 					continue
 				}
 				if result.Data.Status() == string(types.DeviceRequestStatusPendingAccepted) {

@@ -190,7 +190,7 @@ func CreateManagedObject(t *testing.T, client *api.Client) op.Result[jsonmodels.
 	mo := client.ManagedObjects.Create(context.TODO(), managedobjects.CreateOptions{Body: map[string]any{
 		"name": "ci_" + testingutils.RandomString(16),
 	}})
-	if !mo.IsError() {
+	if mo.Err == nil {
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.TODO(), mo.Data.ID(), managedobjects.DeleteOptions{})
 		})
@@ -203,7 +203,7 @@ func CreateManagedObject(t *testing.T, client *api.Client) op.Result[jsonmodels.
 // to delete the device after the test completes.
 func CreateDevice(t *testing.T, client *api.Client) op.Result[jsonmodels.ManagedObject] {
 	mo := client.Devices.Create(context.TODO(), managedobjects.CreateOptions{Body: jsonmodels.NewDevice("ci_" + testingutils.RandomString(16))})
-	if !mo.IsError() {
+	if mo.Err == nil {
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.TODO(), mo.Data.ID(), managedobjects.DeleteOptions{
 				Cascade: true,
@@ -221,7 +221,7 @@ func CreateDeviceAgent(t *testing.T, client *api.Client) op.Result[jsonmodels.Ma
 		"name":                       "ci_" + testingutils.RandomString(16),
 		"com_cumulocity_model_Agent": map[string]any{},
 	}})
-	if !mo.IsError() {
+	if mo.Err == nil {
 		t.Cleanup(func() {
 			client.ManagedObjects.Delete(context.TODO(), mo.Data.ID(), managedobjects.DeleteOptions{
 				Cascade: true,

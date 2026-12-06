@@ -301,7 +301,7 @@ func (s *Service) ProofEndToEnd(ctx context.Context, fingerprint string, opt Pro
 		}
 
 		certResult := s.Get(ctx, fingerprint, GetOptions{Tenant: opt.Tenant})
-		if certResult.IsError() {
+		if certResult.Err != nil {
 			return certResult
 		}
 
@@ -313,7 +313,7 @@ func (s *Service) ProofEndToEnd(ctx context.Context, fingerprint string, opt Pro
 			certResult := s.CreateVerificationCode(ctx, fingerprint, CreateVerificationCodeOptions{
 				Tenant: opt.Tenant,
 			})
-			if certResult.IsError() {
+			if certResult.Err != nil {
 				return certResult
 			}
 			verificationCode = certResult.Data.ProofOfPossessionUnsignedVerificationCode()

@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/bulkoperations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -34,14 +35,14 @@ func Test_BulkOperations_List_RequestInspection(t *testing.T) {
 
 	prepared := client.BulkOperations.List(ctx, bulkoperations.ListOptions{})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodGet, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/devicecontrol/bulkoperations")
 
 	// Execute with dry run to confirm the full round-trip works
 	result := prepared.Execute(api.WithDryRun(context.Background(), true))
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -55,7 +56,7 @@ func Test_BulkOperations_List_Pagination(t *testing.T) {
 
 	prepared := client.BulkOperations.List(ctx, opts)
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.RawQuery, "pageSize=5")
 	assert.Contains(t, prepared.Request.URL.RawQuery, "withTotalElements=true")
@@ -81,7 +82,7 @@ func Test_BulkOperations_Get_RequestInspection(t *testing.T) {
 
 	prepared := client.BulkOperations.Get(ctx, "42", bulkoperations.GetOptions{})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodGet, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/devicecontrol/bulkoperations/42")
@@ -124,7 +125,7 @@ func Test_BulkOperations_Create_RequestInspection(t *testing.T) {
 
 	prepared := client.BulkOperations.Create(ctx, bulkoperations.CreateOptions{Body: body})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodPost, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/devicecontrol/bulkoperations")
@@ -159,7 +160,7 @@ func Test_BulkOperations_Update_RequestInspection(t *testing.T) {
 
 	prepared := client.BulkOperations.Update(ctx, "42", bulkoperations.UpdateOptions{Body: body})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodPut, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/devicecontrol/bulkoperations/42")
@@ -185,7 +186,7 @@ func Test_BulkOperations_Delete_RequestInspection(t *testing.T) {
 
 	prepared := client.BulkOperations.Delete(ctx, "42", bulkoperations.DeleteOptions{})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodDelete, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/devicecontrol/bulkoperations/42")

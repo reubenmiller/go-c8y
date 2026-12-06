@@ -167,7 +167,7 @@ func TestScopedServices(t *testing.T) {
 				if res.Err != nil {
 					t.Fatalf("List: %v", res.Err)
 				}
-				if !containsID(res.Seq(), id) {
+				if !containsID(op.Seq(res), id) {
 					t.Errorf("List does not contain %s", id)
 				}
 				items, err := svc.listAll(ctx)

@@ -335,7 +335,7 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 //	    Path:   "/inventory/managedObjects",
 //	    Query:  "pageSize=1",
 //	})
-//	if result.IsError() {
+//	if result.Err != nil {
 //	    return result.Err
 //	}
 //	name := result.Data.Get("managedObjects.0.name").String()

@@ -94,7 +94,7 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 		// Step 1: Upload binary if file is provided
 		if !opt.File.IsZero() {
 			binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
-			if binaryResult.IsError() {
+			if binaryResult.Err != nil {
 				return httpcore.FailedBefore[jsonmodels.ManagedObject](
 					fmt.Errorf("failed to upload binary: %w", binaryResult.Err),
 				)
@@ -121,14 +121,14 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 			createResult = s.Create(execCtx, CreateOptions{Body: opt.Body})
 		}
 
-		if createResult.IsError() {
+		if createResult.Err != nil {
 			return createResult
 		}
 
 		// Step 3: Link binary as child addition if requested and binary was uploaded
 		if binaryID != "" && opt.AddChildAddition {
 			additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
-			if additionResult.IsError() {
+			if additionResult.Err != nil {
 				if opt.FailOnChildAdditionError {
 					// Cleanup: Attempt to delete all created resources
 					// Always attempt all cleanups, collect errors, and report them together
@@ -136,14 +136,14 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 
 					// Try to delete the managed object
 					deleteResult := s.Delete(execCtx, createResult.Data.ID(), DeleteOptions{}).IgnoreNotFound()
-					if deleteResult.IsError() {
+					if deleteResult.Err != nil {
 						cleanupErrors = append(cleanupErrors, fmt.Errorf("managed object cleanup failed: %w", deleteResult.Err))
 					}
 
 					// Try to delete the binary
 					if binaryID != "" {
 						binaryDeleteResult := s.binariesService.Delete(execCtx, binaryID, binaries.DeleteOptions{}).IgnoreNotFound()
-						if binaryDeleteResult.IsError() {
+						if binaryDeleteResult.Err != nil {
 							cleanupErrors = append(cleanupErrors, fmt.Errorf("binary cleanup failed: %w", binaryDeleteResult.Err))
 						}
 					}

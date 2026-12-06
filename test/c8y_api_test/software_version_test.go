@@ -8,6 +8,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareversions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,7 +60,7 @@ func Test_SoftwareVersion(t *testing.T) {
 		},
 	)
 	require.NoError(t, getByVersionDeferred.Err)
-	assert.True(t, getByVersionDeferred.IsDeferred())
+	assert.True(t, op.IsDeferred(getByVersionDeferred))
 	assert.NotEmpty(t, getByVersionDeferred.Meta["id"])
 
 	// execute
@@ -366,7 +367,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 			softwareversions.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 		assert.Equal(t, result.Data.ID(), deferredResult.Meta["id"])
 
@@ -392,7 +393,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 			softwareversions.GetOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 		assert.Equal(t, result.Data.ID(), deferredResult.Meta["id"])
 	})
@@ -404,7 +405,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 			softwareversions.UpdateOptions{Body: map[string]any{"description": "Deferred update"}},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 	})
 
@@ -415,7 +416,7 @@ func Test_SoftwareVersionDeferredExecution(t *testing.T) {
 			softwareversions.DeleteOptions{},
 		)
 		assert.NoError(t, deferredResult.Err)
-		assert.True(t, deferredResult.IsDeferred())
+		assert.True(t, op.IsDeferred(deferredResult))
 		assert.NotEmpty(t, deferredResult.Meta["id"])
 	})
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventory"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,14 +33,14 @@ func Test_InventoryRoles_List_RequestInspection(t *testing.T) {
 
 	prepared := client.UserRoles.Inventory.List(ctx, inventoryroles.ListOptions{})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodGet, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/user/inventoryroles")
 	assert.NotContains(t, prepared.Request.URL.Path, "/user/inventoryroles/")
 
 	result := prepared.Execute(api.WithDryRun(context.Background(), true))
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -53,7 +54,7 @@ func Test_InventoryRoles_List_Pagination(t *testing.T) {
 
 	prepared := client.UserRoles.Inventory.List(ctx, opts)
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Contains(t, prepared.Request.URL.RawQuery, "pageSize=5")
 	assert.Contains(t, prepared.Request.URL.RawQuery, "withTotalElements=true")
@@ -79,7 +80,7 @@ func Test_InventoryRoles_Get_RequestInspection(t *testing.T) {
 
 	prepared := client.UserRoles.Inventory.Get(ctx, "42", inventoryroles.GetOptions{})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodGet, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/user/inventoryroles/42")
@@ -114,7 +115,7 @@ func Test_InventoryRoles_Create_RequestInspection(t *testing.T) {
 
 	prepared := client.UserRoles.Inventory.Create(ctx, inventoryroles.CreateOptions{Body: body})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodPost, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/user/inventoryroles")
@@ -148,7 +149,7 @@ func Test_InventoryRoles_Update_RequestInspection(t *testing.T) {
 
 	prepared := client.UserRoles.Inventory.Update(ctx, "42", inventoryroles.UpdateOptions{Body: body})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodPut, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/user/inventoryroles/42")
@@ -174,7 +175,7 @@ func Test_InventoryRoles_Delete_RequestInspection(t *testing.T) {
 
 	prepared := client.UserRoles.Inventory.Delete(ctx, "42", inventoryroles.DeleteOptions{})
 
-	require.True(t, prepared.IsDeferred())
+	require.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 	assert.Equal(t, http.MethodDelete, prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/user/inventoryroles/42")

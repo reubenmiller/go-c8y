@@ -154,14 +154,18 @@ func resultStatusViolations(mkey string, res reflect.Value, status int) []string
 	case errNil && st == string(op.StatusFailed):
 		msgs = append(msgs, fmt.Sprintf("%s: Status Failed without an error", mkey))
 	}
-	if !errNil && int(res.FieldByName("HTTPStatus").Int()) == status {
+	// the opt-ins of the caller: IgnoreNotFound and IgnoreConflict are methods
+	// (op.IgnoreStatusCodes is a generic function, which reflection cannot call;
+	// TestIgnoreStatusCodesStatus covers it)
+	optIn := map[int]string{http.StatusNotFound: "IgnoreNotFound", http.StatusConflict: "IgnoreConflict"}[status]
+	if !errNil && optIn != "" && int(res.FieldByName("HTTPStatus").Int()) == status {
 		want := op.StatusSkipped
 		if status == http.StatusConflict {
 			want = op.StatusDuplicate
 		}
-		ignored := res.MethodByName("IgnoreStatusCodes").Call([]reflect.Value{reflect.ValueOf(status)})[0]
+		ignored := res.MethodByName(optIn).Call(nil)[0]
 		if got := fmt.Sprint(ignored.FieldByName("Status")); !ignored.FieldByName("Err").IsNil() || got != string(want) || !ignored.FieldByName("Idempotent").Bool() {
-			msgs = append(msgs, fmt.Sprintf("%s: IgnoreStatusCodes(%d) gave Status %s, Err %v, Idempotent %v", mkey, status, got, ignored.FieldByName("Err"), ignored.FieldByName("Idempotent")))
+			msgs = append(msgs, fmt.Sprintf("%s: %s gave Status %s, Err %v, Idempotent %v", mkey, optIn, got, ignored.FieldByName("Err"), ignored.FieldByName("Idempotent")))
 		}
 	}
 	return msgs
@@ -314,17 +318,16 @@ func TestIgnoreStatusCodesStatus(t *testing.T) {
 		code int
 		want op.Status
 	}{{http.StatusUnprocessableEntity, op.StatusSkipped}, {http.StatusConflict, op.StatusDuplicate}, {http.StatusNotFound, op.StatusSkipped}} {
-		res := failed(tc.code).IgnoreStatusCodes(tc.code)
+		res := op.IgnoreStatusCodes(failed(tc.code), tc.code)
 		assert.NoError(t, res.Err, tc.code)
 		assert.Equal(t, tc.want, res.Status, tc.code)
 		assert.True(t, res.Idempotent, tc.code)
 		assert.Equal(t, tc.code, res.HTTPStatus, tc.code)
-		assert.True(t, res.IsSuccess() || tc.want == op.StatusDuplicate, tc.code)
-		assert.False(t, res.IsError(), tc.code)
+		assert.True(t, op.IsSuccess(res) || tc.want == op.StatusDuplicate, tc.code)
 	}
 
 	// a status which is not in the list leaves the failure as it is
-	res := failed(http.StatusInternalServerError).IgnoreStatusCodes(http.StatusUnprocessableEntity)
+	res := op.IgnoreStatusCodes(failed(http.StatusInternalServerError), http.StatusUnprocessableEntity)
 	assert.Error(t, res.Err)
 	assert.Equal(t, op.StatusFailed, res.Status)
 	assert.False(t, res.Idempotent)

@@ -25,7 +25,7 @@ func Test_DryRun_ResultIsSkippedWithRequest(t *testing.T) {
 	require.NoError(t, created.Err)
 	assert.Equal(t, op.StatusSkipped, created.Status)
 	assert.True(t, created.DryRun)
-	assert.True(t, created.IsSuccess())
+	assert.True(t, op.IsSuccess(created))
 	require.NotNil(t, created.Request)
 	assert.Equal(t, "POST", created.Request.Method)
 	assert.Contains(t, created.Meta["reason"], "dry run")

@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 )
@@ -63,7 +64,7 @@ func Test_AlarmCreateWithOptions_WithResolver(t *testing.T) {
 		},
 	)
 	assert.NoError(t, req.Err)
-	assert.True(t, req.IsDeferred())
+	assert.True(t, op.IsDeferred(req))
 
 	// confirm
 	assert.NotEmpty(t, req.Meta["id"])
@@ -73,7 +74,7 @@ func Test_AlarmCreateWithOptions_WithResolver(t *testing.T) {
 	result := req.Execute(context.Background())
 	assert.NoError(t, result.Err)
 
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 	assert.NotEmpty(t, result.Data.ID())
 	assert.Equal(t, "bar", result.Data.Get("foo").String())

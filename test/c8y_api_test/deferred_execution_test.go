@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +21,7 @@ func Test_DeferredExecution_Get(t *testing.T) {
 	prepared := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 
 	// Should not have executed yet
-	assert.True(t, prepared.IsDeferred(), "Result should be deferred")
+	assert.True(t, op.IsDeferred(prepared), "Result should be deferred")
 	assert.NotNil(t, prepared.Request, "Request should be captured for inspection")
 	assert.Equal(t, "GET", prepared.Request.Method)
 	assert.Contains(t, prepared.Request.URL.Path, "/inventory/managedObjects/12345")
@@ -30,9 +31,9 @@ func Test_DeferredExecution_Get(t *testing.T) {
 	result := prepared.Execute(execCtx)
 
 	// Should have executed
-	assert.False(t, result.IsDeferred(), "Result should not be deferred after execution")
+	assert.False(t, op.IsDeferred(result), "Result should not be deferred after execution")
 	assert.NoError(t, result.Err)
-	assert.True(t, result.IsSuccess())
+	assert.True(t, op.IsSuccess(result))
 }
 
 func Test_DeferredExecution_Delete(t *testing.T) {
@@ -43,7 +44,7 @@ func Test_DeferredExecution_Delete(t *testing.T) {
 	prepared := client.ManagedObjects.Delete(ctx, "device-to-delete", managedobjects.DeleteOptions{})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred())
+	assert.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 
 	// Inspect the prepared request
@@ -55,7 +56,7 @@ func Test_DeferredExecution_Delete(t *testing.T) {
 	execCtx := api.WithDryRun(context.Background(), true)
 	result := prepared.Execute(execCtx)
 
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -71,7 +72,7 @@ func Test_DeferredExecution_Create(t *testing.T) {
 	prepared := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: data})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred())
+	assert.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 
 	// Inspect the request
@@ -81,7 +82,7 @@ func Test_DeferredExecution_Create(t *testing.T) {
 	// Execute (use dry run for testing)
 	execCtx := api.WithDryRun(context.Background(), true)
 	result := prepared.Execute(execCtx)
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -95,7 +96,7 @@ func Test_DeferredExecution_List(t *testing.T) {
 	})
 
 	// Should be deferred
-	assert.True(t, prepared.IsDeferred())
+	assert.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 
 	// Inspect
@@ -106,7 +107,7 @@ func Test_DeferredExecution_List(t *testing.T) {
 	// Execute (use dry run for testing)
 	execCtx := api.WithDryRun(context.Background(), true)
 	result := prepared.Execute(execCtx)
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 	assert.NoError(t, result.Err)
 }
 
@@ -118,7 +119,7 @@ func Test_DeferredExecution_Cancel(t *testing.T) {
 	prepared := client.ManagedObjects.Delete(ctx, "device-id", managedobjects.DeleteOptions{})
 
 	// Inspect and decide to cancel
-	assert.True(t, prepared.IsDeferred())
+	assert.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 
 	// User decides not to execute - just don't call Execute()
@@ -136,12 +137,12 @@ func Test_DeferredExecution_AlreadyExecuted(t *testing.T) {
 	result := client.ManagedObjects.Get(ctx, "12345", managedobjects.GetOptions{})
 
 	// Should not be deferred
-	assert.False(t, result.IsDeferred())
+	assert.False(t, op.IsDeferred(result))
 
 	// Calling Execute on an already-executed result should return itself
 	result2 := result.Execute(ctx)
 	assert.Equal(t, result.Status, result2.Status)
-	assert.False(t, result2.IsDeferred())
+	assert.False(t, op.IsDeferred(result2))
 }
 
 func Test_DeferredExecution_ParameterResolution(t *testing.T) {
@@ -154,7 +155,7 @@ func Test_DeferredExecution_ParameterResolution(t *testing.T) {
 	// In a real scenario, this might resolve "device-name" to an ID
 	prepared := client.ManagedObjects.Delete(ctx, "device-name-or-id", managedobjects.DeleteOptions{})
 
-	assert.True(t, prepared.IsDeferred())
+	assert.True(t, op.IsDeferred(prepared))
 	require.NotNil(t, prepared.Request)
 
 	// The request URL should contain the resolved parameter

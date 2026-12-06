@@ -172,7 +172,7 @@ func Test_BatchError_PartialCreate(t *testing.T) {
 	assert.Equal(t, core.BatchAppliedPartial, be.Applied)
 	assert.Equal(t, "c8y_BatchId_abc", be.Marker)
 	assert.Equal(t, op.StatusPartial, result.Status)
-	assert.True(t, result.IsError())
+	assert.Error(t, result.Err)
 	assert.False(t, result.Retryable)
 }
 

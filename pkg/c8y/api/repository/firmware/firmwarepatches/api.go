@@ -502,7 +502,7 @@ func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, op
 	}
 
 	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.IsError() {
+	if binaryResult.Err != nil {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
 	}
 

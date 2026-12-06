@@ -268,7 +268,7 @@ func (s *LinkedSeriesService) find(ctx context.Context, assetID, fragment, serie
 	if list.Err != nil {
 		return jsonmodels.DigitalTwinLinkedSeries{}, false, list
 	}
-	for item := range list.Seq() {
+	for item := range op.Seq(list) {
 		if item.Fragment() == fragment && item.Series() == series {
 			return item, true, list
 		}
