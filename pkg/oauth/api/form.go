@@ -59,6 +59,8 @@ type Error struct {
 	message string
 }
 
+// Error returns the message of the server and its error code, or the code alone,
+// or the HTTP status when there is neither.
 func (e Error) Error() string {
 	if e.message != "" {
 		return fmt.Sprintf("%s (%s)", e.message, e.Code)

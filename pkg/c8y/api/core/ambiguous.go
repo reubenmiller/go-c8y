@@ -48,6 +48,8 @@ func NewAmbiguousError(resource, reference string, matches []string, format stri
 	return e
 }
 
+// Error describes the ambiguous lookup: the reference, and the ids (the first
+// five) of the matches.
 func (e *AmbiguousError) Error() string {
 	if e.msg != "" {
 		return e.msg

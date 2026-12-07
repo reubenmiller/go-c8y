@@ -44,6 +44,9 @@ type Service struct {
 	resolver       *resolver
 }
 
+// UploadFileOptions is the binary of a firmware patch to upload: a file path or
+// a reader, plus the file name and content type. It is the same type for every
+// service which uploads a file.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions are the options of [Service.Create]. The firmware is the
@@ -87,6 +90,10 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 	}), "operation", "create"))
 }
 
+// ListOptions are the options of List. They are filters of an inventory query
+// and are not sent as query parameters: the firmware, the version, the
+// dependency version, the URL and a free query. The embedded GetOptions and
+// PaginationOptions apply too.
 type ListOptions struct {
 	FirmwareID        string `url:"-"`
 	Version           string `url:"-"`
@@ -196,6 +203,8 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmwarePatch)
 }
 
+// DeleteOptions are the options of Delete. ForceCascade, when true, deletes the
+// whole hierarchy without checking the type of the managed object.
 type DeleteOptions struct {
 	// ForceCascade deletes the whole hierarchy without checking the type of the managed object.
 	// Nil sends forceCascade=false.
@@ -390,6 +399,9 @@ func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version,
 	return r.resolveByVersionAndFirmwareID(ctx, version, dependency, firmwareID)
 }
 
+// CreatePatchOptions are the options of CreatePatch: the firmware (by name or by
+// id) which the patch belongs to, the version and dependency version of the
+// patch, a URL or a file for the binary.
 type CreatePatchOptions struct {
 	FirmwareName      string
 	FirmwareID        string

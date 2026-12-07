@@ -4,9 +4,17 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Doc comments on every exported identifier
+
+Part 5g of the change `openspec/changes/archive/2026-12-07-followup-fixes` (round 5, B4). Docs only: no signature, default or behavior changes, so there is no migration table.
+
+* Docs: 167 exported types, functions and methods and 85 exported vars and consts of the public packages had no doc comment (the count of the review was 168 and 76; the second group now counts every member of a group, and a trailing comment is not a doc comment). Each one has a comment which says what it does for a caller. The doc comment of `SetBaseURL` was on the unexported `registerMiddleware`; it is back on `SetBaseURL`.
+* Tests: `TestAPISurfaceRules_Docs` covers every public directory (not only `model`, `jsonmodels` and `jsondoc`) and also vars and consts; its allow-list is gone, so a new undocumented exported identifier fails the test and names it. `TestAPISurfaceRules_DocsAreFound` has a negative fixture for every kind (type, function, method, var, const, group, unexported and internal). `TestExceptionTablesArePermanent` checks that every exception table (shape, status, dry run, upload, query, surface and names) holds only `permanent:` entries.
+* Docs: `docs/API_DESIGN.md` (the doc rule has no table; R7 says that the four methods without a `ref` have three reasons) and the README.
+
 ### Inventory filters together with a query
 
-Part 5f of the change `openspec/changes/followup-fixes` (round 5). The live matrix `TestLive_InventoryQueryMatrix` sent every inventory list filter together with `q` and with `query` to a real tenant: `type`, `fragmentType`, `owner`, `childDeviceId` and `ids` are ignored, `text` and `onlyRoots` are applied. A list used to send the ignored ones anyway and return too many objects. go-c8y-cli v3 never combines them, so it is unchanged.
+Part 5f of the change `openspec/changes/archive/2026-12-07-followup-fixes` (round 5). The live matrix `TestLive_InventoryQueryMatrix` sent every inventory list filter together with `q` and with `query` to a real tenant: `type`, `fragmentType`, `owner`, `childDeviceId` and `ids` are ignored, `text` and `onlyRoots` are applied. A list used to send the ignored ones anyway and return too many objects. go-c8y-cli v3 never combines them, so it is unchanged.
 
 * **Breaking** (behavior): `Agents.List` and `ListAll` with a `Query` fold `Type` and `FragmentType` into it (`(type eq 'x') and has(f)`) and send no `type` or `fragmentType` parameter; before, the platform dropped them.
 * **Breaking** (behavior): `ManagedObjects.List`, `ListAll` and `Count` with `Query` or `DeviceQuery` fold `Type`, `FragmentType` and `Owner` into each query that is set. `IDs` and `ChildDeviceID` cannot be expressed in the query language: with `Query` or `DeviceQuery` set the call fails with an error that names both fields (`Retryable == false`) and sends no request. `Text` and `OnlyRoots` are sent as they are.
@@ -44,7 +52,7 @@ Part 5b of the change `openspec/changes/archive/2026-12-07-compile-cost` (round 
 
 ### Honest failures: Retryable and Status
 
-Part 5d of the change `openspec/changes/followup-fixes` (round 5). A failed result says why it failed and whether sending it again can help. go-c8y-cli v3 is updated in the same round and prints the same output.
+Part 5d of the change `openspec/changes/archive/2026-12-07-followup-fixes` (round 5). A failed result says why it failed and whether sending it again can help. go-c8y-cli v3 is updated in the same round and prints the same output.
 
 * **Breaking** (behavior): `Result.Retryable` of a failure before the request is sent is `api.IsTemporary(err)`. A body which does not marshal, a fragment which does not merge, a validation error and a not-found lookup are not retryable (they were all `true` before: the create methods of alarms, events, measurements and operations, the device lookups, the uploads of the repository services, `GetOrCreate` and `Upsert` of the repository items, `remoteaccess/configurations`, `notification2`, `devicepermissions`, `devices/enrollment` and the steps of `managedobjects.CreateWithBinary`/`CreateAddition`). A lookup that failed on the network, with a timeout or with a 5xx response is retryable: this also holds for the lookups of a reference (`name:...`, an external id, a query) in every service, which returned `Retryable == false` for any failure before (for example `Applications.Get`, the agents, groups and profiles, the user and role assignments, the repository and microservice services and `dtm`). Before this a retry loop on `Retryable` resent a request that failed the same way each time, and gave up on a lookup that met a 503.
 * **Breaking** (behavior): `CertificateAuthority.Get` and `Delete` return the `404` of a tenant without a certificate authority with `Status == op.StatusFailed` (it was `op.StatusOK`, the status of the list call, next to a non-nil `Err`). The error, `HTTPStatus` (404), `Attempts`, `Duration` and `RequestID` do not change. The results of `applications/versions.CreateFromFile` (temp file, download, copy, seek and open errors) have `Status == op.StatusFailed` too (they had an empty status), and `ui/applicationplugins.ListPlugins` keeps `Retryable` and `Request` of a failed application lookup.
@@ -63,7 +71,7 @@ Part 5d of the change `openspec/changes/followup-fixes` (round 5). A failed resu
 
 ### Stream close race and example results
 
-Part 5e of the change `openspec/changes/followup-fixes` (round 5). No exported signature or default changes, so there is no migration table.
+Part 5e of the change `openspec/changes/archive/2026-12-07-followup-fixes` (round 5). No exported signature or default changes, so there is no migration table.
 
 * Fixed: a `Close` that landed between the `isClosed` check and the context check of a stream could make `Items` yield `context.Canceled` (the cancel `Close` itself causes) instead of ending without an error, as documented. `core.step` re-checks `isClosed()` in both context branches. The streams of `pkg/c8y/api/realtime` and `pkg/c8y/notification2` are built on it and close the stream before they cancel anything, so they needed no change.
 * Examples: the setup calls of the `alarms`, `operations`, `pagination` and `users` examples check their result like the other examples, and the snippets of `docs/API_DESIGN.md` and `docs/proposals/DATAPREP_AND_DTM.md` that dropped an `op.Result` keep it. `TestAPISurfaceRules_ExamplesCheckResults` fails for a statement in an `Example` function, a program under `examples/` or a Go block of README.md and docs/ that calls a method of the client returning `op.Result` and drops it.
@@ -78,7 +86,7 @@ Part 5a of the change `openspec/changes/archive/2026-12-07-compile-cost` (round 
 
 ### Request safety (uploads and query strings)
 
-Part 5c of the change `openspec/changes/followup-fixes` (round 5). go-c8y-cli v3 is pinned to it in the same round; it never calls the affected methods with these inputs, so its behavior does not change.
+Part 5c of the change `openspec/changes/archive/2026-12-07-followup-fixes` (round 5). go-c8y-cli v3 is pinned to it in the same round; it never calls the affected methods with these inputs, so its behavior does not change.
 
 * **Security fix**: `users.ResetPassword` sent the one-time reset token, the email and the new password in the query string of `PUT /user/passwordReset` as well as in the body, because the options were passed to `httpcore.QueryParameters` and the fields had no `url` tag. Query strings are logged by proxies and servers. Now only `tenantId` is in the query; the token, email and new password are only in the JSON body, as in go-c8y-cli v2.59.0. The four body fields are tagged `url:"-"` so a later change cannot bring them back.
 * **Breaking** (behavior): an upload method called without a source no longer panics or sends an empty request. When the options set neither `FilePath` nor `Reader`, `applications.Upload`, `applications/versions.Create`, `binaries.Create` and `Update`, `devices/registration.CreateBulk`, `events/eventbinaries.Create`, `Update` and `Upsert`, `microservices.Upload` and `trustedcertificates/certificaterevocationlist.AddFile` return a failed result (`Status == op.StatusFailed`, `Retryable == false`, `errors.Is(err, core.ErrNoUploadSource)`) and send no request. `Client.Request` does the same for a `FormFile` without a reader. Before, eight of these methods panicked with a nil pointer and `binaries.Update` and `eventbinaries.Update` sent an empty PUT that replaced the binary. A repository `Create`, `GetOrCreate` and `Upsert` with an empty `File`, and `managedobjects.CreateWithBinary`, still mean "no upload".

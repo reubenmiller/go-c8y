@@ -114,16 +114,22 @@ type ParallelStrategy interface {
 // PaginationOptions.SinglePage.
 type SinglePageStrategy struct{}
 
+// Name returns "page", the name of the strategy.
 func (SinglePageStrategy) Name() string { return "page" }
 
+// First returns the request of the only page, which is the caller's request
+// unchanged.
 func (SinglePageStrategy) First(base PageRequest) PageRequest { return base }
 
+// Advance stops: there is no next page.
 func (SinglePageStrategy) Advance(prev PageRequest, _ PageView) (PageRequest, bool) {
 	return prev, false
 }
 
+// Accept keeps every item.
 func (SinglePageStrategy) Accept(PageRequest, jsondoc.JSONDoc) bool { return true }
 
+// DefaultReadAhead returns 0: there is no second page to read ahead.
 func (SinglePageStrategy) DefaultReadAhead() int { return 0 }
 
 // OffsetStrategy is classic Cumulocity currentPage paging: independent pages,
@@ -132,6 +138,7 @@ func (SinglePageStrategy) DefaultReadAhead() int { return 0 }
 // the Paginate wrapper uses.
 type OffsetStrategy struct{}
 
+// Name returns "offset", the name of the strategy (see StrategyOffset).
 func (OffsetStrategy) Name() string { return "offset" }
 
 // First starts at the caller's CurrentPage, so a walk can resume part way
@@ -146,6 +153,8 @@ func (OffsetStrategy) First(base PageRequest) PageRequest {
 	return base
 }
 
+// Advance asks for the next currentPage. It stops when the page is empty, when
+// the response has no next link, or when the last of totalPages was read.
 func (OffsetStrategy) Advance(prev PageRequest, page PageView) (PageRequest, bool) {
 	if page.Count == 0 {
 		return prev, false
@@ -161,8 +170,11 @@ func (OffsetStrategy) Advance(prev PageRequest, page PageView) (PageRequest, boo
 	return prev, true
 }
 
+// Accept keeps every item.
 func (OffsetStrategy) Accept(PageRequest, jsondoc.JSONDoc) bool { return true }
 
+// DefaultReadAhead returns 0: no page is read ahead unless the caller sets
+// PaginationOptions.ReadAhead.
 func (OffsetStrategy) DefaultReadAhead() int { return 0 }
 
 // Plan enumerates the pages after the first one (start+1..totalPages) as

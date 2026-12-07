@@ -18,10 +18,15 @@ import (
 type Action string
 
 const (
-	ActionNone   Action = "none"
+	// ActionNone means the item is already as wanted and nothing is sent.
+	ActionNone Action = "none"
+	// ActionCreate means the item does not exist yet and is created.
 	ActionCreate Action = "create"
+	// ActionUpdate means the item exists and is changed to what is wanted.
 	ActionUpdate Action = "update"
+	// ActionAssign means the item is assigned to its parent asset or device.
 	ActionAssign Action = "assign"
+	// ActionDelete means the item exists and is removed.
 	ActionDelete Action = "delete"
 )
 

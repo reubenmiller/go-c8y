@@ -57,6 +57,8 @@ type StatsMap struct {
 	stats map[string]map[string]int64 // method -> path -> count
 }
 
+// NewStatsMap returns an empty, concurrency safe counter of the requests sent,
+// by method and path.
 func NewStatsMap() *StatsMap {
 	return &StatsMap{stats: make(map[string]map[string]int64)}
 }
@@ -374,6 +376,8 @@ func middlewareAddHost(domain string) resty.RequestMiddleware {
 	}
 }
 
+// HeaderAuthorization is the name of the HTTP header which carries the
+// credentials of a request.
 var HeaderAuthorization = "Authorization"
 
 func basicAuthorization(user, password string) string {

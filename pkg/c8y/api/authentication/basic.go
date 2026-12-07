@@ -6,6 +6,8 @@ import (
 	"strings"
 )
 
+// BasicAuthCredentials are the tenant, username and password found in an HTTP
+// basic authentication value; see DecodeBasicAuth.
 type BasicAuthCredentials struct {
 	Tenant   string
 	Username string

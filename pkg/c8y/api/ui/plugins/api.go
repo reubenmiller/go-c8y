@@ -28,10 +28,20 @@ var (
 var paramID = "id"
 
 const resultProperty = "applications"
+
+// CumulocityUIManifestFile is the name of the manifest file (cumulocity.json) in
+// the package of a UI plugin.
 const CumulocityUIManifestFile = "cumulocity.json"
+
+// ApplicationTagLatest is the tag of the newest version of a UI plugin.
 const ApplicationTagLatest = "latest"
+
+// ApplicationTypeHosted is the application type of a UI plugin: a web
+// application which the platform hosts.
 const ApplicationTypeHosted = "HOSTED"
 
+// Service manages UI plugins: web applications which extend the web applications
+// of the platform.
 type Service struct {
 	svc httpcore.Service
 	// Resolver lookup function (name -> id), scoped to UI plugins
@@ -89,16 +99,22 @@ type Plugin struct {
 	Manifest        *Manifest `json:"manifest,omitempty"`
 }
 
+// Manifest is the manifest of a UI plugin: its package name, and whether it is a
+// package.
 type Manifest struct {
 	Package   string `json:"package,omitempty"`
 	IsPackage *bool  `json:"isPackage,omitempty"`
 }
 
+// WithIsPackage sets IsPackage and returns the manifest, so that calls can be
+// chained.
 func (m *Manifest) WithIsPackage(v bool) *Manifest {
 	m.IsPackage = &v
 	return m
 }
 
+// WithPackage sets Package and returns the manifest, so that calls can be
+// chained.
 func (m *Manifest) WithPackage(v string) *Manifest {
 	m.Package = v
 	return m
@@ -120,6 +136,8 @@ type ManifestFile struct {
 	RequiredPlatformVersion string              `json:"requiredPlatformVersion"`
 }
 
+// ListOptions are the filters of List (name, owner, availability, subscriber,
+// tenant, type, user and whether it has versions), and the pagination.
 type ListOptions struct {
 	Name         string `url:"name,omitempty"`
 	Owner        string `url:"owner,omitempty"`
@@ -140,6 +158,7 @@ type CreateOptions struct {
 	Body any
 }
 
+// Version is a version of a UI plugin and the tags which point to it.
 type Version struct {
 	Version string   `json:"version,omitempty"`
 	Tags    []string `json:"tags,omitempty"`

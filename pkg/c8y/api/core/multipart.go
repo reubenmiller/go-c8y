@@ -49,10 +49,16 @@ func (s UploadFileOptions) Validate() error {
 	return nil
 }
 
+// IsSet reports whether FilePath or Reader is set; it is the opposite of IsZero.
 func (s *UploadFileOptions) IsSet() bool {
 	return !s.IsZero()
 }
 
+// GetReader returns what the upload sends as the content of the file: the file
+// at FilePath (opened here, so the caller closes it with Close or by reading it
+// to the end), or Reader. When Progress is set the content is wrapped so that it
+// reports the bytes read. A file which cannot be opened gives a reader which
+// returns the error when it is read.
 func (s *UploadFileOptions) GetReader() any {
 	r := s.Reader
 	if s.FilePath != "" {
@@ -69,6 +75,8 @@ func (s *UploadFileOptions) GetReader() any {
 	return r
 }
 
+// Close closes the Reader when it is a file which the caller opened; it does
+// nothing for other readers.
 func (s *UploadFileOptions) Close() error {
 	if reader, ok := s.Reader.(*os.File); ok {
 		return reader.Close()
@@ -76,18 +84,26 @@ func (s *UploadFileOptions) Close() error {
 	return nil
 }
 
+// ReaderError is a reader which fails with Err on every Read. SafeOpenFile
+// returns it for a file which cannot be opened, so that the error is reported
+// when the request body is read instead of before.
 type ReaderError struct {
 	Err error
 }
 
+// Read returns the error of the reader and no data.
 func (r ReaderError) Read(p []byte) (n int, err error) {
 	return 0, r.Err
 }
 
+// Close does nothing and returns nil.
 func (r ReaderError) Close() error {
 	return nil
 }
 
+// SafeOpenFile opens the file at path for reading. It never fails: a file which
+// cannot be opened gives a ReaderError, so the error surfaces when the content
+// is read.
 func SafeOpenFile(path string) io.ReadCloser {
 	file, err := os.Open(path)
 	if err != nil {

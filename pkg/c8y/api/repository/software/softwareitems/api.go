@@ -26,7 +26,13 @@ const paramID = "id"
 
 const resultProperty = "managedObjects"
 
+// FragmentSoftware is the type (c8y_Software) of the managed objects which are
+// software items. The service lists, creates and finds only managed objects of
+// this type.
 const FragmentSoftware = "c8y_Software"
+
+// FragmentSoftwareBinary is the type (c8y_SoftwareBinary) of the managed objects
+// which are software versions.
 const FragmentSoftwareBinary = "c8y_SoftwareBinary"
 
 func newService(s *httpcore.Service) *Service {

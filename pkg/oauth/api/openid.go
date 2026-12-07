@@ -9,6 +9,8 @@ import (
 	"regexp"
 )
 
+// OpenIDConfiguration is the OpenID Connect discovery document of an identity
+// provider: the issuer and the endpoints which a login uses.
 type OpenIDConfiguration struct {
 	Issuer                      string   `json:"issuer"`
 	AuthorizationEndpoint       string   `json:"authorization_endpoint"`
@@ -21,19 +23,27 @@ type OpenIDConfiguration struct {
 	ResponseTypesSupported      []string `json:"response_types_supported"`
 	ScopesSupported             []string `json:"scopes_supported"`
 }
+
+// OpenIDMatcher maps a URL which matches Pattern to the path where the identity
+// provider keeps its discovery document.
 type OpenIDMatcher struct {
 	Pattern string
 	Path    func([]string) string
 }
 
+// OpenIDPath builds the path of the discovery document from the submatches of an
+// OpenIDMatcher pattern.
 type OpenIDPath func([]string) string
 
+// FixedPath returns an OpenIDPath which always gives v.
 func FixedPath(v string) OpenIDPath {
 	return func(s []string) string {
 		return v
 	}
 }
 
+// FirstMatch returns an OpenIDPath which puts the first submatch into format (an
+// empty string when there is none).
 func FirstMatch(format string) OpenIDPath {
 	return func(s []string) string {
 		if len(s) > 1 {
@@ -43,6 +53,10 @@ func FirstMatch(format string) OpenIDPath {
 	}
 }
 
+// GetOpenIDConnectConfigurationURL returns the path of the discovery document
+// (.well-known/openid-configuration) of the identity provider which u points at.
+// It knows the layouts of Microsoft and of Keycloak, and uses the root
+// otherwise.
 func GetOpenIDConnectConfigurationURL(u *url.URL) string {
 	path := "/"
 	fullURL := u.String()
@@ -70,6 +84,10 @@ func GetOpenIDConnectConfigurationURL(u *url.URL) string {
 	return path + ".well-known/openid-configuration"
 }
 
+// GetOpenIDConfiguration fetches the discovery document and decodes it into
+// data. oidc_url is the address of the document, relative to oauthUrl; when it
+// is empty, GetOpenIDConnectConfigurationURL derives it from oauthUrl. The
+// client does not follow redirects.
 func GetOpenIDConfiguration(ctx context.Context, client *http.Client, oauthUrl *url.URL, oidc_url string, data any) error {
 	if oidc_url == "" {
 		oidc_url = GetOpenIDConnectConfigurationURL(oauthUrl)

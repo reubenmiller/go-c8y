@@ -8,7 +8,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 )
 
+// FragmentFirmware is the type (c8y_Firmware) of the managed objects which are
+// firmware items, and the name of the fragment which holds the details of a
+// firmware version.
 const FragmentFirmware = "c8y_Firmware"
+
+// FragmentFirmwareBinary is the type (c8y_FirmwareBinary) of the managed objects
+// which are firmware versions.
 const FragmentFirmwareBinary = "c8y_FirmwareBinary"
 
 func newService(s *httpcore.Service) *Service {

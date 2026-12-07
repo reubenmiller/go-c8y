@@ -27,6 +27,8 @@ import (
 )
 
 var (
+	// MinTokenMinutes is the shortest lifetime, in minutes, which RenewToken asks
+	// for when it creates a token. A shorter ExpiresInMinutes is raised to it.
 	MinTokenMinutes int64 = 1
 )
 
@@ -49,6 +51,9 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 	}
 }
 
+// Service creates and manages Notification 2.0 subscriptions and tokens, and
+// creates the clients which consume them. A subscription source can be given as
+// an id, a name, an external id or a query.
 type Service struct {
 	svc            httpcore.Service
 	deviceResolver *managedobjects.DeviceResolver
@@ -79,6 +84,9 @@ func (nt *CreateTokenOptions) GetDefaultSubscriber() string {
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go
 
+// DeleteBySourceOptions select the subscriptions which DeleteBySource removes:
+// those of a source (a device, given as an id or a reference) and, optionally, a
+// context.
 type DeleteBySourceOptions struct {
 	Context string `url:"context,omitempty"`
 	Source  string `url:"source,omitempty"`
@@ -99,15 +107,21 @@ type CreateOptions struct {
 	SubscriptionFilter SubscriptionFilter `json:"subscriptionFilter,omitempty"`
 }
 
+// SubscriptionFilter limits which notifications a subscription delivers: the
+// APIs it covers (alarms, events, measurements, ...) and a type filter.
 type SubscriptionFilter struct {
 	APIs       []string `json:"apis,omitempty"`
 	TypeFilter string   `json:"typeFilter,omitempty"`
 }
 
+// UnsubscribeResponse is the answer of the platform to an unsubscribe request.
 type UnsubscribeResponse struct {
 	Result string `json:"result,omitempty"`
 }
 
+// TokenClaim is the content of a Notification 2.0 token: the subscriber, the
+// topic (tenant and subscription) and whether the subscription is shared,
+// besides the standard JWT claims such as the expiry.
 type TokenClaim struct {
 	Subscriber string `json:"sub,omitempty"`
 	Topic      string `json:"topic,omitempty"`
@@ -115,10 +129,14 @@ type TokenClaim struct {
 	jwt.RegisteredClaims
 }
 
+// IsShared reports whether the token is for a shared subscription, which several
+// consumers read from.
 func (c *TokenClaim) IsShared() bool {
 	return strings.EqualFold(c.Shared, "true")
 }
 
+// Tenant returns the tenant of the topic of the token, or an empty string when
+// the topic has none.
 func (c *TokenClaim) Tenant() string {
 	index := strings.Index(c.Topic, "/")
 	if index == -1 {
@@ -127,6 +145,8 @@ func (c *TokenClaim) Tenant() string {
 	return c.Topic[0:index]
 }
 
+// Subscription returns the name of the subscription of the token, which is the
+// last part of its topic.
 func (c *TokenClaim) Subscription() string {
 	index := strings.LastIndex(c.Topic, "/")
 	if index == -1 {
@@ -135,12 +155,17 @@ func (c *TokenClaim) Subscription() string {
 	return c.Topic[index+1:]
 }
 
+// HasExpired reports whether the token is expired. A token which expired a few
+// seconds ago still counts as valid, to allow for clock differences.
 func (c *TokenClaim) HasExpired() bool {
 	var v = jwt.NewValidator(jwt.WithLeeway(5 * time.Second))
 	err := v.Validate(c)
 	return err != nil
 }
 
+// ClientOptions are the options to create a notification client with
+// CreateClient: an existing token (or the options to create one), the consumer
+// name, the options of the connection and the logger.
 type ClientOptions struct {
 	Token             string
 	Consumer          string
@@ -190,6 +215,8 @@ func (s *Service) resolveSource(ctx context.Context, source string) (string, err
 	return s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), source, nil)
 }
 
+// List returns the subscriptions which match the filters of opt. The source may
+// be an id or a reference, which is resolved first.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Notification2Subscription] {
 	resolved, err := s.resolveSource(ctx, opt.Source)
 	if err != nil {
@@ -274,6 +301,8 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteBySource deletes the subscriptions of a source (a device, given as an id
+// or a reference), and optionally only those of a context.
 func (s *Service) DeleteBySource(ctx context.Context, opt DeleteBySourceOptions) op.Result[core.NoContent] {
 	resolved, err := s.resolveSource(ctx, opt.Source)
 	if err != nil {
@@ -344,6 +373,8 @@ func (s *Service) unsubscribeSubscriberB(token string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// ParseToken decodes the claims of a Notification 2.0 token without checking its
+// signature. It returns an error when the value is not a token.
 func (s *Service) ParseToken(tokenString string) (*TokenClaim, error) {
 	parts := strings.Split(tokenString, ".")
 	if len(parts) != 3 {
@@ -359,6 +390,10 @@ func (s *Service) ParseToken(tokenString string) (*TokenClaim, error) {
 	return claim, err
 }
 
+// RenewToken returns a token for the subscription and subscriber of opt: the
+// token of opt when it is valid and matches them, and otherwise a new token
+// which it creates. Claims which opt does not set are taken from the token it
+// has.
 func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, error) {
 	isValid := true
 	claimMatch := true
@@ -475,6 +510,8 @@ func (s *Service) CreateClient(ctx context.Context, opt ClientOptions) (*notific
 	return client, nil
 }
 
+// NormalizedConsumer returns the name of a consumer with only the letters and
+// digits of v kept, which is what the platform accepts as a subscriber.
 func (s *Service) NormalizedConsumer(v string) string {
 	result := make([]rune, 0, len(v))
 	for _, r := range v {
@@ -485,6 +522,8 @@ func (s *Service) NormalizedConsumer(v string) string {
 	return string(result)
 }
 
+// MessageStream is the stream of messages which SubscribeStream returns. Read it
+// with Items.
 type MessageStream = notification2.Stream[notification2.StreamData[jsondoc.JSONDoc]]
 
 // SubscribeStreamOptions are the options of [Service.SubscribeStream]: the

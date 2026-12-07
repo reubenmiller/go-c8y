@@ -432,6 +432,9 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(resolvedID, opt), meta)
 }
 
+// List returns the managed objects which match the filters of opt, one page at a
+// time (see op.Result). It returns an error when the options cannot be combined
+// (see ListOptions).
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	opt, err := opt.withQueryFilters()
 	if err != nil {

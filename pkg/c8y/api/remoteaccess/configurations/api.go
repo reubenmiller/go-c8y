@@ -158,6 +158,8 @@ type ConfigurationNotFoundError struct {
 	Name string
 }
 
+// Error returns the message of ErrConfigurationNotFound and the name which was
+// looked up.
 func (e *ConfigurationNotFoundError) Error() string {
 	return fmt.Sprintf("%s: name=%s", ErrConfigurationNotFound.Error(), e.Name)
 }

@@ -6,8 +6,13 @@ import (
 	"encoding/pem"
 )
 
+// CertificateChain is the list of certificates which a device presents, the
+// certificate of the device first.
 type CertificateChain []tls.Certificate
 
+// Header returns the intermediate certificates of the chain (every certificate
+// after the first of each entry) as PEM text on one line, the form used to send
+// the chain of a client certificate to the platform.
 func (o CertificateChain) Header() ([]byte, error) {
 	pemCerts := bytes.Buffer{}
 	for _, cert := range o {

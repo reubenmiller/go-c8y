@@ -342,6 +342,9 @@ func (c *Client) fail(err error) {
 	}()
 }
 
+// ClientOptions are the options of NewClient: the host, the credentials (a
+// token, or a tenant, username and password), the size of the message channel,
+// and how the websocket is opened (a Connector) and logged.
 type ClientOptions struct {
 	Host     string
 	Tenant   string

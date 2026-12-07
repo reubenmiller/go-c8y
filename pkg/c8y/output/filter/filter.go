@@ -71,20 +71,22 @@ func Eq(path string, want any) Predicate {
 	}
 }
 
-// Gt, Gte, Lt, Lte match documents where the numeric value at path compares
-// against want.
+// Gt matches documents whose number at path is greater than want.
 func Gt(path string, want float64) Predicate {
 	return func(d jsondoc.JSONDoc) bool { v := d.Get(path); return v.Exists() && v.Float() > want }
 }
 
+// Gte matches documents whose number at path is greater than or equal to want.
 func Gte(path string, want float64) Predicate {
 	return func(d jsondoc.JSONDoc) bool { v := d.Get(path); return v.Exists() && v.Float() >= want }
 }
 
+// Lt matches documents whose number at path is less than want.
 func Lt(path string, want float64) Predicate {
 	return func(d jsondoc.JSONDoc) bool { v := d.Get(path); return v.Exists() && v.Float() < want }
 }
 
+// Lte matches documents whose number at path is less than or equal to want.
 func Lte(path string, want float64) Predicate {
 	return func(d jsondoc.JSONDoc) bool { v := d.Get(path); return v.Exists() && v.Float() <= want }
 }

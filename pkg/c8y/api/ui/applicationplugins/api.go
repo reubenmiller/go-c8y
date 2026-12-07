@@ -45,6 +45,8 @@ const VersionLatest = "latest"
 
 const availabilityShared = "SHARED"
 
+// Service reads the UI plugins which are installed in an application, and
+// installs, replaces, updates and removes them.
 type Service struct {
 	svc          httpcore.Service
 	applications *applications.Service
@@ -76,10 +78,13 @@ type ApplicationWithPlugins struct {
 	jsondoc.Facade
 }
 
+// NewApplicationWithPlugins wraps the JSON of an application, as the platform
+// returns it, in an ApplicationWithPlugins.
 func NewApplicationWithPlugins(data []byte) ApplicationWithPlugins {
 	return ApplicationWithPlugins{jsondoc.Facade{JSONDoc: jsondoc.New(data)}}
 }
 
+// ID returns the id of the application.
 func (a ApplicationWithPlugins) ID() string {
 	return a.Get("id").String()
 }

@@ -17,10 +17,13 @@ type NDJSON struct {
 	w *bufio.Writer
 }
 
+// NewNDJSON returns a renderer which writes each document as one line of JSON to
+// w. Close it to flush the output.
 func NewNDJSON(w io.Writer) *NDJSON {
 	return &NDJSON{w: bufio.NewWriterSize(w, writeBufferSize)}
 }
 
+// Write writes the document on a line of its own.
 func (e *NDJSON) Write(doc jsondoc.JSONDoc) error {
 	if _, err := e.w.Write(doc.Raw()); err != nil {
 		return err
@@ -28,6 +31,7 @@ func (e *NDJSON) Write(doc jsondoc.JSONDoc) error {
 	return e.w.WriteByte('\n')
 }
 
+// Close flushes the buffered output.
 func (e *NDJSON) Close() error {
 	return e.w.Flush()
 }
@@ -39,10 +43,15 @@ type JSONArray struct {
 	wrote bool
 }
 
+// NewJSONArray returns a renderer which writes the documents as the elements of
+// one JSON array to w. Close it to finish the array and flush the output; with
+// no document the output is an empty array.
 func NewJSONArray(w io.Writer) *JSONArray {
 	return &JSONArray{w: bufio.NewWriterSize(w, writeBufferSize)}
 }
 
+// Write adds the document to the array, after a separator when it is not the
+// first.
 func (e *JSONArray) Write(doc jsondoc.JSONDoc) error {
 	var err error
 	if e.wrote {
@@ -58,6 +67,7 @@ func (e *JSONArray) Write(doc jsondoc.JSONDoc) error {
 	return err
 }
 
+// Close ends the array and flushes the output.
 func (e *JSONArray) Close() error {
 	if !e.wrote {
 		if _, err := e.w.WriteString("[]"); err != nil {

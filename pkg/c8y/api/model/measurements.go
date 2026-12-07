@@ -281,6 +281,8 @@ type ValueFragmentSeries struct {
 	Unit  string
 }
 
+// ErrInvalidMeasurementValueType is returned when a measurement value is not a
+// number, because the platform only accepts numbers as values.
 var ErrInvalidMeasurementValueType = errors.New("only numbers are supported as measurement values")
 
 // MarshalJSON custom marshalling of the Value Fragment Type representation in a measurement

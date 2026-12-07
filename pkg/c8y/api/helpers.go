@@ -9,6 +9,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 )
 
+// ErrHasStatus reports whether err is an API error whose HTTP status is one of
+// code.
 func ErrHasStatus(err error, code ...int) bool {
 	return core.ErrHasStatus(err, code...)
 }

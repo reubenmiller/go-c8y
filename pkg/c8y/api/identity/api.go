@@ -15,6 +15,7 @@ var paramID = "id"
 var paramType = "type"
 var paramExternalID = "externalID"
 
+// DefaultType is the type of an external id when none is given (c8y_Global).
 var DefaultType = "c8y_Global"
 
 const resultProperty = "externalIds"
@@ -42,6 +43,7 @@ func (i *IdentityOptions) withDefaults() *IdentityOptions {
 	return i
 }
 
+// GetType returns the type of the external id, or DefaultType when it is empty.
 func (i *IdentityOptions) GetType() string {
 	if i.Type == "" {
 		return DefaultType

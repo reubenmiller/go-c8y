@@ -31,6 +31,7 @@ type TokenSource interface {
 // TokenSourceFunc adapts a plain function to TokenSource.
 type TokenSourceFunc func() (*Token, error)
 
+// Token calls f, so that a plain function can be used as a TokenSource.
 func (f TokenSourceFunc) Token() (*Token, error) { return f() }
 
 // CachedTokenSource wraps a TokenSource and caches the token until it is (nearly)

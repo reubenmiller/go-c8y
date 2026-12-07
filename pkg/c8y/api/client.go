@@ -91,6 +91,8 @@ var ErrNotFound = Error{Code: 404}
 // provider configured).
 var ErrNoLoginMethodAvailable = errors.New("login: no method available (all preferences exhausted)")
 
+// AuthFunc computes the value of the Authorization header for one request. It
+// returns an error to stop the request from being sent.
 type AuthFunc func(r *http.Request) (string, error)
 
 // A Client manages communication with the Cumulocity API.
@@ -889,7 +891,8 @@ func (c *Client) ResolveTenant(ctx context.Context) error {
 	return nil
 }
 
-// SetBaseURL changes the base url used by the REST client
+// registerMiddleware adds the authentication, token renewal and debug logging
+// middleware to the REST client.
 func (c *Client) registerMiddleware() error {
 	// tokenSourceMiddleware injects per-request auth from the active token source.
 	// It runs before the global resty auth and overrides it, so callers always get
@@ -930,6 +933,10 @@ func (c *Client) registerMiddleware() error {
 	})
 	return nil
 }
+
+// SetBaseURL changes the base URL which the client sends its requests to. The
+// value is normalized (a scheme is added when missing and a trailing slash is
+// added); it returns an error when the value is not a valid URL.
 func (c *Client) SetBaseURL(v string) error {
 	fmtURL := FormatBaseURL(v)
 	targetBaseURL, err := url.Parse(fmtURL)
@@ -1017,6 +1024,9 @@ func (c *Client) updateClientAuth() {
 	setAuth(c.httpClient, c.Auth())
 }
 
+// SetToken sets the bearer token which the client sends with its requests. When
+// the client uses the system keyring, the token is saved there too. Pass an
+// empty string to clear it.
 func (c *Client) SetToken(v string) {
 	c.clientMu.Lock()
 	defer c.clientMu.Unlock()
@@ -1623,6 +1633,10 @@ func sanitiseHeaders(headers http.Header) http.Header {
 	return sanitised
 }
 
+// Login signs in with the credentials of the client (a client certificate, or a
+// username and password), returns the token which the platform issued and uses
+// it for later requests. It returns an empty token and no error when the client
+// has no credentials to sign in with.
 func (c *Client) Login(ctx context.Context) (token string, err error) {
 	if len(c.Auth().Certificate) > 0 && len(c.Auth().CertificateKey) > 0 {
 		// Client certificate (HTTPS exchange or mTLS, see AuthOptions.CertificateTransport)
@@ -2214,6 +2228,12 @@ func (c *Client) HideSensitive() bool {
 	return !c.showSensitive
 }
 
+// HideSensitiveInformationIfActive replaces the tenant, username, password,
+// token, host and basic or OAuth2 authorization values in message with
+// placeholders, when the client hides sensitive information (see HideSensitive),
+// and returns the message unchanged otherwise. The environment variable named by
+// EnvVarLoggerHideSensitive overrides the setting of the client. Use it before a
+// message is logged or shown.
 func (c *Client) HideSensitiveInformationIfActive(message string) string {
 	// Default to hiding the information
 	hideSensitive := c.HideSensitive()
@@ -2351,6 +2371,8 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 }
 
+// KeyringName returns the name under which the credentials of a tenant on a host
+// are kept in the system keyring.
 func KeyringName(host *url.URL, tenant string) string {
 	return fmt.Sprintf("go-c8y-%s", strings.Join([]string{host.Hostname(), tenant}, "#"))
 }

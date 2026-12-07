@@ -33,8 +33,12 @@ var (
 	ErrTimeout = errors.New("authentication timed out")
 )
 
+// DeviceCodeFunc is called with the code and the address which the person has to
+// open to approve a device login. It returns an error to stop the login.
 type DeviceCodeFunc func(*CodeResponse) error
 
+// DeviceCodeOnConsole returns a DeviceCodeFunc which prints the instructions to
+// w: the complete address when there is one, otherwise the code and the address.
 func DeviceCodeOnConsole(w io.Writer) DeviceCodeFunc {
 	return func(code *CodeResponse) error {
 		var err error

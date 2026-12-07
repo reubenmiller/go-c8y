@@ -33,8 +33,12 @@ var (
 )
 
 var (
+	// TypeMicroservice is the application type of a microservice, for example in a
+	// filter on the type of the applications listed.
 	TypeMicroservice = "MICROSERVICE"
-	TypeHosted       = "HOSTED"
+	// TypeHosted is the application type of a web application which the platform
+	// hosts, for example in a filter on the type of the applications listed.
+	TypeHosted = "HOSTED"
 )
 
 var paramID = "id"
@@ -181,6 +185,8 @@ func (s *Service) listByNameB(name string, opt ListByNameOptions) *httpcore.TryR
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// ListByTenantOptions are the options of ListByTenant: the tenant whose
+// applications are listed, and the pagination of the result.
 type ListByTenantOptions struct {
 	// Unique identifier of a Cumulocity tenant (a path segment, not a query
 	// parameter)
@@ -206,6 +212,8 @@ func (s *Service) listByTenantB(opt ListByTenantOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// ListByOwnerOptions are the options of ListByOwner: the tenant which owns the
+// applications listed, and the pagination of the result.
 type ListByOwnerOptions struct {
 	// Unique identifier of a Cumulocity tenant (a path segment, not a query
 	// parameter)
@@ -339,6 +347,8 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// DeleteOptions are the options of Delete. With Force set the platform first
+// unsubscribes every tenant from the application and then deletes it.
 type DeleteOptions struct {
 	// Force deletion by unsubscribing all tenants from the application first and then deleting the application itself
 	Force bool `url:"force,omitempty"`
@@ -372,6 +382,8 @@ func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// CopyOptions are the options of Copy: the version and the tag of the
+// application version which the copy starts from.
 type CopyOptions struct {
 	// The version field of the application version
 	Version string `url:"version,omitempty"`

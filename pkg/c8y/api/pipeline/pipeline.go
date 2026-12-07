@@ -672,6 +672,7 @@ type PipelineError struct {
 	SampleErrors []error // First N errors encountered
 }
 
+// Error returns the number of failed and completed items, and the first error.
 func (e *PipelineError) Error() string {
 	msg := "pipeline completed with errors: " + itoa(e.Failed) + " failed out of " + itoa(e.Completed)
 	if len(e.SampleErrors) > 0 {
@@ -698,6 +699,9 @@ type AbortError struct {
 	SampleErrors []error // First N errors encountered
 }
 
+// Error returns why the pipeline stopped, the number of failed and completed
+// items, the threshold which was exceeded (when there is one) and the first
+// error.
 func (e *AbortError) Error() string {
 	msg := ""
 	if e.Threshold > 0 {

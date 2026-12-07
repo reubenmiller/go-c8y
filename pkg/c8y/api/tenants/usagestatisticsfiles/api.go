@@ -81,6 +81,7 @@ func (s *Service) getB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// GetByMonthOptions are the options of GetByMonth: the month of the report.
 type GetByMonthOptions struct {
 	Month time.Time `url:"month,omitempty,omitzero" layout:"2006-01-02"`
 }

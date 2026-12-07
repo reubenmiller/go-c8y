@@ -49,6 +49,7 @@ type DryRunError struct {
 	Request *http.Request
 }
 
+// Error returns the message of ErrDryRun.
 func (e *DryRunError) Error() string { return ErrDryRun.Error() }
 
 // Is reports whether target is [ErrDryRun].

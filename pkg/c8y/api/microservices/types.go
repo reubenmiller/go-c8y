@@ -24,6 +24,9 @@ const (
 	EnvironmentPassword        = "C8Y_PASSWORD"
 )
 
+// EnvironmentMicroserviceIsolation is the name of the environment variable in
+// which the platform tells a microservice its isolation level (per tenant or
+// multi tenant).
 const EnvironmentMicroserviceIsolation = "C8Y_MICROSERVICE_ISOLATION"
 
 // GetBootstrapUserFromEnvironment returns the tenant, username and password set in environment variables (used by the microservice)
@@ -123,6 +126,8 @@ func NewManifest(in *Manifest, opts ...ManifestOption) (*Manifest, error) {
 // ManifestOption changes a Manifest, see [NewManifest] and [FromJSON].
 type ManifestOption func(*Manifest) error
 
+// FromJSON is a ManifestOption which reads the manifest from r, where it is
+// JSON.
 func FromJSON(r io.Reader) ManifestOption {
 	return func(m *Manifest) error {
 		dec := json.NewDecoder(r)
@@ -131,6 +136,8 @@ func FromJSON(r io.Reader) ManifestOption {
 	}
 }
 
+// FromFile is a ManifestOption which reads the manifest from the JSON file at
+// path.
 func FromFile(path string) ManifestOption {
 	return func(m *Manifest) error {
 		file, err := os.Open(path)
@@ -142,6 +149,9 @@ func FromFile(path string) ManifestOption {
 	}
 }
 
+// Probe describes how the platform checks that a microservice is alive (the
+// liveness probe) or ready (the readiness probe): the action to run and how
+// often, how long and how many times to try it.
 type Probe struct {
 	// Commands to be executed on a container to probe the service
 	Exec *ExecAction `json:"exec,omitempty"`
@@ -170,17 +180,24 @@ type Probe struct {
 	FailureThreshold int `json:"failureThreshold,omitempty,omitzero"`
 }
 
+// ExecAction is a probe which runs a command in the container of the
+// microservice.
 type ExecAction struct {
 	// Commands to be executed on a container to probe the service
 	Command []string `json:"command,omitempty"`
 }
 
+// TCPSocketAction is a probe which tries to open a TCP connection to a host and
+// port.
 type TCPSocketAction struct {
 	// Host to verify
 	Host string `json:"host,omitempty"`
 	// Port to verify
 	Port int `json:"port,omitempty"`
 }
+
+// HTTPGetAction is a probe which sends an HTTP GET request to a host, port and
+// path, and succeeds on a successful status.
 type HTTPGetAction struct {
 	// Host name to connect to
 	Host string `json:"host,omitempty"`
@@ -198,6 +215,7 @@ type HTTPGetAction struct {
 	Headers []HTTPHeader `json:"headers,omitempty"`
 }
 
+// HTTPHeader is one header which an HTTPGetAction adds to its request.
 type HTTPHeader struct {
 	// Header name
 	Name string `json:"name,omitempty"`
@@ -205,6 +223,8 @@ type HTTPHeader struct {
 	Value string `json:"value,omitempty"`
 }
 
+// Resources are the upper limits of the CPU and memory which a microservice may
+// use.
 type Resources struct {
 	// Limit for number of CPUs or CPU time
 	// A different default value may be configured by the system administrator.
@@ -216,6 +236,8 @@ type Resources struct {
 	Memory string `json:"memory,omitempty"`
 }
 
+// RequestedResources are the CPU and memory which a microservice asks the
+// platform to reserve for it.
 type RequestedResources struct {
 	// Intended minimal requirements for number of CPUs or CPU time
 	// The value may be over-written based on system settings

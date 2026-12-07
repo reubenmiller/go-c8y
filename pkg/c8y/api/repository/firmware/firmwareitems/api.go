@@ -25,6 +25,10 @@ var apiManagedObjects = "/inventory/managedObjects"
 var apiManagedObject = "/inventory/managedObjects/{id}"
 
 const resultProperty = "managedObjects"
+
+// FragmentFirmware is the type (c8y_Firmware) of the managed objects which are
+// firmware items. The service lists, creates and finds only managed objects of
+// this type.
 const FragmentFirmware = "c8y_Firmware"
 
 func newService(s *httpcore.Service) *Service {
@@ -45,6 +49,9 @@ type Service struct {
 	resolver       *resolver
 }
 
+// UploadFileOptions is the binary of a firmware to upload: a file path or a
+// reader, plus the file name and content type. It is the same type for every
+// service which uploads a file.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions are the options to create a firmware item.

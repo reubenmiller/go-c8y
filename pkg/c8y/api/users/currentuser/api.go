@@ -66,6 +66,8 @@ func (s *Service) updateB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
+// UpdatePasswordOptions are the body of UpdatePassword: the current password, to
+// prove who is asking, and the new password.
 type UpdatePasswordOptions struct {
 	// The current password of the user performing the request
 	CurrentUserPassword string `json:"currentUserPassword,omitempty"`

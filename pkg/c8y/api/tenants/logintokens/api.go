@@ -100,8 +100,12 @@ func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 }
 
 var (
+	// CookieAuthorization is the name of the cookie which holds the token of a
+	// login.
 	CookieAuthorization = "authorization"
-	CookieXSRFToken     = "XSRF-TOKEN"
+	// CookieXSRFToken is the name of the cookie which holds the cross site request
+	// forgery token of a login.
+	CookieXSRFToken = "XSRF-TOKEN"
 )
 
 // Obtain an OAI-Secure and XSRF tokens in cookies

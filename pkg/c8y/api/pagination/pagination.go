@@ -4,10 +4,15 @@ import (
 	"strings"
 )
 
+// PageSize is a number of items per page. See DefaultPageSize.
 type PageSize int
 
+// DefaultPageSize is the page size which IsZero treats as not set (5), the
+// default of the platform.
 const DefaultPageSize PageSize = 5
 
+// IsZero reports whether the page size is not set: it is below 1, or it is the
+// DefaultPageSize.
 func (p PageSize) IsZero() bool {
 	return p < PageSize(1) || p == PageSize(DefaultPageSize)
 }
@@ -60,10 +65,14 @@ type PaginationOptions struct {
 	SinglePage bool `url:"-" json:"-"`
 }
 
+// IsZero reports whether no page size is set: PageSize is not positive, or it is
+// 5.
 func (o PaginationOptions) IsZero() bool {
 	return o.PageSize <= 0 || o.PageSize == 5 // Define zero as any non-positive value
 }
 
+// GetMaxItems returns MaxItems, the limit of the items to read when paging on
+// the client (0 is no limit).
 func (o PaginationOptions) GetMaxItems() int64 {
 	return o.MaxItems
 }
@@ -95,6 +104,8 @@ func (o PaginationOptions) SetCurrentPage(v int) *PaginationOptions {
 	o.CurrentPage = v
 	return &o
 }
+
+// SetPageSize returns a copy of the options with PageSize set to v.
 func (o PaginationOptions) SetPageSize(v int) *PaginationOptions {
 	o.PageSize = v
 	return &o

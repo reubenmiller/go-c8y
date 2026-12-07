@@ -6,6 +6,9 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// ListOptions are the options of the list methods of the child services: a query
+// to filter the children, what to return besides them (parents, children and the
+// number of children) and the pagination.
 type ListOptions struct {
 	Query             string `url:"query,omitempty"`
 	WithParents       bool   `url:"withParents,omitempty"`
