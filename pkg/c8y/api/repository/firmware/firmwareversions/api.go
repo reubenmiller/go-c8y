@@ -414,15 +414,12 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
-// UploadFileOptions is the binary of a firmware version to upload: a file path
-// or a reader, plus the file name and content type. It is the same type for
-// every service which uploads a file.
+// UploadFileOptions is the file of a firmware version: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
-// CreateVersionOptions are the options of CreateVersion: the firmware (by name
-// or by id; it is created when it does not exist), the version, a URL or a file
-// for the binary, and annotations which are written with the version but never
-// cause an update by themselves.
+// CreateVersionOptions are the options of CreateVersion. FirmwareName or FirmwareID
+// names the firmware, which is created when it is missing. Annotations are saved with
+// the version but never trigger an update on their own.
 type CreateVersionOptions struct {
 	FirmwareName string
 	FirmwareID   string

@@ -935,7 +935,7 @@ func (c *Client) registerMiddleware() error {
 }
 
 // SetBaseURL changes the base URL which the client sends its requests to. The
-// value is normalized (a scheme is added when missing and a trailing slash is
+// value is cleaned up (a scheme is added when missing and a trailing slash is
 // added); it returns an error when the value is not a valid URL.
 func (c *Client) SetBaseURL(v string) error {
 	fmtURL := FormatBaseURL(v)

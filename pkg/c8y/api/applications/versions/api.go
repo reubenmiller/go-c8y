@@ -45,9 +45,7 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// UploadFileOptions is the binary of an application version to upload: a file
-// path or a reader, plus the file name and content type. It is the same type for
-// every service which uploads a file.
+// UploadFileOptions is the file of an application version: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions contains options for creating application versions

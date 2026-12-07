@@ -48,9 +48,7 @@ type Service struct {
 	resolver       *resolver
 }
 
-// UploadFileOptions is the binary of a configuration to upload: a file path or a
-// reader, plus the file name and content type. It is the same type for every
-// service which uploads a file.
+// UploadFileOptions is the file of a configuration: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions are the options to create a configuration.

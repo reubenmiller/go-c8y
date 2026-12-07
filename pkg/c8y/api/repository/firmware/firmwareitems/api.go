@@ -49,9 +49,7 @@ type Service struct {
 	resolver       *resolver
 }
 
-// UploadFileOptions is the binary of a firmware to upload: a file path or a
-// reader, plus the file name and content type. It is the same type for every
-// service which uploads a file.
+// UploadFileOptions is the file of a firmware item: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions are the options to create a firmware item.

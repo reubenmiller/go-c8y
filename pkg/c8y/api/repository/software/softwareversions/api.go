@@ -436,15 +436,12 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
-// UploadFileOptions is the binary of a software version to upload: a file path
-// or a reader, plus the file name and content type. It is the same type for
-// every service which uploads a file.
+// UploadFileOptions is the file of a software version: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
-// CreateVersionOptions are the options of CreateVersion: the software (by name
-// and type, or by id; it is created when it does not exist), the version, a URL
-// or a file for the binary, and annotations which are written with the version
-// but never cause an update by themselves.
+// CreateVersionOptions are the options of CreateVersion: the software to add the
+// version to (found by name and type, or by id; created when missing), the version,
+// a URL or a file for the binary, and annotations that do not cause an update.
 type CreateVersionOptions struct {
 	SoftwareName string
 	SoftwareType string
