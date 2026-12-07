@@ -21,7 +21,7 @@ Round 7 is four changes, in this order: result-semantics, names-types-and-surfac
 - [ ] 7b.3 `RetryOptions.RetryAfterMax` (0 = 2 minutes, negative = no cap), enforced in `shouldRetry` (client_retry.go); the doc of `ClientOptions.Timeout` (no default, use a context deadline); README "Configuration"
 - [ ] 7b.4 Debug through the Logger (design.md D6): request, response and retry records at debug level with attributes, redaction kept, the stderr default handler when `Logger` is nil; fix the `ClientOptions.Logger` doc (client.go:251)
 - [ ] 7b.5 Offline tests for every scenario of the client-lifecycle delta and the "Totals tell a missing value from zero" requirement; `TestCompiledFunctionBudget` unchanged
-- [ ] 7b.6 docs/API_DESIGN.md ("Retry and Idempotency" defaults table, "Result Type"), README, CHANGELOG with a migration table (`TotalElements`, `TotalPages`, `TotalCount`, `RetryOptions{}`, the debug output)
+- [ ] 7b.6 docs/API_DESIGN.md ("Retry and Idempotency" defaults table, "Result Type"), README, CHANGELOG with a migration table (`TotalElements`, `TotalPages`, `TotalCount`, `RetryOptions{}`, the 2-minute `RetryAfterMax` default, the debug output)
 
 ## 7b (CLI). Pin the retry behavior and the totals (CLI PR 7b, size S)
 

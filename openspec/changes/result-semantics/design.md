@@ -3,7 +3,7 @@
 - Checked on go-c8y origin/v2 at 6d290d0f and go-c8y-cli origin/v3 at 046836d8b (which pins 6d290d0f). The probes of the proposal ran as a throwaway test in pkg/c8y/api and pkg/c8y/op of a worktree and were deleted; nothing ran against a tenant.
 - Rounds 4 to 6 added the class tests this change extends: `TestNoSwallowedStatus`, `TestResultStatusAgreesWithErr`, `TestRetryableMatchesIsTemporary`, `TestDryRunSendsNothing` (reflection over every service method, pkg/c8y/api), `TestAPISurfaceRules` (go/ast) and `TestCompiledFunctionBudget` (pkg/c8y/internal/compilecost).
 - The followup-fixes requirement "Retryable of a failure before the request" (`Retryable == core.IsTemporary(Err)` when nothing was sent) stays true under Q1 (a): a request that was not sent was not processed, so a temporary failure is safe to resend.
-- This change lands first in round 7: PR 7a has no CLI change and fixes correctness; PR 7b changes two signatures the CLI calls.
+- This change lands first in round 7: PR 7a has no CLI change and fixes correctness; PR 7b changes one signature the CLI calls (`Meta.TotalPages`) and the meaning of one field it sets (`RetryOptions.Count`).
 
 ## Goals / Non-Goals
 
@@ -46,7 +46,7 @@ func Resendable(err error, idempotent bool) bool {
 }
 ```
 
-`notProcessed` is true for a 429, a 503 with `Retry-After` (`core.Error.RetryAfter()`), `core.ErrCircuitOpen`, a `*net.OpError` whose `Op` is `dial` (the connection was refused or never made) and a DNS error. A timeout or an unexpected EOF of a POST may have been processed, so it is false there. It is the rule the client already uses to decide its own retries (`shouldRetry`, client_retry.go:41-72), written once.
+`notProcessed` is true for a 429, a 503 with `Retry-After` (`core.Error.RetryAfter()`), `core.ErrCircuitOpen`, a `*net.OpError` whose `Op` is `dial` (the connection was refused or never made) and a DNS error. A timeout or an unexpected EOF of a POST may have been processed, so it is false there. For responses it is the rule the client already uses to decide its own retries (`shouldRetry`, client_retry.go:45-74: a POST or PATCH only on a 429 or a 503 with `Retry-After`). It goes one step further for errors without a response: `shouldRetry` never resends a POST or PATCH after a network error, while `Resendable` is true for a dial or DNS error of any method, because the request did not reach the server. The client's own retries do not change.
 
 - A failure before the request (D1 of followup-fixes) passes `idempotent = true`, because nothing was sent: `Retryable == core.IsTemporary(Err)` as before.
 - The field doc (op/result.go:61) becomes: "Retryable reports whether sending the same request again is safe and may succeed: a temporary error of an idempotent request, or of any request the server did not process (429, 503 with Retry-After, an open circuit, a refused connection). A POST or PATCH that failed with a 5xx or a timeout is not Retryable, because Cumulocity may have processed it. api.IsTemporary(Err) gives the plain classification."

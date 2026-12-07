@@ -35,7 +35,7 @@ An option field that holds a duration SHALL have type `time.Duration`, and an op
 
 #### Scenario: Statistics date keeps its local day
 - **WHEN** a caller uses `client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{Date: t})` with `t` 2026-03-01 00:30 in UTC+13
-- **THEN** the request path is `/tenant/statistics/device/{tenantId}/monthly/2026-03-01` (tenant filled in), and a zero `Date` fails before the request with a validation error
+- **THEN** the request path is `/tenant/statistics/device/{tenantId}/monthly/2026-03-01` (tenant filled in), and a zero `Date` fails before the request with an error for which `errors.Is(err, core.ErrEmptyID)` is true
 
 ### Requirement: Options follow R1 and R5
 Every options type SHALL be named `<Method>Options`, every identity SHALL be a positional string parameter, and the options parameter of an exported service method SHALL be named `opt`, including helpers that `TestServiceShape` does not check because they return more than one value.

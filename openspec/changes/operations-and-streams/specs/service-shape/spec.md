@@ -20,7 +20,7 @@
 
 #### Scenario: Group created once
 - **WHEN** a caller uses `client.DeviceGroups.GetOrCreate(ctx, devicegroups.ByName("Plant A"), devicegroups.CreateOptions{Name: "Plant A"})` twice against a fake server with no group
-- **THEN** the first call sends the scoped lookup and one `POST /inventory/managedObjects` with `c8y_IsDeviceGroup` and the type `c8y_DeviceGroup`, and the second call sends only the lookup and returns the same id
+- **THEN** the first call sends the scoped lookup and one `POST /inventory/managedObjects` with `c8y_IsDeviceGroup` and the type `c8y_DeviceGroup`, and the second call sends the scoped lookup and a `GET` of the found group, no `POST`, and returns the same id
 
 #### Scenario: A name used by another family
 - **WHEN** the fake server has a device named `Plant A` and a caller uses `client.DeviceGroups.GetOrCreate` with `name:Plant A`

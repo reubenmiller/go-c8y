@@ -52,4 +52,4 @@ A Go developer judges an SDK by pkg.go.dev, by the README's auth story and by ho
 
 ## Open questions for the maintainer
 
-Q4 (which additive items go into v2.0.0) is asked in the operations-and-streams proposal; its answer covers the tasks marked (Q4) here too. The godoc, Example and docs/maintainers tasks (PR 7h) do not depend on it.
+Q4 (which additive items go into v2.0.0) is asked in the operations-and-streams proposal; its answer covers the tasks marked (Q4) here too. With answer (c), docs/TESTING.md and the two example programs still ship in v2.0.0, without the constructors. The godoc, Example and docs/maintainers tasks (PR 7h) do not depend on it.

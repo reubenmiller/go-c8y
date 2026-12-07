@@ -24,7 +24,7 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 
 ## Pulled into v2.0.0 by round 7
 
-If the maintainer answers Q4 of operations-and-streams with (a), these items of the list above ship in v2.0.0: waiting for an operation (`Operations.Wait`), `Count` for events, measurements and operations, `GetOrCreate` for agents, device groups, device profiles and smart groups, the auth constructors with the OAuth2 and TFA examples, docs/TESTING.md, and docs/OBSERVABILITY.md with the request template (`api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan). With (c) they come back to the list above. `TotalCount() (int64, bool)` is in round 7 whatever the answer, because it is breaking.
+If the maintainer answers Q4 of operations-and-streams with (a), these items of the list above ship in v2.0.0: waiting for an operation (`Operations.Wait`), `Count` for events, measurements and operations, `GetOrCreate` for agents, device groups, device profiles and smart groups, the auth constructors with the OAuth2 and TFA examples, docs/TESTING.md, and docs/OBSERVABILITY.md with the request template (`api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan). With (c) they come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer. `TotalCount() (int64, bool)` is in round 7 whatever the answer, because it is breaking.
 
 ## Dropped
 
