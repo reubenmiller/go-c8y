@@ -90,6 +90,9 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// CreateOptions are the options of Create: the tenant which trusts the
+// certificate, the certificate in Body, and whether it is added to the
+// truststore (true when not set).
 type CreateOptions struct {
 	Tenant string `url:"-"`
 

@@ -22,6 +22,8 @@ const (
 	BatchAppliedUnknown
 )
 
+// String returns "none", "partial" or "unknown" for the value, so it can be
+// logged and shown.
 func (a BatchApplied) String() string {
 	switch a {
 	case BatchAppliedNone:

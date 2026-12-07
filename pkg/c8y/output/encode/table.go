@@ -14,7 +14,11 @@ import (
 type Align int8
 
 const (
+	// AlignLeft pads a cell on its right, so the text starts at the left of the
+	// column.
 	AlignLeft Align = iota
+	// AlignRight pads a cell on its left, so the text ends at the right of the
+	// column. It is used for numbers.
 	AlignRight
 )
 

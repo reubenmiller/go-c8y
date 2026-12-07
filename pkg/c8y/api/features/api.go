@@ -31,6 +31,8 @@ func newService(s *httpcore.Service) *Service {
 	}
 }
 
+// FeatureCollect is the list of the features of the tenant, as the platform
+// returns it.
 type FeatureCollect []model.Feature
 
 // Service provides api to managed features in Cumulocity

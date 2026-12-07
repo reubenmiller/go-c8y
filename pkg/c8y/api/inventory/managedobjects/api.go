@@ -222,6 +222,9 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
+// GetOptions are the options of Get: what to return besides the managed object
+// itself (its parents, its children, the number of children, the latest values
+// and the groups it belongs to).
 type GetOptions struct {
 	WithParents       bool `url:"withParents,omitempty"`
 	WithChildren      bool `url:"withChildren,omitempty"`

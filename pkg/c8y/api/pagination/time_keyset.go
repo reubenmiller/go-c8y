@@ -24,8 +24,11 @@ import (
 // onto its own options.
 type TimeKeysetStrategy struct{}
 
+// Name returns "time", the name of the strategy (see StrategyTimeKeyset).
 func (TimeKeysetStrategy) Name() string { return "time" }
 
+// First returns the request of the first page, without a currentPage, because
+// the time window selects the page.
 func (TimeKeysetStrategy) First(base PageRequest) PageRequest {
 	base.CurrentPage = 0 // the time window selects the page, no currentPage is sent
 	return base
@@ -44,6 +47,7 @@ func (TimeKeysetStrategy) Accept(req PageRequest, doc jsondoc.JSONDoc) bool {
 	return !seen
 }
 
+// DefaultReadAhead returns 1: one page is read ahead of the caller.
 func (TimeKeysetStrategy) DefaultReadAhead() int { return 1 }
 
 // Advance moves the cursor to the boundary timestamp of the page (its last item:

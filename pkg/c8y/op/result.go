@@ -15,15 +15,26 @@ import (
 type Status string
 
 const (
-	StatusOK        Status = "OK"        // Existing resource retrieved
-	StatusCreated   Status = "Created"   // New resource created
-	StatusUpdated   Status = "Updated"   // Existing resource modified
-	StatusNoContent Status = "NoContent" // Response does not contain any content
-	StatusSkipped   Status = "Skipped"   // Operation skipped (e.g., no-op update)
-	StatusDuplicate Status = "Duplicate" // Resource already exists (conflict)
-	StatusNoMatch   Status = "NoMatch"   // No matches found
-	StatusFailed    Status = "Failed"    // Operation failed
-	StatusPartial   Status = "Partial"   // Part of a batch request was written before it failed (see core.BatchError)
+	// StatusOK means an existing resource was retrieved.
+	StatusOK Status = "OK"
+	// StatusCreated means a new resource was created.
+	StatusCreated Status = "Created"
+	// StatusUpdated means an existing resource was modified.
+	StatusUpdated Status = "Updated"
+	// StatusNoContent means the response does not contain any content.
+	StatusNoContent Status = "NoContent"
+	// StatusSkipped means the operation was skipped, for example an update which
+	// would change nothing.
+	StatusSkipped Status = "Skipped"
+	// StatusDuplicate means the resource already exists (a conflict).
+	StatusDuplicate Status = "Duplicate"
+	// StatusNoMatch means no match was found.
+	StatusNoMatch Status = "NoMatch"
+	// StatusFailed means the operation failed.
+	StatusFailed Status = "Failed"
+	// StatusPartial means part of a batch request was written before it failed (see
+	// core.BatchError).
+	StatusPartial Status = "Partial"
 )
 
 // Result wraps operation results with comprehensive metadata.
@@ -125,6 +136,9 @@ func Updated[T any](data T, meta ...map[string]any) Result[T] {
 	return r
 }
 
+// NoContent returns the result of a request which succeeded and returned no
+// body, with the status StatusNoContent. The optional meta is the metadata of
+// the result.
 func NoContent[T any](data T, meta ...map[string]any) Result[T] {
 	r := Result[T]{
 		Data:       data,

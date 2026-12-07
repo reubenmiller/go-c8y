@@ -148,6 +148,8 @@ func (lo *ListOptions) options() applications.ListOptions {
 	}
 }
 
+// ByName returns a function which matches a microservice by its exact name, for
+// the callers which filter a list of microservices.
 func ByName(v string) func(model.Microservice) bool {
 	return func(m model.Microservice) bool {
 		return m.Name == v
@@ -342,6 +344,8 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, "")
 }
 
+// DeleteOptions are the options of Delete: with Force set the platform first
+// unsubscribes every tenant from the microservice.
 type DeleteOptions = applications.DeleteOptions
 
 // Delete a microservice by ID or resolver string.

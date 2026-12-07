@@ -111,6 +111,8 @@ type TestFailedError struct {
 	Failures []TestFailure
 }
 
+// Error returns the number of failures and, for each, the test, the input and
+// the reason.
 func (e *TestFailedError) Error() string {
 	parts := make([]string, 0, len(e.Failures))
 	for _, f := range e.Failures {

@@ -234,7 +234,7 @@ func executeNoContent(ctx context.Context, req *TryRequest, extraMeta ...map[str
 
 	if err != nil {
 		// The response is nil on an HTTP error, so take the status from the
-		// error. Without it, IgnoreNotFound() and IsNotFound() on a Delete
+		// error. Without it, IgnoreNotFound() on a Delete
 		// result would never see the request's own 404.
 		result := op.WithHTTPStatus(failed[core.NoContent](err, true), getStatusCodeFromError(err))
 		if resp != nil {

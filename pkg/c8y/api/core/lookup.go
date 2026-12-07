@@ -40,6 +40,7 @@ func NewNameNotFoundError(resource, name, format string, args ...any) *NameNotFo
 	}
 }
 
+// Error returns the message of the underlying 404 error.
 func (e *NameNotFoundError) Error() string { return e.NotFound.Error() }
 
 // StatusCode is the status code of the lookup (404).
@@ -79,6 +80,7 @@ type LookupError struct {
 	Err error
 }
 
+// Error returns the message of the error which happened during the lookup.
 func (e *LookupError) Error() string { return e.Err.Error() }
 
 // Unwrap gives access to the error of the lookup.

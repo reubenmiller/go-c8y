@@ -19,6 +19,8 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// TimeFormat is the layout of the date values in the HTTP headers of a cached
+// response (RFC 1123 in GMT).
 const TimeFormat = "Mon, 02 Jan 2006 15:04:05 GMT"
 
 // Cacheable reports whether the response to a request may be cached.
@@ -177,6 +179,8 @@ func (c *CachedRoundTripper) BaseTransport() http.RoundTripper {
 // TLSClientConfig() *tls.Config
 //     SetTLSClientConfig(*tls.Config) error
 
+// TLSClientConfig returns the TLS configuration of the transport underneath the
+// cache, or nil when that transport is not an *http.Transport.
 func (c *CachedRoundTripper) TLSClientConfig() *tls.Config {
 	if rt, ok := c.BaseTransport().(*http.Transport); ok {
 		return rt.TLSClientConfig
@@ -215,6 +219,7 @@ type readCloser struct {
 	io.Closer
 }
 
+// StoreMode selects how the cache is used: read and write, or write only.
 type StoreMode int
 
 const (

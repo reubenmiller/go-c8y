@@ -5,6 +5,9 @@ import (
 	"strings"
 )
 
+// AuthOptions holds the credentials a client may authenticate with (username and
+// password, a token, or a client certificate) and the authentication types it
+// tries, in order.
 type AuthOptions struct {
 	// Username / Password Auth
 	Tenant   string
@@ -38,6 +41,8 @@ type AuthOptions struct {
 	TokenSource TokenSource
 }
 
+// GetAuthTypes returns the authentication types to try, in order. It returns a
+// single AuthTypeUnset when none is set, so that the caller picks a default.
 func (a *AuthOptions) GetAuthTypes() []AuthType {
 	if len(a.AuthType) > 0 {
 		return a.AuthType
@@ -62,6 +67,8 @@ const (
 	AuthTypeBearer AuthType = 3
 )
 
+// String returns the name of the authentication type in upper case (BASIC,
+// BEARER, NONE, UNSET), or UNKNOWN for a value that is not declared.
 func (a AuthType) String() string {
 	switch a {
 	case AuthTypeUnset:
@@ -76,6 +83,9 @@ func (a AuthType) String() string {
 	return "UNKNOWN"
 }
 
+// JoinTenantUser returns the username in the "{tenant}/{username}" form which
+// the platform expects for basic authentication. It returns the user unchanged
+// when the tenant is empty.
 func JoinTenantUser(tenant string, user string) string {
 	if tenant != "" {
 		return fmt.Sprintf("%s/%s", tenant, user)

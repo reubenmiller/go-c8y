@@ -24,7 +24,13 @@ import (
 
 const resultProperty = "managedObjects"
 
+// FragmentSoftware is the name of the fragment (c8y_Software) which holds the
+// name, version and URL of a software version.
 const FragmentSoftware = "c8y_Software"
+
+// FragmentSoftwareBinary is the type (c8y_SoftwareBinary) of the managed objects
+// which are software versions. The service lists, creates and finds only managed
+// objects of this type.
 const FragmentSoftwareBinary = "c8y_SoftwareBinary"
 
 func newService(s *httpcore.Service) *Service {
@@ -430,8 +436,12 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
+// UploadFileOptions is the file of a software version: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
+// CreateVersionOptions are the options of CreateVersion: the software to add the
+// version to (found by name and type, or by id; created when missing), the version,
+// a URL or a file for the binary, and annotations that do not cause an update.
 type CreateVersionOptions struct {
 	SoftwareName string
 	SoftwareType string

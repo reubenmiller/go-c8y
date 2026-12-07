@@ -32,6 +32,8 @@ type Service struct {
 	svc httpcore.Service
 }
 
+// GetOptions are the options of Get. With WithParent set the result also holds
+// the parent of the current tenant.
 type GetOptions struct {
 	// When set to true, the returned result will contain the parent of the current tenant
 	WithParent bool `url:"withParent,omitempty"`

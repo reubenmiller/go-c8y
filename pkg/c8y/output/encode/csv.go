@@ -36,6 +36,9 @@ type CSV struct {
 	headerDone bool
 }
 
+// NewCSV returns a renderer which writes each document as one CSV row to w. The
+// columns are opts.Columns or, when there are none, the paths of the first
+// document. Close it to flush the output.
 func NewCSV(w io.Writer, opts CSVOptions) *CSV {
 	cw := csv.NewWriter(w)
 	if opts.Delimiter != 0 {
@@ -50,6 +53,8 @@ func NewTSV(w io.Writer, opts CSVOptions) *CSV {
 	return NewCSV(w, opts)
 }
 
+// Write writes the document as a CSV row, after the header row when the options
+// ask for one.
 func (e *CSV) Write(doc jsondoc.JSONDoc) error {
 	root := doc.Get()
 	if e.columns == nil {
@@ -77,6 +82,7 @@ func (e *CSV) Write(doc jsondoc.JSONDoc) error {
 	return nil
 }
 
+// Close flushes the buffered rows and returns the first write error.
 func (e *CSV) Close() error {
 	e.w.Flush()
 	return e.w.Error()

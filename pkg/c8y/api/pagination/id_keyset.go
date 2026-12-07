@@ -16,6 +16,7 @@ import (
 // translates it into its own query field via model.WithIDCursor.
 type IDKeysetStrategy struct{}
 
+// Name returns "id", the name of the strategy (see StrategyIDKeyset).
 func (IDKeysetStrategy) Name() string { return "id" }
 
 // First seeds the cursor at "0" (every real id is greater) so the first page is
@@ -52,6 +53,9 @@ func (IDKeysetStrategy) Advance(prev PageRequest, page PageView) (PageRequest, b
 	return next, true
 }
 
+// Accept keeps every item, because the id cursor never returns one twice.
 func (IDKeysetStrategy) Accept(PageRequest, jsondoc.JSONDoc) bool { return true }
 
+// DefaultReadAhead returns 0: the cursor depends on the last item of the page
+// before, so no page is read ahead.
 func (IDKeysetStrategy) DefaultReadAhead() int { return 0 }

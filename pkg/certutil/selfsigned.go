@@ -52,6 +52,8 @@ func CreateCert(template, parent *x509.Certificate, pub any, parentPriv any) (
 	return
 }
 
+// NewSelfSignedCertificate returns a self signed CA certificate for the RSA or
+// ECDSA private key, with commonName as its subject.
 func NewSelfSignedCertificate(key any, commonName string) (*x509.Certificate, error) {
 	rootCertTmpl, err := CertTemplate()
 	if err != nil {

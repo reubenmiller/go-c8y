@@ -31,6 +31,9 @@ const paramID = "id"
 const paramApplicationID = "applicationId"
 
 const resultProperty = "tenants"
+
+// ApplicationReferencesResultProperty is the name of the property of the
+// response which lists the application references of a tenant.
 const ApplicationReferencesResultProperty = "references"
 
 func newService(s *httpcore.Service) *Service {

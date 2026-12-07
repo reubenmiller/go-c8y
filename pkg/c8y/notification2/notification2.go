@@ -37,6 +37,10 @@ const (
 	RetryBackoffFactor float64 = 2
 )
 
+// ConnectionOptions are the timings of the websocket connection of a
+// notification client (ping interval, how long to wait for a pong and for a
+// write) and whether to skip the certificate check. A zero value of a timing
+// selects its default.
 type ConnectionOptions struct {
 	// Send pings to client with this interval. Must be less than pongWait.
 	PingInterval time.Duration
@@ -50,6 +54,7 @@ type ConnectionOptions struct {
 	InsecureSkipVerify bool
 }
 
+// GetWriteDuration returns WriteWait, or 60 seconds when it is not set.
 func (o *ConnectionOptions) GetWriteDuration() time.Duration {
 	if o.WriteWait == 0 {
 		return 60 * time.Second
@@ -57,6 +62,7 @@ func (o *ConnectionOptions) GetWriteDuration() time.Duration {
 	return o.WriteWait
 }
 
+// GetPongDuration returns PongWait, or 120 seconds when it is not set.
 func (o *ConnectionOptions) GetPongDuration() time.Duration {
 	if o.PongWait == 0 {
 		return 120 * time.Second
@@ -64,6 +70,7 @@ func (o *ConnectionOptions) GetPongDuration() time.Duration {
 	return o.PongWait
 }
 
+// GetPingDuration returns PingInterval, or 60 seconds when it is not set.
 func (o *ConnectionOptions) GetPingDuration() time.Duration {
 	if o.PingInterval == 0 {
 		return 60 * time.Second
@@ -107,8 +114,12 @@ type Client struct {
 // ErrMissingDialer is returned by Connect when the client has no websocket dialer.
 var ErrMissingDialer = errors.New("notification2: missing websocket dialer")
 
+// ErrClientClosed is returned by a call on a client which was closed.
 var ErrClientClosed = errors.New("notification2: client is closed")
 
+// Subscription is what a client connects with: the token, the name of the
+// consumer, and an optional function which gets a new token when the old one
+// expires.
 type Subscription struct {
 	Consumer string `json:"consumer,omitempty"`
 	Token    string `json:"token,omitempty"`
@@ -116,6 +127,10 @@ type Subscription struct {
 	TokenRenewal func(string) (string, error)
 }
 
+// ClientSubscription is one registration for messages: a message whose
+// Description contains Pattern and whose Action contains Action is sent to Out.
+// An empty Pattern or Action, or "*", matches every message. The client does
+// not read Disabled.
 type ClientSubscription struct {
 	Pattern  string
 	Action   string
@@ -131,12 +146,19 @@ type Message struct {
 	Payload     []byte `json:"data,omitempty"`
 }
 
+// ActionType is the kind of change a notification reports.
 type ActionType string
 
+// ActionTypeCreate is the action of a notification for a new object.
 var ActionTypeCreate ActionType = "CREATE"
+
+// ActionTypeUpdate is the action of a notification for a changed object.
 var ActionTypeUpdate ActionType = "UPDATE"
+
+// ActionTypeDelete is the action of a notification for a removed object.
 var ActionTypeDelete ActionType = "DELETE"
 
+// JSON returns the payload of the message parsed as JSON.
 func (m *Message) JSON() gjson.Result {
 	return gjson.ParseBytes(m.Payload)
 }

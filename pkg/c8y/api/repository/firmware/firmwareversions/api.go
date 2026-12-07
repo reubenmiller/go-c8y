@@ -24,7 +24,13 @@ import (
 
 const resultProperty = "managedObjects"
 
+// FragmentFirmware is the name of the fragment (c8y_Firmware) which holds the
+// name, version and URL of a firmware version.
 const FragmentFirmware = "c8y_Firmware"
+
+// FragmentFirmwareBinary is the type (c8y_FirmwareBinary) of the managed objects
+// which are firmware versions. The service lists, creates and finds only managed
+// objects of this type.
 const FragmentFirmwareBinary = "c8y_FirmwareBinary"
 
 func newService(s *httpcore.Service) *Service {
@@ -408,8 +414,12 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 	return httpcore.ExecuteNoContent(ctx, s.deleteB(id, opt), meta)
 }
 
+// UploadFileOptions is the file of a firmware version: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
+// CreateVersionOptions are the options of CreateVersion. FirmwareName or FirmwareID
+// names the firmware, which is created when it is missing. Annotations are saved with
+// the version but never trigger an update on their own.
 type CreateVersionOptions struct {
 	FirmwareName string
 	FirmwareID   string

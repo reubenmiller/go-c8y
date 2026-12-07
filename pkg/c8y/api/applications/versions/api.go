@@ -45,6 +45,7 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
+// UploadFileOptions is the file of an application version: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions contains options for creating application versions

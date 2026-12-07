@@ -320,15 +320,23 @@ type CircuitBreaker struct {
 	state        CircuitState
 }
 
+// CircuitState is the state of a CircuitBreaker.
 type CircuitState int
 
 const (
+	// CircuitClosed is the normal state: steps run.
 	CircuitClosed CircuitState = iota
+	// CircuitOpen is the state after too many failures: steps are refused with
+	// ErrCircuitOpen until the reset timeout has passed.
 	CircuitOpen
+	// CircuitHalfOpen is the state after the reset timeout: a step is let through
+	// to test whether the failures are over.
 	CircuitHalfOpen
 )
 
 var (
+	// ErrCircuitOpen is the error of a step which the circuit breaker refused,
+	// because it is open.
 	ErrCircuitOpen = errors.New("circuit breaker is open")
 )
 

@@ -17,11 +17,16 @@ import (
 type DefinitionKind string
 
 const (
-	KindProperties   DefinitionKind = "properties"
-	KindAssets       DefinitionKind = "assets"
+	// KindProperties selects the property definitions.
+	KindProperties DefinitionKind = "properties"
+	// KindAssets selects the asset model definitions.
+	KindAssets DefinitionKind = "assets"
+	// KindMeasurements selects the measurement definitions.
 	KindMeasurements DefinitionKind = "measurements"
-	KindEvents       DefinitionKind = "events"
-	KindAlarms       DefinitionKind = "alarms"
+	// KindEvents selects the event definitions.
+	KindEvents DefinitionKind = "events"
+	// KindAlarms selects the alarm definitions.
+	KindAlarms DefinitionKind = "alarms"
 )
 
 // Domain entities a property definition can apply to (contexts and

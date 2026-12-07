@@ -216,6 +216,8 @@ type DeploymentError struct {
 	Version string
 }
 
+// Error returns a message which names the rule and the reason the deployment
+// failed.
 func (e *DeploymentError) Error() string {
 	return fmt.Sprintf("deployment of rule %q failed: %s", e.Rule, e.Message)
 }

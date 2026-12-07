@@ -15,6 +15,9 @@ import (
 	"resty.dev/v3"
 )
 
+// ErrNoAuth2Provider is returned by the OAuth2 login when the tenant has no
+// external OAuth2 provider configured. Callers which accept another login method
+// use errors.Is to fall back to it.
 var ErrNoAuth2Provider = errors.New("no external oauth2 provider configured")
 
 // circuitOpenError is the type of ErrCircuitOpen.
@@ -114,6 +117,8 @@ func (r APIError) MessageText() string {
 	return strings.Join(r.Messages, "; ")
 }
 
+// Error returns the message of the platform and its info text, so that the error
+// reads well in a log.
 func (r APIError) Error() string {
 	parts := []string{}
 	if text := r.MessageText(); text != "" {
@@ -355,6 +360,9 @@ func ErrHasStatus(err error, code ...int) bool {
 	return false
 }
 
+// ErrTokenRevoked reports whether err is the platform telling that the token of
+// the request is no longer valid (it was terminated, or it does not exist for
+// the user any more). Sign in again to get a new token.
 func ErrTokenRevoked(err any) bool {
 	// Token '{uuid}' not present for user
 	// Token is terminated

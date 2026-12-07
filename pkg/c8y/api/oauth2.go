@@ -29,6 +29,9 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// ErrSSOInvalidConfiguration is returned when the single sign on configuration
+// of the tenant is missing a value the login needs, or has one the SDK cannot
+// use.
 var ErrSSOInvalidConfiguration = errors.New("invalid sso configuration")
 
 // GetLoginOptions returns the login options available for the tenant

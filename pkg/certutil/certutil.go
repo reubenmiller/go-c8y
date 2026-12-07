@@ -415,6 +415,7 @@ func CreateCertificateSigningRequest(subject pkix.Name, key any) (*x509.Certific
 	return req, nil
 }
 
+// Base64Decode decodes standard base64 text and returns the bytes.
 func Base64Decode(src []byte) ([]byte, error) {
 	dec := make([]byte, base64.StdEncoding.DecodedLen(len(src)))
 	n, err := base64.StdEncoding.Decode(dec, src)
@@ -432,6 +433,7 @@ type Signer interface {
 	SignSHA256(data []byte) ([]byte, error)
 }
 
+// RsaPrivateKey is an RSA private key which signs with SHA-256, see Signer.
 type RsaPrivateKey struct {
 	*rsa.PrivateKey
 }
@@ -449,10 +451,13 @@ func (r *RsaPrivateKey) SignSHA256(data []byte) ([]byte, error) {
 	return rsa.SignPKCS1v15(rand.Reader, r.PrivateKey, crypto.SHA256, d)
 }
 
+// EcdsaPrivateKey is an ECDSA private key which signs with SHA-256, see Signer.
 type EcdsaPrivateKey struct {
 	*ecdsa.PrivateKey
 }
 
+// SignSHA256 hashes data with SHA-256 and returns the ASN.1 encoded ECDSA
+// signature.
 func (r *EcdsaPrivateKey) SignSHA256(data []byte) ([]byte, error) {
 	h := sha256.New()
 	h.Write(data)
@@ -460,6 +465,8 @@ func (r *EcdsaPrivateKey) SignSHA256(data []byte) ([]byte, error) {
 	return ecdsa.SignASN1(rand.Reader, r.PrivateKey, d)
 }
 
+// NewSignerFromKey returns a Signer for an RSA or ECDSA private key, and an
+// error for any other type of key.
 func NewSignerFromKey(k any) (Signer, error) {
 	var sshKey Signer
 	switch t := k.(type) {

@@ -24,6 +24,10 @@ import (
 var apiManagedObject = "/inventory/managedObjects/{id}"
 
 const resultProperty = "managedObjects"
+
+// FragmentConfiguration is the type (c8y_ConfigurationDump) of the managed
+// objects which hold a configuration. The configuration service lists, creates
+// and finds only managed objects of this type.
 const FragmentConfiguration = "c8y_ConfigurationDump"
 
 func newService(s *httpcore.Service) *Service {
@@ -44,6 +48,7 @@ type Service struct {
 	resolver       *resolver
 }
 
+// UploadFileOptions is the file of a configuration: a path or a reader.
 type UploadFileOptions = core.UploadFileOptions
 
 // CreateOptions are the options to create a configuration.

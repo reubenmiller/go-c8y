@@ -55,16 +55,16 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5g. Doc comments everywhere (SDK PR 5g, size M, docs only; may be split by package group)
 
-- [ ] 5g.1 B4: doc comments for the 168 exported types, functions and methods (pagination, api/notification2, api/core and microservices first) and the 76 vars and consts
-- [ ] 5g.2 B4: invert the doc rule (every public directory, allow-list empty, vars and consts included) with a negative fixture
-- [ ] 5g.3 Read the godoc of the packages touched by round 5 once more (compile-cost PR 5b and 5c-5f) so the comments describe the final API
-- [ ] 5g.4 (depends on Q3) With answer a: check that docs/API_DESIGN.md R7 and the three `permanent:` reasons in service_shape_exceptions_test.go agree. With answer b: a separate SDK and CLI PR pair that moves the identifier to `ref` and updates the CLI call sites, the exception table and the docs
+- [x] 5g.1 B4: doc comments for the 168 exported types, functions and methods (pagination, api/notification2, api/core and microservices first) and the 76 vars and consts
+- [x] 5g.2 B4: invert the doc rule (every public directory, allow-list empty, vars and consts included) with a negative fixture
+- [x] 5g.3 Read the godoc of the packages touched by round 5 once more (compile-cost PR 5b and 5c-5f) so the comments describe the final API
+- [x] 5g.4 (depends on Q3) With answer a: check that docs/API_DESIGN.md R7 and the three `permanent:` reasons in service_shape_exceptions_test.go agree. With answer b: a separate SDK and CLI PR pair that moves the identifier to `ref` and updates the CLI call sites, the exception table and the docs
 
-## 5h. Resend after a 401 renewal (SDK PR 5h, size M) (only if Q1 is answered b or c)
+## 5h. Resend after a 401 renewal (SDK PR 5h, size M) (only if Q1 is answered b or c; Q1 was answered a, so there is no PR 5h)
 
-- [ ] 5h.1 (depends on Q1) The 401 branch of `tokenRenewalRetry` without the `idempotentMethods` gate (behind a `ClientOptions` switch for answer c), keeping the `Attempt` guard, the context-credentials branch, `ErrTokenRevoked` and the gate for bodies that cannot be replayed; the tests of design.md D9; docs/API_DESIGN.md:726, docs/ROADMAP_AFTER_V2.md, CHANGELOG
-- [ ] 5h.2 (depends on Q1) CLI: with answer b, keep v2.59.0 behaviour (switch it off) or record the change in docs/proposals/BREAKING_CHANGE_CANDIDATES.md, as the maintainer decides; with answer c, no CLI change
+- [x] 5h.1 (depends on Q1) The 401 branch of `tokenRenewalRetry` without the `idempotentMethods` gate (behind a `ClientOptions` switch for answer c), keeping the `Attempt` guard, the context-credentials branch, `ErrTokenRevoked` and the gate for bodies that cannot be replayed; the tests of design.md D9; docs/API_DESIGN.md:726, docs/ROADMAP_AFTER_V2.md, CHANGELOG
+- [x] 5h.2 (depends on Q1) CLI: with answer b, keep v2.59.0 behaviour (switch it off) or record the change in docs/proposals/BREAKING_CHANGE_CANDIDATES.md, as the maintainer decides; with answer c, no CLI change
 
 ## 5z. Close
 
-- [ ] 5z.1 All PR pairs merged; the exception tables hold only `permanent:` entries; archive this change (the deltas become part of the main specs)
+- [x] 5z.1 All PR pairs merged; the exception tables hold only `permanent:` entries; archive this change (the deltas become part of the main specs)

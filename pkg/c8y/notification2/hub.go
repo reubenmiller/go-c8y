@@ -3,7 +3,9 @@ package notification2
 import "strings"
 
 const (
+	// SourceWildcard is the source pattern which matches every source.
 	SourceWildcard = "*"
+	// ActionWildcard is the action pattern which matches every action.
 	ActionWildcard = "*"
 )
 

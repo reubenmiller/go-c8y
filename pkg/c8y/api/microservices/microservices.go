@@ -203,6 +203,9 @@ func (s *Service) findOrCreate(ctx context.Context, details *model.Microservice)
 	return created, true
 }
 
+// GetManifestContents reads the manifest of a microservice (the file named by
+// ManifestFile, cumulocity.json) from the zip archive at zipFilename and decodes
+// the JSON into contents, which must be a pointer.
 func GetManifestContents(zipFilename string, contents any) error {
 	reader, err := zip.OpenReader(zipFilename)
 	if err != nil {

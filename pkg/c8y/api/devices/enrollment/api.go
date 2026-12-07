@@ -217,6 +217,9 @@ type DeviceEnrollmentOptions struct {
 	Banner                    *DeviceEnrollmentBannerOptions
 }
 
+// DeviceEnrollmentDefaultTemplate is the text template of the enrollment banner
+// when DeviceEnrollmentBannerOptions has none. It shows the title, the QR code
+// and the URL, as the options ask for them.
 var DeviceEnrollmentDefaultTemplate = `
 {{.Title}}
 
@@ -254,6 +257,9 @@ func NewDeviceEnrollmentBannerOptions(showQRCode bool, showURL bool, renderer ..
 	return opts
 }
 
+// DeviceEnrollmentBannerOptions control the banner which tells a person how to
+// enroll a device: whether it is shown, the text template, and whether the QR
+// code and the URL are part of it.
 type DeviceEnrollmentBannerOptions struct {
 	Enable     bool
 	Template   string
@@ -265,6 +271,9 @@ type DeviceEnrollmentBannerOptions struct {
 	QRCodeRenderer QRCodeRenderer
 }
 
+// DeviceEnrollmentPollResult is the outcome of waiting for a device to enroll:
+// the error (when it did not), the external id of the device, the certificate
+// which was issued and how long the wait took.
 type DeviceEnrollmentPollResult struct {
 	Err         error
 	ExternalID  string
@@ -272,6 +281,7 @@ type DeviceEnrollmentPollResult struct {
 	Duration    time.Duration
 }
 
+// Ok reports whether the device enrolled, which is when there is no error.
 func (r *DeviceEnrollmentPollResult) Ok() bool {
 	return r.Err == nil
 }

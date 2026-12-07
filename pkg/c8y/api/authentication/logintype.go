@@ -20,6 +20,8 @@ const (
 )
 
 var (
+	// ErrInvalidLoginType is returned by ParseLoginType for a value which is not
+	// one of the login types.
 	ErrInvalidLoginType = errors.New("invalid login type")
 )
 
@@ -71,6 +73,8 @@ const (
 	LoginMethodOAuth2BrowserFlow LoginMethod = "OAUTH2_BROWSER_FLOW"
 )
 
+// ErrInvalidLoginMethod is returned by ParseLoginMethod for a value which is not
+// one of the login methods.
 var ErrInvalidLoginMethod = errors.New("invalid login method")
 
 // ParseLoginMethod parses a string (case-insensitive) into a LoginMethod.

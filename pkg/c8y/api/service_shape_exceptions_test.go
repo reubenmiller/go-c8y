@@ -1,5 +1,11 @@
 package api
 
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
 // shapeExceptions lists what TestServiceShape accepts although it breaks the
 // shape rule (docs/API_DESIGN.md, R1 to R9). Every entry is
 // permanent and has a reason "permanent: <why>". An entry which matches nothing
@@ -45,4 +51,28 @@ var shapeExceptions = map[string]string{
 	"trustedcertificates.Service.Proof":                             "permanent: Code and PrivateKey are the inputs of the proof of possession, values of the request body",
 	"trustedcertificates.Service.ProofEndToEnd":                     "permanent: Code and PrivateKey are the inputs of the proof of possession, values of the request body",
 	"users.Service.ResetPassword":                                   "permanent: Token, Email, NewPassword and PasswordStrength are values of the request body, tagged url:\"-\" so that they never reach the query string",
+}
+
+// Every exception table holds only permanent entries: a table entry is a
+// decision with a reason, not a debt. (checkExceptions applies the same pattern
+// when a rule runs; this test also covers the tables of other shapes.)
+func TestExceptionTablesArePermanent(t *testing.T) {
+	tables := map[string]map[string]string{
+		"shapeExceptions":       shapeExceptions,
+		"swallowExceptions":     swallowExceptions,
+		"dryRunExceptions":      dryRunExceptions,
+		"queryNameExceptions":   queryNameExceptions,
+		"surfaceExceptions":     surfaceExceptions,
+		"surfaceNameExceptions": surfaceNameExceptions,
+	}
+	uploads := map[string]string{}
+	for k, e := range uploadExceptions {
+		uploads[k] = e.reason
+	}
+	tables["uploadExceptions"] = uploads
+	for name, table := range tables {
+		for k, reason := range table {
+			assert.Regexp(t, shapeReasonPattern, reason, "%s[%s]: every entry is permanent and says why", name, k)
+		}
+	}
 }

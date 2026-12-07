@@ -54,6 +54,7 @@ type Resolver interface {
 // This is a basic resolver that all services can use.
 type ID string
 
+// ResolveID returns the id itself, because it needs no lookup.
 func (id ID) ResolveID(ctx context.Context) (ResolveResult, error) {
 	return ResolveResult{
 		ID:   string(id),
@@ -61,6 +62,7 @@ func (id ID) ResolveID(ctx context.Context) (ResolveResult, error) {
 	}, nil
 }
 
+// String returns the id.
 func (id ID) String() string {
 	return string(id)
 }
@@ -72,6 +74,8 @@ type Custom struct {
 	Resolve     func(ctx context.Context) (string, map[string]any, error)
 }
 
+// ResolveID calls the Resolve function of the resolver and returns the id it
+// finds. It returns an error when Resolve is not set or when it fails.
 func (c Custom) ResolveID(ctx context.Context) (ResolveResult, error) {
 	if c.Resolve == nil {
 		return ResolveResult{}, fmt.Errorf("no resolve function provided for custom resolver")
@@ -88,6 +92,7 @@ func (c Custom) ResolveID(ctx context.Context) (ResolveResult, error) {
 	return ResolveResult{ID: id, Meta: meta}, nil
 }
 
+// String returns "custom:" followed by the description of the resolver.
 func (c Custom) String() string {
 	return fmt.Sprintf("custom:%s", c.Description)
 }
