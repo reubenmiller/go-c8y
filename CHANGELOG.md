@@ -8,7 +8,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 Part 6b of the change `openspec/changes/archive/2026-12-07-query-filter-residue` (round 6, question Q1 answered (b)). `repoitem.UploadAndSetURL` sent its upload with a context that turned the dry run off, so a dry run of `Configuration.Update` with a `File`, and of `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, created a binary in the tenant that nothing linked. `TestDryRunSendsNothing` did not see the two creates, because it called them without a `Body`.
 
-* **Breaking** (behavior): in a dry run, `Configuration.Update` with a `File`, `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, and `ManagedObjects.CreateWithBinary` report the upload (`POST /inventory/binaries`) to the dry-run handler and do not send it. The body of the item gets the placeholder url `{host}/inventory/binaries/{id}` (`CreateWithBinary` wrote an empty url), and the binary is not linked, so no child-addition request is reported. Outside a dry run nothing changes: one upload, not passed to the request approver.
+* **Breaking** (behavior): in a dry run, `Configuration.Update` with a `File`, `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, and `ManagedObjects.CreateWithBinary` report the upload (`POST /inventory/binaries`) to the dry-run handler and do not send it. The body of the item gets the placeholder url `{host}/inventory/binaries/{id}` (`CreateWithBinary` wrote an empty url), and the binary is not linked, so no child-addition request is reported, with mock responses too (`CreateWithBinary` reported a link to the mock binary then). Outside a dry run nothing changes: one upload, not passed to the request approver.
 * Tests: `TestDryRunSendsNothing` gives a `Body` to the options of every method it calls, so the `Body` plus `File` paths are probed, and the `dryRunExceptions` entry of `Configuration.Update` is gone; `TestDryRunUpload_ReportsTheUploadAndSendsNothing` and `TestRealUploadAndWrite_UploadsOnceWithoutApprovingTheUpload` cover the four methods.
 * Docs: the godoc of the three `File` fields and of `UploadAndSetURL`, and `docs/API_DESIGN.md` (dry run). The spec "Dry run is pure" names the upload-then-write methods.
 
@@ -17,6 +17,7 @@ Part 6b of the change `openspec/changes/archive/2026-12-07-query-filter-residue`
 | a dry run of `Configuration.Update(ctx, id, UpdateOptions{File: f})` created a binary in the tenant and reported `PUT` and the child-addition `POST` with the real url | the handler gets `POST /inventory/binaries` and the `PUT` with the url `{host}/inventory/binaries/{id}`; nothing is sent or created, and no link is reported |
 | a dry run of `Configuration.Create` or `Firmware.Items.Create` with a `Body` and a `File` created a binary and reported the `POST` | the upload is reported too, the `POST` has the placeholder url, nothing is sent |
 | a dry run of `ManagedObjects.CreateWithBinary` with `SetURLField` wrote an empty url | the url is `{host}/inventory/binaries/{id}` |
+| a dry run of `ManagedObjects.CreateWithBinary` with mock responses and `AddChildAddition` reported a child-addition request for the mock binary (`Meta["binaryID"]` set) | no link is reported and `Meta` has no `binaryID` |
 
 ### Query filter residue
 

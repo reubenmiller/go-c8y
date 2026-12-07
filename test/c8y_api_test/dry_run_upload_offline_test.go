@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -29,13 +30,14 @@ type reportedRequest struct {
 	Method, Path, Body string
 }
 
-// reportDryRun returns a context in dry-run mode whose handler records the
-// requests which it gets, and the function which returns them.
-func reportDryRun(t *testing.T) (context.Context, func() []reportedRequest) {
+// reportDryRun returns a context in dry-run mode (with mock responses when
+// mocks is true) whose handler records the requests which it gets, and the
+// function which returns them.
+func reportDryRun(t *testing.T, mocks bool) (context.Context, func() []reportedRequest) {
 	t.Helper()
 	var mu sync.Mutex
 	var got []reportedRequest
-	ctx := api.WithDryRun(context.Background(), true)
+	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), mocks)
 	ctx = api.WithDryRunHandler(ctx, func(r *http.Request) {
 		body := ""
 		// the body of the multipart upload is not of interest, and a body
@@ -100,23 +102,25 @@ func TestDryRunUpload_ReportsTheUploadAndSendsNothing(t *testing.T) {
 		},
 	}
 	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			client, srv := testcore.CreateTestClientWithFakeServer(t)
-			srv.ResetRequests()
-			ctx, reported := reportDryRun(t)
+		for _, mocks := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/mocks=%v", name, mocks), func(t *testing.T) {
+				client, srv := testcore.CreateTestClientWithFakeServer(t)
+				srv.ResetRequests()
+				ctx, reported := reportDryRun(t, mocks)
 
-			dryRun, err := tc.run(ctx, client)
-			require.NoError(t, err)
-			assert.True(t, dryRun)
+				dryRun, err := tc.run(ctx, client)
+				require.NoError(t, err)
+				assert.True(t, dryRun)
 
-			assert.Empty(t, srv.Requests(), "a dry run sends nothing")
-			got := reported()
-			require.Len(t, got, 2, "the upload and the write are reported, and no link: %+v", got)
-			assert.Equal(t, reportedRequest{Method: http.MethodPost, Path: "/inventory/binaries"}, got[0])
-			assert.Equal(t, tc.method, got[1].Method)
-			assert.Equal(t, tc.wantPath, got[1].Path)
-			assert.Contains(t, got[1].Body, dryRunPlaceholderURL, "the body gets the placeholder url")
-		})
+				assert.Empty(t, srv.Requests(), "a dry run sends nothing")
+				got := reported()
+				require.Len(t, got, 2, "the upload and the write are reported, and no link: %+v", got)
+				assert.Equal(t, reportedRequest{Method: http.MethodPost, Path: "/inventory/binaries"}, got[0])
+				assert.Equal(t, tc.method, got[1].Method)
+				assert.Equal(t, tc.wantPath, got[1].Path)
+				assert.Contains(t, got[1].Body, dryRunPlaceholderURL, "the body gets the placeholder url")
+			})
+		}
 	}
 }
 

@@ -127,11 +127,17 @@ func (s *Service) createWithBinary(execCtx context.Context, opt CreateWithBinary
 }
 
 // uploadBinary uploads opt.File and, when requested, sets the URL of the binary
-// in opt.Body. It returns the id of the binary.
+// in opt.Body. It returns the id of the binary. In a dry run (with or without
+// mock responses) the upload is only reported, so the URL is the placeholder
+// ctxhelpers.DryRunBinaryURL and the id is empty, which skips the link.
 func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOptions) (string, error) {
 	binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
 	if binaryResult.Err != nil {
 		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
+	}
+	url, id := binaryResult.Data.Self(), binaryResult.Data.ID()
+	if ctxhelpers.IsDryRun(execCtx) {
+		url, id = ctxhelpers.DryRunBinaryURL, ""
 	}
 
 	// Set URL in body if requested
@@ -140,13 +146,9 @@ func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOpti
 		if urlPath == "" {
 			urlPath = "url"
 		}
-		url := binaryResult.Data.Self()
-		if ctxhelpers.IsDryRun(execCtx) {
-			url = ctxhelpers.DryRunBinaryURL
-		}
 		opt.Body[urlPath] = url
 	}
-	return binaryResult.Data.ID(), nil
+	return id, nil
 }
 
 // linkBinary links the uploaded binary to the created managed object as a child
