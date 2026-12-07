@@ -154,15 +154,23 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // FindOptions filter devices
 type FindOptions struct {
+	// Type filters by managed object type. With a Query it is folded into the
+	// query as "(type eq '<Type>')", because the platform ignores the type
+	// parameter when query is set.
 	Type string `url:"type,omitempty"`
 
+	// FragmentType filters by fragment. With a Query it is folded into the
+	// query as "has(<FragmentType>)".
 	FragmentType string `url:"fragmentType,omitempty"`
 
 	// IDs is a read-only collection of managed objects fetched for a given list
-	// of ids, for example "?ids=41,43,68". Find sends the options as they are:
-	// the platform ignores ids, type and fragmentType when Query is set.
+	// of ids, for example "?ids=41,43,68". The platform ignores ids when query
+	// is set, so Find fails when IDs and Query are both set, without a request.
+	// Without a Query it is sent as it is.
 	IDs []string `url:"ids,omitempty"`
 
+	// Query is the inventory query ("query"). It is sent as it is, except that
+	// Type and FragmentType are folded into it.
 	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
@@ -171,12 +179,19 @@ type FindOptions struct {
 	pagination.PaginationOptions
 }
 
-// Find managed objects
+// Find managed objects. With a Query, Type and FragmentType are folded into it
+// (the platform ignores them as separate parameters then) and IDs makes the
+// call fail before any request. Without a Query the options are sent as they
+// are.
 func (s *Service) Find(ctx context.Context, opt FindOptions) op.Result[jsonmodels.ManagedObject] {
+	if err := inventoryfold.Reject("Query", inventoryfold.Unsupported{Field: "IDs", Set: opt.Query != "" && len(opt.IDs) > 0}); err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
 	return httpcore.ExecuteCollection(ctx, s.findB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
 func (s *Service) findB(opt FindOptions) *httpcore.TryRequest {
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

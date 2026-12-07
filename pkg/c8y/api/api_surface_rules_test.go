@@ -384,6 +384,16 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 		}
 	}
 
+	// A query next to a filter: the platform ignores type, fragmentType, owner,
+	// ids and the child filters when q or query is sent (the live matrix
+	// TestLive_InventoryQueryMatrix), so a package whose options type has both
+	// handles them with inventoryfold.
+	for _, ty := range queryWithFilterTypes(structs) {
+		if !surfaceUsesInventoryfold(src.funcs, ty) {
+			add(ty, "an options type with a query field and a filter field needs a function of its package which refers to inventoryfold (the platform ignores the filter next to a query: fold it, or reject it)")
+		}
+	}
+
 	// R8: context helpers
 	for name, f := range apiFuncs {
 		ps := f.decl.Type.Params.List

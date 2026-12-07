@@ -4,6 +4,25 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Query filter residue
+
+Part 6a of the change `openspec/changes/query-filter-residue` (round 6). Part 5f of round 5 fixed `Agents.List`, `ManagedObjects.List` and `Count`, and `Devices.List`; the checks of round 6 found the lists that still sent a filter next to a query, and measured the two child filters. The live matrix now has the objects D (a child addition of A) and E (a child asset of B), a control request without a query for every selective filter, and the candidate query-language conditions of the child filters. The platform ignores `childAdditionId` and `childAssetId` next to `q` and next to `query`, and no condition on the child references matches, so they are rejected like `ChildDeviceID`. go-c8y-cli v3 never combines them with a query, so its requests do not change.
+
+* **Breaking** (behavior): `Devices.Find` with a `Query` folds `Type` and `FragmentType` into it and sends no `type` or `fragmentType` parameter; before, the platform dropped them. It fails when `IDs` is set with a `Query`, without a request. Without a `Query` nothing changes.
+* **Breaking** (behavior): `DeviceGroups.List`, `DeviceProfiles.List` and `SmartGroups.List` (and `ListAll`) with a `Query` fold `Type` and `FragmentType` into it; before, the platform dropped them. Without a `Query` nothing changes.
+* **Breaking** (behavior): `ManagedObjects.List`, `ListAll` and `Count` with `Query` or `DeviceQuery` fail when `ChildAdditionID` or `ChildAssetID` is set, without a request (`Retryable == false`); before, the platform dropped the filter and returned every object that matches the query.
+
+| Before | After |
+|---|---|
+| `Devices.Find(ctx, devices.FindOptions{Query: q, Type: "t"})` returned devices of any type | only the devices of type `t` that match `q` |
+| `Devices.Find(ctx, devices.FindOptions{Query: q, IDs: ids})` returned every device that matches `q` | `Err` naming `IDs` and `Query`, no request; drop the query or use `ManagedObjects.List` with `IDs` |
+| `DeviceGroups.List(ctx, devicegroups.ListOptions{Query: q, FragmentType: "f"})` (also profiles and smart groups, with `Type`) ignored the filter | only the objects with fragment `f` that match `q` |
+| `ManagedObjects.List(ctx, ListOptions{DeviceQuery: q, ChildAssetID: id})` returned every object that matches `q` | `Err` naming `ChildAssetID` and `DeviceQuery`, no request; send the filter without a query |
+
+* CI: the matrix test writes its table to the GitHub step summary (`testcore.StepSummary`), and the second matrix run of the `test-live` job is gone: the job ran the test twice and created five more objects in the shared tenant each time.
+* Tests: `TestLive_InventoryQueryMatrix` has control rows and asserts the child filters and the candidate conditions; the offline tests `TestDevicesFind_FoldsFiltersIntoQuery`, `TestDevicesFind_RejectsIDsWithQuery`, `TestGroupLists_FoldTypeAndFragmentTypeIntoQuery` and the extended `TestManagedObjectsList_RejectsFiltersThePlatformIgnoresWithQuery` cover the requests; `TestAPISurfaceRules` fails on an options type that combines a query with a filter and does not use `inventoryfold`.
+* Docs: the godoc of `FindOptions`, the group-like `ListOptions` and the two child fields, the package comment of `inventoryfold`, and `docs/API_DESIGN.md` (inventory family, with the table of what each method does).
+
 ### Doc comments on every exported identifier
 
 Part 5g of the change `openspec/changes/archive/2026-12-07-followup-fixes` (round 5, B4). Docs only: no signature, default or behavior changes, so there is no migration table.

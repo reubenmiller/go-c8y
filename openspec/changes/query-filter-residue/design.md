@@ -48,6 +48,10 @@ The grep covered every options type with a field tagged `url:"q"` or `url:"query
 - `devicegroups`, `deviceprofiles` and `smartgroups` `List`: when `Query` is set, `Type` and `FragmentType` are folded the same way (a `folded()` method on each `ListOptions`, like `agents.ListOptions.folded`). `ListAll` calls `List`, so it is covered. The `withChildren` pin of `devicegroups.listB` is unchanged.
 - When `Query` is empty the filters are sent as separate parameters, as today. Without a query the platform applies them.
 
+#### Implementation note (PR 6a): one shared fold instead of `folded()` methods
+
+The group-like `ListOptions` have no `folded()` method. The fold is one helper, `inventoryfold.FoldTypeAndFragmentType(query, typ, fragment)`, which returns the query and the two filters to send; `devicegroups`, `deviceprofiles` and `smartgroups` `List`, `devices.Find` (in `findB`) and `agents.List` (whose `folded()` method it replaces) call it in one line. Four copies of the same method failed the SonarCloud duplication gate of the PR (5.3% new duplication). The requests are the ones this section describes.
+
 ### D3 The child filters: measure first, then apply D5
 
 The matrix is extended in the first commit of PR 6a. The `test-live` job of the PR runs it, and the outcome decides the second commit. Nothing is run against a tenant by hand.
@@ -69,6 +73,30 @@ Outcome rules per possible result. The same rules apply to `childAdditionId` and
 | control row fails | no SDK change in this PR; fix the probe and run again | no outcome is read from that run |
 
 If the candidate for `childDevices` matches with both parameters, `ChildDeviceID` changes from a validation error (5f) to a fold. That relaxes a rejection, so it is not breaking. Otherwise it stays rejected.
+
+#### Implementation note (PR 6a): the observed matrix
+
+Observed by the `test-live` job of PR 6a (go-c8y#289, run 47817998350). Every control request returned the expected set, so no outcome was discarded. "applied" and "ignored" are the verdicts of the step summary: ignored means all of A, B and C came back.
+
+| Parameter | Control (no query) | With `q` | With `query` |
+|---|---|---|---|
+| type | {A} | ignored | ignored |
+| fragmentType | {A} | ignored | ignored |
+| text | - | {A} applied | {A} applied |
+| owner | {} | ignored | ignored |
+| onlyRoots | - | {A,B} applied | {A,B} applied |
+| childDeviceId | {A} | ignored | ignored |
+| childAdditionId | {A} | ignored | ignored |
+| childAssetId | {B} | ignored | ignored |
+| ids | {A,B} | ignored | ignored |
+
+Candidate folds (`childAdditions.references.managedObject.id eq '<D>'`, the same for `childAssets` with E and `childDevices` with C): `{}` with `q` and with `query` for all three, so none matches. Outcome per the D3 table, third row: `ChildAdditionID` and `ChildAssetID` are rejected next to `Query` or `DeviceQuery` (**BREAKING** for SDK callers only), `ChildDeviceID` stays rejected, and the matrix asserts both the ignored outcome and that the candidates match nothing (a match later fails the job and says the filter can be folded).
+
+Two details of the implementation that the design did not spell out:
+
+- The first run of the step summary printed an empty `cat` of `GITHUB_STEP_SUMMARY` in a separate step, because each step has its own summary file. The `Run live tests` step now prints the file itself after `go test` (the run page renders it, but the REST API does not return it, so the table was not readable by a script otherwise).
+- The summary verdict compares with what the filter selects when applied, not with the expected cell, so an ignored filter reads "ignored" and an applied one "applied".
+- The control rows are polled with `require.Eventually` (up to 60 s), because the inventory index is asynchronous; a control row that never returns the expected set fails the job.
 
 ### D4 The matrix table goes to the step summary, and the matrix runs once
 

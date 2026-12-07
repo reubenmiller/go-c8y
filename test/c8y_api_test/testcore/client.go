@@ -307,3 +307,24 @@ func DecodeAnsi(v []byte) []byte {
 	ansi_escape := regexp.MustCompile("\x1B(?:[@-Z\\-_]|[[0-?]*[ -/]*[@-~])")
 	return ansi_escape.ReplaceAll(v, []byte{})
 }
+
+// StepSummary appends markdown to the GitHub Actions step summary, the file
+// named by GITHUB_STEP_SUMMARY. It does nothing when the variable is empty, so
+// local runs write nothing. A write error is logged, not a failure, because the
+// summary is a convenience for reading the run.
+func StepSummary(t testing.TB, markdown string) {
+	t.Helper()
+	path := os.Getenv("GITHUB_STEP_SUMMARY")
+	if path == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Logf("step summary not written: %v", err)
+		return
+	}
+	defer f.Close()
+	if _, err := f.WriteString(markdown); err != nil {
+		t.Logf("step summary not written: %v", err)
+	}
+}

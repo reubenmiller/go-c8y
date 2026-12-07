@@ -6,17 +6,22 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/smartgroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// The platform ignores type, fragmentType, owner, childDeviceId and ids when a
-// query is sent (the live matrix TestLive_InventoryQueryMatrix records it), so
-// the lists fold the first three into the query and refuse the other two.
+// The platform ignores type, fragmentType, owner, childDeviceId, childAdditionId,
+// childAssetId and ids when a query is sent (the live matrix
+// TestLive_InventoryQueryMatrix records it), so the lists fold the first three
+// into the query and refuse the other four.
 
 func TestAgentsList_FoldsTypeAndFragmentTypeIntoQuery(t *testing.T) {
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
@@ -83,13 +88,15 @@ func TestManagedObjectsListAndCount_FoldFiltersIntoQuery(t *testing.T) {
 	assert.False(t, res.Request.URL.Query().Has("type"))
 
 	// without a query the parameters are sent as they are
-	res = client.ManagedObjects.List(ctx, managedobjects.ListOptions{Type: "t1", Owner: "me", IDs: []string{"1", "2"}, ChildDeviceID: "5"})
+	res = client.ManagedObjects.List(ctx, managedobjects.ListOptions{Type: "t1", Owner: "me", IDs: []string{"1", "2"}, ChildDeviceID: "5", ChildAdditionID: "6", ChildAssetID: "7"})
 	require.NoError(t, res.Err)
 	q := res.Request.URL.Query()
 	assert.Equal(t, "t1", q.Get("type"))
 	assert.Equal(t, "me", q.Get("owner"))
 	assert.Equal(t, "1,2", q.Get("ids"))
 	assert.Equal(t, "5", q.Get("childDeviceId"))
+	assert.Equal(t, "6", q.Get("childAdditionId"))
+	assert.Equal(t, "7", q.Get("childAssetId"))
 	assert.False(t, q.Has("q"))
 	assert.False(t, q.Has("query"))
 }
@@ -106,7 +113,9 @@ func TestManagedObjectsList_RejectsFiltersThePlatformIgnoresWithQuery(t *testing
 		{"ids with DeviceQuery", managedobjects.ListOptions{DeviceQuery: "$filter=(has(a))", IDs: []string{"1"}}, []string{"IDs", "DeviceQuery"}},
 		{"ids with Query", managedobjects.ListOptions{Query: "$filter=(has(a))", IDs: []string{"1"}}, []string{"IDs", "Query"}},
 		{"childDeviceId with DeviceQuery", managedobjects.ListOptions{DeviceQuery: "$filter=(has(a))", ChildDeviceID: "9"}, []string{"ChildDeviceID", "DeviceQuery"}},
-		{"both", managedobjects.ListOptions{Query: "x", DeviceQuery: "y", IDs: []string{"1"}, ChildDeviceID: "9"}, []string{"IDs and ChildDeviceID", "Query and DeviceQuery"}},
+		{"childAdditionId with Query", managedobjects.ListOptions{Query: "$filter=(has(a))", ChildAdditionID: "7"}, []string{"ChildAdditionID", "Query"}},
+		{"childAssetId with DeviceQuery", managedobjects.ListOptions{DeviceQuery: "$filter=(has(a))", ChildAssetID: "8"}, []string{"ChildAssetID", "DeviceQuery"}},
+		{"both", managedobjects.ListOptions{Query: "x", DeviceQuery: "y", IDs: []string{"1"}, ChildDeviceID: "9", ChildAdditionID: "7", ChildAssetID: "8"}, []string{"IDs and ChildDeviceID and ChildAdditionID and ChildAssetID", "Query and DeviceQuery"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -137,4 +146,70 @@ func TestDevicesList_RejectsIDs(t *testing.T) {
 	assert.Nil(t, res.Request)
 	assert.Contains(t, res.Err.Error(), "IDs")
 	assert.Contains(t, res.Err.Error(), "Query")
+}
+
+func TestDevicesFind_FoldsFiltersIntoQuery(t *testing.T) {
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	ctx := api.WithDryRun(context.Background(), true)
+
+	res := client.Devices.Find(ctx, devices.FindOptions{Query: "$filter=(name eq 'a*')", Type: "myType", FragmentType: "c8y_X"})
+	require.NoError(t, res.Err)
+	q := res.Request.URL.Query()
+	assert.Equal(t, "$filter=((name eq 'a*')) and (type eq 'myType') and has(c8y_X)", q.Get("query"))
+	assert.False(t, q.Has("type"))
+	assert.False(t, q.Has("fragmentType"))
+
+	// without a query nothing is folded and the parameters are sent as they are
+	res = client.Devices.Find(ctx, devices.FindOptions{Type: "myType", IDs: []string{"1"}})
+	require.NoError(t, res.Err)
+	q = res.Request.URL.Query()
+	assert.Equal(t, "myType", q.Get("type"))
+	assert.Equal(t, "1", q.Get("ids"))
+	assert.False(t, q.Has("query"))
+}
+
+func TestDevicesFind_RejectsIDsWithQuery(t *testing.T) {
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	ctx := api.WithDryRun(context.Background(), true)
+
+	res := client.Devices.Find(ctx, devices.FindOptions{Query: "$filter=(name eq 'a*')", IDs: []string{"1", "2"}})
+	require.Error(t, res.Err)
+	assert.Equal(t, op.StatusFailed, res.Status)
+	assert.Nil(t, res.Request, "no request is made")
+	assert.Contains(t, res.Err.Error(), "IDs")
+	assert.Contains(t, res.Err.Error(), "Query")
+}
+
+func TestGroupLists_FoldTypeAndFragmentTypeIntoQuery(t *testing.T) {
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	ctx := api.WithDryRun(context.Background(), true)
+
+	const query = "$filter=(name eq 'g*')"
+	const folded = "$filter=((name eq 'g*')) and (type eq 'myType') and has(c8y_X)"
+	for name, list := range map[string]func(query string) op.Result[jsonmodels.ManagedObject]{
+		"devicegroups": func(q string) op.Result[jsonmodels.ManagedObject] {
+			return client.DeviceGroups.List(ctx, devicegroups.ListOptions{Query: q, Type: "myType", FragmentType: "c8y_X"})
+		},
+		"deviceprofiles": func(q string) op.Result[jsonmodels.ManagedObject] {
+			return client.DeviceProfiles.List(ctx, deviceprofiles.ListOptions{Query: q, Type: "myType", FragmentType: "c8y_X"})
+		},
+		"smartgroups": func(q string) op.Result[jsonmodels.ManagedObject] {
+			return client.SmartGroups.List(ctx, smartgroups.ListOptions{Query: q, Type: "myType", FragmentType: "c8y_X"})
+		},
+	} {
+		res := list(query)
+		require.NoError(t, res.Err, name)
+		q := res.Request.URL.Query()
+		assert.Equal(t, folded, q.Get("query"), name)
+		assert.False(t, q.Has("type"), name)
+		assert.False(t, q.Has("fragmentType"), name)
+
+		// without a query the parameters are sent as they are
+		res = list("")
+		require.NoError(t, res.Err, name)
+		q = res.Request.URL.Query()
+		assert.Equal(t, "myType", q.Get("type"), name)
+		assert.Equal(t, "c8y_X", q.Get("fragmentType"), name)
+		assert.False(t, q.Has("query"), name)
+	}
 }
