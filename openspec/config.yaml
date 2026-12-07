@@ -37,22 +37,11 @@ context: |
 
   Round 4 (done and archived 2026-12-05): client-lifecycle, realtime-streams, honest-results, shape-residue-and-docs.
 
-  Roadmap round 5 (do in this order; must land before tagging v2.0.0).
-  Source: the compile-cost research and the follow-up bug research of 2026-12-06.
-  Each step is an SDK PR into v2 plus, where the tasks say so, a go-c8y-cli PR into v3 that keeps the offline suites unchanged.
-  1. compile-cost PR 5a (thin generic methods and guards, no API change) with CLI PR 5a (pin, -dwarf=false, CLI guard)
-  2. followup-fixes PR 5c, 5e and 5f in parallel (different packages), and PR 5d
-  3. compile-cost PR 5b (fewer Result methods; after the maintainer answers Q4 and after PR 5d)
-  4. followup-fixes PR 5g (doc comments; last, so they describe the final API); PR 5h only if Q1 is answered b or c
-  5. prepare-v2-release task 4.4 (tag v2.0.0; maintainer decision)
-  Open questions Q1-Q4: openspec/changes/followup-fixes/proposal.md and openspec/changes/compile-cost/proposal.md.
-  Round 5 is done and archived (2026-12-07-followup-fixes, 2026-12-07-compile-cost), except prepare-v2-release.
+  Round 5 (done and archived 2026-12-07): followup-fixes, compile-cost.
   Deferred and dropped items: docs/ROADMAP_AFTER_V2.md.
 
-  Roadmap round 6 (must land before tagging v2.0.0): query-filter-residue.
-  1. SDK PR 6a (devices.Find and the group lists fold or reject, child filters measured by the live matrix first, the matrix table in the step summary) with CLI PR 6a (pin, guard test)
-  2. SDK PR 6b with CLI PR 6b, only if Q1 (real upload in a dry run) is answered b, c or d
-  Open question Q1: openspec/changes/query-filter-residue/proposal.md.
+  Round 6 (done and archived 2026-12-07): query-filter-residue.
+  Remaining before v2.0.0: prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:

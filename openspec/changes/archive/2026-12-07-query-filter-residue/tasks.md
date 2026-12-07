@@ -22,16 +22,16 @@ Round 6 is one SDK PR into `v2` (6a) with one go-c8y-cli PR into `v3` pinned to 
 
 ## 6b. Dry run without a real upload (SDK PR 6b, size S; only if Q1 is answered (b), (c) or (d))
 
-- [ ] 6b.1 (depends on Q1) With (b): `repoitem.UploadAndSetURL` reports the upload in a dry run and writes the placeholder url; outside a dry run it is unchanged (design.md D6). With (c): no upload and no report in a dry run, same placeholder. With (d): `core.ErrDryRunUpload` from `configuration.Update`, `configuration.Create` and `firmwareitems.Create` in a dry run with a `File`
-- [ ] 6b.2 (depends on Q1, (b) or (c)) `managedobjects.CreateWithBinary` writes the same placeholder instead of an empty url in a dry run
-- [ ] 6b.3 The body probe of design.md D5 in `TestDryRunSendsNothing`; remove the `dryRunExceptions` entry of `configuration.Update`; offline tests with a dry-run handler for the three methods (requests reported, nothing sent, placeholder in the body, no link) and one for a real run (one upload, no approver call for it)
-- [ ] 6b.4 The result-semantics delta in this change (MODIFIED "Dry run is pure", with a scenario for `configuration.Update` with a `File`); godoc of the three `File` fields and of `UploadAndSetURL`; docs/API_DESIGN.md (dry run); CHANGELOG
+- [x] 6b.1 (depends on Q1) With (b): `repoitem.UploadAndSetURL` reports the upload in a dry run and writes the placeholder url; outside a dry run it is unchanged (design.md D6). With (c): no upload and no report in a dry run, same placeholder. With (d): `core.ErrDryRunUpload` from `configuration.Update`, `configuration.Create` and `firmwareitems.Create` in a dry run with a `File`
+- [x] 6b.2 (depends on Q1, (b) or (c)) `managedobjects.CreateWithBinary` writes the same placeholder instead of an empty url in a dry run
+- [x] 6b.3 The body probe of design.md D5 in `TestDryRunSendsNothing`; remove the `dryRunExceptions` entry of `configuration.Update`; offline tests with a dry-run handler for the three methods (requests reported, nothing sent, placeholder in the body, no link) and one for a real run (one upload, no approver call for it)
+- [x] 6b.4 The result-semantics delta in this change (MODIFIED "Dry run is pure", with a scenario for `configuration.Update` with a `File`); godoc of the three `File` fields and of `UploadAndSetURL`; docs/API_DESIGN.md (dry run); CHANGELOG
 
 ## 6b (CLI). Pin (CLI PR 6b, size S; only with PR 6b)
 
-- [ ] 6b.5 Pin the SDK PR 6b head; offline test of `c8y configuration update --id 1 --file f --dry` and `c8y configuration create --name x --file f --dry` that pins the printed requests and checks that nothing is uploaded
-- [ ] 6b.6 Record the difference in docs/proposals/BREAKING_CHANGE_CANDIDATES.md under "Not restored because v2.59.0 was wrong", next to CLI#805; offline suites with no other expectation changes
+- [x] 6b.5 Pin the SDK PR 6b head; offline test of `c8y configuration update --id 1 --file f --dry` and `c8y configuration create --name x --file f --dry` that pins the printed requests and checks that nothing is uploaded
+- [x] 6b.6 Record the difference in docs/proposals/BREAKING_CHANGE_CANDIDATES.md under "Not restored because v2.59.0 was wrong", next to CLI#805; offline suites with no other expectation changes
 
 ## 6z. Close
 
-- [ ] 6z.1 All PR pairs merged; `dryRunExceptions` and the D1 guard table hold only `permanent:` entries; archive this change (the deltas become part of the main specs)
+- [x] 6z.1 All PR pairs merged; `dryRunExceptions` and the D1 guard table hold only `permanent:` entries; archive this change (the deltas become part of the main specs)

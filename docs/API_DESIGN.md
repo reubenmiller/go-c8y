@@ -281,6 +281,8 @@ Two switches, which are independent:
 
 Mock data is for tests which need a response without a server. A name or external id is still looked up with a real request in a dry run (the lookup is a read, so the reported request has the resolved id), unless mock responses are on.
 
+A method which uploads a file and then writes an item (`Configuration.Update` with a `File`, `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, `ManagedObjects.CreateWithBinary`) reports the upload as `POST /inventory/binaries` in a dry run and does not send it. There is no binary then, so the reported write has the placeholder url `{host}/inventory/binaries/{id}` and the binary is not linked (no child-addition request). Outside a dry run the upload is sent once, without the request approver, so a confirmation is asked once, for the write.
+
 **Security:** Sensitive headers are automatically redacted in dry run logs. See [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md) for details.
 
 #### Dry run and websockets

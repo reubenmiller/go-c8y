@@ -126,6 +126,12 @@ The options and the CLI impact of each are in proposal.md (Q1). Recommended (b).
 
 With (c): the same, but in a dry run `UploadAndSetURL` does not call `bins.Create` at all. With (d): `configuration.Update`, `configuration.Create` and `firmwareitems.Create` return `op.Failed(err, false)` in a dry run when a `File` is set, with a new sentinel `core.ErrDryRunUpload`.
 
+#### Implementation note (PR 6b)
+
+Q1 was answered (b), implemented as D6 says. Two details the design left open: the placeholder is an exported-in-`internal` const, `contexthelpers.DryRunBinaryURL`, because `repoitem` imports `managedobjects` (for `LinkBinary`) and so `managedobjects` cannot read an unexported const of `repoitem`; both write the same text. And `UploadAndSetURL` in a dry run still returns the error of a failed upload report (a request that cannot be built), like the real path. The body probe of D5 is `statusProbeArgsBody(ctx, m, true)`, used by `TestDryRunSendsNothing` only; it gives an options struct a `Body` of `map[string]any{}` when the field is an interface.
+
+Review fix: `CreateWithBinary` also returns an empty binary id in a dry run, like `UploadAndSetURL`. With mock responses the reported upload returned a mock binary with an id, so the dry run reported a child-addition request, against "SHALL NOT attempt to link the binary". `TestDryRunUpload_ReportsTheUploadAndSendsNothing` runs every method with and without mock responses.
+
 ## Risks / Trade-offs
 
 - [A validation error for a child filter breaks an SDK caller who combined it with a query] -> the platform already ignored the filter, so the caller got a wrong result; the error names the field to drop. The CLI never combines them (guard test). Recorded in the CHANGELOG.

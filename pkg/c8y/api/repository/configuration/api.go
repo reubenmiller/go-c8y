@@ -67,7 +67,12 @@ type CreateOptions struct {
 	Description       string
 	URL               string
 	DeviceType        string
-	File              UploadFileOptions
+
+	// File is an optional binary file. It is uploaded as an inventory binary,
+	// its url is written into the body and the binary is linked to the new item
+	// as a child addition. In a dry run the upload is reported and not sent, the
+	// url is the placeholder {host}/inventory/binaries/{id} and nothing is linked.
+	File UploadFileOptions
 
 	// Fragments are custom top-level fields merged into the body before the standard
 	// fields (type, name, configurationType, c8y_Global), which always win. Use a typed
@@ -524,14 +529,17 @@ type UpdateOptions struct {
 
 	// File is an optional binary file. It is uploaded as an inventory binary
 	// first, its url is written onto the body and the binary is linked to the
-	// configuration as a child addition.
+	// configuration as a child addition. In a dry run the upload is reported
+	// (POST /inventory/binaries) and not sent, the url is the placeholder
+	// {host}/inventory/binaries/{id} and nothing is linked.
 	File UploadFileOptions
 }
 
 // Update a configuration. The ref is an id or a resolver form (name:, query:).
 //
 // With a File in the options, the upload, the update and the link run in one
-// deferred operation, so confirmation and dry run apply to all of them.
+// deferred operation, so confirmation and dry run apply to all of them: a dry
+// run reports the upload and the update, and sends nothing.
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.Configuration] {
 	if opt.File.IsZero() {
 		return s.update(ctx, ref, opt.Body)
