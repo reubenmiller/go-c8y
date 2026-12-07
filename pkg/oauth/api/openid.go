@@ -86,8 +86,9 @@ func GetOpenIDConnectConfigurationURL(u *url.URL) string {
 
 // GetOpenIDConfiguration fetches the discovery document and decodes it into
 // data. oidc_url is the address of the document, relative to oauthUrl; when it
-// is empty, GetOpenIDConnectConfigurationURL derives it from oauthUrl. The
-// client does not follow redirects.
+// is empty, GetOpenIDConnectConfigurationURL derives it from oauthUrl. It sets
+// CheckRedirect of client (http.DefaultClient when client is nil) so that
+// redirects are not followed.
 func GetOpenIDConfiguration(ctx context.Context, client *http.Client, oauthUrl *url.URL, oidc_url string, data any) error {
 	if oidc_url == "" {
 		oidc_url = GetOpenIDConnectConfigurationURL(oauthUrl)

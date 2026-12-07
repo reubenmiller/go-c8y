@@ -55,10 +55,11 @@ func (s *UploadFileOptions) IsSet() bool {
 }
 
 // GetReader returns what the upload sends as the content of the file: the file
-// at FilePath (opened here, so the caller closes it with Close or by reading it
-// to the end), or Reader. When Progress is set the content is wrapped so that it
-// reports the bytes read. A file which cannot be opened gives a reader which
-// returns the error when it is read.
+// at FilePath, opened on every call, or else Reader. A file opened here is an
+// io.ReadCloser which whoever reads it closes; Close of the options does not
+// close it. When Progress is set the content is wrapped so that it reports the
+// bytes read. A file which cannot be opened gives a reader which returns the
+// error when it is read.
 func (s *UploadFileOptions) GetReader() any {
 	r := s.Reader
 	if s.FilePath != "" {

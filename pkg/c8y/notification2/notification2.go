@@ -127,9 +127,10 @@ type Subscription struct {
 	TokenRenewal func(string) (string, error)
 }
 
-// ClientSubscription is one registration for messages: those whose source
-// matches Pattern and whose action matches Action are sent to Out. A disabled
-// one receives nothing.
+// ClientSubscription is one registration for messages: a message whose
+// Description contains Pattern and whose Action contains Action is sent to Out.
+// An empty Pattern or Action, or "*", matches every message. The client does
+// not read Disabled.
 type ClientSubscription struct {
 	Pattern  string
 	Action   string
