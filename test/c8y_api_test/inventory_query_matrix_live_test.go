@@ -12,6 +12,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childdevices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
@@ -28,6 +30,8 @@ import (
 //	A  root device: type A, fragment A, name A
 //	B  root device: type B, name B
 //	C  child device of A: type C, name C
+//	D  plain managed object (not a device), a child addition of A
+//	E  plain managed object (not a device), a child asset of B
 //
 // All devices share a name prefix and every request restricts itself to it
 // through the query, so the result contains only these devices. The outcome
@@ -68,7 +72,25 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 	t.Cleanup(func() {
 		client.ManagedObjects.Delete(ctx, idC, managedobjects.DeleteOptions{Cascade: true}).IgnoreNotFound()
 	})
-	label := map[string]string{idA: "A", idB: "B", idC: "C"}
+	// D and E are not devices, so the base query (has(c8y_IsDevice)) never returns them
+	addRes := client.ManagedObjects.ChildAdditions.Create(ctx, idA, childadditions.CreateOptions{Body: map[string]any{"name": prefix + "_d", "type": "ci_qm_type_d_" + suffix}})
+	require.NoError(t, addRes.Err)
+	idD := addRes.Data.ID()
+	t.Cleanup(func() {
+		client.ManagedObjects.Delete(ctx, idD, managedobjects.DeleteOptions{Cascade: true}).IgnoreNotFound()
+	})
+	assetRes := client.ManagedObjects.ChildAssets.Create(ctx, idB, childassets.CreateOptions{Body: map[string]any{"name": prefix + "_e", "type": "ci_qm_type_e_" + suffix}})
+	require.NoError(t, assetRes.Err)
+	idE := assetRes.Data.ID()
+	t.Cleanup(func() {
+		client.ManagedObjects.Delete(ctx, idE, managedobjects.DeleteOptions{Cascade: true}).IgnoreNotFound()
+	})
+	label := map[string]string{idA: "A", idB: "B", idC: "C", idD: "D", idE: "E"}
+
+	// the table of the run, written to the GitHub step summary even when an assertion fails
+	var rows []matrixRow
+	var candidates []matrixRow
+	t.Cleanup(func() { testcore.StepSummary(t, matrixSummary(rows, candidates)) })
 
 	baseQuery := "$filter=(has(c8y_IsDevice) and name eq '" + prefix + "*')"
 	// run sends GET /inventory/managedObjects with the parameters and returns
@@ -103,29 +125,97 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 	// The outcome of every parameter is asserted for both q and query, so a
 	// change of the platform fails the job. Ignored: the filter had no effect.
 	const ignored = "{A,B,C}"
+	owner := "ci_qm_nobody_" + suffix
 	probes := []struct {
-		name   string
-		params url.Values
-		want   string
+		name    string
+		params  url.Values
+		control string // expected without any query parameter
+		want    string // expected with a query
+		assert  bool   // false: observed and logged only (child filters, decided by the outcome)
 	}{
-		{"type", url.Values{"type": {typeA}}, ignored},
-		{"fragmentType", url.Values{"fragmentType": {fragmentA}}, ignored},
-		{"text", url.Values{"text": {nameA}}, "{A}"},
-		{"owner", url.Values{"owner": {"ci_qm_nobody_" + suffix}}, ignored},
-		{"onlyRoots", url.Values{"onlyRoots": {"true"}}, "{A,B}"},
-		{"childDeviceId", url.Values{"childDeviceId": {idC}}, ignored},
-		{"ids", url.Values{"ids": {idA + "," + idB}}, ignored},
+		{"type", url.Values{"type": {typeA}}, "{A}", ignored, true},
+		{"fragmentType", url.Values{"fragmentType": {fragmentA}}, "{A}", ignored, true},
+		{"text", url.Values{"text": {nameA}}, "", "{A}", true},
+		{"owner", url.Values{"owner": {owner}}, "{}", ignored, true},
+		{"onlyRoots", url.Values{"onlyRoots": {"true"}}, "", "{A,B}", true},
+		{"childDeviceId", url.Values{"childDeviceId": {idC}}, "{A}", ignored, true},
+		{"childAdditionId", url.Values{"childAdditionId": {idD}}, "{A}", "{A}", false},
+		{"childAssetId", url.Values{"childAssetId": {idE}}, "{B}", "{B}", false},
+		{"ids", url.Values{"ids": {idA + "," + idB}}, "{A,B}", ignored, true},
+	}
+	// verdict of a probe: applied (the subset the filter selects), ignored (no effect) or other
+	verdict := func(got, applied string) string {
+		switch got {
+		case applied:
+			return "applied"
+		case ignored:
+			return "ignored"
+		}
+		return "other"
 	}
 	for _, p := range probes {
+		row := matrixRow{param: p.name, control: "-", want: p.want}
+		if p.control != "" {
+			// the control request has no query: it shows that the probe selects
+			// what it should, so "ignored" is not a probe that never matches. The
+			// index is asynchronous, so poll before the result is judged.
+			control := func() string {
+				params := url.Values{"pageSize": {"2000"}}
+				for k, v := range p.params {
+					params[k] = v
+				}
+				return run(params)
+			}
+			var got string
+			require.Eventually(t, func() bool { got = control(); return got == p.control }, 60*time.Second, 2*time.Second,
+				"control request of %s: want %s, last %s", p.name, p.control, got)
+			row.control = got
+			t.Logf("MATRIX %-15s control (no query) -> %s", p.name, got)
+		}
 		for _, q := range []string{"q", "query"} {
 			params := url.Values{q: {baseQuery}, "pageSize": {"100"}}
 			for k, v := range p.params {
 				params[k] = v
 			}
 			got := run(params)
-			t.Logf("MATRIX %-14s with %-5s -> %s", p.name, q, got)
-			assert.Equal(t, p.want, got, "%s with %s", p.name, q)
+			t.Logf("MATRIX %-15s with %-5s -> %s", p.name, q, got)
+			cell := got + " (" + verdict(got, p.want) + ")"
+			if q == "q" {
+				row.withQ = cell
+			} else {
+				row.withQuery = cell
+			}
+			if p.assert {
+				assert.Equal(t, p.want, got, "%s with %s", p.name, q)
+			}
 		}
+		rows = append(rows, row)
+	}
+
+	// candidate folds of the child filters: the reference path as a query
+	// condition, logged only; it counts if it returns the subset of the applied
+	// filter with q and with query
+	for _, c := range []struct{ name, path, id, want string }{
+		{"childAdditions", "childAdditions.references.managedObject.id", idD, "{A}"},
+		{"childAssets", "childAssets.references.managedObject.id", idE, "{B}"},
+		{"childDevices", "childDevices.references.managedObject.id", idC, "{A}"},
+	} {
+		row := matrixRow{param: c.name + " (candidate)", control: "-", want: c.want}
+		for _, q := range []string{"q", "query"} {
+			cond := "$filter=(" + baseQuery[len("$filter="):] + " and (" + c.path + " eq '" + c.id + "'))"
+			got := run(url.Values{q: {cond}, "pageSize": {"100"}})
+			t.Logf("MATRIX candidate %-15s with %-5s -> %s", c.name, q, got)
+			cell := got
+			if got == c.want {
+				cell += " (matches)"
+			}
+			if q == "q" {
+				row.withQ = cell
+			} else {
+				row.withQuery = cell
+			}
+		}
+		candidates = append(candidates, row)
 	}
 
 	// the folded forms select what the ignored parameters do not: the same
@@ -193,4 +283,33 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 	}, 60*time.Second, 2*time.Second)
 	t.Logf("MATRIX Devices.List{Text} (indexed) -> {%s}", strings.Join(textGot, ","))
 	assert.Equal(t, []string{"A"}, textGot, "Devices.List applies Text together with its q")
+}
+
+// matrixRow is one line of the table that the matrix writes to the step summary.
+type matrixRow struct {
+	param     string
+	control   string
+	withQ     string
+	withQuery string
+	want      string
+}
+
+// matrixSummary renders the rows as markdown. It holds labels and parameter
+// names only: no ids, names or tenant host, so nothing about the tenant reaches
+// the public run page.
+func matrixSummary(rows, candidates []matrixRow) string {
+	var b strings.Builder
+	b.WriteString("### Inventory query matrix\n\n")
+	b.WriteString("Objects: A root device, B root device, C child device of A, D child addition of A, E child asset of B. The tenant host is not shown.\n\n")
+	table := func(title string, rs []matrixRow) {
+		b.WriteString("**" + title + "**\n\n")
+		b.WriteString("| Parameter | Control (no query) | With `q` | With `query` | Expected with a query |\n|---|---|---|---|---|\n")
+		for _, r := range rs {
+			b.WriteString("| " + r.param + " | " + r.control + " | " + r.withQ + " | " + r.withQuery + " | " + r.want + " |\n")
+		}
+		b.WriteString("\n")
+	}
+	table("Filters sent next to a query", rows)
+	table("Candidate query-language folds of the child filters", candidates)
+	return b.String()
 }
