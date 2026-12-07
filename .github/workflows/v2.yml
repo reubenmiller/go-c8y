@@ -165,6 +165,11 @@ jobs:
         run: |
           set -o pipefail
           go test -count=1 -timeout 45m ./test/... 2>&1 | tee live-tests.log
+      - name: Print the step summary
+        # the run page renders GITHUB_STEP_SUMMARY, but the API does not return it: print it too, so it is in the log
+        if: always()
+        shell: bash
+        run: cat "$GITHUB_STEP_SUMMARY" || true
       - name: Run race tests
         run: go test -race -count=1 -timeout 5m ./test/c8y_api_test -run '^TestRealtimeSubscriptions_Unsubscribe$'
       - name: Upload test log
