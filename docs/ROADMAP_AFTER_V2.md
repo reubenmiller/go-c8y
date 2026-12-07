@@ -1,25 +1,30 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also lands before v2.0.0; its order is in `openspec/config.yaml`.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, if the maintainer answers its Q4 with (a); the order is in `openspec/config.yaml`.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
 ## After v2.0.0
 
 - **Public test package.** `pkg/c8y/c8ytest` with `NewServer(t)`, `Server.Client()`, `URL()`, `Requests()` and `Stub(method, path, status, body)`, built on the internal fake server. Decided 2026-12-05 (decision 4): it ships after v2.0.0 so its API is not frozen in a hurry. Round 4 makes the examples copyable and keeps the fake server internal.
-- **Waiting for an operation.** `Operations.Wait(ctx, id, WaitOptions{Status: ...})`.
-- **Count** for events, measurements and operations (already decided).
-- **Paging controls.** `PaginationOptions.MaxPages`, with the time keyset counting requests, not items; then remove the CLI workaround in pkg/c8ystream/pagination.go. Also `Iterator.First()` and `TotalCount() (int64, bool)`.
-- **ListAll twins** for `applications.ListBy*`, `usergroups.ListByUser` and `tenantoptions.ListByCategory`.
+- **Paging controls.** `PaginationOptions.MaxPages`, with the time keyset counting requests, not items; then remove the CLI workaround in pkg/c8ystream/pagination.go. Also `Iterator.First()`. (`TotalCount() (int64, bool)` moved into round 7, result-semantics, because it is breaking.)
+- **ListAll twins** for `applications.ListBy*`, `usergroups.ListByUser`, `tenantoptions.ListByCategory` and the dtm lists `ListByParents` and `ListAcrossAssets` (round 7), with a test that every paged `List<X>` has a `ListAll<X>`.
 - **Query parameters.** The 23 query parameters the services do not send yet (for example users `withApps`, `withGroups`, `usernameContains`, `terminateUserSessions`, `incrementCount`, `clearConflictingOptions`), and a query-parameter check in `c8ygen lint`.
-- **Generated accessors** for every OAS model (today 4 models have them through the overlay), and typed `IsDevice` and children accessors on `ManagedObject`.
+- **Generated accessors** for every OAS model (today 4 models have them through the overlay), typed `IsDevice` and children accessors on `ManagedObject`, and `Measurement.Value(fragment, series)` (round 7 adds the write-side builder).
 - **Resend of a POST or PATCH after a 401 renewal**, as an opt-in (`ClientOptions.ResendAfterRenewal` or similar), if the maintainer answers Q1 of followup-fixes with the recommended option a. A 401 means the server did not process the request; bodies that cannot be replayed keep the current behaviour.
-- **Auth helpers.** `authentication.Basic`, `Bearer`, `Certificate` and `FromTokenSource` constructors; OAuth2 and TFA examples.
-- **Observability.** `api.OperationFromContext` for middleware and tracing; docs/OBSERVABILITY.md (an otelhttp recipe); docs/TESTING.md (interfaces defined by the consumer, httptest).
 - **Bulk streams.** `ContinueOnError` and a per-input `BatchResult` as an option.
-- **Realtime.** Overflow policies other than the default (drop oldest, fail with `ErrSlowConsumer`), and `OnReconnect` callbacks or reconnect events. realtime-streams documents that messages sent during a reconnect are lost.
-- **Small helpers.** A generic pointer helper (`ptr.To`), `ErrNotJSON` when the response Content-Type is not JSON, and `Upsert`/`GetOrCreate` for agents, device groups and smart groups (or correct the sentence at docs/API_DESIGN.md:549).
+- **Realtime.** Overflow policies other than the default (drop oldest, fail with `ErrSlowConsumer`), per-subscription queues, and `OnReconnect` callbacks or reconnect events. realtime-streams documents that messages sent during a reconnect are lost. Round 7 checked it again: it only bites with more than 10 pending messages and several streams on one client (Q4 (b) would pull it in).
+- **Small helpers.** A generic pointer helper (`ptr.To`), and `ErrNotJSON` when a 2xx response of a typed method is not JSON (also parse a JSON error body that comes without a Content-Type).
+- **Upsert for the inventory family.** `managedobjects` and `devices` have no `Upsert` to wrap (checked in round 7), so agents, device groups, device profiles and smart groups get `GetOrCreate` only in round 7; `Upsert` for all of them comes later.
+- **Retry observability.** `RetryOptions.OnRetry(RetryEvent)` for metrics (round 7 logs each retry at debug level first), and a stable name per method (`alarms.Get`) next to the round 7 request template; the name needs a generator change.
+- **A default `ResponseHeaderTimeout`** on the transport the SDK builds: revisit once `RetryAfterMax` and the `Timeout` docs of round 7 have shipped.
+- **`core.Error` helpers.** `RequestID()` and `Temporary()` methods, so the `X-Request-ID` of a failed call is not lost in the `x, err := ...Unwrap()` form.
+- **Realtime back-off settings.** The package variables `MinimumRetryInterval`, `MaximumRetryInterval` and `RetryBackoffFactor` of notification2 and realtime as fields of `ConnectionOptions`.
 - **Partitioned keyset pagination** (already deferred in docs/proposals/PAGINATION_STRATEGIES.md).
+
+## Pulled into v2.0.0 by round 7
+
+If the maintainer answers Q4 of operations-and-streams with (a), these items of the list above ship in v2.0.0: waiting for an operation (`Operations.Wait`), `Count` for events, measurements and operations, `GetOrCreate` for agents, device groups, device profiles and smart groups, the auth constructors with the OAuth2 and TFA examples, docs/TESTING.md, and docs/OBSERVABILITY.md with the request template (`api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan). With (c) they come back to the list above. `TotalCount() (int64, bool)` is in round 7 whatever the answer, because it is breaking.
 
 ## Dropped
 
@@ -35,6 +40,14 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **Always adding `has(c8y_IsDevice)` to a `Devices.List` query.** The platform's `q` parameter already limits the result to devices, and the CLI request of v2.59.0 must not change. honest-results only replaces an empty `q`.
 - **Services built per package** (`alarms.New(client).List(...)`) to cut the type path from `api.Client` to every service. It would save about 50 CPU-s more on the go-c8y-cli build after compile-cost and rewrite thousands of call sites (compile-cost D6).
 - **Merging go-c8y-cli command packages** into 10 to 15 packages. About 70 CPU-s after compile-cost, at the cost of build parallelism and the layout of go-c8y-cli PR #777 (compile-cost D6). Revisit only if the build is still too slow.
+- **Operation status helpers** (`Operations.SetStatus`, `Executing`, `Succeed`; round 7). `UpdateOptions` with `types.OperationStatus` is clear once seen; `Wait` and the device-agent docs cover the gap.
+- **Moving `WithDeferredExecution`, `IsDeferredExecution`, `DialWebsocket` and `WebsocketDialer` to internal** (round 7). The first two back the documented deferred execution (`op.Result.Execute`); the others implement `wsdial.Connector`, which notification2 and the CLI's connector use.
+- **Removing `api.ErrHasStatus`** (round 7). Two CLI uses and little gain; `StatusCode` is documented as the preferred form.
+- **Moving the get-or-create, upsert and desired-state helpers off the `op` package page** (round 7). Same family as the dropped move of the `op` constructors, with no new evidence.
+- **Renaming `realtime.StreamData` or `notification2.StreamData`** and unifying their `NewStream` signatures (round 7). Churn with no gain for users.
+- **Failing fast on "connection refused"** (round 7). A refused connection is temporary during restarts; README and TESTING.md document the retry defaults and how to turn them off.
+- **A typed `Cascade` for managed objects** (round 7). `cascade` and `forceCascade` are two platform parameters; the godoc says so.
+- **Single-consumer enforcement on streams** and a typed one-value severity filter shortcut (round 7). The godoc says a stream has one reader; `[]types.AlarmSeverity{...}` stays the one filter form.
 - **Doc drift as separate work.** The `StatusNoMatch` example for `Get` and similar errors are fixed inside honest-results and shape-residue-and-docs.
 
 ## Open questions
@@ -45,3 +58,9 @@ Round 5 took over the open questions of round 4:
 - **Exit code of a terminal realtime error in the CLI**: Q2 of `followup-fixes` (recommended: exit code 100).
 
 New in round 5: Q3 of `followup-fixes` (the no-reference upserts as permanent exceptions to R7) and Q4 of `compile-cost` (which `Result` methods become package functions).
+
+Round 7 (2026-12-08) asks four questions in its proposals: Q1 what `Result.Retryable` means and Q2 the zero values of `RetryOptions` (result-semantics), Q3 the collection verbs (names-types-and-surface), and Q4 which additive items go into v2.0.0 (operations-and-streams). It also leaves these points for the maintainer, which it did not change:
+
+- **`alarms.ListOptions.Resolved bool`** (and the other `bool` filters with `omitempty`) cannot send `false`, while the platform treats `false` as a filter. A `*bool` would freeze better, but the CLI sets `Resolved: in.Bool("resolved")` and must keep the v2.59.0 request; this needs a v2.59.0 parity check before v2.0.0.
+- **The return type of `alarms.UpdateList`** (`UpdateMany` after round 7) stays `op.Result[jsonmodels.Alarm]`. The round 7 check did not confirm whether `PUT /alarm/alarms` answers with a body; if it does not, `core.NoContent` is the honest type and the change is breaking.
+- Not taken in round 7, and not planned: sentinels for 408, 410 and 504 (`IsTimeout` covers 408 and 504), a new signature of `core.ErrTokenRevoked`, enums for `logintokens` `GrantType` and datahub `JobType` (their OAS values were not checked), and renaming the options of `managedobjects.Count` to `CountOptions`.
