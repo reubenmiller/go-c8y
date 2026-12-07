@@ -55,6 +55,12 @@ func statusProbeStatus(method string) int {
 // string and the zero value for each options struct. ok is false for a method
 // which takes anything else.
 func statusProbeArgs(ctx context.Context, m reflect.Method) (args []reflect.Value, ok bool) {
+	return statusProbeArgsBody(ctx, m, false)
+}
+
+// statusProbeArgsBody is statusProbeArgs; with withBody an options struct with
+// a Body field of an interface type gets an empty map as its Body.
+func statusProbeArgsBody(ctx context.Context, m reflect.Method, withBody bool) (args []reflect.Value, ok bool) {
 	mt := m.Type
 	for i := 1; i < mt.NumIn(); i++ { // 0 is the receiver
 		in := mt.In(i)
@@ -70,6 +76,9 @@ func statusProbeArgs(ctx context.Context, m reflect.Method) (args []reflect.Valu
 		case in.Kind() == reflect.Struct:
 			a := reflect.New(in).Elem()
 			setUploadSource(a)
+			if withBody {
+				setProbeBody(a)
+			}
 			args = append(args, a)
 		default:
 			return nil, false
@@ -118,6 +127,17 @@ func setUploadSource(v reflect.Value) {
 		case f.Kind() == reflect.Struct && f.Type().ConvertibleTo(uploadOptionsType):
 			setUploadSource(f)
 		}
+	}
+}
+
+// setProbeBody gives the Body field of v, when it is an interface, an empty
+// map, so that a probe of a create method with a File takes the path of a Body
+// plus a File (the upload which writes into the body) and not the path of
+// managedobjects.CreateWithBinary.
+func setProbeBody(v reflect.Value) {
+	f := v.FieldByName("Body")
+	if f.IsValid() && f.CanSet() && f.Kind() == reflect.Interface && f.Type().NumMethod() == 0 {
+		f.Set(reflect.ValueOf(map[string]any{}))
 	}
 }
 
@@ -333,7 +353,6 @@ func dryRunProbeMethod(name string) bool {
 // with the reason ("permanent: <why>"). An entry which matches nothing fails
 // the test.
 var dryRunExceptions = map[string]string{
-	"repository/configuration.Service.Update":                 "permanent: a File is uploaded for real in a dry run, because the url of the item must reference an uploaded binary for the rendered request to be meaningful (repoitem.UploadAndSetURL)",
 	"trustedcertificates/certificateauthority.Service.Delete": "permanent: the fingerprint is looked up first, and the lookup is a read which is sent in a dry run so that the request is complete",
 	"trustedcertificates/certificateauthority.Service.Update": "permanent: the fingerprint is looked up first, and the lookup is a read which is sent in a dry run so that the request is complete",
 	"ui/applicationplugins.Service.Delete":                    "permanent: the application and the catalog of plugins are read first, in a dry run too, because the update is built from them",
@@ -362,7 +381,7 @@ func TestDryRunSendsNothing(t *testing.T) {
 			if !dryRunProbeMethod(m.Name) || m.Type.NumOut() != 1 || !isOpResult(m.Type.Out(0)) {
 				continue
 			}
-			args, ok := statusProbeArgs(ctx, m)
+			args, ok := statusProbeArgsBody(ctx, m, true)
 			if !ok {
 				continue
 			}

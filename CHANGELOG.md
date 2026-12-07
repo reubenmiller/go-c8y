@@ -4,9 +4,23 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Dry run without a real upload
+
+Part 6b of the change `openspec/changes/archive/2026-12-07-query-filter-residue` (round 6, question Q1 answered (b)). `repoitem.UploadAndSetURL` sent its upload with a context that turned the dry run off, so a dry run of `Configuration.Update` with a `File`, and of `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, created a binary in the tenant that nothing linked. `TestDryRunSendsNothing` did not see the two creates, because it called them without a `Body`.
+
+* **Breaking** (behavior): in a dry run, `Configuration.Update` with a `File`, `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, and `ManagedObjects.CreateWithBinary` report the upload (`POST /inventory/binaries`) to the dry-run handler and do not send it. The body of the item gets the placeholder url `{host}/inventory/binaries/{id}` (`CreateWithBinary` wrote an empty url), and the binary is not linked, so no child-addition request is reported. Outside a dry run nothing changes: one upload, not passed to the request approver.
+* Tests: `TestDryRunSendsNothing` gives a `Body` to the options of every method it calls, so the `Body` plus `File` paths are probed, and the `dryRunExceptions` entry of `Configuration.Update` is gone; `TestDryRunUpload_ReportsTheUploadAndSendsNothing` and `TestRealUploadAndWrite_UploadsOnceWithoutApprovingTheUpload` cover the four methods.
+* Docs: the godoc of the three `File` fields and of `UploadAndSetURL`, and `docs/API_DESIGN.md` (dry run). The spec "Dry run is pure" names the upload-then-write methods.
+
+| Before | After |
+|---|---|
+| a dry run of `Configuration.Update(ctx, id, UpdateOptions{File: f})` created a binary in the tenant and reported `PUT` and the child-addition `POST` with the real url | the handler gets `POST /inventory/binaries` and the `PUT` with the url `{host}/inventory/binaries/{id}`; nothing is sent or created, and no link is reported |
+| a dry run of `Configuration.Create` or `Firmware.Items.Create` with a `Body` and a `File` created a binary and reported the `POST` | the upload is reported too, the `POST` has the placeholder url, nothing is sent |
+| a dry run of `ManagedObjects.CreateWithBinary` with `SetURLField` wrote an empty url | the url is `{host}/inventory/binaries/{id}` |
+
 ### Query filter residue
 
-Part 6a of the change `openspec/changes/query-filter-residue` (round 6). Part 5f of round 5 fixed `Agents.List`, `ManagedObjects.List` and `Count`, and `Devices.List`; the checks of round 6 found the lists that still sent a filter next to a query, and measured the two child filters. The live matrix now has the objects D (a child addition of A) and E (a child asset of B), a control request without a query for every selective filter, and the candidate query-language conditions of the child filters. The platform ignores `childAdditionId` and `childAssetId` next to `q` and next to `query`, and no condition on the child references matches, so they are rejected like `ChildDeviceID`. go-c8y-cli v3 never combines them with a query, so its requests do not change.
+Part 6a of the change `openspec/changes/archive/2026-12-07-query-filter-residue` (round 6). Part 5f of round 5 fixed `Agents.List`, `ManagedObjects.List` and `Count`, and `Devices.List`; the checks of round 6 found the lists that still sent a filter next to a query, and measured the two child filters. The live matrix now has the objects D (a child addition of A) and E (a child asset of B), a control request without a query for every selective filter, and the candidate query-language conditions of the child filters. The platform ignores `childAdditionId` and `childAssetId` next to `q` and next to `query`, and no condition on the child references matches, so they are rejected like `ChildDeviceID`. go-c8y-cli v3 never combines them with a query, so its requests do not change.
 
 * **Breaking** (behavior): `Devices.Find` with a `Query` folds `Type` and `FragmentType` into it and sends no `type` or `fragmentType` parameter; before, the platform dropped them. It fails when `IDs` is set with a `Query`, without a request. Without a `Query` nothing changes.
 * **Breaking** (behavior): `DeviceGroups.List`, `DeviceProfiles.List` and `SmartGroups.List` (and `ListAll`) with a `Query` fold `Type` and `FragmentType` into it; before, the platform dropped them. Without a `Query` nothing changes.

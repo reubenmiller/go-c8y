@@ -57,3 +57,8 @@ func IsMockResponses(ctx context.Context) bool {
 	}
 	return false
 }
+
+// DryRunBinaryURL is the url which an upload-then-write method writes into the
+// body of the item in a dry run, where the upload is reported and not sent, so
+// there is no binary and no id.
+const DryRunBinaryURL = "{host}/inventory/binaries/{id}"

@@ -199,10 +199,20 @@ func SetURL(body any, url string) (any, error) {
 // UploadAndSetURL uploads the binary file and writes its self url onto the
 // body, returning the updated body and the uploaded binary's id.
 //
-// The upload runs for real even under dry run (like a name to id resolution):
-// the url of the item must reference an uploaded binary for the rendered
-// request to be meaningful.
+// In a dry run the upload is reported to the dry-run handler (as
+// POST /inventory/binaries) and not sent. There is no binary then, so the body
+// gets the placeholder url {host}/inventory/binaries/{id} and the id is empty,
+// which makes LinkBinary do nothing. Outside a dry run the upload is sent
+// without the request approver (like a name to id resolution), so a
+// confirmation is asked once, for the write.
 func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file core.UploadFileOptions) (any, string, error) {
+	if ctxhelpers.IsDryRun(ctx) {
+		if res := bins.Create(ctx, binaries.CreateOptions(file)); res.Err != nil {
+			return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
+		}
+		out, err := SetURL(body, ctxhelpers.DryRunBinaryURL)
+		return out, "", err
+	}
 	res := bins.Create(ctxhelpers.ResolutionContext(ctx), binaries.CreateOptions(file))
 	if res.Err != nil {
 		return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)

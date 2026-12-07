@@ -69,7 +69,12 @@ type CreateOptions struct {
 	Description string
 	URL         string
 	DeviceType  string
-	File        UploadFileOptions
+
+	// File is an optional binary file. It is uploaded as an inventory binary,
+	// its url is written into the body and the binary is linked to the new item
+	// as a child addition. In a dry run the upload is reported and not sent, the
+	// url is the placeholder {host}/inventory/binaries/{id} and nothing is linked.
+	File UploadFileOptions
 
 	// Fragments are custom top-level fields merged into the body before the standard
 	// fields (type, name, c8y_Filter, c8y_Global), which always win. Use a typed

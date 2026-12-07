@@ -140,7 +140,11 @@ func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOpti
 		if urlPath == "" {
 			urlPath = "url"
 		}
-		opt.Body[urlPath] = binaryResult.Data.Self()
+		url := binaryResult.Data.Self()
+		if ctxhelpers.IsDryRun(execCtx) {
+			url = ctxhelpers.DryRunBinaryURL
+		}
+		opt.Body[urlPath] = url
 	}
 	return binaryResult.Data.ID(), nil
 }
