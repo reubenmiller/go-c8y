@@ -159,9 +159,8 @@ type FindOptions struct {
 	FragmentType string `url:"fragmentType,omitempty"`
 
 	// IDs is a read-only collection of managed objects fetched for a given list
-	// of ids, for example "?ids=41,43,68". List always sends q and the platform
-	// ignores ids next to it, so List and ListAll fail when IDs is set: use
-	// ManagedObjects.List with IDs for that.
+	// of ids, for example "?ids=41,43,68". Find sends the options as they are:
+	// the platform ignores ids, type and fragmentType when Query is set.
 	IDs []string `url:"ids,omitempty"`
 
 	Query string `url:"query,omitempty"`

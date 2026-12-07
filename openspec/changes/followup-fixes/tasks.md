@@ -51,7 +51,7 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5f (CLI). Pin (CLI PR 5f, size S)
 
-- [ ] 5f.6 Pin the SDK PR 5f head; a test that `agents list`, `inventory list`, `inventory count` and `inventory find` never pass a filter together with `Query` or `DeviceQuery`; if 5f.4 removed `devices.ListOptions.Text`, confirm the CLI never set it; offline suites with no expectation changes
+- [x] 5f.6 Pin the SDK PR 5f head; a test that `agents list`, `inventory list`, `inventory count` and `inventory find` never pass a filter together with `Query` or `DeviceQuery`; if 5f.4 removed `devices.ListOptions.Text`, confirm the CLI never set it; offline suites with no expectation changes
 
 ## 5g. Doc comments everywhere (SDK PR 5g, size M, docs only; may be split by package group)
 

@@ -93,6 +93,13 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 		return run(url.Values{"q": {baseQuery}, "pageSize": {"100"}}) == "{A,B,C}"
 	}, 60*time.Second, 2*time.Second, "the base query must find the three test devices")
 
+	// the full-text index is asynchronous too: poll until text finds the device
+	// without a query, so the text row of the matrix does not depend on timing
+	require.Eventually(t, func() bool {
+		items, err := client.ManagedObjects.List(ctx, managedobjects.ListOptions{Text: nameA}).Collect()
+		return err == nil && len(items) == 1 && items[0].ID() == idA
+	}, 60*time.Second, 2*time.Second, "ManagedObjects.List with Text must find the device once indexed")
+
 	// The outcome of every parameter is asserted for both q and query, so a
 	// change of the platform fails the job. Ignored: the filter had no effect.
 	const ignored = "{A,B,C}"
@@ -167,12 +174,8 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 		}
 	})
 
-	// text through the SDK: poll until the full-text index finds the device
-	// without q, then see what Devices.List does with Text and its q
-	require.Eventually(t, func() bool {
-		items, err := client.ManagedObjects.List(ctx, managedobjects.ListOptions{Text: nameA}).Collect()
-		return err == nil && len(items) == 1 && items[0].ID() == idA
-	}, 60*time.Second, 2*time.Second, "ManagedObjects.List with Text must find the device once indexed")
+	// text through the SDK: see what Devices.List does with Text and its q (the
+	// full-text index has the device: it was polled before the matrix)
 	var textGot []string
 	require.Eventually(t, func() bool {
 		items, err := client.Devices.List(ctx, devices.ListOptions{Text: nameA, Query: baseQuery, PaginationOptions: pagination.PaginationOptions{PageSize: 100}}).Collect()
