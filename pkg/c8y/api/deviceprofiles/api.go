@@ -67,13 +67,11 @@ func ByName(name string) string { return "name:" + name }
 // ListOptions filters device profiles. The Query field is the fully-built q
 // expression (e.g. from model.InventoryQuery); restrict it to device profiles
 // with ScopeToDeviceProfiles when the caller has not already done so.
+//
+// With a Query, Type and FragmentType are folded into it as conditions: the
+// platform ignores them as separate parameters then.
 type ListOptions struct {
-	// Type filters by managed object type. With a Query it is folded into the
-	// query as "(type eq '<Type>')", because the platform ignores the type
-	// parameter when query is set.
-	Type string `url:"type,omitempty"`
-	// FragmentType filters by fragment. With a Query it is folded into the
-	// query as "has(<FragmentType>)".
+	Type         string `url:"type,omitempty"`
 	FragmentType string `url:"fragmentType,omitempty"`
 	Query        string `url:"query,omitempty"`
 
@@ -81,9 +79,8 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// List returns a page of managed objects matching opt's query. The query
-// is passed through as it is, except that Type and FragmentType are folded into
-// it (the platform ignores them next to query); the resolver and
+// List returns a page of managed objects matching opt's query. It is thin (the
+// query is passed through as-is, like devices.List); the resolver and
 // ScopeToDeviceProfiles are responsible for restricting results to device
 // profiles.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
