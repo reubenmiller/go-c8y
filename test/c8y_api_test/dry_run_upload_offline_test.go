@@ -62,6 +62,7 @@ func uploadFile() core.UploadFileOptions {
 }
 
 func TestDryRunUpload_ReportsTheUploadAndSendsNothing(t *testing.T) {
+	testcore.SkipLive(t) // the fake server counts the requests which reach it
 	cases := map[string]struct {
 		run      func(ctx context.Context, c *api.Client) (dryRun bool, err error)
 		wantPath string // the path of the write after the upload
@@ -120,6 +121,7 @@ func TestDryRunUpload_ReportsTheUploadAndSendsNothing(t *testing.T) {
 }
 
 func TestRealUploadAndWrite_UploadsOnceWithoutApprovingTheUpload(t *testing.T) {
+	testcore.SkipLive(t) // creates data, and the fake server counts the requests
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	srv.ResetRequests()
 

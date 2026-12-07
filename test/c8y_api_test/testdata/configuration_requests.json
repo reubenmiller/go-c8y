@@ -67,7 +67,7 @@
   ],
   "create with a file (dry run)": [
     {
-      "Method": "POST",
+      "Method": "DRY POST",
       "Path": "/inventory/binaries",
       "Query": "",
       "Accept": "application/json",
@@ -80,7 +80,7 @@
       "Query": "",
       "Accept": "application/json",
       "Type": "application/json",
-      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"{host}/inventory/binaries/{id}\"}"
     }
   ],
   "delete by id with forceCascade true": [
@@ -107,7 +107,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -125,7 +125,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -143,7 +143,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects/12345",
-      "Query": "skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true",
+      "Query": "skipChildrenNames=true&withChildren=true&withGroups=true",
       "Accept": "application/json",
       "Type": "",
       "Body": ""
@@ -153,7 +153,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects/12345",
-      "Query": "skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true",
+      "Query": "skipChildrenNames=true&withChildren=true&withGroups=true",
       "Accept": "application/json",
       "Type": "",
       "Body": ""
@@ -163,7 +163,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -181,7 +181,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -199,7 +199,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
+      "Query": "pageSize=1&query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -217,7 +217,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
+      "Query": "pageSize=1&query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -235,7 +235,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump') $orderby=name",
+      "Query": "pageSize=2000&query=$filter=(type eq 'c8y_ConfigurationDump') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -255,7 +255,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=2000\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
+      "Query": "pageSize=2000&query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump')) $orderby=_id asc",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -275,7 +275,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=2000\u0026query=$filter=(type eq 'c8y_ConfigurationDump')",
+      "Query": "pageSize=2000&query=$filter=(type eq 'c8y_ConfigurationDump')",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -295,7 +295,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "currentPage=2\u0026pageSize=5\u0026query=$filter=(has(c8y_Foo)) and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text') $orderby=creationTime.date desc\u0026skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true\u0026withTotalElements=true\u0026withTotalPages=true",
+      "Query": "currentPage=2&pageSize=5&query=$filter=(has(c8y_Foo)) and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text') $orderby=creationTime.date desc&skipChildrenNames=true&withChildren=true&withGroups=true&withTotalElements=true&withTotalPages=true",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -305,7 +305,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects",
-      "Query": "currentPage=2\u0026pageSize=5\u0026query=$filter=(has(c8y_Foo)) and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text') $orderby=creationTime.date desc\u0026skipChildrenNames=true\u0026withChildren=true\u0026withGroups=true\u0026withTotalElements=true\u0026withTotalPages=true",
+      "Query": "currentPage=2&pageSize=5&query=$filter=(has(c8y_Foo)) and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text') $orderby=creationTime.date desc&skipChildrenNames=true&withChildren=true&withGroups=true&withTotalElements=true&withTotalPages=true",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -315,7 +315,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=5\u0026query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')) $orderby=_id asc",
+      "Query": "pageSize=5&query=$filter=(_id gt '0' and (type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')) $orderby=_id asc",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -325,7 +325,7 @@
     {
       "Method": "DRY GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=5\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')",
+      "Query": "pageSize=5&query=$filter=(type eq 'c8y_ConfigurationDump') and (configurationType eq 'agent') and (name eq 'my config') and (deviceType eq 'c8y_Linux') and (description eq 'some text')",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -355,7 +355,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -373,7 +373,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -391,7 +391,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -425,13 +425,13 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1\u0026query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
     },
     {
-      "Method": "POST",
+      "Method": "DRY POST",
       "Path": "/inventory/binaries",
       "Query": "",
       "Accept": "application/json",
@@ -444,15 +444,7 @@
       "Query": "",
       "Accept": "application/json",
       "Type": "application/json",
-      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
-    },
-    {
-      "Method": "DRY POST",
-      "Path": "/inventory/managedObjects/101/childAdditions",
-      "Query": "",
-      "Accept": "",
-      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
-      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"{host}/inventory/binaries/{id}\"}"
     }
   ],
   "update with a file": [
@@ -483,7 +475,7 @@
   ],
   "update with a file (dry run)": [
     {
-      "Method": "POST",
+      "Method": "DRY POST",
       "Path": "/inventory/binaries",
       "Query": "",
       "Accept": "application/json",
@@ -496,15 +488,7 @@
       "Query": "",
       "Accept": "application/json",
       "Type": "application/json",
-      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://example.invalid/inventory/binaries/103\"}"
-    },
-    {
-      "Method": "DRY POST",
-      "Path": "/inventory/managedObjects/12345/childAdditions",
-      "Query": "",
-      "Accept": "",
-      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
-      "Body": "{\"managedObject\":{\"id\":\"103\"}}\n"
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"{host}/inventory/binaries/{id}\"}"
     }
   ]
 }
