@@ -41,6 +41,8 @@ Source: the round 6 request of 2026-12-07; an offline probe against a recording 
 
 ## Questions for the maintainer
 
+Answered on 2026-12-07: **Q1 (b)**. PR 6b is part of round 6.
+
 **Q1. Should a dry run upload the file of `configuration.Update`, and of `configuration.Create` and `firmwareitems.Create` with a `Body`?**
 
 Today `repoitem.UploadAndSetURL` (pkg/c8y/api/repository/internal/repoitem/repoitem.go:205) calls `binaries.Create` with `ctxhelpers.ResolutionContext(ctx)`, which clears the dry run, the deferred execution and the request approver. In a dry run the binary is created in the tenant. Its url is written into the reported PUT or POST, and the binary is never linked, so it is orphaned. The godoc justifies this: "the url of the item must reference an uploaded binary for the rendered request to be meaningful". `TestDryRunSendsNothing` lists `configuration.Update` as permanent (pkg/c8y/api/service_shape_status_test.go:336). The spec "Dry run is pure" (result-semantics) has no exception. `managedobjects.CreateWithBinary`, which `configuration.Create` uses without a `Body`, already reports the upload and does not send it.
