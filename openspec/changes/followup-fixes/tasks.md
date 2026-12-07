@@ -43,15 +43,15 @@ Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR 
 
 ## 5f. Inventory filters with a query (SDK PR 5f, size M)
 
-- [ ] 5f.1 B5: the live matrix test (parameters x {`q`, `query`}) and the deterministic `text` check in test/c8y_api_test; it runs in the PR's `test-live` job (no manual run against a tenant); copy its log into the PR description
-- [ ] 5f.2 B5: one fold helper; `agents.List`, and `managedobjects.List` and `Count` with `DeviceQuery`, fold `Type` and `FragmentType` into `q`; dry-run tests
-- [ ] 5f.3 B5: apply the outcome rules of design.md D5 to every parameter the matrix measures (fold, keep, or validation error); turn the `text` log into an assertion
-- [ ] 5f.4 B5 (depends on the matrix): if `text` is ignored with `q`, remove `devices.ListOptions.Text` (**BREAKING**) and point its godoc users to `ManagedObjects.List`; otherwise document it
-- [ ] 5f.5 Offline tests for the service-shape list scenarios; docs/API_DESIGN.md (inventory family) and the options godoc; CHANGELOG; docs/ROADMAP_AFTER_V2.md drops the `q` open question
+- [x] 5f.1 B5: the live matrix test (parameters x {`q`, `query`}) and the deterministic `text` check in test/c8y_api_test; it runs in the PR's `test-live` job (no manual run against a tenant); copy its log into the PR description
+- [x] 5f.2 B5: one fold helper; `agents.List`, and `managedobjects.List` and `Count` with `DeviceQuery`, fold `Type` and `FragmentType` into `q`; dry-run tests
+- [x] 5f.3 B5: apply the outcome rules of design.md D5 to every parameter the matrix measures (fold, keep, or validation error); turn the `text` log into an assertion
+- [x] 5f.4 B5 (depends on the matrix): if `text` is ignored with `q`, remove `devices.ListOptions.Text` (**BREAKING**) and point its godoc users to `ManagedObjects.List`; otherwise document it
+- [x] 5f.5 Offline tests for the service-shape list scenarios; docs/API_DESIGN.md (inventory family) and the options godoc; CHANGELOG; docs/ROADMAP_AFTER_V2.md drops the `q` open question
 
 ## 5f (CLI). Pin (CLI PR 5f, size S)
 
-- [ ] 5f.6 Pin the SDK PR 5f head; a test that `agents list`, `inventory list`, `inventory count` and `inventory find` never pass a filter together with `Query` or `DeviceQuery`; if 5f.4 removed `devices.ListOptions.Text`, confirm the CLI never set it; offline suites with no expectation changes
+- [x] 5f.6 Pin the SDK PR 5f head; a test that `agents list`, `inventory list`, `inventory count` and `inventory find` never pass a filter together with `Query` or `DeviceQuery`; if 5f.4 removed `devices.ListOptions.Text`, confirm the CLI never set it; offline suites with no expectation changes
 
 ## 5g. Doc comments everywhere (SDK PR 5g, size M, docs only; may be split by package group)
 

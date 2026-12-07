@@ -43,6 +43,5 @@ Round 5 took over the open questions of round 4:
 
 - **Resend of a POST after a 401**: Q1 of `followup-fixes` (recommended: keep for v2.0.0, opt-in afterwards, listed above).
 - **Exit code of a terminal realtime error in the CLI**: Q2 of `followup-fixes` (recommended: exit code 100).
-- **`q` combined with other device filters**: answered for `type` and `fragmentType` by the round 4 live test (ignored, so `Devices.List` folds them); `followup-fixes` PR 5f measures the other filters with a live matrix and applies the fold to `agents.List` and `managedobjects.List`.
 
 New in round 5: Q3 of `followup-fixes` (the no-reference upserts as permanent exceptions to R7) and Q4 of `compile-cost` (which `Result` methods become package functions).

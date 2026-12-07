@@ -433,6 +433,10 @@ func (s *Service) Delete(ctx context.Context, id string, opt DeleteOptions) op.R
 }
 
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
+	opt, err := opt.withQueryFilters()
+	if err != nil {
+		return op.Failed[jsonmodels.ManagedObject](err, false)
+	}
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
@@ -440,6 +444,10 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // (GET /inventory/managedObjects/count). The endpoint answers with a bare
 // integer body, which is parsed into the result.
 func (s *Service) Count(ctx context.Context, opt ListOptions) op.Result[int64] {
+	opt, err := opt.withQueryFilters()
+	if err != nil {
+		return op.Failed[int64](err, false)
+	}
 	return httpcore.Execute(ctx, s.countB(opt), parseCount)
 }
 
