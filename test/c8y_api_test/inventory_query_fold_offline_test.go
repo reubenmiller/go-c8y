@@ -6,8 +6,12 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/smartgroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -137,4 +141,70 @@ func TestDevicesList_RejectsIDs(t *testing.T) {
 	assert.Nil(t, res.Request)
 	assert.Contains(t, res.Err.Error(), "IDs")
 	assert.Contains(t, res.Err.Error(), "Query")
+}
+
+func TestDevicesFind_FoldsFiltersIntoQuery(t *testing.T) {
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	ctx := api.WithDryRun(context.Background(), true)
+
+	res := client.Devices.Find(ctx, devices.FindOptions{Query: "$filter=(name eq 'a*')", Type: "myType", FragmentType: "c8y_X"})
+	require.NoError(t, res.Err)
+	q := res.Request.URL.Query()
+	assert.Equal(t, "$filter=((name eq 'a*')) and (type eq 'myType') and has(c8y_X)", q.Get("query"))
+	assert.False(t, q.Has("type"))
+	assert.False(t, q.Has("fragmentType"))
+
+	// without a query nothing is folded and the parameters are sent as they are
+	res = client.Devices.Find(ctx, devices.FindOptions{Type: "myType", IDs: []string{"1"}})
+	require.NoError(t, res.Err)
+	q = res.Request.URL.Query()
+	assert.Equal(t, "myType", q.Get("type"))
+	assert.Equal(t, "1", q.Get("ids"))
+	assert.False(t, q.Has("query"))
+}
+
+func TestDevicesFind_RejectsIDsWithQuery(t *testing.T) {
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	ctx := api.WithDryRun(context.Background(), true)
+
+	res := client.Devices.Find(ctx, devices.FindOptions{Query: "$filter=(name eq 'a*')", IDs: []string{"1", "2"}})
+	require.Error(t, res.Err)
+	assert.Equal(t, op.StatusFailed, res.Status)
+	assert.Nil(t, res.Request, "no request is made")
+	assert.Contains(t, res.Err.Error(), "IDs")
+	assert.Contains(t, res.Err.Error(), "Query")
+}
+
+func TestGroupLists_FoldTypeAndFragmentTypeIntoQuery(t *testing.T) {
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	ctx := api.WithDryRun(context.Background(), true)
+
+	const query = "$filter=(name eq 'g*')"
+	const folded = "$filter=((name eq 'g*')) and (type eq 'myType') and has(c8y_X)"
+	for name, list := range map[string]func(query string) op.Result[jsonmodels.ManagedObject]{
+		"devicegroups": func(q string) op.Result[jsonmodels.ManagedObject] {
+			return client.DeviceGroups.List(ctx, devicegroups.ListOptions{Query: q, Type: "myType", FragmentType: "c8y_X"})
+		},
+		"deviceprofiles": func(q string) op.Result[jsonmodels.ManagedObject] {
+			return client.DeviceProfiles.List(ctx, deviceprofiles.ListOptions{Query: q, Type: "myType", FragmentType: "c8y_X"})
+		},
+		"smartgroups": func(q string) op.Result[jsonmodels.ManagedObject] {
+			return client.SmartGroups.List(ctx, smartgroups.ListOptions{Query: q, Type: "myType", FragmentType: "c8y_X"})
+		},
+	} {
+		res := list(query)
+		require.NoError(t, res.Err, name)
+		q := res.Request.URL.Query()
+		assert.Equal(t, folded, q.Get("query"), name)
+		assert.False(t, q.Has("type"), name)
+		assert.False(t, q.Has("fragmentType"), name)
+
+		// without a query the parameters are sent as they are
+		res = list("")
+		require.NoError(t, res.Err, name)
+		q = res.Request.URL.Query()
+		assert.Equal(t, "myType", q.Get("type"), name)
+		assert.Equal(t, "c8y_X", q.Get("fragmentType"), name)
+		assert.False(t, q.Has("query"), name)
+	}
 }

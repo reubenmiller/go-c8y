@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -69,7 +70,12 @@ func ByName(name string) string { return "name:" + name }
 // expression (e.g. from model.InventoryQuery); restrict it to device groups
 // with ScopeToGroups when the caller has not already done so.
 type ListOptions struct {
-	Type         string `url:"type,omitempty"`
+	// Type filters by managed object type. With a Query it is folded into the
+	// query as "(type eq '<Type>')", because the platform ignores the type
+	// parameter when query is set.
+	Type string `url:"type,omitempty"`
+	// FragmentType filters by fragment. With a Query it is folded into the
+	// query as "has(<FragmentType>)".
 	FragmentType string `url:"fragmentType,omitempty"`
 	Query        string `url:"query,omitempty"`
 
@@ -77,10 +83,23 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// List returns a page of managed objects matching opt's query. It is thin (the
-// query is passed through as-is, like devices.List); the resolver and
+// folded returns the options with Type and FragmentType folded into the query
+// when a query is set: the platform ignores them as separate parameters then.
+func (opt ListOptions) folded() ListOptions {
+	if opt.Query == "" {
+		return opt
+	}
+	opt.Query = inventoryfold.Fold(opt.Query, inventoryfold.Filters{Type: opt.Type, FragmentType: opt.FragmentType})
+	opt.Type, opt.FragmentType = "", ""
+	return opt
+}
+
+// List returns a page of managed objects matching opt's query. The query
+// is passed through as it is, except that Type and FragmentType are folded into
+// it (the platform ignores them next to query); the resolver and
 // ScopeToGroups are responsible for restricting results to device groups.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
+	opt = opt.folded()
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
