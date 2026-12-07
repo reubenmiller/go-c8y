@@ -1,8 +1,16 @@
 // Package inventoryfold keeps the inventory list filters that the platform
 // drops when a query parameter ("q" or "query") is sent with them. The live
-// matrix test TestLive_InventoryQueryMatrix records which filters are dropped:
-// type, fragmentType, owner, childDeviceId and ids are ignored with a query;
-// text and onlyRoots are applied.
+// matrix test TestLive_InventoryQueryMatrix measures every filter of GET
+// /inventory/managedObjects with q and with query, each with a control request
+// without a query, and each filter is handled one way:
+//
+//   - type, fragmentType and owner are ignored with a query and the query
+//     language can express them: Fold turns them into conditions.
+//   - ids, childDeviceId, childAdditionId and childAssetId are ignored with a
+//     query and have no query-language condition (the reference paths of the
+//     child objects match nothing): Reject fails the call before the request.
+//   - text and onlyRoots are applied together with a query: they are sent as
+//     they are, and this package does not see them.
 package inventoryfold
 
 import (

@@ -582,7 +582,17 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 The inventory family (managed objects, devices, agents, device groups, device profiles, smart groups, the child services and the repository services) has R1 and the get-or-create and upsert methods of R7: `Create(ctx, managedobjects.CreateOptions{Body: body})` is the raw form (typed `Name`, `Type` and `Fragments` go over the `Body`), and `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` take the lookup as `ref` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `softwareitems.ByName`, `firmwareversions.ByVersion`, ...) and what `Create` would send as `opt`.
 
-An inventory list that is sent with a query folds the filters the platform ignores into it. The live matrix `TestLive_InventoryQueryMatrix` shows that `type`, `fragmentType`, `owner`, `childDeviceId` and `ids` have no effect next to `q` or `query`, while `text` and `onlyRoots` do. So `Devices.List` (which always sends `q`), `Agents.List` with a `Query`, and `ManagedObjects.List` and `Count` with `Query` or `DeviceQuery` turn `Type`, `FragmentType` and (managed objects) `Owner` into conditions of the query, and fail without a request when `IDs` or `ChildDeviceID` (no query language condition) is set with it.
+An inventory list that is sent with a query folds the filters the platform ignores into it. The live matrix `TestLive_InventoryQueryMatrix` sends every filter of GET /inventory/managedObjects with `q` and with `query`, each with a control request without a query, and the platform ignores `type`, `fragmentType`, `owner`, `childDeviceId`, `childAdditionId`, `childAssetId` and `ids` next to a query, while `text` and `onlyRoots` are applied. A query-language condition on the child references (`childAdditions.references.managedObject.id eq '<id>'` and the same for assets and devices) matches nothing, so the child filters and `ids` cannot be folded.
+
+| Method | `Type`, `FragmentType` | `Owner` | `IDs`, `ChildDeviceID`, `ChildAdditionID`, `ChildAssetID` | `Text`, `OnlyRoots` |
+|---|---|---|---|---|
+| `Devices.List`, `ListAll` (always send `q`) | folded | not a field | `IDs` fails | sent |
+| `Devices.Find` with a `Query` | folded | not a field | `IDs` fails | not fields |
+| `Agents.List`, `ListAll` with a `Query` | folded | not a field | not fields | not fields |
+| `ManagedObjects.List`, `ListAll`, `Count` with `Query` or `DeviceQuery` | folded | folded | each fails | sent |
+| `DeviceGroups`, `DeviceProfiles`, `SmartGroups` `List`, `ListAll` with a `Query` | folded | not a field | not fields | not fields |
+
+A method that fails returns `op.Failed` with an error that names the field and the query field and sends no request. Without a query every filter is sent as it is. `TestAPISurfaceRules` fails when an options type with a query field and a filter field has no `inventoryfold` call in its package (the Digital Twin Manager options are permanent exceptions: another API with its own query).
 
 The time series and file services (alarms, events, measurements, operations, binaries, event binaries, bulk operations and audit records) have R1 too: `Get`, `Delete` and `Download` take an empty `GetOptions`, `DeleteOptions` or `DownloadOptions`, `Update` takes `UpdateOptions{Body: body}`, and the `CreateOptions` of alarms, events, measurements and operations have a `Body` over which the typed fields (`Source`, `Type`, `Text`, ...) are applied (`alarms.Upsert(ctx, opt)` takes the same options and has no `ref`). The uploads of binaries and event binaries take `CreateOptions` and `UpdateOptions`, which have the fields of `core.UploadFileOptions`.
 

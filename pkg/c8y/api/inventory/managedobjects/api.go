@@ -150,9 +150,15 @@ type ListOptions struct {
 	OnlyRoots bool `url:"onlyRoots,omitempty"`
 
 	// ChildAdditionID lists the managed objects that have the given child addition.
+	// The platform ignores it when a query is sent and the query language has
+	// no condition for it (measured by TestLive_InventoryQueryMatrix), so List
+	// and Count fail with Query or DeviceQuery set.
 	ChildAdditionID string `url:"childAdditionId,omitempty"`
 
 	// ChildAssetID lists the managed objects that have the given child asset.
+	// The platform ignores it when a query is sent and the query language has
+	// no condition for it (measured by TestLive_InventoryQueryMatrix), so List
+	// and Count fail with Query or DeviceQuery set.
 	ChildAssetID string `url:"childAssetId,omitempty"`
 
 	// ChildDeviceID lists the managed objects that have the given child device.
@@ -179,8 +185,10 @@ type ListOptions struct {
 
 // withQueryFilters prepares opt for a request. When a query (Query or
 // DeviceQuery) is set, the platform ignores Type, FragmentType and Owner as
-// separate parameters, so they are folded into each query that is set; IDs and
-// ChildDeviceID cannot be expressed in the query and are rejected. Without a
+// separate parameters, so they are folded into each query that is set; IDs,
+// ChildDeviceID, ChildAdditionID and ChildAssetID cannot be expressed in the
+// query (the live matrix measured them as ignored, and no query condition on
+// the child references selects the parent) and are rejected. Without a
 // query the options are returned unchanged. No request is made on error.
 func (opt ListOptions) withQueryFilters() (ListOptions, error) {
 	if opt.Query == "" && opt.DeviceQuery == "" {
@@ -196,6 +204,8 @@ func (opt ListOptions) withQueryFilters() (ListOptions, error) {
 	if err := inventoryfold.Reject(field,
 		inventoryfold.Unsupported{Field: "IDs", Set: len(opt.IDs) > 0},
 		inventoryfold.Unsupported{Field: "ChildDeviceID", Set: opt.ChildDeviceID != ""},
+		inventoryfold.Unsupported{Field: "ChildAdditionID", Set: opt.ChildAdditionID != ""},
+		inventoryfold.Unsupported{Field: "ChildAssetID", Set: opt.ChildAssetID != ""},
 	); err != nil {
 		return opt, err
 	}

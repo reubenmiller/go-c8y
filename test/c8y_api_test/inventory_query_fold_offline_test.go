@@ -18,9 +18,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The platform ignores type, fragmentType, owner, childDeviceId and ids when a
-// query is sent (the live matrix TestLive_InventoryQueryMatrix records it), so
-// the lists fold the first three into the query and refuse the other two.
+// The platform ignores type, fragmentType, owner, childDeviceId, childAdditionId,
+// childAssetId and ids when a query is sent (the live matrix
+// TestLive_InventoryQueryMatrix records it), so the lists fold the first three
+// into the query and refuse the other four.
 
 func TestAgentsList_FoldsTypeAndFragmentTypeIntoQuery(t *testing.T) {
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
@@ -87,13 +88,15 @@ func TestManagedObjectsListAndCount_FoldFiltersIntoQuery(t *testing.T) {
 	assert.False(t, res.Request.URL.Query().Has("type"))
 
 	// without a query the parameters are sent as they are
-	res = client.ManagedObjects.List(ctx, managedobjects.ListOptions{Type: "t1", Owner: "me", IDs: []string{"1", "2"}, ChildDeviceID: "5"})
+	res = client.ManagedObjects.List(ctx, managedobjects.ListOptions{Type: "t1", Owner: "me", IDs: []string{"1", "2"}, ChildDeviceID: "5", ChildAdditionID: "6", ChildAssetID: "7"})
 	require.NoError(t, res.Err)
 	q := res.Request.URL.Query()
 	assert.Equal(t, "t1", q.Get("type"))
 	assert.Equal(t, "me", q.Get("owner"))
 	assert.Equal(t, "1,2", q.Get("ids"))
 	assert.Equal(t, "5", q.Get("childDeviceId"))
+	assert.Equal(t, "6", q.Get("childAdditionId"))
+	assert.Equal(t, "7", q.Get("childAssetId"))
 	assert.False(t, q.Has("q"))
 	assert.False(t, q.Has("query"))
 }
@@ -110,7 +113,9 @@ func TestManagedObjectsList_RejectsFiltersThePlatformIgnoresWithQuery(t *testing
 		{"ids with DeviceQuery", managedobjects.ListOptions{DeviceQuery: "$filter=(has(a))", IDs: []string{"1"}}, []string{"IDs", "DeviceQuery"}},
 		{"ids with Query", managedobjects.ListOptions{Query: "$filter=(has(a))", IDs: []string{"1"}}, []string{"IDs", "Query"}},
 		{"childDeviceId with DeviceQuery", managedobjects.ListOptions{DeviceQuery: "$filter=(has(a))", ChildDeviceID: "9"}, []string{"ChildDeviceID", "DeviceQuery"}},
-		{"both", managedobjects.ListOptions{Query: "x", DeviceQuery: "y", IDs: []string{"1"}, ChildDeviceID: "9"}, []string{"IDs and ChildDeviceID", "Query and DeviceQuery"}},
+		{"childAdditionId with Query", managedobjects.ListOptions{Query: "$filter=(has(a))", ChildAdditionID: "7"}, []string{"ChildAdditionID", "Query"}},
+		{"childAssetId with DeviceQuery", managedobjects.ListOptions{DeviceQuery: "$filter=(has(a))", ChildAssetID: "8"}, []string{"ChildAssetID", "DeviceQuery"}},
+		{"both", managedobjects.ListOptions{Query: "x", DeviceQuery: "y", IDs: []string{"1"}, ChildDeviceID: "9", ChildAdditionID: "7", ChildAssetID: "8"}, []string{"IDs and ChildDeviceID and ChildAdditionID and ChildAssetID", "Query and DeviceQuery"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

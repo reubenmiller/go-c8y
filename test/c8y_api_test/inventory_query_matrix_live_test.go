@@ -131,25 +131,25 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 		params  url.Values
 		control string // expected without any query parameter
 		want    string // expected with a query
-		assert  bool   // false: observed and logged only (child filters, decided by the outcome)
+		applied string // what the filter selects when the platform applies it
 	}{
-		{"type", url.Values{"type": {typeA}}, "{A}", ignored, true},
-		{"fragmentType", url.Values{"fragmentType": {fragmentA}}, "{A}", ignored, true},
-		{"text", url.Values{"text": {nameA}}, "", "{A}", true},
-		{"owner", url.Values{"owner": {owner}}, "{}", ignored, true},
-		{"onlyRoots", url.Values{"onlyRoots": {"true"}}, "", "{A,B}", true},
-		{"childDeviceId", url.Values{"childDeviceId": {idC}}, "{A}", ignored, true},
-		{"childAdditionId", url.Values{"childAdditionId": {idD}}, "{A}", "{A}", false},
-		{"childAssetId", url.Values{"childAssetId": {idE}}, "{B}", "{B}", false},
-		{"ids", url.Values{"ids": {idA + "," + idB}}, "{A,B}", ignored, true},
+		{"type", url.Values{"type": {typeA}}, "{A}", ignored, "{A}"},
+		{"fragmentType", url.Values{"fragmentType": {fragmentA}}, "{A}", ignored, "{A}"},
+		{"text", url.Values{"text": {nameA}}, "", "{A}", "{A}"},
+		{"owner", url.Values{"owner": {owner}}, "{}", ignored, "{}"},
+		{"onlyRoots", url.Values{"onlyRoots": {"true"}}, "", "{A,B}", "{A,B}"},
+		{"childDeviceId", url.Values{"childDeviceId": {idC}}, "{A}", ignored, "{A}"},
+		{"childAdditionId", url.Values{"childAdditionId": {idD}}, "{A}", ignored, "{A}"},
+		{"childAssetId", url.Values{"childAssetId": {idE}}, "{B}", ignored, "{B}"},
+		{"ids", url.Values{"ids": {idA + "," + idB}}, "{A,B}", ignored, "{A,B}"},
 	}
 	// verdict of a probe: applied (the subset the filter selects), ignored (no effect) or other
 	verdict := func(got, applied string) string {
 		switch got {
-		case applied:
-			return "applied"
 		case ignored:
 			return "ignored"
+		case applied:
+			return "applied"
 		}
 		return "other"
 	}
@@ -179,27 +179,28 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 			}
 			got := run(params)
 			t.Logf("MATRIX %-15s with %-5s -> %s", p.name, q, got)
-			cell := got + " (" + verdict(got, p.want) + ")"
+			cell := got + " (" + verdict(got, p.applied) + ")"
 			if q == "q" {
 				row.withQ = cell
 			} else {
 				row.withQuery = cell
 			}
-			if p.assert {
-				assert.Equal(t, p.want, got, "%s with %s", p.name, q)
-			}
+			assert.Equal(t, p.want, got, "%s with %s", p.name, q)
 		}
 		rows = append(rows, row)
 	}
 
 	// candidate folds of the child filters: the reference path as a query
-	// condition, logged only; it counts if it returns the subset of the applied
-	// filter with q and with query
+	// condition. It would count if it returned the subset of the applied filter
+	// with q and with query; it returns nothing, so the child filters are
+	// rejected next to a query. If the platform starts to match, this fails and
+	// the filter can be folded instead.
 	for _, c := range []struct{ name, path, id, want string }{
 		{"childAdditions", "childAdditions.references.managedObject.id", idD, "{A}"},
 		{"childAssets", "childAssets.references.managedObject.id", idE, "{B}"},
 		{"childDevices", "childDevices.references.managedObject.id", idC, "{A}"},
 	} {
+		const noMatch = "{}"
 		row := matrixRow{param: c.name + " (candidate)", control: "-", want: c.want}
 		for _, q := range []string{"q", "query"} {
 			cond := "$filter=(" + baseQuery[len("$filter="):] + " and (" + c.path + " eq '" + c.id + "'))"
@@ -209,6 +210,7 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 			if got == c.want {
 				cell += " (matches)"
 			}
+			assert.Equal(t, noMatch, got, "candidate fold of %s with %s matches nothing (a match means the filter can be folded)", c.name, q)
 			if q == "q" {
 				row.withQ = cell
 			} else {
@@ -258,9 +260,18 @@ func TestLive_InventoryQueryMatrix(t *testing.T) {
 			res := client.ManagedObjects.List(ctx, withIDs)
 			require.Error(t, res.Err, "IDs with %s", name)
 			assert.Nil(t, res.Request, "no request is made")
-			withChild := base
-			withChild.ChildDeviceID = idC
-			require.Error(t, client.ManagedObjects.List(ctx, withChild).Err, "ChildDeviceID with %s", name)
+			for field, set := range map[string]func(*managedobjects.ListOptions){
+				"ChildDeviceID":   func(o *managedobjects.ListOptions) { o.ChildDeviceID = idC },
+				"ChildAdditionID": func(o *managedobjects.ListOptions) { o.ChildAdditionID = idD },
+				"ChildAssetID":    func(o *managedobjects.ListOptions) { o.ChildAssetID = idE },
+			} {
+				withChild := base
+				set(&withChild)
+				res := client.ManagedObjects.List(ctx, withChild)
+				require.Error(t, res.Err, "%s with %s", field, name)
+				assert.Contains(t, res.Err.Error(), field)
+				assert.Nil(t, res.Request, "no request is made")
+			}
 		}
 	})
 
