@@ -191,10 +191,7 @@ func (s *Service) Find(ctx context.Context, opt FindOptions) op.Result[jsonmodel
 }
 
 func (s *Service) findB(opt FindOptions) *httpcore.TryRequest {
-	if opt.Query != "" {
-		opt.Query = inventoryfold.Fold(opt.Query, inventoryfold.Filters{Type: opt.Type, FragmentType: opt.FragmentType})
-		opt.Type, opt.FragmentType = "", ""
-	}
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

@@ -81,24 +81,13 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// folded returns the options with Type and FragmentType folded into the query
-// when a query is set: the platform ignores them as separate parameters then.
-func (opt ListOptions) folded() ListOptions {
-	if opt.Query == "" {
-		return opt
-	}
-	opt.Query = inventoryfold.Fold(opt.Query, inventoryfold.Filters{Type: opt.Type, FragmentType: opt.FragmentType})
-	opt.Type, opt.FragmentType = "", ""
-	return opt
-}
-
 // List returns a page of managed objects matching opt's query. The query
 // is passed through as it is, except that Type and FragmentType are folded into
 // it (the platform ignores them next to query); the resolver and
 // ScopeToDeviceProfiles are responsible for restricting results to device
 // profiles.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	opt = opt.folded()
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 

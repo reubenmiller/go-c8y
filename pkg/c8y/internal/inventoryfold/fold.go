@@ -46,6 +46,17 @@ func Fold(query string, f Filters) string {
 	return model.AndFilter(query, q.Filter...)
 }
 
+// FoldTypeAndFragmentType folds typ and fragment into query when a query is
+// set, and returns the query and the two filters to send: the filters are empty
+// then, because the platform ignores them as separate parameters. Without a
+// query nothing changes.
+func FoldTypeAndFragmentType(query, typ, fragment string) (q, t, f string) {
+	if query == "" {
+		return query, typ, fragment
+	}
+	return Fold(query, Filters{Type: typ, FragmentType: fragment}), "", ""
+}
+
 // Unsupported is a list filter that the platform ignores with a query and that
 // the query language cannot express.
 type Unsupported struct {
