@@ -46,7 +46,13 @@ context: |
   4. followup-fixes PR 5g (doc comments; last, so they describe the final API); PR 5h only if Q1 is answered b or c
   5. prepare-v2-release task 4.4 (tag v2.0.0; maintainer decision)
   Open questions Q1-Q4: openspec/changes/followup-fixes/proposal.md and openspec/changes/compile-cost/proposal.md.
+  Round 5 is done and archived (2026-12-07-followup-fixes, 2026-12-07-compile-cost), except prepare-v2-release.
   Deferred and dropped items: docs/ROADMAP_AFTER_V2.md.
+
+  Roadmap round 6 (must land before tagging v2.0.0): query-filter-residue.
+  1. SDK PR 6a (devices.Find and the group lists fold or reject, child filters measured by the live matrix first, the matrix table in the step summary) with CLI PR 6a (pin, guard test)
+  2. SDK PR 6b with CLI PR 6b, only if Q1 (real upload in a dry run) is answered b, c or d
+  Open question Q1: openspec/changes/query-filter-residue/proposal.md.
 
 rules:
   proposal:
