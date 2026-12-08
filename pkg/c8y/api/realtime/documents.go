@@ -22,7 +22,7 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 	return jsondoc.New(b)
 }
 
-// RealtimeAction returns the action that triggered the message (e.g. CREATE).
+// RealtimeAction returns the action that triggered the message (for example stream.ActionCreate).
 func (d StreamData[T]) RealtimeAction() string { return d.Action }
 
 // SubscribeStream subscribes to one or more channel patterns (e.g.

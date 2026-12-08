@@ -61,3 +61,41 @@ func TestMeasurementValue_NotANumberFailsToMarshal(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+// The builder gives the same create body as the hand-nested maps it replaces.
+func TestMeasurementFragment_SameBodyAsNestedMaps(t *testing.T) {
+	base := []byte(`{"source":{"id":"1"},"type":"c8y_Test"}`)
+	cases := []struct {
+		name    string
+		builder Fragment
+		maps    Fragment
+	}{
+		{
+			name:    "one series",
+			builder: MeasurementValue("c8y_Temperature", "T", 21.5, "C"),
+			maps:    Frag("c8y_Temperature", map[string]any{"T": map[string]any{"value": 21.5, "unit": "C"}}),
+		},
+		{
+			name:    "two series",
+			builder: Series("c8y_Power").Value("L1", 1.2, "kW").Value("L2", 1e21, "kW"),
+			maps: Frag("c8y_Power", map[string]any{
+				"L1": map[string]any{"value": 1.2, "unit": "kW"},
+				"L2": map[string]any{"value": 1e21, "unit": "kW"},
+			}),
+		},
+		{
+			name:    "no unit",
+			builder: MeasurementValue("c8y_Counter", "N", 3, ""),
+			maps:    Frag("c8y_Counter", map[string]any{"N": map[string]any{"value": 3.0}}),
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := MergeFragments(base, []Fragment{c.builder})
+			require.NoError(t, err)
+			want, err := MergeFragments(base, []Fragment{c.maps})
+			require.NoError(t, err)
+			assert.JSONEq(t, string(want), string(got))
+		})
+	}
+}

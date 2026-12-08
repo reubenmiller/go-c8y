@@ -602,7 +602,7 @@ type AlarmStream = stream.Stream[realtime.StreamData[jsonmodels.Alarm]]
 
 // SubscribeStreamOptions filter and limit the stream of SubscribeStream:
 // Actions keeps only the messages with one of these realtime actions (for
-// example "CREATE"), MaxMessages ends the stream after that many messages. Items
+// example stream.ActionCreate), MaxMessages ends the stream after that many messages. Items
 // and Documents both apply them. It is [stream.Options].
 type SubscribeStreamOptions = stream.Options
 

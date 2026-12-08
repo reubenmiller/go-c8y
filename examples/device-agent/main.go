@@ -30,6 +30,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 )
 
 func main() {
@@ -56,15 +57,16 @@ func main() {
 
 func run(ctx context.Context, client *api.Client, device string) error {
 	// Subscribe before the list of pending operations is read, so an operation
-	// created in between is not missed. CREATE is the action of a new operation.
+	// created in between is not missed. stream.ActionCreate is the action of a new
+	// operation.
 	subscription := client.Operations.SubscribeStream(ctx, device, operations.SubscribeStreamOptions{
-		Actions: []string{"CREATE"},
+		Actions: []string{stream.ActionCreate},
 	})
 	if subscription.Err != nil {
 		return fmt.Errorf("could not subscribe: %w", subscription.Err)
 	}
-	stream := subscription.Data
-	defer stream.Close()
+	subscribed := subscription.Data
+	defer subscribed.Close()
 
 	// An operation can arrive twice (listed and streamed): handle it once.
 	handled := map[string]bool{}
@@ -88,7 +90,7 @@ func run(ctx context.Context, client *api.Client, device string) error {
 	}
 
 	slog.Info("waiting for operations", "device", device)
-	for message, err := range stream.Items() {
+	for message, err := range subscribed.Items() {
 		if err != nil {
 			return fmt.Errorf("the subscription failed: %w", err)
 		}
@@ -97,7 +99,7 @@ func run(ctx context.Context, client *api.Client, device string) error {
 		}
 	}
 	// the stream ends without an error when the context is cancelled
-	return stream.Err()
+	return subscribed.Err()
 }
 
 // handleOperation runs one operation and reports EXECUTING and then the result.
