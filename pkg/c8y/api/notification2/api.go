@@ -613,7 +613,8 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 // connected. It sends no request and has no dry-run logic: a caller which
 // connects under a dry-run context gets a live stream.
 //
-// A failed unsubscribe is logged with the logger of the client. Close the
+// A failed unsubscribe is logged with the logger of the client (not when the
+// client already stopped). Close the
 // stream to unsubscribe and close the client; cancelling ctx stops
 // the stream too. When the client stops because the platform rejected the
 // subscription (see [notification2.ErrSubscriptionRejected]), Items yields the
@@ -657,7 +658,7 @@ func StreamClient(ctx context.Context, client *notification2.Client, opt stream.
 		stopForwarding()
 		// Unsubscribe from the realtime channel, then stop the client's
 		// goroutines.
-		if err := client.Unsubscribe(); err != nil {
+		if err := client.Unsubscribe(); err != nil && !errors.Is(err, notification2.ErrClientClosed) {
 			client.Logger().Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = client.Close()

@@ -375,7 +375,7 @@ func (c *Client) isClosed() bool {
 // stopWorker closes the websocket and stops the read worker, keeping the
 // client usable for a reconnect.
 func (c *Client) stopWorker() {
-	if err := c.disconnect(); err != nil {
+	if err := c.disconnect(); err != nil && !errors.Is(err, net.ErrClosed) {
 		c.log().Warn("Failed to disconnect", "err", err)
 	}
 	c.mtx.Lock()
