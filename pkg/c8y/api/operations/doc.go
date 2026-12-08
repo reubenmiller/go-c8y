@@ -16,4 +16,40 @@
 //		Fragments:   []model.Fragment{model.Frag("c8y_Restart", map[string]any{})},
 //	})
 //	fmt.Println(created.Data.ID(), created.Err)
+//
+// # Wait for an operation
+//
+// Wait reads an operation until it has the status you want (SUCCESSFUL by
+// default). It waits one second, then two, up to ten, between two reads; set
+// WaitOptions.Interval and MaxInterval to change that. The context is the only
+// deadline. An operation which ends FAILED gives an error for which
+// errors.Is(err, operations.ErrFailed) is true, and errors.As gives the
+// *WaitError with the failure reason:
+//
+//	done := client.Operations.Wait(ctx, created.Data.ID(), operations.WaitOptions{})
+//	var failed *operations.WaitError
+//	if errors.As(done.Err, &failed) {
+//		fmt.Println("the device said:", failed.FailureReason)
+//	}
+//
+// Count returns the number of operations which match a filter (it sends
+// pageSize=1 and withTotalPages=true, the platform has no count endpoint).
+//
+// # Device agent
+//
+// A program which plays the part of a device receives its operations and
+// reports the result. The order matters:
+//
+//  1. Subscribe to the operations of the device with SubscribeStream, with
+//     Actions set to stream.ActionCreate.
+//  2. List the PENDING operations of the device with ListAll. Subscribing first
+//     means an operation created between the two steps is not missed.
+//  3. Handle each operation id once: an operation can be listed and streamed.
+//  4. Set the status EXECUTING with Update. If that fails, do not run it.
+//  5. Run the operation, then set SUCCESSFUL, or FAILED with a FailureReason.
+//  6. Report the final status with a context which a cancel does not end
+//     (context.WithoutCancel with a timeout), so that stopping the agent does not
+//     lose the result.
+//
+// The program examples/device-agent in the repository follows these steps.
 package operations

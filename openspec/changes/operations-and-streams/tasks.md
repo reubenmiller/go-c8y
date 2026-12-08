@@ -2,11 +2,11 @@ This change is third in round 7 (openspec/config.yaml). It starts after the name
 
 ## 7e. Wait, Count, GetOrCreate (SDK PR 7e, size M; no CLI PR)
 
-- [ ] 7e.1 (Q4) `operations.WaitOptions`, `Service.Wait`, `*WaitError`, `ErrFailed`; `types.OperationStatus.IsTerminal()`; the non-generic `httpcore.pollUntil` (design.md D1)
-- [ ] 7e.2 (Q4) `CountOptions` (alias of `ListOptions`) and `Count` for events, measurements and operations; the non-generic `httpcore.ExecuteTotal`; `core.ErrNoTotal` (design.md D2)
-- [ ] 7e.3 (Q4) `lookup.Family.GetOrCreate` and `GetOrCreate` on agents, devicegroups, deviceprofiles and smartgroups, with the defaults of each `Create` (design.md D3); `TestServiceShape` passes with no new exception entry
-- [ ] 7e.4 (Q4) Offline tests for every scenario of the operation-wait spec and the service-shape delta (the list in design.md, test strategy); `TestCompiledFunctionBudget` unchanged; `go test -race ./pkg/...`, `TEST_MODE=offline go test ./test/c8y_api_test/...`
-- [ ] 7e.5 Docs: the "Device agent" section of the operations package doc and examples/device-agent (design.md D6); the operations Example (create, then `Wait`) with its hidden `TestExample`; godoc of `Count` (one page per item, the platform counts) and `GetOrCreate` (scoped lookup, the race of two callers); docs/API_DESIGN.md:585 (which services have get-or-create; no inventory `Upsert` yet); README feature list; CHANGELOG
+- [x] 7e.1 (Q4) `operations.WaitOptions`, `Service.Wait`, `*WaitError`, `ErrFailed`; `types.OperationStatus.IsTerminal()`; the non-generic `httpcore.pollUntil` (design.md D1)
+- [x] 7e.2 (Q4) `CountOptions` (alias of `ListOptions`) and `Count` for events, measurements and operations; the non-generic `httpcore.ExecuteTotal`; `core.ErrNoTotal` (design.md D2)
+- [x] 7e.3 (Q4) `lookup.Family.GetOrCreate` and `GetOrCreate` on agents, devicegroups, deviceprofiles and smartgroups, with the defaults of each `Create` (design.md D3); `TestServiceShape` passes with no new exception entry
+- [x] 7e.4 (Q4) Offline tests for every scenario of the operation-wait spec and the service-shape delta (the list in design.md, test strategy); `TestCompiledFunctionBudget` unchanged; `go test -race ./pkg/...`, `TEST_MODE=offline go test ./test/c8y_api_test/...`
+- [x] 7e.5 Docs: the "Device agent" section of the operations package doc and examples/device-agent (design.md D6); the operations Example (create, then `Wait`) with its hidden `TestExample`; godoc of `Count` (one page per item, the platform counts) and `GetOrCreate` (scoped lookup, the race of two callers); docs/API_DESIGN.md:585 (which services have get-or-create; no inventory `Upsert` yet); README feature list; CHANGELOG
 
 ## 7f. Notification 2.0 terminal error and StreamClient (SDK PR 7f, size S-M)
 

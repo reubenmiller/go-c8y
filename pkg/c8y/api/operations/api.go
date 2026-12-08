@@ -53,32 +53,35 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 //   - "ext:c8y_Serial:ABC123" - lookup by external ID
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Operation] {
-	// Resolve DeviceID if it contains a resolver scheme
-	if opt.DeviceID != "" && s.deviceResolver != nil {
-		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.DeviceID, nil)
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.Operation](err)
-		}
-		opt.DeviceID = resolvedID
-	}
-
-	// Resolve AgentID if it contains a resolver scheme
-	if opt.AgentID != "" && s.deviceResolver != nil {
-		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.AgentID, nil)
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.Operation](err)
-		}
-		opt.AgentID = resolvedID
+	opt, err := s.resolveDevices(ctx, opt)
+	if err != nil {
+		return httpcore.FailedBefore[jsonmodels.Operation](err)
 	}
 
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewOperation)
 }
 
-// ListAll returns an iterator for all operations
+// resolveDevices resolves opt.DeviceID and opt.AgentID when they are resolver
+// strings.
+func (s *Service) resolveDevices(ctx context.Context, opt ListOptions) (ListOptions, error) {
+	if s.deviceResolver == nil {
+		return opt, nil
+	}
+	// Resolve for real, even under dry run or deferred execution.
+	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
+	for _, ref := range []*string{&opt.DeviceID, &opt.AgentID} {
+		if *ref == "" {
+			continue
+		}
+		id, err := s.deviceResolver.ResolveID(resolutionCtx, *ref, nil)
+		if err != nil {
+			return opt, err
+		}
+		*ref = id
+	}
+	return opt, nil
+}
+
 // ListAll returns an iterator for all operations. By default it uses the
 // time-window keyset optimisation (cursoring on creationTime); set
 // ListOptions.Strategy to override.

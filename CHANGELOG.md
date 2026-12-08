@@ -19,6 +19,24 @@ Part 7f of the change `openspec/changes/operations-and-streams` (round 7, questi
 | A stream whose subscription was deleted or whose upgrade was refused retried forever and `Items` never ended | `Items` yields an error that wraps `notification2.ErrSubscriptionRejected` once; create the subscription again and use a new client |
 | Own forwarder around `notification2.NewStream` for a connected client | `notification2.StreamClient(ctx, nc, stream.Options{})` |
 
+### Wait, Count and GetOrCreate
+
+Part 7e of the change `openspec/changes/operations-and-streams` (round 7, question Q4 answered (a)). Everything here is new API; no request of an existing method changes. The CLI (go-c8y-cli v3) needs no code change.
+
+* New: `Operations.Wait(ctx, id, operations.WaitOptions{})` reads an operation until it has one of the wanted statuses (SUCCESSFUL by default). The wait starts at `Interval` (1 s) and doubles up to `MaxInterval` (10 s); the context is the only deadline. An operation which ends in a terminal status that was not wanted gives a `*operations.WaitError` (with the operation and the failure reason), and `errors.Is(err, operations.ErrFailed)` is true for FAILED. A temporary read error is repeated, any other read error ends the wait, and a dry run sends one `GET`. Under deferred execution it sends nothing and returns the prepared `GET`; `Execute` runs the wait. `types.OperationStatus.IsTerminal()` is true for SUCCESSFUL and FAILED.
+* New: `Count(ctx, CountOptions)` for events, measurements and operations (`CountOptions` is an alias of `ListOptions`). It sends the list request with `pageSize=1&withTotalPages=true` (no `currentPage`, and no `revert` for measurements), which is the request of the `c8y ... assert count` commands, and returns `statistics.totalPages`. A response without it fails with `core.ErrNoTotal`, not with 0.
+* New: `GetOrCreate(ctx, ref, CreateOptions)` for agents, device groups, device profiles and smart groups. The lookup is scoped to the kind of resource (a device named like the group is not returned) and a missing resource is created with the defaults of the service's `Create`. The result has `Meta["found"]` and `Status` Created, as `managedobjects.GetOrCreate` has. Two callers which use the same name at the same time can both create one. There is no `Upsert` for the inventory family yet.
+* Docs: the "Wait for an operation" and "Device agent" sections of the operations package doc (subscribe first, list the PENDING operations, handle each id once, report with a context a cancel does not end), the operations example (create, update, `Wait`), `docs/API_DESIGN.md` (which services have `GetOrCreate`), the README.
+* Tests: `Wait` against a scripted server (PENDING, EXECUTING, SUCCESSFUL; FAILED with a reason; a status that was passed; a 503 and a 404 in the middle; a context that ends; a dry run), the request of every `Count` and the missing `statistics`, `GetOrCreate` of the four services against the fake server (created with the defaults, found the second time, a device with the same name is not returned, an `ext:` reference fails before a request).
+
+There is nothing to migrate. Replace your own poll loops and `pageSize=1` requests when you like:
+
+| Before | After |
+|---|---|
+| a loop of `Operations.Get` until `Status()` is terminal | `Operations.Wait(ctx, id, operations.WaitOptions{})` |
+| `Events.List(ctx, events.ListOptions{..., PaginationOptions: pagination.PaginationOptions{PageSize: 1, WithTotalPages: true}})` and `Meta.TotalPages()` | `Events.Count(ctx, events.CountOptions{...})` |
+| `DeviceGroups.Get(ctx, "name:x")` and `Create` when it is not found | `DeviceGroups.GetOrCreate(ctx, "name:x", devicegroups.CreateOptions{Name: "x"})` |
+
 ### Names, enums and field types
 
 Part 7c of the change `openspec/changes/names-types-and-surface` (round 7, question Q3 answered (a)). Names, enums and field types freeze at v2.0.0, so the leftovers are fixed now. Every request is byte-identical to the request before the change (dry-run and httptest tests pin them).

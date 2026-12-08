@@ -131,10 +131,26 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // The options are those of managedobjects.CreateOptions: Body is the base
 // document and Name, Type and Fragments are applied over it.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.agents().Create(ctx, opt, func(m map[string]any) {
-		lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
-		lookup.SetDefault(m, FragmentIsAgent, map[string]any{})
-	})
+	return s.agents().Create(ctx, opt, s.createDefaults)
+}
+
+// GetOrCreate returns an agent which ref names and creates one from opt, with the
+// defaults of [Service.Create], when there is none. The lookup is scoped to
+// this kind of resource: "name:" and "query:" references only find an agent,
+// so a device or another kind of group with the same name is not returned.
+// The result has Meta["found"], and Status Created when it was created.
+//
+// An "ext:" reference is not supported, as for [Service.Get]. The lookup and the
+// create are two requests, so two callers which use the same name at the same
+// time can both create one.
+func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.agents().GetOrCreate(ctx, ref, opt, s.createDefaults)
+}
+
+// createDefaults adds the keys of an agent which a created document does not set.
+func (s *Service) createDefaults(m map[string]any) {
+	lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
+	lookup.SetDefault(m, FragmentIsAgent, map[string]any{})
 }
 
 // agents is the shared implementation of Get, Update, Delete and Create.
