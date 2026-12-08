@@ -142,6 +142,9 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 	}
 	capture := &ctxhelpers.RequestCapture{}
 	ctxRequest = ctxhelpers.WithRequestCapture(ctxRequest, capture)
+	// The path is the template of this request (see RequestTemplateFromContext).
+	templatePath, _, _ := strings.Cut(options.Path, "?")
+	ctxRequest = ctxhelpers.WithRequestTemplate(ctxRequest, options.Method, templatePath)
 	req := c.httpClient.R().
 		SetContext(ctxRequest).
 		SetMethod(options.Method)

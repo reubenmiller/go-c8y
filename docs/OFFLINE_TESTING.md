@@ -1,3 +1,5 @@
+This page is for contributors to the SDK. To test code that uses the SDK, see [TESTING.md](./TESTING.md).
+
 # Offline Integration Testing
 
 This document describes the offline testing infrastructure for the go-c8y SDK. It enables running the full integration test suite against a stateful in-memory fake Cumulocity server, with no network or live server required.

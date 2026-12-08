@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
+	"strings"
 
 	"github.com/google/go-querystring/query"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
@@ -85,6 +86,21 @@ func (r *TryRequest) URL() *url.URL {
 		return u
 	}
 	return &url.URL{}
+}
+
+// templatePath returns the path the request builder passed to SetURL, before
+// path parameters are filled in and without a query. A full URL gives its path.
+func (r *TryRequest) templatePath() string {
+	p := r.Request.URL
+	if i := strings.IndexAny(p, "?#"); i >= 0 {
+		p = p[:i]
+	}
+	if strings.Contains(p, "://") {
+		if u, err := url.Parse(p); err == nil {
+			return u.Path
+		}
+	}
+	return p
 }
 
 func (r *TryRequest) SetContext(ctx context.Context) *TryRequest {

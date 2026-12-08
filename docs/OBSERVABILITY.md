@@ -1,0 +1,126 @@
+# Observability
+
+This page shows how to time requests, label them, and pass a trace header. It uses the standard library only. The SDK has no OpenTelemetry dependency.
+
+## Name a request by its template
+
+A `Middleware` wraps the HTTP transport of the client. It sees every request. `api.RequestTemplateFromContext(req.Context())` gives the method and the path template of the SDK request, for example `GET /alarm/alarms/{id}`. The path holds the placeholders, not the ids of one call, so it is a safe label for a metric: the number of different values is small.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"time"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+)
+
+// timeRequests logs how long each request took, labeled with its template.
+func timeRequests(logger *slog.Logger) api.Middleware {
+	return func(next http.RoundTripper) http.RoundTripper {
+		return api.RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+			start := time.Now()
+			resp, err := next.RoundTrip(req)
+
+			// A request that did not come from the SDK has no template.
+			tpl, _ := api.RequestTemplateFromContext(req.Context())
+			status := 0
+			if resp != nil {
+				status = resp.StatusCode
+			}
+			logger.Info("request", "method", tpl.Method, "path", tpl.Path,
+				"status", status, "duration", time.Since(start).Round(time.Millisecond), "error", err)
+			return resp, err
+		})
+	}
+}
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"12","text":"hot"}`))
+	}))
+	defer srv.Close()
+
+	client, err := api.NewClient(api.ClientOptions{
+		BaseURL:    srv.URL,
+		Auth:       authentication.Basic("t12345", "alice", "secret"),
+		Middleware: []api.Middleware{timeRequests(slog.Default())},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	result := client.Alarms.Get(context.Background(), "12", alarms.GetOptions{})
+	fmt.Println(result.Err)
+}
+```
+
+The template of this call is `GET /alarm/alarms/{id}`, not `GET /alarm/alarms/12`.
+
+A request that `Client.Request` builds from a path has the path as given, without the query. A request that carries no template (a token request, for example) returns `false`.
+
+## The debug records
+
+With `ClientOptions.Debug` set, the client logs three records through its `Logger` at `slog.LevelDebug`. Their attributes are the same on every call, so a log pipeline can index them.
+
+| Record | Attributes |
+|---|---|
+| `request` | `method`, `path`, `host`, `proto`, `attempt`, `request_id` (when present), the request headers and `body` |
+| `response` | `method`, `path`, `status`, `duration`, `attempt`, `request_id` (when present), `proto`, `received_at`, the response headers and `body` |
+| `retry` | `method`, `path`, `status`, `attempt`, `wait` |
+
+Headers with credentials are redacted unless you ask for them, see [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md).
+
+## Pass a trace header
+
+To send a trace header on a call, set it in a request hook of the context. The hook runs just before each attempt, so a retry carries the header too.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+)
+
+func main() {
+	client, err := api.NewClient(api.ClientOptions{
+		BaseURL: "https://tenant.example.test",
+		Auth:    authentication.Basic("t12345", "alice", "secret"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	// Use the trace id of your tracing library here.
+	traceparent := "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	ctx := api.WithRequestHook(api.WithDryRun(context.Background(), true), func(req *http.Request) error {
+		req.Header.Set("traceparent", traceparent)
+		return nil
+	})
+
+	result := client.Alarms.Get(ctx, "12", alarms.GetOptions{})
+	fmt.Println(result.Err)
+}
+```
+
+## OpenTelemetry
+
+The SDK does not depend on OpenTelemetry. To trace every request, wrap an `http.Transport` with `otelhttp.NewTransport` in your own code and pass it as `ClientOptions.Transport`. A middleware wraps that transport, so it can read the template and set it as an attribute of the current span with your tracing library.

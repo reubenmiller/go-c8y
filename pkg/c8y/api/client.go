@@ -600,9 +600,13 @@ func retryWaitOrDefault(v, def time.Duration) time.Duration {
 // newRestyClient creates the resty client with the default retry, error and
 // circuit breaker settings, and applies the timeout and base URL from opts.
 func newRestyClient(opts ClientOptions, targetBaseURL *url.URL) *resty.Client {
+	logger := newRestyLogger(opts.Logger)
 	rclient := resty.New().
 		SetResultError(core.APIError{}).
-		SetLogger(newRestyLogger(opts.Logger))
+		SetLogger(logger)
+	// Credentials over plain HTTP to a loopback host (a test server) are not a
+	// risk worth a message.
+	rclient.AddRequestMiddleware(logger.quietForLoopbackHosts())
 
 	// The SDK decides which requests are retried (see shouldRetry), so resty
 	// must not skip POST and PATCH on its own, and its default conditions

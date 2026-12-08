@@ -2,12 +2,12 @@ This change is last in round 7 (openspec/config.yaml). 7g can start, and be revi
 
 ## 7g. Auth, testing guide, request template (SDK PR 7g, size S-M)
 
-- [ ] 7g.1 (Q4) `authentication.Password`, `Basic`, `Bearer`, `Certificate` and `FromTokenSource` (design.md D1); README "Configuration" table; examples/certificate-login uses `Certificate`
-- [ ] 7g.2 (Q4) examples/oauth2-client-credentials and examples/tfa-login, each its own module; README "Examples" list; docs/V2.md:268-269 "planned" marks removed (design.md D2)
-- [ ] 7g.3 (Q4) docs/TESTING.md (design.md D3) and the first line of docs/OFFLINE_TESTING.md; README "Documentation" list
-- [ ] 7g.4 (Q4) No plain-HTTP credentials message for loopback hosts (design.md D4), internal only
-- [ ] 7g.5 (Q4) `api.RequestTemplate` and `RequestTemplateFromContext`, set in `httpcore.ExecuteResponseOnly`; the key in contexthelpers; docs/OBSERVABILITY.md (design.md D5); `TestCompiledFunctionBudget` unchanged
-- [ ] 7g.6 (Q4) Offline tests for every scenario of the auth-constructors spec, the request-context-options delta and the client-lifecycle delta, and the "A testing guide for users" requirement (design.md test strategy); `task check-examples`, `task check-docs`, `go test -race ./pkg/...`
+- [x] 7g.1 (Q4) `authentication.Password`, `Basic`, `Bearer`, `Certificate` and `FromTokenSource` (design.md D1); README "Configuration" table; examples/certificate-login uses `Certificate`
+- [x] 7g.2 (Q4) examples/oauth2-client-credentials and examples/tfa-login, each its own module; README "Examples" list; docs/V2.md:268-269 "planned" marks removed (design.md D2)
+- [x] 7g.3 (Q4) docs/TESTING.md (design.md D3) and the first line of docs/OFFLINE_TESTING.md; README "Documentation" list
+- [x] 7g.4 (Q4) No plain-HTTP credentials message for loopback hosts (design.md D4), internal only
+- [x] 7g.5 (Q4) `api.RequestTemplate` and `RequestTemplateFromContext`, set in `httpcore.ExecuteResponseOnly`; the key in contexthelpers; docs/OBSERVABILITY.md (design.md D5); `TestCompiledFunctionBudget` unchanged
+- [x] 7g.6 (Q4) Offline tests for every scenario of the auth-constructors spec, the request-context-options delta and the client-lifecycle delta, and the "A testing guide for users" requirement (design.md test strategy); `task check-examples`, `task check-docs`, `go test -race ./pkg/...`
 - [ ] 7g.7 Run the go-c8y-cli offline suites once against the SDK PR 7g head (no CLI PR): tests/offline/common/output_parity.yaml must still pass; CHANGELOG entries for the new functions and the log change
 
 ## 7h. Godoc, Examples, docs layout (SDK PR 7h, size M; lands last)

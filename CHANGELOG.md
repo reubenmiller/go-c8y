@@ -4,6 +4,26 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Auth constructors, testing guide and request template
+
+Part 7g of the change `openspec/changes/docs-testing-and-auth` (round 7, question Q4 answered (a)). All of it is additive, except one log message that is no longer written for a local test server.
+
+* New (additive): `authentication.Password`, `Basic`, `Bearer`, `Certificate` and `FromTokenSource`. Each returns an `AuthOptions` for `ClientOptions.Auth`, so one call sets one kind of auth. `Password` and `Certificate` leave `AuthType` unset (the client exchanges the credentials for a token), `Basic` sets `AuthTypeBasic` (no token request), `Bearer` and `FromTokenSource` set `AuthTypeBearer`. The README "Configuration" section has a table.
+* New (additive): `api.RequestTemplate{Method, Path}` and `api.RequestTemplateFromContext`. Every request of the SDK carries its method and its path template (for example `GET /alarm/alarms/{id}`, placeholders not filled in) on the context of its `*http.Request`, so an `api.Middleware` can label or time a request. A request of `Client.Request` carries the path as given, without the query. A context of no SDK request returns the zero value and `false`.
+* Changed (log): the client no longer logs "Using sensitive credentials in HTTP mode is not secure" for a request to `localhost` or a loopback IP address (127.0.0.0/8, `::1`), where a test server listens. Any other `http://` host still gets the message, once per client, at INFO level. Other messages of the HTTP layer are unchanged. The CLI hides this message already.
+* Docs: new `docs/TESTING.md` (how to test code that uses the SDK: an interface you define, `httptest`, a `RoundTripper`, dry run and mock responses; its code blocks build in `task check-docs`) and `docs/OBSERVABILITY.md` (middleware that labels requests with the template, the attributes of the debug records, a trace header with `WithRequestHook`). `docs/OFFLINE_TESTING.md` says in its first line that it is for SDK contributors. `docs/V2.md` no longer marks OAuth2 and token renewal as planned.
+* Examples: `examples/oauth2-client-credentials` (a `clientcredentials.Config` as the token source, with `-dry-run`) and `examples/tfa-login` (a TOTP code read from stdin), each its own module. `examples/certificate-login` uses `authentication.Certificate`.
+* Tests: a request test per constructor (Basic sends one request with a Basic header, Password sends the token request first, Bearer and a token source send the bearer token), the loopback hosts and the remote host of the plain HTTP message, and the request template in a middleware for `Alarms.Get`, `Alarms.List`, `Binaries.Download` and `Client.Request`.
+
+| Before | After |
+|---|---|
+| `authentication.AuthOptions{Tenant: t, Username: u, Password: p, AuthType: []authentication.AuthType{authentication.AuthTypeBasic}}` | `authentication.Basic(t, u, p)` (optional, the literal still works) |
+| `authentication.AuthOptions{Tenant: t, Username: u, Password: p}` | `authentication.Password(t, u, p)` |
+| `authentication.AuthOptions{Token: tok, AuthType: []authentication.AuthType{authentication.AuthTypeBearer}}` | `authentication.Bearer(tok)` |
+| `authentication.AuthOptions{Certificate: c, CertificateKey: k}` | `authentication.Certificate(c, k)` |
+| `authentication.AuthOptions{TokenSource: ts}` | `authentication.FromTokenSource(ts)` (also sets `AuthTypeBearer`) |
+| a test that expects the "Using sensitive credentials in HTTP mode" record from an `httptest.NewServer` URL | none: the record is not written for a loopback host; use a non-loopback `http://` host (for example through a `RoundTripper`) to see it |
+
 ### Names, enums and field types
 
 Part 7c of the change `openspec/changes/names-types-and-surface` (round 7, question Q3 answered (a)). Names, enums and field types freeze at v2.0.0, so the leftovers are fixed now. Every request is byte-identical to the request before the change (dry-run and httptest tests pin them).
