@@ -10,6 +10,14 @@
 // connection, so no Authorization header is sent and the token is redacted in
 // dry-run output.
 //
+// A client reconnects with a back-off after a lost connection. It stops for
+// good when the platform rejects the subscription (a websocket upgrade answered
+// with a 4xx status other than 408 and 429, or a failed token renewal that wraps
+// ErrSubscriptionRejected): Client.Err returns the error, Client.Done is closed
+// and a stream yields the error once. A network error, a timeout, a certificate
+// error or a 5xx response is retried. To use a client that was created and
+// connected by the caller, stream it with api/notification2.StreamClient.
+//
 // A stream filters the messages by action with the constants of package stream:
 //
 //	client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{

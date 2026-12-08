@@ -56,19 +56,26 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 //   - "ext:c8y_Serial:ABC123" - lookup by external ID
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Measurement] {
-	// Resolve Source if it contains a resolver scheme
-	if opt.Source != "" && s.deviceResolver != nil {
-		// Use resolution context that bypasses deferred execution
-		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
-
-		resolvedID, err := s.deviceResolver.ResolveID(resolutionCtx, opt.Source, nil)
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.Measurement](err)
-		}
-		opt.Source = resolvedID
+	opt, err := s.resolveSource(ctx, opt)
+	if err != nil {
+		return httpcore.FailedBefore[jsonmodels.Measurement](err)
 	}
 
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewMeasurement)
+}
+
+// resolveSource resolves opt.Source when it is a resolver string.
+func (s *Service) resolveSource(ctx context.Context, opt ListOptions) (ListOptions, error) {
+	if opt.Source == "" || s.deviceResolver == nil {
+		return opt, nil
+	}
+	// Use resolution context that bypasses deferred execution
+	resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opt.Source, nil)
+	if err != nil {
+		return opt, err
+	}
+	opt.Source = resolvedID
+	return opt, nil
 }
 
 // ListAll returns an iterator for all measurements. By default it uses the

@@ -82,6 +82,8 @@ func (s OperationStatus) IsTerminal() bool // SUCCESSFUL or FAILED
 - New methods: `Client.Err() error` (the rejection error, nil while running and after a `Close` by the caller) and `Client.Done() <-chan struct{}` (closed when the client stops for either reason). `c.done` exists; `Done` returns it.
 - Everything else keeps retrying with the back-off of today: network errors, a 5xx, a timeout, a certificate error (`core.IsTemporary` is not used, because it calls a certificate error permanent and that should not end a stream that has run before).
 
+Implementation note (7f): the error of a failed upgrade is an unexported `upgradeError` whose text is the text of the dial error and whose `Is` matches `ErrSubscriptionRejected` for a rejecting status. The first connect therefore returns the error it always returned (`websocket: bad handshake`; the CLI offline test `handshake_errors.yaml` pins the v2.59.0 text), and `errors.Is(err, ErrSubscriptionRejected)` is true for it. Only `reconnect` builds the error that names the status and that `Client.Err()` returns. A small `Client.Logger()` lets `StreamClient` log a failed unsubscribe with the logger of the client, as `SubscribeStream` did, and a client that already stopped logs neither the failed unsubscribe nor a second close of the websocket.
+
 ### D5 StreamClient
 
 ```go
@@ -106,6 +108,14 @@ The operations package doc gets a "Device agent" section, and examples/device-ag
 - 7f: pkg/cmd/notification2/subscriptions/subscribe/subscribe.manual.go keeps `CreateClient`, `SetConnector`, `ConnectContext` and their error mapping (lines 228-265), and replaces the forwarder and `NewStream` call (lines 267-304) with `return notification2.StreamClient(ctx, nc, stream.Options{}), nil`. In the `Items` loop, an error for which `errors.Is(err, notification2.ErrSubscriptionRejected)` is true becomes `cmderrors.CommandError{ErrorType: ErrTypeCommand, Message: err.Error(), ExitCode: cmderrors.ExitError}` (exit 100, the round 5 answer for terminal realtime errors). The log lines (`Retrying in %ds`, `Failed to connect`) stay.
 - docs/proposals/BREAKING_CHANGE_CANDIDATES.md (websocket commands) gets the entry: v2.59.0 retried forever after a deleted subscription or a rejected upgrade (until `--duration`); v3 exits 100 with the error. It is listed under the behavior that is not restored, because the round 5 decision gives terminal realtime errors exit 100.
 - 7e needs no CLI change. pkg/c8ywait may later use `Wait` and `Count`, only if the dry-run output stays the same.
+
+### Implementation note (7e)
+
+- The poll loop is `httpcore.PollUntil`, exported: `pollUntil` in D1 would not be reachable from package operations. It stays non-generic and internal (pkg/c8y/internal).
+- `Count` builds its request with `httpcore.NewCountRequest` (the list query without the dropped parameters) and sends it with `httpcore.ExecuteTotal`. The `List` of events, measurements and operations now resolve their device references in one helper (`resolveSource`, `resolveDevices`) that `Count` shares.
+- `Family.GetOrCreate` creates when the lookup or the `Get` of a plain id is not found (as `managedobjects.GetOrCreate` does for an id), so a name, a query and an id behave the same.
+- Under deferred execution (`api.WithDeferredExecution`) `Wait` returns the prepared first `Get` with an executor which runs the wait. D1 does not name the mode; without this, each deferred `Get` sent nothing and the wait polled until `ctx` ended (found in review).
+- The UpdateMany return type question of the user decisions concerns alarms (7d), not this PR.
 
 ## Risks / Trade-offs
 

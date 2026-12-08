@@ -303,6 +303,72 @@ type notification2State struct {
 	mu       sync.Mutex
 	connect  chan *Notification2Connection
 	connList []*Notification2Connection
+
+	// faults make the next upgrades or token requests fail, see FailUpgrades
+	// and FailTokens.
+	upgradeStatus, upgradeCount int
+	tokenStatus, tokenCount     int
+	tokenLifetime               time.Duration
+}
+
+// SetTokenLifetime sets how long the tokens of /notification2/token are valid
+// (default 1 hour). A short lifetime makes the client renew the token on the
+// next reconnect.
+func (s *notification2State) SetTokenLifetime(d time.Duration) {
+	s.mu.Lock()
+	s.tokenLifetime = d
+	s.mu.Unlock()
+}
+
+func (s *notification2State) lifetime() time.Duration {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.tokenLifetime <= 0 {
+		return time.Hour
+	}
+	return s.tokenLifetime
+}
+
+// FailUpgrades makes the next count websocket upgrades of the consumer
+// endpoint fail with the HTTP status (for example 403 for a rejected
+// subscription or 503 for a restarting platform). A count below 0 fails every
+// upgrade; 0 clears the fault.
+func (s *notification2State) FailUpgrades(status, count int) {
+	s.mu.Lock()
+	s.upgradeStatus, s.upgradeCount = status, count
+	s.mu.Unlock()
+}
+
+// FailTokens makes the next count requests to /notification2/token fail with
+// the HTTP status (404 for a deleted subscription). A count below 0 fails
+// every request; 0 clears the fault.
+func (s *notification2State) FailTokens(status, count int) {
+	s.mu.Lock()
+	s.tokenStatus, s.tokenCount = status, count
+	s.mu.Unlock()
+}
+
+// nextFault returns the status of an injected failure and uses one of its count.
+func nextFault(status int, count *int) int {
+	if *count == 0 {
+		return 0
+	}
+	if *count > 0 {
+		*count--
+	}
+	return status
+}
+
+func (s *notification2State) nextUpgradeFault() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return nextFault(s.upgradeStatus, &s.upgradeCount)
+}
+
+func (s *notification2State) nextTokenFault() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return nextFault(s.tokenStatus, &s.tokenCount)
 }
 
 func newNotification2State() *notification2State {
@@ -347,6 +413,10 @@ func (s *notification2State) WaitForConnection(timeout time.Duration) *Notificat
 // /notification2/consumer/ and implements the minimal notification2 protocol
 // used by the Cumulocity notification2 client.
 func (fs *FakeServer) handleNotification2Stream(w http.ResponseWriter, r *http.Request) {
+	if status := fs.Notification2.nextUpgradeFault(); status != 0 {
+		writeError(w, status, "general/internalError", "injected upgrade failure")
+		return
+	}
 	ws, err := wsUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
