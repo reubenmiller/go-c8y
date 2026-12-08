@@ -458,8 +458,10 @@ type upgradeError struct {
 
 // Error is the text of the dial error.
 func (e *upgradeError) Error() string { return e.err.Error() }
+
 // Unwrap returns the dial error.
 func (e *upgradeError) Unwrap() error { return e.err }
+
 // Is matches ErrSubscriptionRejected for a rejecting status.
 func (e *upgradeError) Is(target error) bool {
 	return target == ErrSubscriptionRejected && rejectedStatus(e.status)
