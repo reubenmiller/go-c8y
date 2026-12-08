@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -15,7 +16,6 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core/artifact" //nolint:misspell
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -25,7 +25,7 @@ import (
 // manifest.
 type DeployOptions struct {
 	File             string
-	Availability     string
+	Availability     types.ApplicationAvailability
 	ContextPath      string
 	ResourceURL      string
 	Tenant           string
@@ -84,10 +84,10 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 		app.Key = key
 	}
 
-	app.Type = applications.TypeMicroservice
+	app.Type = string(types.ApplicationTypeMicroservice)
 
 	if opt.Availability != "" {
-		app.Availability = opt.Availability
+		app.Availability = string(opt.Availability)
 	}
 
 	app.ContextPath = app.Name

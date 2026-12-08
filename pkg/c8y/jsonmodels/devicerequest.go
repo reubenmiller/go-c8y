@@ -1,6 +1,7 @@
 package jsonmodels
 
 import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
@@ -21,8 +22,8 @@ func (i DeviceRequest) ID() string {
 }
 
 // Status returns the "status" property.
-func (i DeviceRequest) Status() string {
-	return i.Get("status").String()
+func (i DeviceRequest) Status() types.DeviceRequestStatus {
+	return types.DeviceRequestStatus(i.Get("status").String())
 }
 
 // Self returns the "self" property.

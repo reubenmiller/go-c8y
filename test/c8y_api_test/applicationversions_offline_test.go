@@ -60,10 +60,10 @@ func Test_ApplicationVersions_FullLifecycle(t *testing.T) {
 	itAll := client.Applications.Versions.ListAll(ctx, pluginID, appversions.ListOptions{})
 	require.NoError(t, itAll.Err())
 
-	byVersion := client.Applications.Versions.ListByVersion(ctx, pluginID, "1.0.0", appversions.ListByVersionOptions{})
+	byVersion := client.Applications.Versions.GetByVersion(ctx, pluginID, "1.0.0", appversions.GetByVersionOptions{})
 	require.NoError(t, byVersion.Err)
 
-	byTag := client.Applications.Versions.ListByTag(ctx, pluginID, "latest", appversions.ListByTagOptions{})
+	byTag := client.Applications.Versions.GetByTag(ctx, pluginID, "latest", appversions.GetByTagOptions{})
 	require.NoError(t, byTag.Err)
 
 	upd := client.Applications.Versions.Update(ctx, pluginID, "1.0.0", appversions.UpdateOptions{Tags: []string{"latest"}})

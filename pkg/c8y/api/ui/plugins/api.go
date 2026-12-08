@@ -36,10 +36,6 @@ const CumulocityUIManifestFile = "cumulocity.json"
 // ApplicationTagLatest is the tag of the newest version of a UI plugin.
 const ApplicationTagLatest = "latest"
 
-// ApplicationTypeHosted is the application type of a UI plugin: a web
-// application which the platform hosts.
-const ApplicationTypeHosted = "HOSTED"
-
 // Service manages UI plugins: web applications which extend the web applications
 // of the platform.
 type Service struct {
@@ -63,7 +59,7 @@ func newService(s *httpcore.Service) *Service {
 	// contextPath is commonly used to reference a plugin.
 	service.lookupByName = func(ctx context.Context, name string) (string, map[string]any, error) {
 		opts := ListOptions{
-			Type: ApplicationTypeHosted,
+			Type: []types.ApplicationType{types.ApplicationTypeHosted},
 			PaginationOptions: pagination.PaginationOptions{
 				MaxItems: 2000,
 			},
@@ -139,15 +135,15 @@ type ManifestFile struct {
 // ListOptions are the filters of List (name, owner, availability, subscriber,
 // tenant, type, user and whether it has versions), and the pagination.
 type ListOptions struct {
-	Name         string `url:"name,omitempty"`
-	Owner        string `url:"owner,omitempty"`
-	Availability string `url:"availability,omitempty"`
-	ProvidedFor  string `url:"providedFor,omitempty"`
-	Subscriber   string `url:"subscriber,omitempty"`
-	Tenant       string `url:"tenant,omitempty"`
-	Type         string `url:"type,omitempty"`
-	User         string `url:"user,omitempty"`
-	HasVersions  bool   `url:"hasVersions,omitempty"`
+	Name         string                        `url:"name,omitempty"`
+	Owner        string                        `url:"owner,omitempty"`
+	Availability types.ApplicationAvailability `url:"availability,omitempty"`
+	ProvidedFor  string                        `url:"providedFor,omitempty"`
+	Subscriber   string                        `url:"subscriber,omitempty"`
+	Tenant       string                        `url:"tenant,omitempty"`
+	Type         []types.ApplicationType       `url:"type,comma,omitempty"`
+	User         string                        `url:"user,omitempty"`
+	HasVersions  bool                          `url:"hasVersions,omitempty"`
 	pagination.PaginationOptions
 }
 
@@ -171,7 +167,7 @@ func NewPlugin(name string) *Plugin {
 		Name:        name,
 		Key:         name + "-key",
 		ContextPath: name,
-		Type:        ApplicationTypeHosted,
+		Type:        string(types.ApplicationTypeHosted),
 		Manifest: &Manifest{
 			Package:   "plugin",
 			IsPackage: &isPackage,
@@ -219,7 +215,7 @@ func (s *Service) NewPluginFromFile(filename string) (*Plugin, error) {
 	plugin := &Plugin{
 		Name:        manifestFile.Name,
 		Key:         manifestFile.Key,
-		Type:        ApplicationTypeHosted,
+		Type:        string(types.ApplicationTypeHosted),
 		ContextPath: manifestFile.ContextPath,
 		Manifest:    &Manifest{},
 	}
@@ -246,13 +242,13 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator over every UI plugin matching opts, with version support.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.UIPlugin] {
-	opts.HasVersions = true
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.UIPlugin] {
+	opt.HasVersions = true
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.UIPlugin] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},

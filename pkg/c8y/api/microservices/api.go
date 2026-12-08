@@ -137,7 +137,7 @@ type ListOptions struct {
 
 func (lo *ListOptions) options() applications.ListOptions {
 	return applications.ListOptions{
-		Type:              applications.TypeMicroservice,
+		Type:              []types.ApplicationType{types.ApplicationTypeMicroservice},
 		Name:              lo.Name,
 		Owner:             lo.Owner,
 		ProvidedFor:       lo.ProvidedFor,
@@ -192,12 +192,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all microservices
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Microservice] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Microservice] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.Microservice] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},

@@ -196,9 +196,9 @@ func TestListPlucksEvents(t *testing.T) {
 	}
 }
 
-// TestDeleteListSendsQueryParams verifies the collection delete sends the
+// TestDeleteManySendsQueryParams verifies the collection delete sends the
 // filter query parameters on a DELETE to the collection endpoint.
-func TestDeleteListSendsQueryParams(t *testing.T) {
+func TestDeleteManySendsQueryParams(t *testing.T) {
 	var path, method string
 	var query url.Values
 	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
@@ -209,12 +209,12 @@ func TestDeleteListSendsQueryParams(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.DeleteList(context.Background(), DeleteListOptions{
+	res := svc.DeleteMany(context.Background(), DeleteManyOptions{
 		Type:         "c8y_TestEvent",
 		FragmentType: "c8y_IsBinary",
 	})
 	if res.Err != nil {
-		t.Fatalf("DeleteList: %v", res.Err)
+		t.Fatalf("DeleteMany: %v", res.Err)
 	}
 	if method != http.MethodDelete || path != "/event/events" {
 		t.Errorf("deleteList = %s %s, want DELETE /event/events", method, path)

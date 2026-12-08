@@ -274,7 +274,7 @@ func Test_DeleteMeasurements(t *testing.T) {
 	assert.EqualValues(t, 2, listResult.Data.Length())
 
 	// Delete the measurements
-	deleteResult := client.Measurements.DeleteList(ctx, measurements.DeleteListOptions{
+	deleteResult := client.Measurements.DeleteMany(ctx, measurements.DeleteManyOptions{
 		Source:       device.ID(),
 		FragmentType: valueFragmentType,
 	})
@@ -328,7 +328,7 @@ func Test_CreateMeasurements(t *testing.T) {
 		},
 	}
 
-	result := client.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: body})
+	result := client.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: body})
 	require.NoError(t, result.Err)
 	assert.Equal(t, 201, result.HTTPStatus)
 
@@ -356,7 +356,7 @@ func Test_CreateMeasurements_DeviceName(t *testing.T) {
 		}
 	}
 
-	result := client.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: map[string]any{
+	result := client.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: map[string]any{
 		"measurements": []map[string]any{item(1), item(2)},
 	}})
 	require.NoError(t, result.Err)

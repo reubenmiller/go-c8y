@@ -43,8 +43,6 @@ var paramID = "id"
 // VersionLatest selects the newest version of a plugin (its "latest" tag).
 const VersionLatest = "latest"
 
-const availabilityShared = "SHARED"
-
 // Service reads the UI plugins which are installed in an application, and
 // installs, replaces, updates and removes them.
 type Service struct {
@@ -508,8 +506,8 @@ func (s *Service) catalog(ctx context.Context) (pluginCatalog, error) {
 	var c pluginCatalog
 	seen := map[string]bool{}
 	for _, opt := range []plugins.ListOptions{
-		{Type: plugins.ApplicationTypeHosted},
-		{Availability: availabilityShared},
+		{Type: []types.ApplicationType{types.ApplicationTypeHosted}},
+		{Availability: types.ApplicationAvailabilityShared},
 	} {
 		opt.PaginationOptions = pagination.PaginationOptions{MaxItems: 2000}
 		it := s.plugins.ListAll(lookupCtx, opt)
@@ -521,7 +519,7 @@ func (s *Service) catalog(ctx context.Context) (pluginCatalog, error) {
 				continue
 			}
 			seen[item.ID()] = true
-			if item.Get("availability").String() == availabilityShared {
+			if item.Get("availability").String() == string(types.ApplicationAvailabilityShared) {
 				c.shared = append(c.shared, item)
 			} else {
 				c.owned = append(c.owned, item)

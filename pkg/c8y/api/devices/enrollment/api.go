@@ -303,12 +303,12 @@ func (s *Service) EnrollmentURL(externalID string, oneTimePassword string) strin
 
 // WriteBanner writes the banner which asks a user to register the device, with
 // the registration URL and, if a QRCodeRenderer is given, its QR code.
-func (s *Service) WriteBanner(w io.Writer, externalID string, oneTimePassword string, opts DeviceEnrollmentBannerOptions) error {
-	if opts.Template == "" {
-		opts.Template = DeviceEnrollmentDefaultTemplate
+func (s *Service) WriteBanner(w io.Writer, externalID string, oneTimePassword string, opt DeviceEnrollmentBannerOptions) error {
+	if opt.Template == "" {
+		opt.Template = DeviceEnrollmentDefaultTemplate
 	}
 
-	bannerTemplate, err := template.New("registration").Parse(opts.Template)
+	bannerTemplate, err := template.New("registration").Parse(opt.Template)
 	if err != nil {
 		return err
 	}
@@ -316,8 +316,8 @@ func (s *Service) WriteBanner(w io.Writer, externalID string, oneTimePassword st
 	fullURL := s.EnrollmentURL(externalID, oneTimePassword)
 
 	qrcode := ""
-	if opts.ShowQRCode && opts.QRCodeRenderer != nil {
-		qrcode, err = opts.QRCodeRenderer(fullURL)
+	if opt.ShowQRCode && opt.QRCodeRenderer != nil {
+		qrcode, err = opt.QRCodeRenderer(fullURL)
 		if err != nil {
 			return err
 		}
@@ -340,8 +340,8 @@ func (s *Service) WriteBanner(w io.Writer, externalID string, oneTimePassword st
 		Url:             fullURL,
 		ExternalID:      externalID,
 		OneTimePassword: oneTimePassword,
-		ShowQRCode:      opts.ShowQRCode,
-		ShowURL:         opts.ShowURL,
+		ShowQRCode:      opt.ShowQRCode,
+		ShowURL:         opt.ShowURL,
 		QRCode:          qrcode,
 		Divider:         strings.Repeat("-", 80),
 	})
@@ -350,21 +350,21 @@ func (s *Service) WriteBanner(w io.Writer, externalID string, oneTimePassword st
 }
 
 // PollEnroll continuously tries to download the x509 certificate for the given device
-func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) <-chan DeviceEnrollmentPollResult {
-	if opts.Interval == 0 {
-		opts.Interval = 5 * time.Second
+func (s *Service) PollEnroll(ctx context.Context, opt DeviceEnrollmentOptions) <-chan DeviceEnrollmentPollResult {
+	if opt.Interval == 0 {
+		opt.Interval = 5 * time.Second
 	}
-	if opts.Timeout == 0 {
-		opts.Timeout = 10 * time.Minute
+	if opt.Timeout == 0 {
+		opt.Timeout = 10 * time.Minute
 	}
-	if opts.OneTimePassword == "" {
-		opts.OneTimePassword, _ = s.GenerateOneTimePassword()
+	if opt.OneTimePassword == "" {
+		opt.OneTimePassword, _ = s.GenerateOneTimePassword()
 	}
 
 	done := make(chan DeviceEnrollmentPollResult)
 
-	if opts.Banner != nil && opts.Banner.Enable {
-		if err := s.WriteBanner(os.Stderr, opts.ExternalID, opts.OneTimePassword, *opts.Banner); err != nil {
+	if opt.Banner != nil && opt.Banner.Enable {
+		if err := s.WriteBanner(os.Stderr, opt.ExternalID, opt.OneTimePassword, *opt.Banner); err != nil {
 			s.svc.Log().Warn("Failed to print enrollment banner", "err", err)
 		}
 	}
@@ -372,12 +372,12 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 	go func() {
 		startedAt := time.Now()
 
-		if opts.InitDelay > 0 {
-			time.Sleep(opts.InitDelay)
+		if opt.InitDelay > 0 {
+			time.Sleep(opt.InitDelay)
 		}
 
-		ticker := time.NewTicker(opts.Interval)
-		timeoutTimer := time.NewTimer(opts.Timeout)
+		ticker := time.NewTicker(opt.Interval)
+		timeoutTimer := time.NewTimer(opt.Timeout)
 
 		defer func() {
 			ticker.Stop()
@@ -386,22 +386,22 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 
 		for {
 			tick := time.Now()
-			if opts.OnProgressBefore != nil {
-				opts.OnProgressBefore()
+			if opt.OnProgressBefore != nil {
+				opt.OnProgressBefore()
 			}
 
-			result := s.Enroll(ctx, opts.ExternalID, EnrollOptions{
-				OneTimePassword: opts.OneTimePassword,
-				CSR:             opts.CertificateSigningRequest,
+			result := s.Enroll(ctx, opt.ExternalID, EnrollOptions{
+				OneTimePassword: opt.OneTimePassword,
+				CSR:             opt.CertificateSigningRequest,
 			})
 
 			if result.Err != nil {
-				if opts.OnProgressError != nil {
-					opts.OnProgressError(result.Err)
+				if opt.OnProgressError != nil {
+					opt.OnProgressError(result.Err)
 				}
 			} else {
 				done <- DeviceEnrollmentPollResult{
-					ExternalID:  opts.ExternalID,
+					ExternalID:  opt.ExternalID,
 					Certificate: result.Data.Certificate,
 					Duration:    tick.Sub(startedAt),
 				}
@@ -412,7 +412,7 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 			case <-ctx.Done():
 				done <- DeviceEnrollmentPollResult{
 					Err:         ctx.Err(),
-					ExternalID:  opts.ExternalID,
+					ExternalID:  opt.ExternalID,
 					Certificate: nil,
 					Duration:    time.Since(startedAt),
 				}
@@ -422,7 +422,7 @@ func (s *Service) PollEnroll(ctx context.Context, opts DeviceEnrollmentOptions) 
 			case tick := <-timeoutTimer.C:
 				done <- DeviceEnrollmentPollResult{
 					Err:        errors.New("timeout trying to download certificate"),
-					ExternalID: opts.ExternalID,
+					ExternalID: opt.ExternalID,
 					Duration:   tick.Sub(startedAt),
 				}
 				return

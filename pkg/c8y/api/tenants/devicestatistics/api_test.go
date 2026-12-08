@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -32,7 +33,7 @@ func TestListDaily(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListDaily(context.Background(), ListDailyOptions{Tenant: "t123", Date: "2024-01-15", DeviceID: "500"})
+	res := svc.ListDaily(context.Background(), ListDailyOptions{Tenant: "t123", Date: time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC), DeviceID: "500"})
 	if res.Err != nil {
 		t.Fatalf("ListDaily: %v", res.Err)
 	}
@@ -63,7 +64,7 @@ func TestListMonthly(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.ListMonthly(context.Background(), ListMonthlyOptions{Tenant: "t123", Date: "2024-01-01"})
+	res := svc.ListMonthly(context.Background(), ListMonthlyOptions{Tenant: "t123", Date: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)})
 	if res.Err != nil {
 		t.Fatalf("ListMonthly: %v", res.Err)
 	}
@@ -104,10 +105,10 @@ func TestListAll(t *testing.T) {
 		}
 		return n
 	}
-	if n := count(svc.ListAllDaily(context.Background(), ListDailyOptions{Tenant: "t123", Date: "2024-01-15", DeviceID: "500", PaginationOptions: paging})); n != 2 {
+	if n := count(svc.ListAllDaily(context.Background(), ListDailyOptions{Tenant: "t123", Date: time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC), DeviceID: "500", PaginationOptions: paging})); n != 2 {
 		t.Errorf("daily items = %d, want 2", n)
 	}
-	if n := count(svc.ListAllMonthly(context.Background(), ListMonthlyOptions{Tenant: "t123", Date: "2024-01-01", PaginationOptions: paging})); n != 2 {
+	if n := count(svc.ListAllMonthly(context.Background(), ListMonthlyOptions{Tenant: "t123", Date: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC), PaginationOptions: paging})); n != 2 {
 		t.Errorf("monthly items = %d, want 2", n)
 	}
 	want := []string{

@@ -71,31 +71,31 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator for all events. By default it uses the time-window
 // keyset optimisation; set ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Event] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Event] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.Source != "" && s.deviceResolver != nil {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
+	if opt.Source != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opt.Source, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Event](err)
 		}
-		opts.Source = resolvedID
+		opt.Source = resolvedID
 	}
-	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
+	strategy, err := pagination.ResolveTimeStrategy(opt.Strategy)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.Event](err)
 	}
-	base := pagination.PageRequest{PaginationOptions: opts.PaginationOptions, Ascending: opts.Revert}
-	if opts.Revert {
-		base.After = opts.DateFrom
+	base := pagination.PageRequest{PaginationOptions: opt.PaginationOptions, Ascending: opt.Revert}
+	if opt.Revert {
+		base.After = opt.DateFrom
 	} else {
-		base.Before = opts.DateTo
+		base.Before = opt.DateTo
 	}
 	return pagination.PaginateWith(
 		ctx,
 		base,
 		strategy,
 		func(req pagination.PageRequest) op.Result[jsonmodels.Event] {
-			o := opts
+			o := opt
 			o.PaginationOptions = req.PaginationOptions
 			o.Revert = req.Ascending
 			if req.Ascending {
@@ -321,8 +321,8 @@ func (s *Service) deleteB(ID string) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// DeleteListOptions option when deleting a collection of events
-type DeleteListOptions struct {
+// DeleteManyOptions option when deleting a collection of events
+type DeleteManyOptions struct {
 	// Start date or date and time of the event's creation (set by the platform during creation)
 	CreatedFrom time.Time `url:"createdFrom,omitempty,omitzero"`
 
@@ -355,7 +355,7 @@ type DeleteListOptions struct {
 // when the deleted event has a lot of associated data. After sending the
 // request, the platform starts deleting the associated data in an asynchronous way.
 // Finally, the requested event is deleted after all associated data has been deleted.
-func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
+func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -367,10 +367,10 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		opt.Source = resolvedID
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
+	return httpcore.ExecuteNoContent(ctx, s.deleteManyB(opt))
 }
 
-func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
+func (s *Service) deleteManyB(opt DeleteManyOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

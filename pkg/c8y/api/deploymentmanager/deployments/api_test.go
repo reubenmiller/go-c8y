@@ -109,7 +109,7 @@ func TestGet(t *testing.T) {
 	require.NoError(t, res.Err)
 	d := res.Data
 	assert.Equal(t, "linux-fleet", d.Key())
-	assert.Equal(t, "ACTIVE", d.Status())
+	assert.Equal(t, types.DeploymentStatusActive, d.Status())
 	assert.Equal(t, "stepped", d.GateController())
 	assert.Equal(t, int64(10000), d.PriorityResolution())
 	assert.Equal(t, int64(3), d.GateConfigurationRevision())

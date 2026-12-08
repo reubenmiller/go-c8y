@@ -105,7 +105,7 @@ func Test_TrustedCertifcates(t *testing.T) {
 		"status": types.TrustedCertificateStatusDisabled,
 	}})
 	assert.NoError(t, updatedCert.Err)
-	assert.Equal(t, updatedCert.Data.Status(), string(types.TrustedCertificateStatusDisabled))
+	assert.Equal(t, types.TrustedCertificateStatusDisabled, updatedCert.Data.Status())
 
 	// get
 	getCert := client.TrustedCertificates.Get(context.Background(), cert.Data.Fingerprint(), trustedcertificates.GetOptions{Tenant: client.Auth().Tenant})

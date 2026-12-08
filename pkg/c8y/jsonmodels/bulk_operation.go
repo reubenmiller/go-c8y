@@ -3,6 +3,7 @@ package jsonmodels
 import (
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
@@ -70,15 +71,15 @@ func (o BulkOperation) CreationRamp() float64 {
 
 // Status returns the requested status of the bulk operation
 // (ACTIVE | DEFERRED | EXECUTING | CANCELED | COMPLETED).
-func (o BulkOperation) Status() string {
-	return o.Get("status").String()
+func (o BulkOperation) Status() types.BulkOperationStatus {
+	return types.BulkOperationStatus(o.Get("status").String())
 }
 
 // GeneralStatus returns the computed overall status of the bulk operation
 // derived from the state of all its child operations
 // (SCHEDULED | EXECUTING | EXECUTING_WITH_ERRORS | COMPLETED | DELETED | CANCELED).
-func (o BulkOperation) GeneralStatus() string {
-	return o.Get("generalStatus").String()
+func (o BulkOperation) GeneralStatus() types.BulkOperationGeneralStatus {
+	return types.BulkOperationGeneralStatus(o.Get("generalStatus").String())
 }
 
 // Progress returns the aggregated progress counts of all child operations.

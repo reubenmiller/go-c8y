@@ -4,6 +4,42 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Names, enums and field types
+
+Part 7c of the change `openspec/changes/names-types-and-surface` (round 7, question Q3 answered (a)). Names, enums and field types freeze at v2.0.0, so the leftovers are fixed now. Every request is byte-identical to the request before the change (dry-run and httptest tests pin them).
+
+* **Breaking** (rename): `Applications.Versions.ListByVersion` and `ListByTag` return one version, so they are `GetByVersion` and `GetByTag` (with `GetByVersionOptions` and `GetByTagOptions`). A method named `List...` reads a page.
+* **Breaking** (rename): a write on many items in one request is `<Verb>Many`: `DeleteList` of alarms, events, measurements and operations is `DeleteMany`, `Alarms.UpdateList` is `UpdateMany`, `Measurements.CreateList` and `TrustedCertificates.CreateMultiple` are `CreateMany`, each with its `...ManyOptions`. `*Bulk` stays for the platform's bulk endpoints.
+* **Breaking** (types): `Application.Type()` returns `types.ApplicationType`, `BulkOperation.Status()` and `GeneralStatus()` return the typed enums, and so do `Microservice.Type()`, `UIPlugin.Type()`, `Deployment.Status()`, `DeploymentTargetState.Status()`, `TrustedCertificate.Status()`, `DeviceRequest.Status()` and `RemoteAccessCredentials.Type()`. A getter named `Status`, `Severity` or `Type` that still returns `string` is a free-form property (`ManagedObject.Type()`).
+* **Breaking** (types): new `types.ApplicationAvailability` (MARKET, PRIVATE and SHARED) and `types.MeasurementAggregationFunction`. The option fields `applications.ListOptions.Type` and `ui/plugins.ListOptions.Type` are `[]types.ApplicationType` (sent as one comma-separated value), the `Availability` fields of the list, `DeployHostedOptions` and `microservices.DeployOptions` are `types.ApplicationAvailability`, `registration.RegisterOptions.AuthType` is `types.BulkRegistrationAuthType` and `measurements.ListSeriesOptions.AggregationFunction` is `[]types.MeasurementAggregationFunction`. A string literal still compiles; a `string` variable needs a conversion.
+* **Breaking** (removed): `registration.AuthTypeBasic`, `registration.AuthTypeCertificates`, `plugins.ApplicationTypeHosted` and the variables `applications.TypeMicroservice` and `applications.TypeHosted`. Use the constants of package `types`.
+* **Breaking** (types): `notification2.CreateTokenOptions.ExpiresIn` (a `time.Duration`, sent as whole minutes rounded up) replaces `ExpiresInMinutes`, and `notification2.MinTokenMinutes` is gone. `devicestatistics.ListMonthlyOptions.Date` (and `ListDailyOptions.Date`) is a `time.Time`, sent as its own calendar day `2006-01-02`; a zero `Date` fails before the request with `ErrEmptyID` (a `Date` of "" sent `.../monthly/` before).
+* **Breaking** (shape): `restrictedroles.Options` is `restrictedroles.ListOptions`. `RemoteAccess.Configurations.Detect(ctx, device, opt)` takes the device as a parameter, and `DetectOptions.ManagedObjectID` is gone.
+* Not breaking: the options parameter of the 58 methods that called it `opts` (`ListAll`, `identity.Search`, `versions.Create`, `WriteBanner`, `PollEnroll`, `SubscribeStream`, `UpdatePassword`) is `opt` in the godoc.
+* Tests: `TestAPISurfaceRules` rejects a method that ends in `List` other than `List`, a `List...` method that reads one item, an options parameter that is not named `opt`, and a `jsonmodels` getter named `Status`, `Severity`, `Type` or `GeneralStatus` that returns `string` without a reason; the typed option fields are pinned. New request tests for the typed filters, `ExpiresIn` (90 seconds sends 2 minutes, 0 sends none) and `Date` (a time at UTC+13 near midnight keeps its day; zero fails).
+* Docs: `docs/API_DESIGN.md` R1, R5, R6 and R7, the godoc of every renamed method and retyped field, and the examples that set `ExpiresInMinutes` or the aggregation functions.
+
+| Before | After |
+|---|---|
+| `Applications.Versions.ListByVersion(ctx, id, v, versions.ListByVersionOptions{})` | `Applications.Versions.GetByVersion(ctx, id, v, versions.GetByVersionOptions{})` |
+| `Applications.Versions.ListByTag(ctx, id, tag, versions.ListByTagOptions{})` | `Applications.Versions.GetByTag(ctx, id, tag, versions.GetByTagOptions{})` |
+| `Alarms.DeleteList(ctx, alarms.DeleteListOptions{...})` (also events, measurements, operations) | `Alarms.DeleteMany(ctx, alarms.DeleteManyOptions{...})` |
+| `Alarms.UpdateList(ctx, alarms.UpdateListOptions{...})` | `Alarms.UpdateMany(ctx, alarms.UpdateManyOptions{...})` |
+| `Measurements.CreateList(ctx, measurements.CreateListOptions{...})` | `Measurements.CreateMany(ctx, measurements.CreateManyOptions{...})` |
+| `TrustedCertificates.CreateMultiple(ctx, trustedcertificates.CreateMultipleOptions{...})` | `TrustedCertificates.CreateMany(ctx, trustedcertificates.CreateManyOptions{...})` |
+| `app.Type() == "HOSTED"` (a `string`) | `app.Type() == types.ApplicationTypeHosted` (an untyped constant still compiles) |
+| `applications.ListOptions{Type: "EXTERNAL,HOSTED"}` | `applications.ListOptions{Type: []types.ApplicationType{types.ApplicationTypeExternal, types.ApplicationTypeHosted}}` |
+| `applications.ListOptions{Type: applications.TypeHosted}` | `applications.ListOptions{Type: []types.ApplicationType{types.ApplicationTypeHosted}}` |
+| `plugins.ApplicationTypeHosted` | `types.ApplicationTypeHosted` (a `string(...)` conversion in the body of a `plugins.Plugin`) |
+| `Availability: s` with `s` a `string` | `Availability: types.ApplicationAvailability(s)` |
+| `registration.RegisterOptions{AuthType: registration.AuthTypeBasic}` | `registration.RegisterOptions{AuthType: types.BulkRegistrationAuthTypeBasic}` |
+| `AggregationFunction: []string{"min"}` | `AggregationFunction: []types.MeasurementAggregationFunction{types.MeasurementAggregationMin}` |
+| `notification2.CreateTokenOptions{ExpiresInMinutes: 30}` | `notification2.CreateTokenOptions{ExpiresIn: 30 * time.Minute}` |
+| `notification2.MinTokenMinutes` | removed (the minimum is one minute) |
+| `devicestatistics.ListMonthlyOptions{Date: "2026-03-01"}` | `devicestatistics.ListMonthlyOptions{Date: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)}` |
+| `restrictedroles.Options{}` | `restrictedroles.ListOptions{}` |
+| `Configurations.Detect(ctx, configurations.DetectOptions{ManagedObjectID: dev, Name: n})` | `Configurations.Detect(ctx, dev, configurations.DetectOptions{Name: n})` |
+
 ### Totals, retry options and the debug log
 
 Part 7b of the change `openspec/changes/archive/2026-12-08-result-semantics` (round 7, question Q2 answered (b)). `Meta.TotalPages()` returned 0 when the server sent no total, and the iterator returned -1, so a caller could not tell a missing total from an empty collection. `RetryOptions{}` sent every request once while every other zero value meant the default, and a `Retry-After` of an hour was waited for. The debug output went to standard error whatever the Logger was.
@@ -209,7 +245,7 @@ Part 1a of the change `openspec/changes/archive/2026-12-05-client-lifecycle` (ro
 
 Part 1b of the change `openspec/changes/archive/2026-12-05-client-lifecycle`. go-c8y-cli v3 sets `RetryNonIdempotent` and `UserAgent` so that its requests stay those of v2.59.0.
 
-* **Breaking** (behavior): one retry rule, owned by the SDK instead of the HTTP library. GET, HEAD, OPTIONS, PUT and DELETE are retried on a network error (not on a TLS certificate error, too many redirects, an invalid URL scheme or header, or a canceled context), on 429 and on 5xx except 501. POST and PATCH are retried only on 429 and on 503 with a `Retry-After` header, because Cumulocity has no idempotency key and a POST that reached the server before a gateway error would otherwise create a second alarm, event or operation. Before, a network error was retried only when it was temporary, such as a timeout (the default condition of the HTTP library; the SDK condition only looked at the status), 501 was retried, and a POST or PATCH was never resent, not even after a 429. Bulk requests (`ManagedObjects.CreateBulk`, `UpdateBulk` and the stream variants, `Devices.Registration.CreateBulk`, `TrustedCertificates.CreateBulk`, `Measurements.CreateList`) and any request whose error response carries a `bulkRequest` object are never retried. A 401 still renews the token and resends GET, HEAD, OPTIONS, PUT and DELETE once; POST and PATCH are not resent after a 401, as before.
+* **Breaking** (behavior): one retry rule, owned by the SDK instead of the HTTP library. GET, HEAD, OPTIONS, PUT and DELETE are retried on a network error (not on a TLS certificate error, too many redirects, an invalid URL scheme or header, or a canceled context), on 429 and on 5xx except 501. POST and PATCH are retried only on 429 and on 503 with a `Retry-After` header, because Cumulocity has no idempotency key and a POST that reached the server before a gateway error would otherwise create a second alarm, event or operation. Before, a network error was retried only when it was temporary, such as a timeout (the default condition of the HTTP library; the SDK condition only looked at the status), 501 was retried, and a POST or PATCH was never resent, not even after a 429. Bulk requests (`ManagedObjects.CreateBulk`, `UpdateBulk` and the stream variants, `Devices.Registration.CreateBulk`, `TrustedCertificates.CreateBulk`, `Measurements.CreateMany`) and any request whose error response carries a `bulkRequest` object are never retried. A 401 still renews the token and resends GET, HEAD, OPTIONS, PUT and DELETE once; POST and PATCH are not resent after a 401, as before.
 * Added `RetryOptions.RetryNonIdempotent`: POST and PATCH follow the rule of GET (network errors, 429, 5xx except 501). Bulk requests are still never retried.
 * **Breaking** (behavior): the circuit breaker is off unless `CircuitBreakerOptions.Enabled` is true. Before, every client had one (10 failures, 5 successes, 15 s) unless `Disabled` was set. `CircuitBreakerOptions.Disabled` is removed. A rejected request fails with the new `api.ErrCircuitOpen` (`errors.Is` also still matches the sentinel of the HTTP library), and `api.IsTemporary` reports it as worth sending again later.
 * **Breaking**: `ClientOptions.Agent` is renamed `ClientOptions.UserAgent`, a full override sent as it is on HTTP requests and websocket upgrades. The default User-Agent changes from `go-client-v2` to `go-c8y/<module version> (<go version>; <os>/<arch>)`, for example `go-c8y/v2.0.0 (go1.27; linux/amd64)`; the version is read from the build information (`(devel)` inside the module or with a local `replace`). `X-Application` stays `go-client`.
@@ -1069,7 +1105,7 @@ go-c8y v2 is not tagged yet, so the deprecated aliases are removed instead of ke
 
 ### Bulk requests and batch outcomes
 
-* Added batch outcomes for requests that carry several items: `core.BatchError` (`Index`, `Offset`, `Applied`, `Marker`), produced for any error with a `bulkRequest` body (managed object bulk create/update, `Measurements.CreateList`), and the result status `op.StatusPartial` when part of a request was written. Batch failures are never marked retryable.
+* Added batch outcomes for requests that carry several items: `core.BatchError` (`Index`, `Offset`, `Applied`, `Marker`), produced for any error with a `bulkRequest` body (managed object bulk create/update, `Measurements.CreateMany`), and the result status `op.StatusPartial` when part of a request was written. Batch failures are never marked retryable.
 * Added `ManagedObjects.RecoverCreateBulk` (signature `pipeline.BatchRecoverer`) and `BulkStreamOptions.RecoverPartial` to complete a partially written bulk create without duplicates.
 * Added `managedobjects.ExternalID` and `managedobjects.WithExternalIDs` to bind external IDs on create.
 * `CreateBulk` and `UpdateBulk` reject empty requests, more than 50 items, and (create) an external ID used twice, before sending anything.

@@ -77,8 +77,8 @@ type UpdatePasswordOptions struct {
 }
 
 // Update the current user's password
-func (s *Service) UpdatePassword(ctx context.Context, body UpdatePasswordOptions) op.Result[jsonmodels.User] {
-	return httpcore.Execute(ctx, s.updatePasswordB(body), jsonmodels.NewUser)
+func (s *Service) UpdatePassword(ctx context.Context, opt UpdatePasswordOptions) op.Result[jsonmodels.User] {
+	return httpcore.Execute(ctx, s.updatePasswordB(opt), jsonmodels.NewUser)
 }
 
 func (s *Service) updatePasswordB(body any) *httpcore.TryRequest {

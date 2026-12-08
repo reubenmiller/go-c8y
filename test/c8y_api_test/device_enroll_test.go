@@ -14,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -68,7 +69,7 @@ func Test_Devices_Enroll_RegisteredByUser(t *testing.T) {
 			// The user registers the device after the first attempt
 			if attempts++; attempts == 1 {
 				reg := client.Devices.Registration.Register(ctx, "", required.ExternalID, "", registration.RegisterOptions{
-					AuthType:      registration.AuthTypeCertificates,
+					AuthType:      types.BulkRegistrationAuthTypeCertificates,
 					EnrollmentOTP: required.OneTimePassword,
 				})
 				require.NoError(t, reg.Err)

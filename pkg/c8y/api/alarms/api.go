@@ -78,26 +78,26 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // ListAll returns an iterator for all alarms. By default it uses the time-window
 // keyset optimisation (newest first; the alarm API has no revert option); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Alarm] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Alarm] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.Source != "" && s.deviceResolver != nil {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
+	if opt.Source != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opt.Source, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Alarm](err)
 		}
-		opts.Source = resolvedID
+		opt.Source = resolvedID
 	}
-	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
+	strategy, err := pagination.ResolveTimeStrategy(opt.Strategy)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.Alarm](err)
 	}
-	base := pagination.PageRequest{PaginationOptions: opts.PaginationOptions, Before: opts.DateTo}
+	base := pagination.PageRequest{PaginationOptions: opt.PaginationOptions, Before: opt.DateTo}
 	return pagination.PaginateWith(
 		ctx,
 		base,
 		strategy,
 		func(req pagination.PageRequest) op.Result[jsonmodels.Alarm] {
-			o := opts
+			o := opt
 			o.PaginationOptions = req.PaginationOptions
 			if !req.Before.IsZero() {
 				o.DateTo = req.Before
@@ -437,9 +437,9 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// UpdateListOptions are the options to update a collection of alarms. The
+// UpdateManyOptions are the options to update a collection of alarms. The
 // fields select the alarms; the update is the body of the request.
-type UpdateListOptions struct {
+type UpdateManyOptions struct {
 	// Body is the update to apply to the alarms (currently only the status
 	// can be changed): a map, a json.RawMessage, a jsonmodels value or any
 	// value which marshals to a JSON object. It is sent as it is.
@@ -490,14 +490,14 @@ type UpdateListOptions struct {
 	WithSourceAdditions bool `url:"withSourceAdditions,omitempty"`
 }
 
-// UpdateList updates a collection of alarms.
+// UpdateMany updates a collection of alarms.
 // The PUT method allows for updating alarms collections. Currently only the status of alarms can be changed.
 // Response status:
 // 200 - if the process has completed, all alarms have been updated
 // 202 - if process continues in background
 //
 // Since this operations can take a lot of time, request returns after maximum 0.5 sec of processing, and updating is continued as a background process in the platform.
-func (s *Service) UpdateList(ctx context.Context, opt UpdateListOptions) op.Result[jsonmodels.Alarm] {
+func (s *Service) UpdateMany(ctx context.Context, opt UpdateManyOptions) op.Result[jsonmodels.Alarm] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -509,10 +509,10 @@ func (s *Service) UpdateList(ctx context.Context, opt UpdateListOptions) op.Resu
 		opt.Source = resolvedID
 	}
 
-	return httpcore.Execute(ctx, s.updateListB(opt), jsonmodels.NewAlarm)
+	return httpcore.Execute(ctx, s.updateManyB(opt), jsonmodels.NewAlarm)
 }
 
-func (s *Service) updateListB(opt UpdateListOptions) *httpcore.TryRequest {
+func (s *Service) updateManyB(opt UpdateManyOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
@@ -523,8 +523,8 @@ func (s *Service) updateListB(opt UpdateListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// DeleteListOptions option when deleting a collection of alarms
-type DeleteListOptions struct {
+// DeleteManyOptions option when deleting a collection of alarms
+type DeleteManyOptions struct {
 	// Start date or date and time of the alarm creation
 	CreatedFrom time.Time `url:"createdFrom,omitempty,omitzero"`
 
@@ -574,7 +574,7 @@ type DeleteListOptions struct {
 }
 
 // Remove alarm collections specified by query parameters
-func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
+func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -586,10 +586,10 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		opt.Source = resolvedID
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
+	return httpcore.ExecuteNoContent(ctx, s.deleteManyB(opt))
 }
 
-func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
+func (s *Service) deleteManyB(opt DeleteManyOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

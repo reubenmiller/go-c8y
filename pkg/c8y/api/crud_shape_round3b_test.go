@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -176,14 +177,14 @@ func round3bCases(t *testing.T) []restCase {
 			return c.LoginOptions.UpdateAccess(ctx, "BASIC", loginoptions.UpdateAccessOptions{}).Err
 		}},
 
-		{"measurements.CreateList", func(c *Client) error {
-			return c.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: map[string]any{"measurements": []any{map[string]any{"type": "t", "source": map[string]any{"id": "7"}}}}}).Err
+		{"measurements.CreateMany", func(c *Client) error {
+			return c.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: map[string]any{"measurements": []any{map[string]any{"type": "t", "source": map[string]any{"id": "7"}}}}}).Err
 		}},
-		{"measurements.CreateList raw", func(c *Client) error {
-			return c.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: json.RawMessage(`{"measurements":[{"type":"t","source":{"id":"7"},"time":"2024-01-01T00:00:00Z"}]}`)}).Err
+		{"measurements.CreateMany raw", func(c *Client) error {
+			return c.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: json.RawMessage(`{"measurements":[{"type":"t","source":{"id":"7"},"time":"2024-01-01T00:00:00Z"}]}`)}).Err
 		}},
-		{"measurements.CreateList name source", func(c *Client) error {
-			return c.Measurements.CreateList(ctx, measurements.CreateListOptions{Body: json.RawMessage(`{"measurements":[{"type":"t","source":{"id":"name:dev01"}}]}`)}).Err
+		{"measurements.CreateMany name source", func(c *Client) error {
+			return c.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: json.RawMessage(`{"measurements":[{"type":"t","source":{"id":"name:dev01"}}]}`)}).Err
 		}},
 		{"measurements.Export", func(c *Client) error {
 			return c.Measurements.Export(ctx, "text/csv", measurements.ExportOptions{Source: "7", Type: "t", PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
@@ -230,7 +231,7 @@ func round3bCases(t *testing.T) []restCase {
 		}},
 
 		{"notification2.CreateToken", func(c *Client) error {
-			return c.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{ExpiresInMinutes: 30, Subscription: "sub", Subscriber: "me", Shared: true}).Err
+			return c.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{ExpiresIn: 30 * time.Minute, Subscription: "sub", Subscriber: "me", Shared: true}).Err
 		}},
 		{"notification2.CreateToken default subscriber", func(c *Client) error {
 			return c.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{Subscription: "sub", DefaultSubscriber: "dflt"}).Err

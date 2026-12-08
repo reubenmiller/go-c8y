@@ -311,18 +311,18 @@ func (s *Service) listB(opt ListOptions, query string) *httpcore.TryRequest {
 // ListAll returns an iterator for all configuration items. By default it walks
 // the collection by offset, as the default order is a name; set
 // ListOptions.Strategy to override (IDKeyset sends no order and pages by _id).
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Configuration] {
-	base := opts.query(opts.Strategy != pagination.StrategyIDKeyset)
-	strategy, err := managedobjects.ResolveListStrategy(opts.Strategy, base, opts)
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Configuration] {
+	base := opt.query(opt.Strategy != pagination.StrategyIDKeyset)
+	strategy, err := managedobjects.ResolveListStrategy(opt.Strategy, base, opt)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.Configuration](err)
 	}
 	return pagination.PaginateWith(
 		ctx,
-		pagination.PageRequest{PaginationOptions: opts.PaginationOptions},
+		pagination.PageRequest{PaginationOptions: opt.PaginationOptions},
 		strategy,
 		func(req pagination.PageRequest) op.Result[jsonmodels.Configuration] {
-			o := opts
+			o := opt
 			o.PaginationOptions = req.PaginationOptions
 			query := base
 			if req.AfterID != "" {

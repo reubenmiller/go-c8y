@@ -57,7 +57,7 @@ func TestRemoteAccessManagedObjectIDResolvesReferences(t *testing.T) {
 			return svc.Delete(ctx, device, "c1", configurations.DeleteOptions{}).Err
 		},
 		"Detect": func(device string) error {
-			_, err := svc.Detect(ctx, configurations.DetectOptions{ManagedObjectID: device})
+			_, err := svc.Detect(ctx, device, configurations.DetectOptions{})
 			return err
 		},
 	}

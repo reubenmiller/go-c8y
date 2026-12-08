@@ -75,8 +75,8 @@ func round3aCases(t *testing.T) []restCase {
 	require.NoError(t, os.WriteFile(csvFile, []byte("ID\tNAME\ndev1\tn\n"), 0o600))
 	model := &dtm.Model{Assets: []dtm.ModelAsset{{ExternalID: "a1", Asset: map[string]any{"name": "n"}}}}
 	return []restCase{
-		{"alarms.UpdateList", func(c *Client) error {
-			return c.Alarms.UpdateList(ctx, alarms.UpdateListOptions{Status: []types.AlarmStatus{"ACTIVE"}, Source: "7", Body: m}).Err
+		{"alarms.UpdateMany", func(c *Client) error {
+			return c.Alarms.UpdateMany(ctx, alarms.UpdateManyOptions{Status: []types.AlarmStatus{"ACTIVE"}, Source: "7", Body: m}).Err
 		}},
 		{"applications.DeleteBinary", func(c *Client) error {
 			return c.Applications.DeleteBinary(ctx, "7", "b1", applications.DeleteBinaryOptions{}).Err
@@ -126,11 +126,11 @@ func round3aCases(t *testing.T) []restCase {
 		{"versions.DeleteByVersion", func(c *Client) error {
 			return c.Applications.Versions.DeleteByVersion(ctx, "7", "1.0.0", versions.DeleteByVersionOptions{}).Err
 		}},
-		{"versions.ListByTag", func(c *Client) error {
-			return c.Applications.Versions.ListByTag(ctx, "7", "latest", versions.ListByTagOptions{}).Err
+		{"versions.GetByTag", func(c *Client) error {
+			return c.Applications.Versions.GetByTag(ctx, "7", "latest", versions.GetByTagOptions{}).Err
 		}},
-		{"versions.ListByVersion", func(c *Client) error {
-			return c.Applications.Versions.ListByVersion(ctx, "7", "1.0.0", versions.ListByVersionOptions{}).Err
+		{"versions.GetByVersion", func(c *Client) error {
+			return c.Applications.Versions.GetByVersion(ctx, "7", "1.0.0", versions.GetByVersionOptions{}).Err
 		}},
 		{"datahub.GetTenant", func(c *Client) error { return c.DataHub.GetTenant(ctx, datahub.GetTenantOptions{}).Err }},
 		{"datahub.ListUsers", func(c *Client) error { return c.DataHub.ListUsers(ctx, datahub.ListUsersOptions{}).Err }},

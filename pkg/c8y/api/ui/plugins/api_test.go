@@ -75,7 +75,7 @@ func TestNewPlugin(t *testing.T) {
 
 	assert.Equal(t, "my-plugin", plugin.Name)
 	assert.Equal(t, "my-plugin-key", plugin.Key)
-	assert.Equal(t, ApplicationTypeHosted, plugin.Type)
+	assert.Equal(t, string(types.ApplicationTypeHosted), plugin.Type)
 	assert.NotNil(t, plugin.Manifest)
 }
 

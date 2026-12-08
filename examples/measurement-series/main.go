@@ -14,6 +14,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 func main() {
@@ -64,10 +65,12 @@ func main() {
 	opts := measurements.ListSeriesOptions{
 		DateFrom:            from,
 		DateTo:              to,
-		AggregationFunction: strings.Split(*aggFunctions, ","),
 		AggregationInterval: *interval,
 		Revert:              *revert,
 		Source:              *source,
+	}
+	for _, fn := range strings.Split(*aggFunctions, ",") {
+		opts.AggregationFunction = append(opts.AggregationFunction, types.MeasurementAggregationFunction(fn))
 	}
 	if *series != "" {
 		opts.Series = strings.Split(*series, ",")

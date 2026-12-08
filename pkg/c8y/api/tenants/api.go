@@ -79,12 +79,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all tenants
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Tenant] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Tenant] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.Tenant] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},
@@ -194,12 +194,12 @@ func (s *Service) ListApplicationReferences(ctx context.Context, tenantID string
 }
 
 // ListAllApplicationReferences returns an iterator for all application references
-func (s *Service) ListAllApplicationReferences(ctx context.Context, tenantID string, opts ListApplicationReferencesOptions) *pagination.Iterator[jsonmodels.ApplicationReference] {
+func (s *Service) ListAllApplicationReferences(ctx context.Context, tenantID string, opt ListApplicationReferencesOptions) *pagination.Iterator[jsonmodels.ApplicationReference] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.ApplicationReference] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.ListApplicationReferences(ctx, tenantID, o)
 		},

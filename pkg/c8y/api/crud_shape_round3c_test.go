@@ -85,16 +85,16 @@ func round3cCases(t *testing.T) []restCase {
 			return c.Tenants.Current.ListApplications(ctx, currenttenant.ListApplicationsOptions{}).Err
 		}},
 		{"devicestatistics.ListDaily", func(c *Client) error {
-			return c.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{Tenant: "t2", Date: "2024-01-02", DeviceID: "7", PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
+			return c.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{Tenant: "t2", Date: time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC), DeviceID: "7", PaginationOptions: pagination.PaginationOptions{PageSize: 5}}).Err
 		}},
 		{"devicestatistics.ListMonthly", func(c *Client) error {
-			return c.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{Date: "2024-01-02"}).Err
+			return c.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{Date: time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC)}).Err
 		}},
 		{"devicestatistics.ListAllDaily", func(c *Client) error {
-			return drainIterator(c.Tenants.DeviceStatistics.ListAllDaily(ctx, devicestatistics.ListDailyOptions{Tenant: "t2", Date: "2024-01-02", PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
+			return drainIterator(c.Tenants.DeviceStatistics.ListAllDaily(ctx, devicestatistics.ListDailyOptions{Tenant: "t2", Date: time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC), PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
 		}},
 		{"devicestatistics.ListAllMonthly", func(c *Client) error {
-			return drainIterator(c.Tenants.DeviceStatistics.ListAllMonthly(ctx, devicestatistics.ListMonthlyOptions{Date: "2024-01-02", DeviceID: "7", PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
+			return drainIterator(c.Tenants.DeviceStatistics.ListAllMonthly(ctx, devicestatistics.ListMonthlyOptions{Date: time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC), DeviceID: "7", PaginationOptions: pagination.PaginationOptions{PageSize: 5, MaxItems: 5}}))
 		}},
 		{"logintokens.CreateWithCertificate", func(c *Client) error {
 			return c.Tenants.LoginTokens.CreateWithCertificate(ctx, logintokens.CreateWithCertificateOptions{Tenant: "t2", Chain: []byte("-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n"), TFACode: "123456"}).Err
@@ -103,7 +103,7 @@ func round3cCases(t *testing.T) []restCase {
 			return c.Tenants.LoginTokens.CreateWithCertificate(ctx, logintokens.CreateWithCertificateOptions{Tenant: "t2", Chain: []byte("pem")}).Err
 		}},
 		{"restrictedroles.List", func(c *Client) error {
-			return c.Tenants.RestrictedRoles.List(ctx, restrictedroles.Options{Tenant: "t2"}).Err
+			return c.Tenants.RestrictedRoles.List(ctx, restrictedroles.ListOptions{Tenant: "t2"}).Err
 		}},
 		{"restrictedroles.Replace", func(c *Client) error {
 			return c.Tenants.RestrictedRoles.Replace(ctx, restrictedroles.ReplaceOptions{Tenant: "t2", Roles: []string{"ROLE_A", "ROLE_B"}}).Err
@@ -148,12 +148,12 @@ func round3cCases(t *testing.T) []restCase {
 		{"trustedcertificates.ProofEndToEnd", func(c *Client) error {
 			return c.TrustedCertificates.ProofEndToEnd(ctx, "ab12", trustedcertificates.ProofEndToEndOptions{Code: "c0de"}).Err
 		}},
-		{"trustedcertificates.CreateMultiple", func(c *Client) error {
-			return c.TrustedCertificates.CreateMultiple(ctx, trustedcertificates.CreateMultipleOptions{Tenant: "t2", Body: map[string]any{"certificates": []any{m}}}).Err
+		{"trustedcertificates.CreateMany", func(c *Client) error {
+			return c.TrustedCertificates.CreateMany(ctx, trustedcertificates.CreateManyOptions{Tenant: "t2", Body: map[string]any{"certificates": []any{m}}}).Err
 		}},
-		{"trustedcertificates.CreateMultiple raw", func(c *Client) error {
+		{"trustedcertificates.CreateMany raw", func(c *Client) error {
 			no := false
-			return c.TrustedCertificates.CreateMultiple(ctx, trustedcertificates.CreateMultipleOptions{AddToTrustStore: &no, Body: raw}).Err
+			return c.TrustedCertificates.CreateMany(ctx, trustedcertificates.CreateManyOptions{AddToTrustStore: &no, Body: raw}).Err
 		}},
 		{"trustedcertificates.CreateBulk", func(c *Client) error {
 			return c.TrustedCertificates.CreateBulk(ctx, trustedcertificates.CreateBulkOptions{Tenant: "t2", Body: map[string]any{"certificates": []any{m}}}).Err
@@ -352,13 +352,13 @@ func TestRound3c_ProofEndToEndSignsWithKey(t *testing.T) {
 	assert.Contains(t, lines[2], `"proofOfPossessionSignedVerificationCode":"`)
 }
 
-// TestRound3c_CreateBodyIsOption checks that CreateMultiple and CreateBulk send
+// TestRound3c_CreateBodyIsOption checks that CreateMany and CreateBulk send
 // the body of their options, and that the body of CreateOptions is not used by
 // them.
 func TestRound3c_CreateBodyIsOption(t *testing.T) {
 	ctx := context.Background()
 	lines := restRequests(t, func(c *Client) error {
-		return c.TrustedCertificates.CreateMultiple(ctx, trustedcertificates.CreateMultipleOptions{Body: map[string]any{"certificates": []any{}}}).Err
+		return c.TrustedCertificates.CreateMany(ctx, trustedcertificates.CreateManyOptions{Body: map[string]any{"certificates": []any{}}}).Err
 	})
 	require.Len(t, lines, 1)
 	assert.True(t, strings.HasSuffix(lines[0], `{"certificates":[]}`+"\n"), lines[0])

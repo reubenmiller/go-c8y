@@ -23,9 +23,9 @@ var (
 // paramRoleID is the role path parameter.
 const paramRoleID = "roleId"
 
-// Options are the options of [Service.List]: they select the tenant. Tenant
+// ListOptions are the options of [Service.List]: they select the tenant. Tenant
 // defaults to the client's tenant.
-type Options struct {
+type ListOptions struct {
 	Tenant string
 }
 
@@ -61,11 +61,11 @@ func newService(s *httpcore.Service) *Service {
 }
 
 // List returns the roles microservices of the tenant may not request.
-func (s *Service) List(ctx context.Context, opt Options) op.Result[[]string] {
+func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[[]string] {
 	return httpcore.Execute(ctx, s.listB(opt), parseRoles)
 }
 
-func (s *Service) listB(opt Options) *httpcore.TryRequest {
+func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).

@@ -70,7 +70,7 @@ func Test_ApplicationVersions_GetVersionByTag(t *testing.T) {
 	appID := createTestPlugin(t, client, "1.0.1", []string{"latest", "tag1"})
 
 	// List versions by tag
-	result := client.Applications.Versions.ListByTag(ctx, appID, "tag1", appversions.ListByTagOptions{})
+	result := client.Applications.Versions.GetByTag(ctx, appID, "tag1", appversions.GetByTagOptions{})
 
 	require.NoError(t, result.Err)
 
@@ -94,7 +94,7 @@ func Test_ApplicationVersions_GetVersionByName(t *testing.T) {
 	appID := createTestPlugin(t, client, "1.0.2", []string{"tag1"})
 
 	// Get version by name
-	result := client.Applications.Versions.ListByVersion(ctx, appID, "1.0.2", appversions.ListByVersionOptions{})
+	result := client.Applications.Versions.GetByVersion(ctx, appID, "1.0.2", appversions.GetByVersionOptions{})
 
 	require.NoError(t, result.Err)
 	assert.Equal(t, 200, result.HTTPStatus)

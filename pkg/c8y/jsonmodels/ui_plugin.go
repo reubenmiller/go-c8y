@@ -1,6 +1,7 @@
 package jsonmodels
 
 import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
@@ -36,8 +37,8 @@ func (a *UIPlugin) Key() string {
 }
 
 // Type returns the "type" property.
-func (a *UIPlugin) Type() string {
-	return a.Get("type").String()
+func (a *UIPlugin) Type() types.ApplicationType {
+	return types.ApplicationType(a.Get("type").String())
 }
 
 // ContextPath returns the "contextPath" property.

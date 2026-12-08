@@ -82,38 +82,38 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // ListAll returns an iterator for all operations. By default it uses the
 // time-window keyset optimisation (cursoring on creationTime); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Operation] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Operation] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.DeviceID != "" && s.deviceResolver != nil {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.DeviceID, nil)
+	if opt.DeviceID != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opt.DeviceID, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Operation](err)
 		}
-		opts.DeviceID = resolvedID
+		opt.DeviceID = resolvedID
 	}
-	if opts.AgentID != "" && s.deviceResolver != nil {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.AgentID, nil)
+	if opt.AgentID != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opt.AgentID, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Operation](err)
 		}
-		opts.AgentID = resolvedID
+		opt.AgentID = resolvedID
 	}
-	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
+	strategy, err := pagination.ResolveTimeStrategy(opt.Strategy)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.Operation](err)
 	}
-	base := pagination.PageRequest{PaginationOptions: opts.PaginationOptions, Ascending: opts.Revert}
-	if opts.Revert {
-		base.After = opts.DateFrom
+	base := pagination.PageRequest{PaginationOptions: opt.PaginationOptions, Ascending: opt.Revert}
+	if opt.Revert {
+		base.After = opt.DateFrom
 	} else {
-		base.Before = opts.DateTo
+		base.Before = opt.DateTo
 	}
 	return pagination.PaginateWith(
 		ctx,
 		base,
 		strategy,
 		func(req pagination.PageRequest) op.Result[jsonmodels.Operation] {
-			o := opts
+			o := opt
 			o.PaginationOptions = req.PaginationOptions
 			o.Revert = req.Ascending
 			if req.Ascending {
@@ -334,7 +334,7 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 }
 
 // Delete a list of operations
-type DeleteListOptions struct {
+type DeleteManyOptions struct {
 	// An agent ID that may be part of the operation.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
@@ -356,7 +356,7 @@ type DeleteListOptions struct {
 }
 
 // Delete a list of operations
-func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
+func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve DeviceID if it contains a resolver scheme
 	if opt.DeviceID != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -379,10 +379,10 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		opt.AgentID = resolvedID
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
+	return httpcore.ExecuteNoContent(ctx, s.deleteManyB(opt))
 }
 
-func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
+func (s *Service) deleteManyB(opt DeleteManyOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).

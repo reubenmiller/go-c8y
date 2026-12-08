@@ -353,6 +353,16 @@ func surfaceViolations(src *surfaceSource) map[string][]string {
 		}
 	}
 
+	// R7: collection verbs, GetBy versus ListBy, and the name of the options parameter
+	for _, f := range src.funcs {
+		if f.recv == "" || !strings.HasSuffix(f.recv, "Service") || !ast.IsExported(f.recv) || !ast.IsExported(f.name) || f.decl.Body == nil {
+			continue
+		}
+		for _, msg := range serviceMethodNameViolations(f.decl) {
+			add(f.key(), msg)
+		}
+	}
+
 	// R10: a service method does not turn a 404, a 409 or another status into
 	// a success on its own: the caller adds .IgnoreNotFound(), .IgnoreConflict()
 	// or .IgnoreStatusCodes(...). An internal step of a composite method may

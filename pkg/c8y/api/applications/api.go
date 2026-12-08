@@ -32,15 +32,6 @@ var (
 	apiTenantApplication     = "/tenant/tenants/{tenantId}/applications/{id}"
 )
 
-var (
-	// TypeMicroservice is the application type of a microservice, for example in a
-	// filter on the type of the applications listed.
-	TypeMicroservice = "MICROSERVICE"
-	// TypeHosted is the application type of a web application which the platform
-	// hosts, for example in a filter on the type of the applications listed.
-	TypeHosted = "HOSTED"
-)
-
 var paramID = "id"
 var paramName = "name"
 var paramUsername = "username"
@@ -72,10 +63,12 @@ func newService(common *httpcore.Service) *Service {
 	// Setup lookup function for name-based resolution
 	service.lookupByName = func(ctx context.Context, name, appType string) (string, map[string]any, error) {
 		opts := ListOptions{
-			Type: appType,
 			PaginationOptions: pagination.PaginationOptions{
 				MaxItems: 2000,
 			},
+		}
+		if appType != "" {
+			opts.Type = []types.ApplicationType{types.ApplicationType(appType)}
 		}
 
 		app, found, err := pagination.FindWildcard(service.ListAll(ctx, opts), name, func(a jsonmodels.Application) []string { return []string{a.Name()} })
@@ -116,8 +109,9 @@ type ListOptions struct {
 	// The ID of a tenant that either owns the application or is subscribed to the applications
 	Tenant string `url:"tenant,omitempty"`
 
-	// The type of the application. It is possible to use multiple values separated by a comma. For example, EXTERNAL,HOSTED will return only applications with type EXTERNAL or HOSTED
-	Type string `url:"type,omitempty"`
+	// The types of the applications, for example EXTERNAL and HOSTED. The SDK sends them
+	// as one comma-separated value, which the platform takes as "any of these types".
+	Type []types.ApplicationType `url:"type,comma,omitempty"`
 
 	// The ID of a user that has access to the applications
 	User string `url:"user,omitempty"`
@@ -127,8 +121,8 @@ type ListOptions struct {
 	// empty applicationVersions field
 	HasVersions string `url:"hasVersions,omitempty"`
 
-	// Application access level for other tenants (e.g. MARKET, PRIVATE)
-	Availability string `url:"availability,omitempty"`
+	// Application access level for other tenants (MARKET, PRIVATE or SHARED)
+	Availability types.ApplicationAvailability `url:"availability,omitempty"`
 
 	// Pagination options
 	pagination.PaginationOptions
@@ -140,12 +134,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all applications
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Application] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Application] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.Application] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},

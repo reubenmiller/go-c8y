@@ -26,11 +26,9 @@ import (
 	"resty.dev/v3"
 )
 
-var (
-	// MinTokenMinutes is the shortest lifetime, in minutes, which RenewToken asks
-	// for when it creates a token. A shorter ExpiresInMinutes is raised to it.
-	MinTokenMinutes int64 = 1
-)
+// minTokenLifetime is the shortest lifetime which RenewToken asks for when it
+// creates a token. A shorter ExpiresIn is raised to it.
+const minTokenLifetime = time.Minute
 
 var apiSubscriptions = "/notification2/subscriptions"
 var apiSubscription = "/notification2/subscriptions/{id}"
@@ -67,11 +65,32 @@ type CreateTokenOptions struct {
 	// applied to it. It is used by CreateToken only.
 	Body any `json:"-"`
 
-	ExpiresInMinutes  int64  `json:"expiresInMinutes,omitempty"`
+	// ExpiresIn is the lifetime of the token. The platform takes whole minutes,
+	// so the SDK sends it rounded up to the next minute. Zero leaves it to the
+	// platform.
+	ExpiresIn time.Duration `json:"-"`
+
 	Subscriber        string `json:"subscriber,omitempty"`
 	DefaultSubscriber string `json:"-"`
 	Subscription      string `json:"subscription,omitempty"`
 	Shared            bool   `json:"shared,omitempty"`
+}
+
+// expiresInMinutes is ExpiresIn in whole minutes, rounded up. It is zero when
+// ExpiresIn is not set.
+func (nt CreateTokenOptions) expiresInMinutes() int64 {
+	if nt.ExpiresIn <= 0 {
+		return 0
+	}
+	return int64((nt.ExpiresIn + time.Minute - 1) / time.Minute)
+}
+
+// tokenRequest is the body of the token request.
+type tokenRequest struct {
+	ExpiresInMinutes int64  `json:"expiresInMinutes,omitempty"`
+	Subscriber       string `json:"subscriber,omitempty"`
+	Subscription     string `json:"subscription,omitempty"`
+	Shared           bool   `json:"shared,omitempty"`
 }
 
 // GetDefaultSubscriber returns DefaultSubscriber, or "goc8y" when it is empty.
@@ -227,12 +246,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator over every subscription matching opts.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Notification2Subscription] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Notification2Subscription] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.Notification2Subscription] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},
@@ -326,7 +345,7 @@ func (s *Service) deleteBySourceB(opt DeleteBySourceOptions) *httpcore.TryReques
 func (s *Service) CreateToken(ctx context.Context, opt CreateTokenOptions) op.Result[jsonmodels.Notification2Token] {
 	if opt.Body != nil {
 		body, err := bodydoc.Apply(opt.Body, []bodydoc.Value{
-			{Path: "expiresInMinutes", Value: opt.ExpiresInMinutes},
+			{Path: "expiresInMinutes", Value: opt.expiresInMinutes()},
 			{Path: "subscriber", Value: opt.Subscriber},
 			{Path: "subscription", Value: opt.Subscription},
 			{Path: "shared", Value: opt.Shared},
@@ -339,7 +358,13 @@ func (s *Service) CreateToken(ctx context.Context, opt CreateTokenOptions) op.Re
 	if opt.Subscriber == "" {
 		opt.Subscriber = opt.GetDefaultSubscriber()
 	}
-	return httpcore.Execute(ctx, s.createTokenB(opt), jsonmodels.NewNotification2Token)
+	body := tokenRequest{
+		ExpiresInMinutes: opt.expiresInMinutes(),
+		Subscriber:       opt.Subscriber,
+		Subscription:     opt.Subscription,
+		Shared:           opt.Shared,
+	}
+	return httpcore.Execute(ctx, s.createTokenB(body), jsonmodels.NewNotification2Token)
 }
 
 func (s *Service) createTokenB(body any) *httpcore.TryRequest {
@@ -400,7 +425,7 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 
 	subscription := opt.Options.Subscription
 	subscriber := s.NormalizedConsumer(opt.Options.Subscriber)
-	expiresInMinutes := opt.Options.ExpiresInMinutes
+	expiresIn := opt.Options.ExpiresIn
 	shared := opt.Options.Shared
 
 	if opt.Token != "" {
@@ -441,9 +466,11 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 
 		shared = claims.IsShared()
 
-		if claimMatch && expiresInMinutes == 0 {
+		if claimMatch && expiresIn == 0 {
 			if claims.ExpiresAt != nil && claims.IssuedAt != nil {
-				expiresInMinutes = claims.ExpiresAt.Unix() - claims.IssuedAt.Unix()
+				// The number of seconds of the old token is used as the number of
+				// minutes, as it was before ExpiresIn was a time.Duration.
+				expiresIn = time.Duration(claims.ExpiresAt.Unix()-claims.IssuedAt.Unix()) * time.Minute
 			}
 		}
 
@@ -454,13 +481,13 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 		s.log(opt).Info("Token does not match claim. Invalid information will be ignored in the token")
 	}
 
-	if expiresInMinutes < MinTokenMinutes {
-		expiresInMinutes = MinTokenMinutes
+	if expiresIn < minTokenLifetime {
+		expiresIn = minTokenLifetime
 	}
 
 	s.log(opt).Info("Creating new notification2 token")
 	result := s.CreateToken(ctx, CreateTokenOptions{
-		ExpiresInMinutes:  expiresInMinutes,
+		ExpiresIn:         expiresIn,
 		Subscription:      subscription,
 		Subscriber:        subscriber,
 		DefaultSubscriber: opt.Options.DefaultSubscriber,
@@ -542,9 +569,8 @@ type SubscribeStreamOptions struct {
 // opt, connects it and returns the stream of its messages. Close the stream (or
 // cancel ctx) to unsubscribe and stop the client. Items and Documents keep only
 // the messages with one of opt.Actions and end after opt.MaxMessages.
-func (s *Service) SubscribeStream(ctx context.Context, so SubscribeStreamOptions) op.Result[*MessageStream] {
-	opt := so.ClientOptions
-	client, err := s.CreateClient(ctx, opt)
+func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOptions) op.Result[*MessageStream] {
+	client, err := s.CreateClient(ctx, opt.ClientOptions)
 	if err != nil {
 		return op.Failed[*MessageStream](err, false)
 	}
@@ -591,10 +617,10 @@ func (s *Service) SubscribeStream(ctx context.Context, so SubscribeStreamOptions
 		// Unsubscribe from the realtime channel, then stop the client's
 		// goroutines.
 		if err := client.Unsubscribe(); err != nil {
-			s.log(opt).Warn("Failed to unsubscribe", "err", err)
+			s.log(opt.ClientOptions).Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = client.Close()
-	}, so.Options)
+	}, opt.Options)
 
 	return op.OK(st)
 }

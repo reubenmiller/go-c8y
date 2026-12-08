@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // TestRegisterSendsPlainFilePart verifies the CSV of Register is the plain
@@ -37,7 +39,7 @@ func TestRegisterSendsPlainFilePart(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Register(context.Background(), "", "tmp01", "", RegisterOptions{AuthType: AuthTypeCertificates, EnrollmentOTP: "abc"})
+	res := svc.Register(context.Background(), "", "tmp01", "", RegisterOptions{AuthType: types.BulkRegistrationAuthTypeCertificates, EnrollmentOTP: "abc"})
 	if res.Err != nil {
 		t.Fatalf("Register: %v", res.Err)
 	}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"resty.dev/v3"
 )
@@ -319,7 +320,7 @@ func TestCreateBulk(t *testing.T) {
 
 func TestRegisterOptionsCSV(t *testing.T) {
 	b, err := RegisterOptions{
-		AuthType:      AuthTypeCertificates,
+		AuthType:      types.BulkRegistrationAuthTypeCertificates,
 		EnrollmentOTP: "LookHowSecretThisIs1337",
 		Type:          "thin-edge.io",
 		IsAgent:       true,

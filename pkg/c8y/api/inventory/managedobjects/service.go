@@ -463,20 +463,20 @@ func (s *Service) Count(ctx context.Context, opt ListOptions) op.Result[int64] {
 // ListAll returns an iterator for all managed objects. By default it uses the
 // _id keyset optimisation (see ResolveListStrategy); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	strategy, err := ResolveListStrategy(opts.Strategy, opts.Query, opts)
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	strategy, err := ResolveListStrategy(opt.Strategy, opt.Query, opt)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
 	}
 	return pagination.PaginateWith(
 		ctx,
-		pagination.PageRequest{PaginationOptions: opts.PaginationOptions},
+		pagination.PageRequest{PaginationOptions: opt.PaginationOptions},
 		strategy,
 		func(req pagination.PageRequest) op.Result[jsonmodels.ManagedObject] {
-			o := opts
+			o := opt
 			o.PaginationOptions = req.PaginationOptions
 			if req.AfterID != "" {
-				o.Query = model.WithIDCursor(opts.Query, req.AfterID)
+				o.Query = model.WithIDCursor(opt.Query, req.AfterID)
 			}
 			return s.List(ctx, o)
 		},

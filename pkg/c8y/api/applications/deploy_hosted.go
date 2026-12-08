@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"io"
 	"os"
 	"path/filepath"
@@ -47,9 +48,9 @@ type DeployHostedOptions struct {
 	// manifest, then to the name.
 	ContextPath string
 
-	// Availability of the application for other tenants (MARKET or PRIVATE).
+	// Availability of the application for other tenants (MARKET, PRIVATE or SHARED).
 	// Leave empty to use the platform default (PRIVATE).
-	Availability string
+	Availability types.ApplicationAvailability
 
 	// ResourcesURL of the application. Defaults to "/".
 	ResourcesURL string
@@ -213,7 +214,7 @@ func (s *Service) findOrCreateHosted(ctx context.Context, details *model.Applica
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	existing := s.List(lookupCtx, ListOptions{
 		Name:  details.Name,
-		Type:  TypeHosted,
+		Type:  []types.ApplicationType{types.ApplicationTypeHosted},
 		Owner: owner,
 	})
 	if existing.Err != nil {
@@ -224,7 +225,7 @@ func (s *Service) findOrCreateHosted(ctx context.Context, details *model.Applica
 		app := jsonmodels.NewApplication(item.Bytes())
 		// The platform matches the name exactly, but guard against a server
 		// which ignores the filter.
-		if app.Name() != details.Name || !strings.EqualFold(app.Type(), TypeHosted) {
+		if app.Name() != details.Name || !strings.EqualFold(string(app.Type()), string(types.ApplicationTypeHosted)) {
 			continue
 		}
 		if owner != "" && app.Get("owner.tenant.id").String() != owner {
@@ -250,8 +251,8 @@ func hostedApplicationDetails(name string, key string, opt DeployHostedOptions) 
 	}
 
 	app := &model.Application{
-		Type:         TypeHosted,
-		Availability: opt.Availability,
+		Type:         string(types.ApplicationTypeHosted),
+		Availability: string(opt.Availability),
 		ResourcesURL: "/",
 	}
 

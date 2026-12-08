@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"sync"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	api_notification2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
@@ -40,7 +41,7 @@ func main() {
 	options := api_notification2.ClientOptions{
 		Consumer: ms.Client.Notification2.NormalizedConsumer("c1"),
 		Options: api_notification2.CreateTokenOptions{
-			ExpiresInMinutes:  1440,
+			ExpiresIn:         24 * time.Hour,
 			Subscriber:        ms.Client.Notification2.NormalizedConsumer(subscriber),
 			DefaultSubscriber: subscriber,
 			Subscription:      "CustomEvents",

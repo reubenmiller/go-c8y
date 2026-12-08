@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -528,7 +529,7 @@ func TestRestBody_TypedFieldsOverBody(t *testing.T) {
 	t.Run("token without the default subscriber", func(t *testing.T) {
 		lines := restRequests(t, func(c *Client) error {
 			return c.Notification2.CreateToken(ctx, notification2.CreateTokenOptions{
-				Body: map[string]any{"subscription": "s", "type": "mqtt"}, ExpiresInMinutes: 5,
+				Body: map[string]any{"subscription": "s", "type": "mqtt"}, ExpiresIn: 5 * time.Minute,
 			}).Err
 		})
 		assert.Equal(t, map[string]any{"subscription": "s", "type": "mqtt", "expiresInMinutes": float64(5)}, body(lines))

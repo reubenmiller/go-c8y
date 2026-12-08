@@ -121,7 +121,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // AutoRegistrationEnabled of opt when current differs.
 func (s *Service) applySettings(ctx context.Context, opt CreateOptions, result op.Result[jsonmodels.TrustedCertificate]) op.Result[jsonmodels.TrustedCertificate] {
 	changes := map[string]any{}
-	if opt.Status != "" && !strings.EqualFold(string(opt.Status), result.Data.Status()) {
+	if opt.Status != "" && !strings.EqualFold(string(opt.Status), string(result.Data.Status())) {
 		changes["status"] = opt.Status
 	}
 	if opt.AutoRegistrationEnabled != nil && *opt.AutoRegistrationEnabled != result.Data.Get("autoRegistrationEnabled").Bool() {

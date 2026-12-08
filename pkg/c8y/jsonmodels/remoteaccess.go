@@ -1,6 +1,9 @@
 package jsonmodels
 
-import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+)
 
 // RemoteAccessConfiguration is the response view of a remote access endpoint of a device. Read a field with a typed accessor, or with
 // Get and a gjson path for a field which has none.
@@ -58,8 +61,8 @@ func NewRemoteAccessCredentials(b []byte) RemoteAccessCredentials {
 }
 
 // Type returns the "type" property.
-func (e RemoteAccessCredentials) Type() string {
-	return e.Get("type").String()
+func (e RemoteAccessCredentials) Type() types.RemoteAccessCredentialsType {
+	return types.RemoteAccessCredentialsType(e.Get("type").String())
 }
 
 // Username returns the "username" property.
