@@ -16,3 +16,9 @@ const (
 	// of the operation says why.
 	OperationStatusFailed OperationStatus = "FAILED"
 )
+
+// IsTerminal reports whether the status is final: SUCCESSFUL or FAILED. A
+// terminal operation does not change its status again.
+func (s OperationStatus) IsTerminal() bool {
+	return s == OperationStatusSuccessful || s == OperationStatusFailed
+}

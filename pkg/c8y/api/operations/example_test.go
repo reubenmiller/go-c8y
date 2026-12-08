@@ -12,7 +12,8 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
-// Create a restart operation for a device, then mark it as successful as the device would.
+// Create a restart operation for a device, mark it as successful as the device
+// would, and wait for it.
 func Example() {
 	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
 	if err != nil {
@@ -39,4 +40,7 @@ func Example() {
 
 	done := client.Operations.Update(ctx, created.Data.ID(), operations.UpdateOptions{Status: types.OperationStatusSuccessful})
 	fmt.Println("updated:", done.Data.Status(), done.Err)
+
+	waited := client.Operations.Wait(ctx, created.Data.ID(), operations.WaitOptions{})
+	fmt.Println("waited:", waited.Data.Status(), waited.Err)
 }

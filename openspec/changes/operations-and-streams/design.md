@@ -107,6 +107,14 @@ The operations package doc gets a "Device agent" section, and examples/device-ag
 - docs/proposals/BREAKING_CHANGE_CANDIDATES.md (websocket commands) gets the entry: v2.59.0 retried forever after a deleted subscription or a rejected upgrade (until `--duration`); v3 exits 100 with the error. It is listed under the behavior that is not restored, because the round 5 decision gives terminal realtime errors exit 100.
 - 7e needs no CLI change. pkg/c8ywait may later use `Wait` and `Count`, only if the dry-run output stays the same.
 
+### Implementation note (7e)
+
+- The poll loop is `httpcore.PollUntil`, exported: `pollUntil` in D1 would not be reachable from package operations. It stays non-generic and internal (pkg/c8y/internal).
+- `Count` builds its request with `httpcore.NewCountRequest` (the list query without the dropped parameters) and sends it with `httpcore.ExecuteTotal`. The `List` of events, measurements and operations now resolve their device references in one helper (`resolveSource`, `resolveDevices`) that `Count` shares.
+- `Family.GetOrCreate` creates when the lookup or the `Get` of a plain id is not found (as `managedobjects.GetOrCreate` does for an id), so a name, a query and an id behave the same.
+- Under deferred execution (`api.WithDeferredExecution`) `Wait` returns the prepared first `Get` with an executor which runs the wait. D1 does not name the mode; without this, each deferred `Get` sent nothing and the wait polled until `ctx` ended (found in review).
+- The UpdateMany return type question of the user decisions concerns alarms (7d), not this PR.
+
 ## Risks / Trade-offs
 
 - [A 4xx during a platform incident ends a stream that would have recovered] -> only 4xx answers other than 408 and 429 count; a 5xx or a network error keeps retrying. The godoc of `ErrSubscriptionRejected` says how to resubscribe.
