@@ -605,7 +605,7 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 		return op.Failed[*MessageStream](err, false)
 	}
 
-	return op.OK(streamClient(ctx, client, opt.Options, s.log(opt.ClientOptions)))
+	return op.OK(StreamClient(ctx, client, opt.Options))
 }
 
 // StreamClient returns the stream of the messages of client, which the caller
@@ -613,17 +613,13 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 // connected. It sends no request and has no dry-run logic: a caller which
 // connects under a dry-run context gets a live stream.
 //
-// Close the stream to unsubscribe and close the client; cancelling ctx stops
+// A failed unsubscribe is logged with the logger of the client. Close the
+// stream to unsubscribe and close the client; cancelling ctx stops
 // the stream too. When the client stops because the platform rejected the
 // subscription (see [notification2.ErrSubscriptionRejected]), Items yields the
 // error once and the stream ends. Create the subscription again and call
 // CreateClient to go on.
 func StreamClient(ctx context.Context, client *notification2.Client, opt stream.Options) *MessageStream {
-	return streamClient(ctx, client, opt, slog.Default())
-}
-
-// streamClient is StreamClient with the logger of the unsubscribe warning.
-func streamClient(ctx context.Context, client *notification2.Client, opt stream.Options, log *slog.Logger) *MessageStream {
 	// The client delivers messages to ch; forward them to the stream until
 	// the stream is closed, ctx is done or the client stops.
 	streamCtx, stopForwarding := context.WithCancel(ctx)
@@ -662,7 +658,7 @@ func streamClient(ctx context.Context, client *notification2.Client, opt stream.
 		// Unsubscribe from the realtime channel, then stop the client's
 		// goroutines.
 		if err := client.Unsubscribe(); err != nil {
-			log.Warn("Failed to unsubscribe", "err", err)
+			client.Logger().Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = client.Close()
 	}, opt)

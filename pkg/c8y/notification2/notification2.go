@@ -345,6 +345,12 @@ func (c *Client) Done() <-chan struct{} {
 	return c.done
 }
 
+// Logger returns the logger of the client (see SetLogger), or slog.Default()
+// when none is set. A stream built on the client logs with it.
+func (c *Client) Logger() *slog.Logger {
+	return c.log()
+}
+
 // isRejection reports whether a failed connect ends the client.
 func isRejection(err error) bool {
 	return errors.Is(err, ErrSubscriptionRejected)
