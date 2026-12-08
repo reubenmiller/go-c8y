@@ -8,7 +8,7 @@ This change is last in round 7 (openspec/config.yaml). 7g can start, and be revi
 - [x] 7g.4 (Q4) No plain-HTTP credentials message for loopback hosts (design.md D4), internal only
 - [x] 7g.5 (Q4) `api.RequestTemplate` and `RequestTemplateFromContext`, set in `httpcore.ExecuteResponseOnly`; the key in contexthelpers; docs/OBSERVABILITY.md (design.md D5); `TestCompiledFunctionBudget` unchanged
 - [x] 7g.6 (Q4) Offline tests for every scenario of the auth-constructors spec, the request-context-options delta and the client-lifecycle delta, and the "A testing guide for users" requirement (design.md test strategy); `task check-examples`, `task check-docs`, `go test -race ./pkg/...`
-- [ ] 7g.7 Run the go-c8y-cli offline suites once against the SDK PR 7g head (no CLI PR): tests/offline/common/output_parity.yaml must still pass; CHANGELOG entries for the new functions and the log change
+- [x] 7g.7 Run the go-c8y-cli offline suites once against the SDK PR 7g head (no CLI PR): tests/offline/common/output_parity.yaml must still pass; CHANGELOG entries for the new functions and the log change (go-c8y-cli PR #895 pinned to e43750d4: build, test-offline with all five suites and test-extensions passed; the PR only moves the pin)
 
 ## 7h. Godoc, Examples, docs layout (SDK PR 7h, size M; lands last)
 
