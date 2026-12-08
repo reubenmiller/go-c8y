@@ -4,6 +4,29 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Empty ids and one retry answer
+
+Part 7a of the change `openspec/changes/result-semantics` (round 7, question Q1 answered (a)). A service method called with an empty id built a request for the collection URL: `Events.Delete(ctx, "", ...)` deleted every event the filters did not exclude, and `Alarms.Get(ctx, "", ...)` listed the alarms. `Result.Retryable` said that a POST which failed with a 500 could be sent again, which can create a second event, alarm or operation. The `op` helpers decided by searching the text of the error for "500" or "conflict".
+
+* **Breaking** (behavior): a call with an empty or blank path parameter, or with a path which still holds an unresolved `{name}` placeholder, fails before anything is built or reported to a dry-run handler. `Err` satisfies `errors.Is(err, api.ErrEmptyID)`, `Status` is `op.StatusFailed` and `Retryable` is false, in a dry run too. `{tenantId}` is exempt (the client fills it). The resolvers' "empty ... reference" errors wrap `api.ErrEmptyID` too; the text of a few changed from "identifier cannot be empty" and similar to "empty identifier".
+* **Breaking** (behavior): `Result.Retryable` means that sending the same request again is safe and may succeed: a temporary error of an idempotent request (GET, PUT, DELETE), or of any request the server did not process (429, 503 with `Retry-After`, an open circuit, a refused connection or an unknown host). A POST or PATCH which failed with a 500, a 502, a plain 503 or a timeout is no longer `Retryable`. `api.IsTemporary(err)` keeps the plain classification. A failure before the request (a lookup, a marshal) is unchanged.
+* **Breaking** (behavior): `op.TryGetOrCreate` and the upserts classify errors by type. They no longer match "500", "timeout" or "conflict" in the text of the error, so a 404 whose message holds "500" is not retried. A failed create or update step is `Retryable` only when the server did not process the request, so `TryGetOrCreate` does not send a create again after a 500. A lookup is retried on `api.IsTemporary`, a conflict is `errors.Is(err, api.ErrConflict)`.
+* New: `api.ErrEmptyID` (`core.ErrEmptyID`).
+* Tests: `TestEmptyIDFailsBeforeRequest` (every id-taking method with `""` and `" "`, its exception table holds only `permanent:` entries), `TestEmptyID_Scenarios`, the `validate` and `retryrule.Resendable` unit tests, `TestRetryable_MethodByFailure` (method by status), `TestRetryable_Network`, and the `op` classification tests.
+* Docs: the field docs of `Result.Retryable` and `Idempotent`, `docs/API_DESIGN.md` (R10, "Result Type", "Retry and Idempotency", with an example for an update and a paragraph for a create), README.
+
+| Before | After |
+|---|---|
+| `Events.Delete(ctx, "", ...)` sent `DELETE /event/events` | `Err` with `errors.Is(err, api.ErrEmptyID)`, nothing sent, nothing reported in a dry run |
+| `Alarms.Get(ctx, " ", ...)` sent a request for the collection | the same error, nothing sent |
+| `ManagedObjects.Delete(ctx, "", ...)` failed with the text "empty managedobject reference" | the same text, and `errors.Is(err, api.ErrEmptyID)` is true |
+| `Events.Create` failed with a 500: `result.Retryable == true` | `false`: the event may exist. Look it up first, or use `GetOrCreate` where there is one |
+| `Events.Create` failed with a 503 with `Retry-After`, a 429, an open circuit or a refused connection: `Retryable == true` | unchanged: the server did not process the request |
+| `Events.Create` failed with a timeout: `Retryable == true` | `false` (`api.IsTemporary(result.Err)` is still true) |
+| `Operations.Update` (PUT) or any GET failed with a 5xx or a timeout: `Retryable == true` | unchanged |
+| `op.TryGetOrCreate` sent a create again after a 500 | the create is sent once; after a 503 with `Retry-After` it is sent again |
+| a lookup error whose text held "500" was retried by the `op` helpers | not retried unless `api.IsTemporary` is true |
+
 ### Dry run without a real upload
 
 Part 6b of the change `openspec/changes/archive/2026-12-07-query-filter-residue` (round 6, question Q1 answered (b)). `repoitem.UploadAndSetURL` sent its upload with a context that turned the dry run off, so a dry run of `Configuration.Update` with a `File`, and of `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, created a binary in the tenant that nothing linked. `TestDryRunSendsNothing` did not see the two creates, because it called them without a `Body`.

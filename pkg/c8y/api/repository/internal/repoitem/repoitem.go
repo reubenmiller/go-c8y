@@ -61,8 +61,8 @@ type Find[T any] func(ctx context.Context) (op.Result[T], bool, error)
 // error.
 func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context, id string) op.Result[T]) Find[T] {
 	return func(ctx context.Context) (op.Result[T], bool, error) {
-		if ref == "" {
-			return op.Result[T]{}, false, fmt.Errorf("the reference of the item to look up is empty")
+		if strings.TrimSpace(ref) == "" {
+			return op.Result[T]{}, false, core.EmptyReference("reference of the item to look up")
 		}
 		id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, nil)
 		if err != nil {

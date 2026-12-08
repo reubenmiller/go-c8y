@@ -2,7 +2,6 @@ package userroles
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
@@ -117,7 +116,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	id := membership.RoleID(ref)
 	if id == "" {
-		return "", fmt.Errorf("empty role reference")
+		return "", core.EmptyReference("role reference")
 	}
 	if !strings.ContainsAny(id, "*?") {
 		if meta != nil {

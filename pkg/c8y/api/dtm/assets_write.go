@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
@@ -166,8 +167,8 @@ func (s *AssetService) deleteB(id string, opt DeleteOptions) *httpcore.TryReques
 // assetBody returns the request body with c8y_ExternalId set to externalID and,
 // when withAnnotations is true, the annotations merged in.
 func (o CreateOptions) assetBody(externalID string, withAnnotations bool) (map[string]any, error) {
-	if externalID == "" {
-		return nil, fmt.Errorf("external id is required")
+	if strings.TrimSpace(externalID) == "" {
+		return nil, core.EmptyReference("external id")
 	}
 	var annotations []model.Fragment
 	if withAnnotations {

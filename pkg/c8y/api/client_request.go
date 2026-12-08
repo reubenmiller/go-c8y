@@ -3,7 +3,6 @@ package api
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/retryrule"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -389,8 +389,7 @@ func (c *Client) Request(ctx context.Context, options RequestOptions) op.Result[
 		result.Idempotent = true
 	}
 	if result.Err != nil {
-		var batchErr *core.BatchError
-		result.Retryable = !errors.As(result.Err, &batchErr) && core.IsTemporary(result.Err)
+		result.Retryable = retryrule.Resendable(result.Err, result.Idempotent || raw.attempts == 0)
 	}
 	result = op.WithRequest(result, raw.request)
 	result = op.WithResponse(result, raw.body)

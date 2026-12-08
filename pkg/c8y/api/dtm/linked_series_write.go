@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -87,8 +88,8 @@ type seriesKey struct {
 // result.IgnoreNotFound() to accept it). The options are those of the assets;
 // Cascade is not used.
 func (s *LinkedSeriesService) Delete(ctx context.Context, asset string, fragment, series string, opt DeleteOptions) op.Result[core.NoContent] {
-	if fragment == "" || series == "" {
-		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
+	if strings.TrimSpace(fragment) == "" || strings.TrimSpace(series) == "" {
+		return op.Failed[core.NoContent](fmt.Errorf("%w: fragment and series are required", core.ErrEmptyID), false)
 	}
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
@@ -118,8 +119,8 @@ type SetSourceOptions struct {
 // device resolver formats (id, "name:", "ext:<type>:<id>", "query:").
 func (s *LinkedSeriesService) SetSource(ctx context.Context, asset string, fragment, series string, opt SetSourceOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
 	source := opt.Source
-	if fragment == "" || series == "" {
-		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("fragment and series are required"), false)
+	if strings.TrimSpace(fragment) == "" || strings.TrimSpace(series) == "" {
+		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("%w: fragment and series are required", core.ErrEmptyID), false)
 	}
 	meta := map[string]any{}
 	assetID, deviceID, err := s.assets.resolveAssetAndDevice(ctx, asset, source.ID, meta)
@@ -147,8 +148,8 @@ type DeleteSourceOptions struct{}
 // DeleteSource removes the source of the linked series fragment.series,
 // keeping the linked series itself. A missing source returns StatusSkipped.
 func (s *LinkedSeriesService) DeleteSource(ctx context.Context, asset string, fragment, series string, opt DeleteSourceOptions) op.Result[core.NoContent] {
-	if fragment == "" || series == "" {
-		return op.Failed[core.NoContent](fmt.Errorf("fragment and series are required"), false)
+	if strings.TrimSpace(fragment) == "" || strings.TrimSpace(series) == "" {
+		return op.Failed[core.NoContent](fmt.Errorf("%w: fragment and series are required", core.ErrEmptyID), false)
 	}
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
@@ -170,8 +171,8 @@ type SetLabelOptions struct{}
 
 // SetLabel changes the label of the linked series fragment.series.
 func (s *LinkedSeriesService) SetLabel(ctx context.Context, asset string, fragment, series, label string, opt SetLabelOptions) op.Result[jsonmodels.DigitalTwinLinkedSeries] {
-	if fragment == "" || series == "" {
-		return op.Failed[jsonmodels.DigitalTwinLinkedSeries](fmt.Errorf("fragment and series are required"), false)
+	if strings.TrimSpace(fragment) == "" || strings.TrimSpace(series) == "" {
+		return op.Failed[jsonmodels.DigitalTwinLinkedSeries](fmt.Errorf("%w: fragment and series are required", core.ErrEmptyID), false)
 	}
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)

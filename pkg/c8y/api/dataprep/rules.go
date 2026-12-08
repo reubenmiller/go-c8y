@@ -114,7 +114,7 @@ func (s *RuleService) GetDraft(ctx context.Context, name string, opt GetDraftOpt
 
 func (s *RuleService) get(ctx context.Context, name, url string) op.Result[jsonmodels.DataPrepRule] {
 	if name == "" {
-		return op.Failed[jsonmodels.DataPrepRule](fmt.Errorf("empty rule name"), false)
+		return op.Failed[jsonmodels.DataPrepRule](core.EmptyReference("rule name"), false)
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
@@ -147,7 +147,7 @@ type DeleteOptions struct{}
 // result.IgnoreNotFound() to make Delete safe in defer.
 func (s *RuleService) Delete(ctx context.Context, name string, opt DeleteOptions) op.Result[core.NoContent] {
 	if name == "" {
-		return op.Failed[core.NoContent](fmt.Errorf("empty rule name"), false)
+		return op.Failed[core.NoContent](core.EmptyReference("rule name"), false)
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
@@ -231,7 +231,7 @@ func (e *DeploymentError) Error() string {
 // Status: StatusCreated (new rule) or StatusUpdated.
 func (s *RuleService) Deploy(ctx context.Context, name string, opt DeployOptions) op.Result[jsonmodels.DataPrepRule] {
 	if name == "" {
-		return op.Failed[jsonmodels.DataPrepRule](fmt.Errorf("empty rule name"), false)
+		return op.Failed[jsonmodels.DataPrepRule](core.EmptyReference("rule name"), false)
 	}
 	body, meta, err := opt.body()
 	if err != nil {
@@ -361,7 +361,7 @@ type ApplyOptions struct {
 // differed) or StatusSkipped (no upload).
 func (s *RuleService) Apply(ctx context.Context, name string, opt ApplyOptions) op.Result[jsonmodels.DataPrepRule] {
 	if name == "" {
-		return op.Failed[jsonmodels.DataPrepRule](fmt.Errorf("empty rule name"), false)
+		return op.Failed[jsonmodels.DataPrepRule](core.EmptyReference("rule name"), false)
 	}
 	if opt.Package == nil {
 		return op.Failed[jsonmodels.DataPrepRule](fmt.Errorf("a package is required"), false)

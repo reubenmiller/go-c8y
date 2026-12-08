@@ -3,7 +3,9 @@ package dtm
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -173,8 +175,8 @@ func (s *AssetService) pinRef(ctx context.Context, ref string) (string, error) {
 // resolveDevice resolves a device reference (id, name:, ext:<type>:<id>,
 // query:) with the managed object device resolver.
 func (s *AssetService) resolveDevice(ctx context.Context, device string, meta map[string]any) (string, error) {
-	if device == "" {
-		return "", fmt.Errorf("empty device reference")
+	if strings.TrimSpace(device) == "" {
+		return "", core.EmptyReference("device reference")
 	}
 	if s.deviceResolver == nil {
 		return device, nil

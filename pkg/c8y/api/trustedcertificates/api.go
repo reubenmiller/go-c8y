@@ -167,7 +167,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 
 func (s *Service) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	if ref == "" {
-		return "", fmt.Errorf("empty trusted certificate reference")
+		return "", core.EmptyReference("trusted certificate reference")
 	}
 	if value, ok := strings.CutPrefix(ref, "id:"); ok {
 		return value, nil

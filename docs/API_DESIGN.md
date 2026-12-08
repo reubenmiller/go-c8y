@@ -126,7 +126,9 @@ The `Status` field provides semantic information about the operation outcome:
 
 `op.IsSuccess(result)` is true for `StatusOK`, `StatusCreated`, `StatusUpdated`, `StatusNoContent` and `StatusSkipped` when `Err` is nil, so a successful delete (HTTP 204) is a success. It is false for a result with an error and for a deferred result which has not been executed yet. Check `result.Err == nil` to decide whether a call worked, and use `Status` to tell apart the statuses above.
 
-`Retryable` is the one answer to whether a failed request may succeed when it is sent again (a timeout, a connection failure, 429 or 5xx; see `api.IsTemporary`). There is no `IsRetryable()` method. A failure before the request is sent has `Retryable == api.IsTemporary(Err)`: a body which does not marshal, a fragment which does not merge, a validation error and a lookup which finds nothing are not retryable; a lookup which failed on the network or with a 5xx response is. Service code builds such a failure with `op.Failed(err, false)` after a marshal or merge and with the internal `httpcore.FailedBefore(err)` after a lookup or an upload; `TestAPISurfaceRules` rejects a literal `true` in `op.Failed`.
+`Retryable` is the one answer to whether sending the same request again is safe and may succeed: a temporary error (`api.IsTemporary`) of an idempotent request, or of any request the server did not process (a 429, a 503 with `Retry-After`, an open circuit, a refused connection or an unknown host). A POST or PATCH which failed with a 5xx or a timeout is not `Retryable`, because Cumulocity may have processed it and has no idempotency key. `api.IsTemporary(Err)` gives the plain classification ("might work if I wait"). There is no `IsRetryable()` method. One internal function, `retryrule.Resendable(err, idempotent)`, decides for the typed results, `Client.Request` and the `op` helpers. A failure before the request is sent has `Retryable == api.IsTemporary(Err)` (nothing was sent, so the request counts as idempotent): a body which does not marshal, a fragment which does not merge, a validation error and a lookup which finds nothing are not retryable; a lookup which failed on the network or with a 5xx response is. Service code builds such a failure with `op.Failed(err, false)` after a marshal or merge and with the internal `httpcore.FailedBefore(err)` after a lookup or an upload; `TestAPISurfaceRules` rejects a literal `true` in `op.Failed`.
+
+The `op` helpers (`GetOrCreate`, `TryGetOrCreate`, the upserts) classify by the type of the error, never by its text: a lookup error is retried when `api.IsTemporary` is true, a conflict is `errors.Is(err, api.ErrConflict)`. The result of a failed create or update step is `Retryable` only when the server did not process the request, so `TryGetOrCreate` does not send a create again after a 500.
 
 ### Result Usage Patterns
 
@@ -580,7 +582,7 @@ ListAll(ctx context.Context, <parent string>..., opt ListOptions) *pagination.It
 
 **R9 Sub-services and constructors.** A nested service is an exported named field of pointer type. A service struct does not embed another service and does not export helpers such as resolvers. Constructors which take internal types (`NewService(*httpcore.Service, ...)`) are not exported; `api.NewClient` is the entry point.
 
-**R10 A response which is not 2xx is an error.** A service method returns a result with `Err` set for every status outside 200-299 and for a reference which resolves to nothing. It never turns that into a success on its own: `Delete`, `Unassign` and `Unsubscribe` of something missing return the 404, `Create`, `Assign` and `Subscribe` of something that exists return the 409. The caller opts in with `Result.IgnoreNotFound()`, `Result.IgnoreConflict()` or `op.IgnoreStatusCodes(r, ...)`. `TestAPISurfaceRules` finds an exported method which returns the result of an `Ignore*` call, and `TestNoSwallowedStatus` calls every such method against a server which answers 404 (or 409) to everything.
+**R10 A response which is not 2xx is an error, and an empty identity is an error, not a request.** A service method returns a result with `Err` set for every status outside 200-299 and for a reference which resolves to nothing. It never turns that into a success on its own: `Delete`, `Unassign` and `Unsubscribe` of something missing return the 404, `Create`, `Assign` and `Subscribe` of something that exists return the 409. The caller opts in with `Result.IgnoreNotFound()`, `Result.IgnoreConflict()` or `op.IgnoreStatusCodes(r, ...)`. `TestAPISurfaceRules` finds an exported method which returns the result of an `Ignore*` call, and `TestNoSwallowedStatus` calls every such method against a server which answers 404 (or 409) to everything. A method called with an empty or blank id (or a path with an unresolved `{name}` placeholder) fails before any request is built or reported to a dry-run handler, with `errors.Is(err, api.ErrEmptyID)`, `Status == op.StatusFailed` and `Retryable == false`; `{tenantId}` is exempt because the client fills it. `TestEmptyIDFailsBeforeRequest` calls every id-taking method with `""` and `" "`; its exception table holds only `permanent:` entries.
 
 The inventory family (managed objects, devices, agents, device groups, device profiles, smart groups, the child services and the repository services) has R1 and the get-or-create and upsert methods of R7: `Create(ctx, managedobjects.CreateOptions{Body: body})` is the raw form (typed `Name`, `Type` and `Fragments` go over the `Body`), and `GetOrCreate(ctx, ref, opt)` and `Upsert(ctx, ref, opt)` take the lookup as `ref` (`managedobjects.ByName`, `ByExternalID`, `ByQuery`, `softwareitems.ByName`, `firmwareversions.ByVersion`, ...) and what `Create` would send as `opt`.
 
@@ -723,12 +725,12 @@ There is no escape hatch to the HTTP library: `Client.Resty()` was removed, so n
 The Result type tracks retry behavior:
 
 ```go
-result := client.Operations.Create(ctx, operations.CreateOptions{Body: op})
+result := client.Operations.Update(ctx, id, operations.UpdateOptions{Status: "SUCCESSFUL"})
 
-// Check if operation can be retried: a timeout, 429, 5xx or a connection failure
+// Retryable: sending the same request again is safe and may succeed. An update
+// is a PUT, so a timeout or a 5xx qualifies.
 if result.Err != nil && result.Retryable {
-    // Safe to retry
-    result = client.Operations.Create(ctx, operations.CreateOptions{Body: op})
+    result = client.Operations.Update(ctx, id, operations.UpdateOptions{Status: "SUCCESSFUL"})
 }
 
 // Check if operation is idempotent (GET, PUT, DELETE, ... but not POST)
@@ -740,7 +742,9 @@ if result.Idempotent {
 // result.RequestID is the X-Request-ID response header, empty if the server sent none.
 ```
 
-The client retries failed requests itself (`ClientOptions.Retry`); `Retryable` tells whether a failed result is worth sending again after that.
+The client retries failed requests itself (`ClientOptions.Retry`); `Retryable` tells whether a failed result is safe to send again after that.
+
+For a `Create` (a POST) the answer is `false` after a 500, a 502 or a timeout, because the platform may have created the resource. Do not resend it blindly: look the resource up first, for example with `GetOrCreate` (inventory family), or search for the marker you put into it (a `type` and a time). A 429, a 503 with `Retry-After`, an open circuit and a refused connection mean nothing was processed, so `Retryable` is `true` for every method.
 
 The rule is written down in the SDK (`api.RetryOptions`), not inherited from the HTTP library. Cumulocity has no idempotency key, so a POST which reached the server before a gateway error would otherwise create a second alarm, event or operation:
 

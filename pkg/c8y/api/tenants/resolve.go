@@ -2,7 +2,6 @@ package tenants
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -33,7 +32,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 func (s *Service) resolveID(ctx context.Context, identifier string, meta map[string]any) (string, error) {
 	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
-		return "", fmt.Errorf("empty tenant identifier")
+		return "", core.EmptyReference("tenant identifier")
 	}
 	if tenantIDPattern.MatchString(identifier) {
 		if meta != nil {

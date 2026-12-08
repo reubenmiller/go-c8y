@@ -8,6 +8,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/retryrule"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
 )
@@ -145,8 +146,11 @@ func idempotentMethod(method string) bool {
 //   - Idempotent: the HTTP method is idempotent (GET, PUT, DELETE, ...), or the
 //     operation made it so (IgnoreNotFound, get-or-create)
 //   - RequestID: the X-Request-ID header of the response, when the server sent one
-//   - Retryable: for a failed result, sending the request again may succeed
-//     (see core.IsTemporary); never for the error of a batch request
+//   - Retryable: for a failed result, sending the request again is safe and
+//     may succeed (see retryrule.Resendable): a temporary error of an
+//     idempotent request, or of a request the server did not process (429,
+//     503 with Retry-After, open circuit, refused connection); never for the
+//     error of a batch request
 func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *TryRequest) op.Result[T] {
 	if req == nil || req.Request == nil {
 		return result
@@ -172,8 +176,7 @@ func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *T
 		}
 	}
 	if result.Err != nil && result.Status == op.StatusFailed {
-		var batchErr *core.BatchError
-		result.Retryable = !errors.As(result.Err, &batchErr) && core.IsTemporary(result.Err)
+		result.Retryable = retryrule.Resendable(result.Err, result.Idempotent || req.attempts == 0)
 	}
 	return result
 }

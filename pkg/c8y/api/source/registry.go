@@ -49,7 +49,7 @@ func (r *Registry) Register(scheme string, resolver Resolver) {
 // an empty reference and for an unknown scheme.
 func (r *Registry) Parse(ref string) (Resolver, error) {
 	if ref == "" {
-		return nil, fmt.Errorf("empty %s reference", r.resource)
+		return nil, core.EmptyReference(r.resource + " reference")
 	}
 	scheme, value, hasScheme := strings.Cut(ref, ":")
 	if !hasScheme {

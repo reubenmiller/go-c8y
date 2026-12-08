@@ -2,7 +2,6 @@ package users
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -28,7 +27,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 func (s *Service) resolveID(ctx context.Context, identifier string, meta map[string]any) (string, error) {
 	identifier = strings.TrimSpace(identifier)
 	if identifier == "" {
-		return "", fmt.Errorf("empty user identifier")
+		return "", core.EmptyReference("user identifier")
 	}
 	if !refresolve.HasWildcard(identifier) {
 		if meta != nil {

@@ -2,7 +2,6 @@ package dtm
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -123,8 +122,8 @@ type GetByExternalIDOptions GetOptions
 // GetByExternalID returns the asset whose c8y_ExternalId is externalID.
 // WithLatestValues is not supported by this endpoint and is not sent.
 func (s *AssetService) GetByExternalID(ctx context.Context, externalID string, opt GetByExternalIDOptions) op.Result[jsonmodels.DigitalTwinAsset] {
-	if externalID == "" {
-		return op.Failed[jsonmodels.DigitalTwinAsset](fmt.Errorf("empty asset external id"), false)
+	if strings.TrimSpace(externalID) == "" {
+		return op.Failed[jsonmodels.DigitalTwinAsset](core.EmptyReference("asset external id"), false)
 	}
 	opt.WithLatestValues = false
 	return httpcore.Execute(ctx, s.getByExternalIDB(externalID, GetOptions(opt)), jsonmodels.NewDigitalTwinAsset)
@@ -222,8 +221,8 @@ func (s *AssetService) ResolveID(ctx context.Context, ref string, meta map[strin
 // resolveID resolves ref without marking the error as a lookup error.
 func (s *AssetService) resolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	value := ref
-	if value == "" {
-		return "", fmt.Errorf("empty asset reference")
+	if strings.TrimSpace(value) == "" {
+		return "", core.EmptyReference("asset reference")
 	}
 	ctx = ctxhelpers.ResolutionContext(ctx)
 

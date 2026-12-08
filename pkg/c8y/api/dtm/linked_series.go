@@ -3,7 +3,9 @@ package dtm
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -113,8 +115,8 @@ type GetSourceOptions struct{}
 // GetSource returns the device series that the asset series
 // fragment.series reads from.
 func (s *LinkedSeriesService) GetSource(ctx context.Context, asset string, fragment, series string, opt GetSourceOptions) op.Result[jsonmodels.DigitalTwinSeriesSource] {
-	if fragment == "" || series == "" {
-		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("fragment and series are required"), false)
+	if strings.TrimSpace(fragment) == "" || strings.TrimSpace(series) == "" {
+		return op.Failed[jsonmodels.DigitalTwinSeriesSource](fmt.Errorf("%w: fragment and series are required", core.ErrEmptyID), false)
 	}
 	meta := map[string]any{}
 	id, err := s.assets.ResolveID(ctx, asset, meta)
