@@ -165,7 +165,7 @@ func TestPortEventService_DeleteEvents(t *testing.T) {
 	assert.Equal(t, 4, len(allEvents))
 
 	// Delete events of type1
-	deleteResult := client.Events.DeleteList(ctx, events.DeleteListOptions{
+	deleteResult := client.Events.DeleteMany(ctx, events.DeleteManyOptions{
 		Type:   eventType1,
 		Source: device.ID(),
 	})

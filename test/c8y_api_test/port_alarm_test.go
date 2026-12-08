@@ -212,7 +212,7 @@ func TestAlarmService_BulkUpdateAlarms(t *testing.T) {
 
 	client.SetDebug(true)
 	// Update list of alarms
-	updatedList := client.Alarms.UpdateList(context.Background(), alarms.UpdateListOptions{
+	updatedList := client.Alarms.UpdateMany(context.Background(), alarms.UpdateManyOptions{
 		Source: testDevice.Data.ID(),
 		Status: []types.AlarmStatus{"ACTIVE"},
 		Body: map[string]any{
@@ -297,9 +297,9 @@ func TestAlarmService_RemoveAlarmCollection(t *testing.T) {
 	testingutils.Equals(t, 3, alarmCollection.Data.Length())
 
 	// Delete alarms
-	deleteList := client.Alarms.DeleteList(
+	deleteList := client.Alarms.DeleteMany(
 		context.Background(),
-		alarms.DeleteListOptions{
+		alarms.DeleteManyOptions{
 			Source: testDevice.Data.ID(),
 		},
 	)

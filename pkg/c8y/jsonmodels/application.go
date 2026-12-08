@@ -3,6 +3,7 @@ package jsonmodels
 import (
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
@@ -33,8 +34,8 @@ func (a Application) Key() string {
 }
 
 // Type returns the "type" property.
-func (a Application) Type() string {
-	return a.Get("type").String()
+func (a Application) Type() types.ApplicationType {
+	return types.ApplicationType(a.Get("type").String())
 }
 
 // Availability returns the "availability" property.

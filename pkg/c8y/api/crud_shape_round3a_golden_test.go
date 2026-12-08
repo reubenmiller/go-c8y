@@ -5,7 +5,7 @@ package api
 // also as the query parameter "Name" (the options field had no url tag); the
 // name is only the path of the request now.
 var round3aGolden = map[string][]string{
-	"alarms.UpdateList": {
+	"alarms.UpdateMany": {
 		"PUT /alarm/alarms?source=7&status=ACTIVE | ct=application/json | accept=application/json | {\"name\":\"n\",\"x\":1}\n",
 	},
 	"applications.DeleteBinary": {
@@ -150,10 +150,10 @@ var round3aGolden = map[string][]string{
 	"versions.DeleteByVersion": {
 		"DELETE /application/applications/7/versions?version=1.0.0 | ct= | accept= | ",
 	},
-	"versions.ListByTag": {
+	"versions.GetByTag": {
 		"GET /application/applications/7/versions?tag=latest | ct= | accept=application/vnd.com.nsn.cumulocity.applicationversion+json | ",
 	},
-	"versions.ListByVersion": {
+	"versions.GetByVersion": {
 		"GET /application/applications/7/versions?version=1.0.0 | ct= | accept=application/vnd.com.nsn.cumulocity.applicationversion+json | ",
 	},
 }

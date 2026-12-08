@@ -6,6 +6,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/applicationplugins"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -20,7 +21,7 @@ func Test_UIPlugins_NewPlugin(t *testing.T) {
 	assert.Equal(t, "myplugin", p.Name)
 	assert.Equal(t, "myplugin-key", p.Key)
 	assert.Equal(t, "myplugin", p.ContextPath)
-	assert.Equal(t, plugins.ApplicationTypeHosted, p.Type)
+	assert.Equal(t, string(types.ApplicationTypeHosted), p.Type)
 	require.NotNil(t, p.Manifest)
 	assert.True(t, *p.Manifest.IsPackage)
 	assert.Equal(t, "plugin", p.Manifest.Package)

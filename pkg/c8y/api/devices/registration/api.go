@@ -54,12 +54,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator over all device requests, following pagination.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.DeviceRequest] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.DeviceRequest] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.DeviceRequest] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},
@@ -294,7 +294,7 @@ func (s *Service) PollNewDeviceRequest(ctx context.Context, id string, interval 
 				if result.Err != nil {
 					continue
 				}
-				if result.Data.Status() == string(types.DeviceRequestStatusPendingAccepted) {
+				if result.Data.Status() == types.DeviceRequestStatusPendingAccepted {
 					done <- struct{}{}
 				}
 

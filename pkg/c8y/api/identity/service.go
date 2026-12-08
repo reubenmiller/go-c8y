@@ -64,6 +64,6 @@ func (s *Service) Delete(ctx context.Context, externalType, externalID string, o
 //	        {ExternalID: "device-001", Type: "c8y_Serial"},
 //	    },
 //	})
-func (s *Service) Search(ctx context.Context, opts SearchOptions) op.Result[jsonmodels.Identity] {
-	return httpcore.ExecuteCollection(ctx, s.searchB(opts), resultProperty, "", jsonmodels.NewIdentity)
+func (s *Service) Search(ctx context.Context, opt SearchOptions) op.Result[jsonmodels.Identity] {
+	return httpcore.ExecuteCollection(ctx, s.searchB(opt), resultProperty, "", jsonmodels.NewIdentity)
 }

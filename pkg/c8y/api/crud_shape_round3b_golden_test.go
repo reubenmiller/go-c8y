@@ -110,14 +110,14 @@ var round3bGolden = map[string][]string{
 	"managedobjects.UpdateUser raw": {
 		"PUT /inventory/managedObjects/7/user | ct=application/vnd.com.nsn.cumulocity.managedobjectuser+json | accept=application/vnd.com.nsn.cumulocity.managedobjectuser+json | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
 	},
-	"measurements.CreateList": {
+	"measurements.CreateMany": {
 		"POST /measurement/measurements | ct=application/vnd.com.nsn.cumulocity.measurementcollection+json | accept=application/json | {\"measurements\":[{\"source\":{\"id\":\"7\"},\"type\":\"t\"}]}\n",
 	},
-	"measurements.CreateList name source": {
+	"measurements.CreateMany name source": {
 		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /measurement/measurements | ct=application/vnd.com.nsn.cumulocity.measurementcollection+json | accept=application/json | {\"measurements\":[{\"type\":\"t\",\"source\":{\"id\":\"42\"}}]}\n",
 	},
-	"measurements.CreateList raw": {
+	"measurements.CreateMany raw": {
 		"POST /measurement/measurements | ct=application/vnd.com.nsn.cumulocity.measurementcollection+json | accept=application/json | {\"measurements\":[{\"type\":\"t\",\"source\":{\"id\":\"7\"},\"time\":\"2024-01-01T00:00:00Z\"}]}\n",
 	},
 	"measurements.Export": {

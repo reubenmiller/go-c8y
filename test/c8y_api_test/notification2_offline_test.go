@@ -20,8 +20,8 @@ func TestNotification2Offline_TokenCreate(t *testing.T) {
 	ctx := context.Background()
 
 	result := client.Notification2.CreateToken(ctx, notif.CreateTokenOptions{
-		Subscription:     "myTestSub",
-		ExpiresInMinutes: 30,
+		Subscription: "myTestSub",
+		ExpiresIn:    30 * time.Minute,
 	})
 	require.NoError(t, result.Err)
 	assert.NotEmpty(t, result.Data.Token())
@@ -209,8 +209,8 @@ func TestNotification2Offline_RenewToken_Empty(t *testing.T) {
 	ctx := context.Background()
 	token, err := client.Notification2.RenewToken(ctx, notif.ClientOptions{
 		Options: notif.CreateTokenOptions{
-			Subscription:     "subA",
-			ExpiresInMinutes: 5,
+			Subscription: "subA",
+			ExpiresIn:    5 * time.Minute,
 		},
 	})
 	require.NoError(t, err)

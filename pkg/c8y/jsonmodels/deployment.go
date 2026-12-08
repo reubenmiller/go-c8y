@@ -3,6 +3,7 @@ package jsonmodels
 import (
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/tidwall/gjson"
 )
@@ -34,8 +35,8 @@ func (d Deployment) Description() string {
 }
 
 // Status is ACTIVE, PAUSED or STOPPED.
-func (d Deployment) Status() string {
-	return d.Get("status").String()
+func (d Deployment) Status() types.DeploymentStatus {
+	return types.DeploymentStatus(d.Get("status").String())
 }
 
 // StatusReason is the reason of the current status.
@@ -107,8 +108,8 @@ func (t DeploymentTargetState) Description() string {
 }
 
 // Status is DRAFT or PUBLISHED.
-func (t DeploymentTargetState) Status() string {
-	return t.Get("status").String()
+func (t DeploymentTargetState) Status() types.TargetStateStatus {
+	return types.TargetStateStatus(t.Get("status").String())
 }
 
 // PublishedAt is when the target state last became the active one (zero for a draft).

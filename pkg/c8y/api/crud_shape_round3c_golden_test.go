@@ -169,10 +169,10 @@ var round3cGolden = map[string][]string{
 	"trustedcertificates.CreateBulk raw": {
 		"POST /tenant/tenants/t100/trusted-certificates/bulk | ct=application/json | accept=application/json | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
 	},
-	"trustedcertificates.CreateMultiple": {
+	"trustedcertificates.CreateMany": {
 		"POST /tenant/tenants/t2/trusted-certificates | ct=application/json | accept=application/json | {\"certificates\":[{\"name\":\"n\",\"x\":1}]}\n",
 	},
-	"trustedcertificates.CreateMultiple raw": {
+	"trustedcertificates.CreateMany raw": {
 		"POST /tenant/tenants/t100/trusted-certificates?addToTrustStore=false | ct=application/json | accept=application/json | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
 	},
 	"trustedcertificates.CreateVerificationCode": {

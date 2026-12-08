@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
@@ -24,7 +25,7 @@ func Test_DeviceStatistics_Monthly_DryRun(t *testing.T) {
 
 	result := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
-		Date:   "2024-01-01",
+		Date:   time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 	})
 
 	assert.NoError(t, result.Err)
@@ -37,7 +38,7 @@ func Test_DeviceStatistics_Monthly_RequestInspection(t *testing.T) {
 
 	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
-		Date:   "2024-01-01",
+		Date:   time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 	})
 
 	require.True(t, op.IsDeferred(prepared))
@@ -57,7 +58,7 @@ func Test_DeviceStatistics_Monthly_DeviceIDFilter(t *testing.T) {
 
 	prepared := client.Tenants.DeviceStatistics.ListMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant:   "t123",
-		Date:     "2024-01-01",
+		Date:     time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 		DeviceID: "12345",
 	})
 
@@ -73,7 +74,7 @@ func Test_DeviceStatistics_Monthly_Pagination(t *testing.T) {
 
 	opts := devicestatistics.ListMonthlyOptions{
 		Tenant: "t123",
-		Date:   "2024-01-01",
+		Date:   time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
 	opts.PageSize = 10
 	opts.WithTotalPages = true
@@ -96,7 +97,7 @@ func Test_DeviceStatistics_Daily_DryRun(t *testing.T) {
 
 	result := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant: "t123",
-		Date:   "2024-01-15",
+		Date:   time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
 	})
 
 	assert.NoError(t, result.Err)
@@ -109,7 +110,7 @@ func Test_DeviceStatistics_Daily_RequestInspection(t *testing.T) {
 
 	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant: "t123",
-		Date:   "2024-01-15",
+		Date:   time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
 	})
 
 	require.True(t, op.IsDeferred(prepared))
@@ -129,7 +130,7 @@ func Test_DeviceStatistics_Daily_DeviceIDFilter(t *testing.T) {
 
 	prepared := client.Tenants.DeviceStatistics.ListDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant:   "t123",
-		Date:     "2024-01-15",
+		Date:     time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
 		DeviceID: "67890",
 	})
 
@@ -145,7 +146,7 @@ func Test_DeviceStatistics_Daily_Pagination(t *testing.T) {
 
 	opts := devicestatistics.ListDailyOptions{
 		Tenant: "t123",
-		Date:   "2024-01-15",
+		Date:   time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
 	}
 	opts.PageSize = 20
 
@@ -163,7 +164,7 @@ func Test_DeviceStatistics_ListAll_DryRun(t *testing.T) {
 
 	monthly := client.Tenants.DeviceStatistics.ListAllMonthly(ctx, devicestatistics.ListMonthlyOptions{
 		Tenant:            "t123",
-		Date:              "2024-01-01",
+		Date:              time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
 		PaginationOptions: paging,
 	})
 	for _, err := range monthly.Items() {
@@ -173,7 +174,7 @@ func Test_DeviceStatistics_ListAll_DryRun(t *testing.T) {
 
 	daily := client.Tenants.DeviceStatistics.ListAllDaily(ctx, devicestatistics.ListDailyOptions{
 		Tenant:            "t123",
-		Date:              "2024-01-15",
+		Date:              time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
 		DeviceID:          "12345",
 		PaginationOptions: paging,
 	})

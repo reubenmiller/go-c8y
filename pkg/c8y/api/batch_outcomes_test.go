@@ -153,7 +153,7 @@ func Test_BatchError_MeasurementsUseSameType(t *testing.T) {
 	ss := newScriptServer(t, func(r recorded, n int) (int, string) {
 		return 422, bulkErr("undefined/validationError", 0, "")
 	})
-	result := newScriptClient(ss).Measurements.CreateList(context.Background(), measurements.CreateListOptions{Body: map[string]any{
+	result := newScriptClient(ss).Measurements.CreateMany(context.Background(), measurements.CreateManyOptions{Body: map[string]any{
 		"measurements": []any{map[string]any{"type": "t"}},
 	}})
 	var be *core.BatchError

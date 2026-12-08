@@ -38,12 +38,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all binaries
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Binary] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Binary] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.Binary] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},

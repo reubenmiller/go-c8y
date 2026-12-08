@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
 
 // The constructors which build a document from values set the fields they
@@ -78,7 +80,7 @@ func TestConstructors_WrapDocuments(t *testing.T) {
 	assert.Equal(t, "v", setting.DefaultValue())
 
 	creds := NewRemoteAccessCredentials([]byte(`{"type":"USER_PASS","username":"u"}`))
-	assert.Equal(t, "USER_PASS", creds.Type())
+	assert.Equal(t, types.RemoteAccessCredentialsTypeUserPassword, creds.Type())
 	assert.Equal(t, "u", creds.Username())
 
 	series := NewMeasurementSeriesWithDevice([]byte(`{}`), "12", "device")

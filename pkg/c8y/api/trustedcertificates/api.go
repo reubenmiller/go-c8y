@@ -67,12 +67,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all trusted certificates
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.TrustedCertificate] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.TrustedCertificate] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.TrustedCertificate] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},
@@ -124,13 +124,13 @@ func (s *Service) createB(opt CreateOptions, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateMultipleOptions are the options of [Service.CreateMultiple]. It has the
+// CreateManyOptions are the options of [Service.CreateMany]. It has the
 // fields of [CreateOptions]; Body is the list of certificates, sent as it is.
-type CreateMultipleOptions CreateOptions
+type CreateManyOptions CreateOptions
 
-// CreateMultiple creates several trusted certificates with one request: the
+// CreateMany creates several trusted certificates with one request: the
 // body (opt.Body) is the list of certificates.
-func (s *Service) CreateMultiple(ctx context.Context, opt CreateMultipleOptions) op.Result[jsonmodels.TrustedCertificate] {
+func (s *Service) CreateMany(ctx context.Context, opt CreateManyOptions) op.Result[jsonmodels.TrustedCertificate] {
 	return httpcore.ExecuteCollection(ctx, s.createB(CreateOptions(opt), opt.Body), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewTrustedCertificate)
 }
 

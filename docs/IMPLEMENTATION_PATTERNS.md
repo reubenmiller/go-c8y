@@ -451,7 +451,7 @@ Get       →  getB
 Create    →  createB
 Update    →  updateB
 Delete    →  deleteB
-DeleteList → deleteListB
+DeleteMany → deleteManyB
 … and so on for domain-specific variants
 ```
 
@@ -761,7 +761,7 @@ type MicroserviceService struct {
 ## Bulk requests and partial failures
 
 Requests that carry several items (bulk create and update of managed objects,
-`Measurements.CreateList`) report which item failed. The SDK returns a
+`Measurements.CreateMany`) report which item failed. The SDK returns a
 `*core.BatchError` for them, whatever the endpoint:
 
 ```go

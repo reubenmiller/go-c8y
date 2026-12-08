@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	api_notification2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
@@ -42,9 +43,9 @@ func main() {
 			Token:    os.Getenv("NOTIFICATION2_TOKEN"),
 			Consumer: *consumer,
 			Options: api_notification2.CreateTokenOptions{
-				ExpiresInMinutes: 2,
-				Subscription:     *subscription,
-				Subscriber:       *subscriber,
+				ExpiresIn:    2 * time.Minute,
+				Subscription: *subscription,
+				Subscriber:   *subscriber,
 			},
 		},
 	})

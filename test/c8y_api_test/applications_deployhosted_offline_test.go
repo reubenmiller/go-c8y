@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -70,7 +71,7 @@ func newDeployHostedClient(t *testing.T) (*api.Client, *fakeserver.FakeServer) {
 
 func countApplicationsByName(t *testing.T, client *api.Client, name string) int {
 	t.Helper()
-	res := client.Applications.List(context.Background(), applications.ListOptions{Name: name, Type: applications.TypeHosted})
+	res := client.Applications.List(context.Background(), applications.ListOptions{Name: name, Type: []types.ApplicationType{types.ApplicationTypeHosted}})
 	require.NoError(t, res.Err)
 	items, err := res.Collect()
 	require.NoError(t, err)
@@ -91,7 +92,7 @@ func Test_Applications_DeployHosted_NewFromFolder(t *testing.T) {
 	// Properties come from the manifest
 	assert.Equal(t, appName, result.Data.Name())
 	assert.Equal(t, appName+"-key", result.Data.Key())
-	assert.Equal(t, applications.TypeHosted, result.Data.Type())
+	assert.Equal(t, types.ApplicationTypeHosted, result.Data.Type())
 	assert.Equal(t, appName+"-ctx", result.Data.Get("contextPath").String())
 
 	// The uploaded binary is activated
@@ -159,7 +160,7 @@ func Test_Applications_DeployHosted_UpdateExisting(t *testing.T) {
 	existing := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":        appName,
 		"key":         appName + "-original-key",
-		"type":        applications.TypeHosted,
+		"type":        string(types.ApplicationTypeHosted),
 		"contextPath": appName,
 	}})
 	require.NoError(t, existing.Err)
@@ -189,7 +190,7 @@ func Test_Applications_DeployHosted_IgnoresAppOfOtherOwner(t *testing.T) {
 	parentApp := client.Applications.Create(ctx, applications.CreateOptions{Body: map[string]any{
 		"name":  appName,
 		"key":   appName + "-key",
-		"type":  applications.TypeHosted,
+		"type":  string(types.ApplicationTypeHosted),
 		"owner": map[string]any{"tenant": map[string]any{"id": "management"}},
 	}})
 	require.NoError(t, parentApp.Err)

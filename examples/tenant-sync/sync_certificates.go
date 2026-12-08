@@ -208,7 +208,7 @@ func (s *Syncer) syncTrustedCertificate(ctx context.Context, spec TrustedCertifi
 	}
 
 	upToDate := current.Name() == cert.Name &&
-		current.Status() == string(cert.Status) &&
+		string(current.Status()) == string(cert.Status) &&
 		(cert.AutoRegistrationEnabled == nil || current.Get("autoRegistrationEnabled").Bool() == *cert.AutoRegistrationEnabled)
 	if upToDate {
 		s.record(SectionTrustedCertificates, cert.Name, ActionUnchanged, filename, nil)

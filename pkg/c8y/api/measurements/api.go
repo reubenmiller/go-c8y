@@ -73,31 +73,31 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator for all measurements. By default it uses the
 // time-window keyset optimisation; set ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.Measurement] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Measurement] {
 	// Resolve references once for the whole walk, not once per page.
-	if opts.Source != "" && s.deviceResolver != nil {
-		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opts.Source, nil)
+	if opt.Source != "" && s.deviceResolver != nil {
+		resolvedID, err := s.deviceResolver.ResolveID(ctxhelpers.ResolutionContext(ctx), opt.Source, nil)
 		if err != nil {
 			return pagination.NewErrorIterator[jsonmodels.Measurement](err)
 		}
-		opts.Source = resolvedID
+		opt.Source = resolvedID
 	}
-	strategy, err := pagination.ResolveTimeStrategy(opts.Strategy)
+	strategy, err := pagination.ResolveTimeStrategy(opt.Strategy)
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.Measurement](err)
 	}
-	base := pagination.PageRequest{PaginationOptions: opts.PaginationOptions, Ascending: opts.Revert}
-	if opts.Revert {
-		base.After = opts.DateFrom
+	base := pagination.PageRequest{PaginationOptions: opt.PaginationOptions, Ascending: opt.Revert}
+	if opt.Revert {
+		base.After = opt.DateFrom
 	} else {
-		base.Before = opts.DateTo
+		base.Before = opt.DateTo
 	}
 	return pagination.PaginateWith(
 		ctx,
 		base,
 		strategy,
 		func(req pagination.PageRequest) op.Result[jsonmodels.Measurement] {
-			o := opts
+			o := opt
 			o.PaginationOptions = req.PaginationOptions
 			o.Revert = req.Ascending
 			if req.Ascending {
@@ -148,8 +148,8 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// DeleteListOptions to control which measurements are to be deleted
-type DeleteListOptions struct {
+// DeleteManyOptions to control which measurements are to be deleted
+type DeleteManyOptions struct {
 	// Source device to filter measurements by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
@@ -171,8 +171,8 @@ type DeleteListOptions struct {
 	ValueFragmentType string `url:"valueFragmentType,omitempty"`
 }
 
-// DeleteList removes a collection of measurements
-func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Result[core.NoContent] {
+// DeleteMany removes a collection of measurements
+func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {
 		resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -184,10 +184,10 @@ func (s *Service) DeleteList(ctx context.Context, opt DeleteListOptions) op.Resu
 		opt.Source = resolvedID
 	}
 
-	return httpcore.ExecuteNoContent(ctx, s.deleteListB(opt))
+	return httpcore.ExecuteNoContent(ctx, s.deleteManyB(opt))
 }
 
-func (s *Service) deleteListB(opt DeleteListOptions) *httpcore.TryRequest {
+func (s *Service) deleteManyB(opt DeleteManyOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).
 		SetQueryParamsFromValues(httpcore.QueryParameters(opt)).
@@ -378,19 +378,19 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateListOptions are the options of [Service.CreateList].
-type CreateListOptions struct {
+// CreateManyOptions are the options of [Service.CreateMany].
+type CreateManyOptions struct {
 	// Body is the request body, sent as it is: a measurement collection,
 	// {"measurements": [...]} (a map, a json.RawMessage or any value which
 	// marshals to it).
 	Body any `url:"-"`
 }
 
-// CreateList creates multiple measurements in one request. The body
+// CreateMany creates multiple measurements in one request. The body
 // (opt.Body) is a measurement collection, {"measurements": [...]}. As in
 // Create, a device reference at "source.id" of a measurement that is not an id
 // is resolved to the device id first (each reference once).
-func (s *Service) CreateList(ctx context.Context, opt CreateListOptions) op.Result[jsonmodels.Measurement] {
+func (s *Service) CreateMany(ctx context.Context, opt CreateManyOptions) op.Result[jsonmodels.Measurement] {
 	body, err := s.resolveListSources(ctx, opt.Body)
 	if err != nil {
 		return httpcore.FailedBefore[jsonmodels.Measurement](err)
@@ -458,7 +458,7 @@ type ListSeriesOptions struct {
 
 	DateTo time.Time `url:"dateTo,omitzero"`
 
-	AggregationFunction []string `url:"aggregationFunction,omitempty"`
+	AggregationFunction []types.MeasurementAggregationFunction `url:"aggregationFunction,omitempty"`
 
 	AggregationInterval string `url:"aggregationInterval,omitempty"`
 

@@ -59,12 +59,12 @@ func (s *Service) List(ctx context.Context, parentID string, opt child.ListOptio
 }
 
 // ListAll returns an iterator for all children of a parent.
-func (s *Service) ListAll(ctx context.Context, parentID string, opts child.ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+func (s *Service) ListAll(ctx context.Context, parentID string, opt child.ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.ManagedObject] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, parentID, o)
 		},

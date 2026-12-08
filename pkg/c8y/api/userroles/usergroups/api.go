@@ -62,12 +62,12 @@ func (s *Service) List(ctx context.Context, group string, opt ListOptions) op.Re
 
 // ListAll returns an iterator over all role references assigned to a group, automatically paginating.
 // The group is resolved for each page.
-func (s *Service) ListAll(ctx context.Context, group string, opts ListOptions) *pagination.Iterator[jsonmodels.RoleReference] {
+func (s *Service) ListAll(ctx context.Context, group string, opt ListOptions) *pagination.Iterator[jsonmodels.RoleReference] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.RoleReference] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, group, o)
 		},

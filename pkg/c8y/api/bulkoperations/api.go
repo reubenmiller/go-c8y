@@ -79,12 +79,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns a lazy iterator that transparently pages through all
 // bulk operations matching the given options.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.BulkOperation] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.BulkOperation] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.BulkOperation] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},
@@ -244,12 +244,12 @@ func (s *Service) ListOperations(ctx context.Context, opt ListOperationsOptions)
 
 // ListAllOperations returns a lazy iterator that transparently pages through
 // all operations belonging to a bulk operation matching the given options.
-func (s *Service) ListAllOperations(ctx context.Context, opts ListOperationsOptions) *pagination.Iterator[jsonmodels.Operation] {
+func (s *Service) ListAllOperations(ctx context.Context, opt ListOperationsOptions) *pagination.Iterator[jsonmodels.Operation] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.Operation] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.ListOperations(ctx, o)
 		},

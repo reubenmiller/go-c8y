@@ -12,7 +12,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pipeline"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
@@ -463,25 +462,12 @@ func (s *Service) Count(ctx context.Context, opt ListOptions) op.Result[int64] {
 // ListAll returns an iterator for all managed objects. By default it uses the
 // _id keyset optimisation (see ResolveListStrategy); set
 // ListOptions.Strategy to override.
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	strategy, err := ResolveListStrategy(opts.Strategy, opts.Query, opts)
-	if err != nil {
-		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
-	}
-	return pagination.PaginateWith(
-		ctx,
-		pagination.PageRequest{PaginationOptions: opts.PaginationOptions},
-		strategy,
-		func(req pagination.PageRequest) op.Result[jsonmodels.ManagedObject] {
-			o := opts
-			o.PaginationOptions = req.PaginationOptions
-			if req.AfterID != "" {
-				o.Query = model.WithIDCursor(opts.Query, req.AfterID)
-			}
-			return s.List(ctx, o)
-		},
-		jsonmodels.NewManagedObject,
-	)
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	return ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
+		o := opt
+		o.PaginationOptions, o.Query = paging, query
+		return s.List(ctx, o)
+	})
 }
 
 // withBatchOffset sets BatchError.Offset when err wraps a *core.BatchError.

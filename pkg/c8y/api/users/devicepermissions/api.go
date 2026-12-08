@@ -236,12 +236,12 @@ func (s *Service) ListInventoryRoleAssignments(ctx context.Context, user string,
 
 // ListAllInventoryRoleAssignments returns a lazy iterator that transparently
 // pages through all inventory-role assignments for the specified user.
-func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, user string, opts ListInventoryRoleAssignmentsOptions) *pagination.Iterator[jsonmodels.InventoryRoleAssignment] {
+func (s *Service) ListAllInventoryRoleAssignments(ctx context.Context, user string, opt ListInventoryRoleAssignmentsOptions) *pagination.Iterator[jsonmodels.InventoryRoleAssignment] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.InventoryRoleAssignment] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.ListInventoryRoleAssignments(ctx, user, o)
 		},

@@ -8,16 +8,11 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
-)
-
-// Authentication types of a device registered with Register.
-const (
-	AuthTypeBasic        = "BASIC"
-	AuthTypeCertificates = "CERTIFICATES"
 )
 
 // DefaultExternalIDType is the external ID type of a registered device when
@@ -31,15 +26,15 @@ type RegisterOptions struct {
 	// Type of the device
 	Type string
 
-	// AuthType is AuthTypeBasic (a device user with Credentials as password)
-	// or AuthTypeCertificates (the device authenticates with a certificate)
-	AuthType string
+	// AuthType is types.BulkRegistrationAuthTypeBasic (a device user with Credentials as password)
+	// or types.BulkRegistrationAuthTypeCertificates (the device authenticates with a certificate)
+	AuthType types.BulkRegistrationAuthType
 
-	// Credentials is the device user's password (AuthTypeBasic)
+	// Credentials is the device user's password (types.BulkRegistrationAuthTypeBasic)
 	Credentials string
 
 	// EnrollmentOTP is the one-time password the device uses to request its
-	// certificate from the Cumulocity certificate authority (AuthTypeCertificates)
+	// certificate from the Cumulocity certificate authority (types.BulkRegistrationAuthTypeCertificates)
 	EnrollmentOTP string
 
 	// ICCID of the device's SIM card, stored as c8y_Mobile.iccid
@@ -109,7 +104,7 @@ func (o RegisterOptions) csv(idType string, externalID string, name string) ([]b
 	}
 	columns := [][2]string{
 		{"ID", externalID},
-		{"AUTH_TYPE", o.AuthType},
+		{"AUTH_TYPE", string(o.AuthType)},
 		{"CREDENTIALS", o.Credentials},
 		{"ENROLLMENT_OTP", o.EnrollmentOTP},
 		{"NAME", name},

@@ -12,6 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -77,7 +78,7 @@ func Test_Registration_Register(t *testing.T) {
 
 	id := "reg" + testingutils.RandomString(10)
 	opt := registration.RegisterOptions{
-		AuthType:    registration.AuthTypeBasic,
+		AuthType:    types.BulkRegistrationAuthTypeBasic,
 		Credentials: registrationPassword(),
 		Type:        "c8y_Test",
 	}
@@ -110,7 +111,7 @@ func Test_Registration_Register_DryRun(t *testing.T) {
 	ctx = api.WithDryRunHandler(ctx, func(req *http.Request) {
 		requests = append(requests, req.Method+" "+req.URL.Path)
 	})
-	result := client.Devices.Registration.Register(ctx, "", "dryrun01", "", registration.RegisterOptions{AuthType: registration.AuthTypeBasic, Credentials: "x"})
+	result := client.Devices.Registration.Register(ctx, "", "dryrun01", "", registration.RegisterOptions{AuthType: types.BulkRegistrationAuthTypeBasic, Credentials: "x"})
 	require.NoError(t, result.Err)
 	assert.Equal(t, []string{"POST /devicecontrol/bulkNewDeviceRequests"}, requests, "only the registration is shown")
 	assert.Equal(t, before, srv.ManagedObjects.Count(), "nothing is created")

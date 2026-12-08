@@ -133,7 +133,7 @@ func Test_DeleteOperations(t *testing.T) {
 	assert.Equal(t, 3, len(opsList), "Should have exactly 3 operations")
 
 	// Remove the operations using the same query
-	deleteResult := client.Operations.DeleteList(ctx, operations.DeleteListOptions{
+	deleteResult := client.Operations.DeleteMany(ctx, operations.DeleteManyOptions{
 		DeviceID: device.ID(),
 		Status:   "PENDING",
 	})

@@ -73,12 +73,12 @@ func (s *Service) listB(applicationID string, opt ListOptions) *httpcore.TryRequ
 }
 
 // ListAll returns an iterator for all versions
-func (s *Service) ListAll(ctx context.Context, applicationID string, opts ListOptions) *pagination.Iterator[jsonmodels.ApplicationVersion] {
+func (s *Service) ListAll(ctx context.Context, applicationID string, opt ListOptions) *pagination.Iterator[jsonmodels.ApplicationVersion] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.ApplicationVersion] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, applicationID, o)
 		},
@@ -92,15 +92,15 @@ func (s *Service) ListAll(ctx context.Context, applicationID string, opts ListOp
 // and returns the whole applicationVersions collection.
 const MimeTypeApplicationVersion = "application/vnd.com.nsn.cumulocity.applicationversion+json"
 
-// ListByVersionOptions are the options of [Service.ListByVersion]. It has no fields yet.
-type ListByVersionOptions struct{}
+// GetByVersionOptions are the options of [Service.GetByVersion]. It has no fields yet.
+type GetByVersionOptions struct{}
 
-// ListByVersion retrieves a specific version of an application by version string
-func (s *Service) ListByVersion(ctx context.Context, applicationID string, version string, opt ListByVersionOptions) op.Result[jsonmodels.ApplicationVersion] {
-	return httpcore.Execute(ctx, s.listByVersionB(applicationID, version), jsonmodels.NewApplicationVersion)
+// GetByVersion retrieves a specific version of an application by version string
+func (s *Service) GetByVersion(ctx context.Context, applicationID string, version string, opt GetByVersionOptions) op.Result[jsonmodels.ApplicationVersion] {
+	return httpcore.Execute(ctx, s.getByVersionB(applicationID, version), jsonmodels.NewApplicationVersion)
 }
 
-func (s *Service) listByVersionB(applicationID string, version string) *httpcore.TryRequest {
+func (s *Service) getByVersionB(applicationID string, version string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", MimeTypeApplicationVersion).
@@ -111,15 +111,15 @@ func (s *Service) listByVersionB(applicationID string, version string) *httpcore
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// ListByTagOptions are the options of [Service.ListByTag]. It has no fields yet.
-type ListByTagOptions struct{}
+// GetByTagOptions are the options of [Service.GetByTag]. It has no fields yet.
+type GetByTagOptions struct{}
 
-// ListByTag retrieves a specific version of an application by tag
-func (s *Service) ListByTag(ctx context.Context, applicationID string, tag string, opt ListByTagOptions) op.Result[jsonmodels.ApplicationVersion] {
-	return httpcore.Execute(ctx, s.listByTagB(applicationID, tag), jsonmodels.NewApplicationVersion)
+// GetByTag retrieves a specific version of an application by tag
+func (s *Service) GetByTag(ctx context.Context, applicationID string, tag string, opt GetByTagOptions) op.Result[jsonmodels.ApplicationVersion] {
+	return httpcore.Execute(ctx, s.getByTagB(applicationID, tag), jsonmodels.NewApplicationVersion)
 }
 
-func (s *Service) listByTagB(applicationID string, tag string) *httpcore.TryRequest {
+func (s *Service) getByTagB(applicationID string, tag string) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
 		SetHeader("Accept", MimeTypeApplicationVersion).
@@ -131,11 +131,11 @@ func (s *Service) listByTagB(applicationID string, tag string) *httpcore.TryRequ
 }
 
 // Create creates a new version of an application
-func (s *Service) Create(ctx context.Context, applicationID string, opts CreateOptions) op.Result[jsonmodels.ApplicationVersion] {
-	if err := opts.File.Validate(); err != nil {
+func (s *Service) Create(ctx context.Context, applicationID string, opt CreateOptions) op.Result[jsonmodels.ApplicationVersion] {
+	if err := opt.File.Validate(); err != nil {
 		return op.Failed[jsonmodels.ApplicationVersion](err, false)
 	}
-	return httpcore.Execute(ctx, s.createB(applicationID, opts), jsonmodels.NewApplicationVersion)
+	return httpcore.Execute(ctx, s.createB(applicationID, opt), jsonmodels.NewApplicationVersion)
 }
 
 func (s *Service) createB(applicationID string, opts CreateOptions) *httpcore.TryRequest {

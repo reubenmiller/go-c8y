@@ -55,8 +55,8 @@ func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op
 }
 
 // ListAll returns an iterator for all child additions of a parent.
-func (s *Service) ListAll(ctx context.Context, parentID string, opts ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	return s.additions.ListAll(ctx, parentID, child.ListOptions(opts))
+func (s *Service) ListAll(ctx context.Context, parentID string, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	return s.additions.ListAll(ctx, parentID, child.ListOptions(opt))
 }
 
 // Get one of the child additions of a parent. The response is a managedObjectReference;

@@ -281,7 +281,7 @@ func add(item, k, old, new string) { changes = append(changes, change{item, k, o
 
 // coreVerbs are the exact method names that api-04 (Get, Create, Update,
 // Delete) and api-15 (the rest) cover; api-21 lists every other request method,
-// including the <Verb><Noun> forms (ListByTag, GetOrCreateByName is api-15).
+// including the <Verb><Noun> forms (GetByTag, GetOrCreateByName is api-15).
 var coreVerbs = map[string]bool{"Get": true, "Create": true, "Update": true, "Delete": true, "List": true, "ListAll": true, "Count": true, "Download": true, "GetOrCreate": true, "Upsert": true}
 
 func isCoreVerb(name string) bool {

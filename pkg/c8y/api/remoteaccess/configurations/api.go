@@ -28,7 +28,7 @@ var paramManagedObjectID = "managedObjectID"
 
 // Service provides api to managed Cloud Remote Access configurations
 //
-// Every device parameter (and the ManagedObjectID of DetectOptions) accepts the resolver forms of the Source
+// Every device parameter (and the device of Detect) accepts the resolver forms of the Source
 // fields of the other services, besides a plain id:
 //   - "12345" - direct ID
 //   - "name:deviceName" - lookup by device name
@@ -189,7 +189,6 @@ var (
 // DetectOptions selects the passthrough configuration of a device for a
 // remote access connection (see [Service.Detect]).
 type DetectOptions struct {
-	ManagedObjectID string
 	// Name is a configuration id, a name (case-insensitive) or a name pattern
 	// with * wildcards. Leave it empty to select a configuration automatically.
 	Name string
@@ -202,23 +201,22 @@ type DetectOptions struct {
 // passthrough configuration with that name, else the first whose name matches
 // the Name as a wildcard pattern. Without a Name, it returns the only
 // passthrough configuration, else the first on port 22, else the first with
-// "ssh" in its name, else the first one. The ManagedObjectID is an id or a
-// resolver form.
-func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.RemoteAccessConfiguration, error) {
-	id, err := s.resolveDevice(ctx, opt.ManagedObjectID)
+// "ssh" in its name, else the first one. The device is an id or a resolver form
+// (name:, ext:, query:).
+func (s *Service) Detect(ctx context.Context, device string, opt DetectOptions) (jsonmodels.RemoteAccessConfiguration, error) {
+	id, err := s.resolveDevice(ctx, device)
 	if err != nil {
 		return jsonmodels.RemoteAccessConfiguration{}, err
 	}
-	opt.ManagedObjectID = id
 	if source.IsID(opt.Name) {
-		res := s.Get(ctx, opt.ManagedObjectID, opt.Name, GetOptions{})
+		res := s.Get(ctx, id, opt.Name, GetOptions{})
 		if res.Err == nil {
 			return res.Data, nil
 		}
 		// A name can look like an id, so match it by name below
 	}
 
-	res := s.List(ctx, opt.ManagedObjectID, ListOptions{})
+	res := s.List(ctx, id, ListOptions{})
 	if res.Err != nil {
 		return jsonmodels.RemoteAccessConfiguration{}, res.Err
 	}
@@ -248,7 +246,7 @@ func (s *Service) Detect(ctx context.Context, opt DetectOptions) (jsonmodels.Rem
 
 	switch len(passthrough) {
 	case 0:
-		return jsonmodels.RemoteAccessConfiguration{}, fmt.Errorf("%w: id=%s", ErrNoPassthrough, opt.ManagedObjectID)
+		return jsonmodels.RemoteAccessConfiguration{}, fmt.Errorf("%w: id=%s", ErrNoPassthrough, id)
 	case 1:
 		return passthrough[0], nil
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deploymentmanager/targetstates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -95,7 +96,7 @@ func TestGet(t *testing.T) {
 	require.NoError(t, res.Err)
 	ts := res.Data
 	assert.Equal(t, "linux-fleet", ts.DeploymentKey())
-	assert.Equal(t, "PUBLISHED", ts.Status())
+	assert.Equal(t, types.TargetStateStatusPublished, ts.Status())
 	assert.Equal(t, "first", ts.Description())
 	assert.False(t, ts.PublishedAt().IsZero())
 	assert.False(t, ts.Created().IsZero())
@@ -127,7 +128,7 @@ func TestCreateUpdateDelete(t *testing.T) {
 		Body: map[string]any{"version": "2.0.0", "modules": []any{}, "draft": true},
 	})
 	require.NoError(t, res.Err)
-	assert.Equal(t, "DRAFT", res.Data.Status())
+	assert.Equal(t, types.TargetStateStatusDraft, res.Data.Status())
 	assert.JSONEq(t, `{"version":"2.0.0","modules":[],"draft":true}`, f.last().body)
 
 	res = svc.Update(context.Background(), "linux-fleet", "2.0.0", targetstates.UpdateOptions{
@@ -153,7 +154,7 @@ func TestPublishActivate(t *testing.T) {
 
 	res := svc.Publish(context.Background(), "linux-fleet", "2.0.0", targetstates.PublishOptions{})
 	require.NoError(t, res.Err)
-	assert.Equal(t, "PUBLISHED", res.Data.Status())
+	assert.Equal(t, types.TargetStateStatusPublished, res.Data.Status())
 
 	res = svc.Activate(context.Background(), "linux-fleet", "1.0.0", targetstates.ActivateOptions{})
 	require.NoError(t, res.Err)

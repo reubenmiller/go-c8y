@@ -1,6 +1,7 @@
 package jsonmodels
 
 import (
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
@@ -31,8 +32,8 @@ func (m Microservice) Key() string {
 }
 
 // Type returns the "type" property.
-func (m Microservice) Type() string {
-	return m.Get("type").String()
+func (m Microservice) Type() types.ApplicationType {
+	return types.ApplicationType(m.Get("type").String())
 }
 
 // Owner returns the "owner.tenant.id" property.

@@ -28,7 +28,7 @@ func Test_RestrictedRoles(t *testing.T) {
 	client := newScriptClient(ss)
 	rr := client.Tenants.RestrictedRoles
 
-	list := rr.List(context.Background(), restrictedroles.Options{})
+	list := rr.List(context.Background(), restrictedroles.ListOptions{})
 	require.NoError(t, list.Err)
 	assert.Equal(t, []string{"ROLE_TENANT_ADMIN"}, list.Data)
 	require.Len(t, ss.matching(http.MethodGet, "/tenant/tenants/t100/applications/restricted-roles"), 1)

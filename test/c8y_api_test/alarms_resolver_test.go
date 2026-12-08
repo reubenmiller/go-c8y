@@ -123,34 +123,34 @@ func Test_Alarms_Count_WithStringBasedResolver(t *testing.T) {
 	t.Logf("Successfully counted alarms with string-based device resolver")
 }
 
-func Test_Alarms_UpdateList_WithDeviceResolver(t *testing.T) {
+func Test_Alarms_UpdateMany_WithDeviceResolver(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithMockResponses(context.Background(), true)
 
-	opts := alarms.UpdateListOptions{
+	opts := alarms.UpdateManyOptions{
 		Source: managedobjects.ByName("device01"),
 		Body:   map[string]string{"status": "ACKNOWLEDGED"},
 	}
 
-	result := client.Alarms.UpdateList(ctx, opts)
+	result := client.Alarms.UpdateMany(ctx, opts)
 	if result.Err != nil {
-		t.Fatalf("UpdateList failed: %v", result.Err)
+		t.Fatalf("UpdateMany failed: %v", result.Err)
 	}
 
 	t.Logf("Successfully bulk updated alarms with device resolver")
 }
 
-func Test_Alarms_DeleteList_WithDeviceResolver(t *testing.T) {
+func Test_Alarms_DeleteMany_WithDeviceResolver(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithMockResponses(context.Background(), true)
 
-	opts := alarms.DeleteListOptions{
+	opts := alarms.DeleteManyOptions{
 		Source: managedobjects.ByName("device01"),
 	}
 
-	result := client.Alarms.DeleteList(ctx, opts)
+	result := client.Alarms.DeleteMany(ctx, opts)
 	if result.Err != nil {
-		t.Fatalf("DeleteList failed: %v", result.Err)
+		t.Fatalf("DeleteMany failed: %v", result.Err)
 	}
 
 	t.Logf("Successfully bulk deleted alarms with device resolver")

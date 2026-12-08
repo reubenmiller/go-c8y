@@ -9,6 +9,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/enrollment"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -107,7 +108,7 @@ func (s *Service) Enroll(ctx context.Context, externalID string, opt EnrollOptio
 	if opt.Register {
 		result := s.Registration.Register(ctx, "", externalID, "", registration.RegisterOptions{
 			Type:          opt.Type,
-			AuthType:      registration.AuthTypeCertificates,
+			AuthType:      types.BulkRegistrationAuthTypeCertificates,
 			EnrollmentOTP: opt.OneTimePassword,
 			IsAgent:       true,
 		})

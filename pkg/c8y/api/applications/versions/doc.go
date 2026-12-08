@@ -9,6 +9,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.Applications.Versions.ListByTag(ctx, "12345", "latest", versions.ListByTagOptions{})
+//	result := client.Applications.Versions.GetByTag(ctx, "12345", "latest", versions.GetByTagOptions{})
 //	fmt.Println(result.Err)
 package versions

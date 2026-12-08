@@ -3,6 +3,7 @@ package jsonmodels
 import (
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
@@ -33,8 +34,8 @@ func (t TrustedCertificate) Issuer() string {
 }
 
 // Status returns the "status" property.
-func (t TrustedCertificate) Status() string {
-	return t.Get("status").String()
+func (t TrustedCertificate) Status() types.TrustedCertificateStatus {
+	return types.TrustedCertificateStatus(t.Get("status").String())
 }
 
 // NotAfter returns the "notAfter" property.

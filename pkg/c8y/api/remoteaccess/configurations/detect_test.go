@@ -49,7 +49,7 @@ func TestDetect(t *testing.T) {
 	defer closeFn()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cfg, err := svc.Detect(context.Background(), DetectOptions{ManagedObjectID: "d1", Name: tc.ref})
+			cfg, err := svc.Detect(context.Background(), "d1", DetectOptions{Name: tc.ref})
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
 					t.Fatalf("error = %v, want %q", err, tc.wantErr)
@@ -79,7 +79,7 @@ func TestDetectAutomatic(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc, closeFn := detectServer(t, tc.configs)
 			defer closeFn()
-			cfg, err := svc.Detect(context.Background(), DetectOptions{ManagedObjectID: "d1"})
+			cfg, err := svc.Detect(context.Background(), "d1", DetectOptions{})
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
 					t.Fatalf("error = %v, want %q", err, tc.wantErr)
@@ -100,7 +100,7 @@ func TestDetectSentinelErrors(t *testing.T) {
 	svc, closeFn := detectServer(t, `[{"id":"1","name":"vnc","protocol":"VNC","port":5900}]`)
 	defer closeFn()
 
-	_, err := svc.Detect(context.Background(), DetectOptions{ManagedObjectID: "d1"})
+	_, err := svc.Detect(context.Background(), "d1", DetectOptions{})
 	if !errors.Is(err, ErrNoPassthrough) || errors.Is(err, ErrPassthroughNotFound) {
 		t.Errorf("no passthrough configuration: error = %v, want ErrNoPassthrough", err)
 	}
@@ -108,7 +108,7 @@ func TestDetectSentinelErrors(t *testing.T) {
 		t.Errorf("message changed: %v", err)
 	}
 
-	_, err = svc.Detect(context.Background(), DetectOptions{ManagedObjectID: "d1", Name: "nope"})
+	_, err = svc.Detect(context.Background(), "d1", DetectOptions{Name: "nope"})
 	if !errors.Is(err, ErrPassthroughNotFound) || errors.Is(err, ErrNoPassthrough) {
 		t.Errorf("unknown name: error = %v, want ErrPassthroughNotFound", err)
 	}

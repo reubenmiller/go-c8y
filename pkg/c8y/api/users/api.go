@@ -131,12 +131,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 // ListAll returns an iterator for all users
-func (s *Service) ListAll(ctx context.Context, opts ListOptions) *pagination.Iterator[jsonmodels.User] {
+func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.User] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.User] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, o)
 		},
@@ -309,12 +309,12 @@ func (s *Service) ListGroupsWithUser(ctx context.Context, user string, opt ListG
 
 // ListAllGroupsWithUser returns an iterator that transparently pages through all
 // groups containing the given user.
-func (s *Service) ListAllGroupsWithUser(ctx context.Context, user string, opts ListGroupsWithUserOptions) *pagination.Iterator[jsonmodels.UserGroup] {
+func (s *Service) ListAllGroupsWithUser(ctx context.Context, user string, opt ListGroupsWithUserOptions) *pagination.Iterator[jsonmodels.UserGroup] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.UserGroup] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.ListGroupsWithUser(ctx, user, o)
 		},

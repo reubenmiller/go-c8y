@@ -12,3 +12,18 @@ const (
 	// MeasurementAggregationTypeMinutely aggregates raw values per minute
 	MeasurementAggregationTypeMinutely MeasurementAggregationType = "MINUTELY"
 )
+
+// MeasurementAggregationFunction is an aggregation function of the measurement
+// series: the value of the query parameter aggregationFunction.
+type MeasurementAggregationFunction string
+
+// The aggregation functions of the measurement series.
+const (
+	MeasurementAggregationMin        MeasurementAggregationFunction = "min"
+	MeasurementAggregationMax        MeasurementAggregationFunction = "max"
+	MeasurementAggregationAvg        MeasurementAggregationFunction = "avg"
+	MeasurementAggregationSum        MeasurementAggregationFunction = "sum"
+	MeasurementAggregationCount      MeasurementAggregationFunction = "count"
+	MeasurementAggregationStdDevPop  MeasurementAggregationFunction = "stdDevPop"
+	MeasurementAggregationStdDevSamp MeasurementAggregationFunction = "stdDevSamp"
+)

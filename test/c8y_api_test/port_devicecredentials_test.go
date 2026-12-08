@@ -69,7 +69,7 @@ func Test_DeviceRequest_CRUD(t *testing.T) {
 	})
 	require.NoError(t, updateResult.Err)
 	assert.Equal(t, 200, updateResult.HTTPStatus)
-	assert.Equal(t, string(types.DeviceRequestStatusPendingAccepted), updateResult.Data.Status())
+	assert.Equal(t, types.DeviceRequestStatusPendingAccepted, updateResult.Data.Status())
 
 	// Delete request
 	deleteResult := client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})

@@ -65,12 +65,12 @@ func (s *Service) List(ctx context.Context, deploymentKey string, opt ListOption
 }
 
 // ListAll returns an iterator over every target state of a deployment matching opts.
-func (s *Service) ListAll(ctx context.Context, deploymentKey string, opts ListOptions) *pagination.Iterator[jsonmodels.DeploymentTargetState] {
+func (s *Service) ListAll(ctx context.Context, deploymentKey string, opt ListOptions) *pagination.Iterator[jsonmodels.DeploymentTargetState] {
 	return pagination.Paginate(
 		ctx,
-		opts.PaginationOptions,
+		opt.PaginationOptions,
 		func(pageOpts pagination.PaginationOptions) op.Result[jsonmodels.DeploymentTargetState] {
-			o := opts
+			o := opt
 			o.PaginationOptions = pageOpts
 			return s.List(ctx, deploymentKey, o)
 		},
