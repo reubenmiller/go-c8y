@@ -106,10 +106,10 @@ type Client struct {
 	middleware      []Middleware
 
 	// Show sensitive information
-	showSensitive bool
+	showSensitive atomic.Bool
 
 	// debugEnabled controls whether the debug response middleware produces output.
-	debugEnabled bool
+	debugEnabled atomic.Bool
 
 	// stateMu protects baseURL and auth, which SetBaseURL, SetAuth, SetToken,
 	// ResolveTenant and the login flows change while requests are in flight.
@@ -938,10 +938,10 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		retryAfterMax:      retryAfterMax(opts.Retry),
 		retryDelay:         newRetryDelay(opts.Retry),
 
-		debugEnabled:  opts.Debug,
-		showSensitive: opts.ShowSensitive,
-		useKeyRing:    opts.UseKeyRing,
+		useKeyRing: opts.UseKeyRing,
 	}
+	c.debugEnabled.Store(opts.Debug)
+	c.showSensitive.Store(opts.ShowSensitive)
 	c.contextTokenExchange.Store(opts.ContextTokenExchange)
 	c.contextCertificateSource = opts.ContextCertificateSource
 	c.common.Client = rclient
@@ -1003,7 +1003,7 @@ func (c *Client) registerMiddleware() error {
 	// the streaming goroutine), so AddRequestMiddleware is used — it inserts before
 	// the last slot, which is always PrepareRequestMiddleware.
 	c.httpClient.AddRequestMiddleware(func(rc *resty.Client, req *resty.Request) error {
-		if !c.debugEnabled {
+		if !c.debugEnabled.Load() {
 			return nil
 		}
 		captureMultipartFields(req)
@@ -1013,10 +1013,10 @@ func (c *Client) registerMiddleware() error {
 	// Register a single debug middleware that reads the runtime debugEnabled flag.
 	// This avoids the problem of middleware accumulating each time SetDebug is called.
 	c.httpClient.AddResponseMiddleware(func(rc *resty.Client, resp *resty.Response) error {
-		if !c.debugEnabled {
+		if !c.debugEnabled.Load() {
 			return nil
 		}
-		return debugLogMiddleware(c.debugLogger(), !c.showSensitive)(rc, resp)
+		return debugLogMiddleware(c.debugLogger(), !c.showSensitive.Load())(rc, resp)
 	})
 	return nil
 }
@@ -1152,8 +1152,8 @@ func (c *Client) SetDebug(enable bool) {
 	c.clientMu.Lock()
 	defer c.clientMu.Unlock()
 
-	c.debugEnabled = enable
-	c.showSensitive = false
+	c.debugEnabled.Store(enable)
+	c.showSensitive.Store(false)
 }
 
 // SetDebugWithAuth enables debug mode and shows full Authorization headers (unredacted).
@@ -1170,8 +1170,8 @@ func (c *Client) SetDebugWithAuth(enable bool) {
 	c.clientMu.Lock()
 	defer c.clientMu.Unlock()
 
-	c.debugEnabled = enable
-	c.showSensitive = enable
+	c.debugEnabled.Store(enable)
+	c.showSensitive.Store(enable)
 	if enable {
 		c.Logger().Warn("⚠️  Debug mode enabled with UNREDACTED auth headers - credentials will be visible in logs!")
 	}
@@ -2142,7 +2142,7 @@ func (c *Client) newInternalTokenSource() *authentication.CachedTokenSource {
 
 // HideSensitive checks if sensitive information should be hidden in the logs
 func (c *Client) HideSensitive() bool {
-	return !c.showSensitive
+	return !c.showSensitive.Load()
 }
 
 // HideSensitiveInformationIfActive replaces the tenant, username, password,

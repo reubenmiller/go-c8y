@@ -10,7 +10,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
@@ -328,5 +330,59 @@ func TestRenewTokenLogger(t *testing.T) {
 	}
 	if svcBuf.Len() != 0 {
 		t.Errorf("service logger = %q, want nothing when the options have a logger", svcBuf.String())
+	}
+}
+
+// TestRenewTokenKeepsLifetime verifies a renewed token keeps the lifetime of the
+// old token (seconds between iat and exp) and does not multiply it by 60, and
+// that the lifetime is rounded up to whole minutes with one minute as the least.
+func TestRenewTokenKeepsLifetime(t *testing.T) {
+	tests := []struct {
+		name     string
+		lifetime time.Duration
+		want     float64
+	}{
+		{"one hour", time.Hour, 60},
+		{"90 seconds rounds up", 90 * time.Second, 2},
+		{"under a minute", 30 * time.Second, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var sent map[string]any
+			svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewDecoder(r.Body).Decode(&sent)
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"token":"new"}`))
+			})
+			defer closeFn()
+
+			// an expired token (so a new one is created) with matching claims
+			issued := time.Now().Add(-3 * time.Hour)
+			old, err := jwt.NewWithClaims(jwt.SigningMethodHS256, TokenClaim{
+				Subscriber: "me",
+				Topic:      "t123/dev/mySub",
+				RegisteredClaims: jwt.RegisteredClaims{
+					IssuedAt:  jwt.NewNumericDate(issued),
+					ExpiresAt: jwt.NewNumericDate(issued.Add(tt.lifetime)),
+				},
+			}).SignedString([]byte("secret"))
+			if err != nil {
+				t.Fatalf("sign: %v", err)
+			}
+
+			got, err := svc.RenewToken(context.Background(), ClientOptions{
+				Token:   old,
+				Options: CreateTokenOptions{Subscription: "mySub", Subscriber: "me"},
+			})
+			if err != nil {
+				t.Fatalf("RenewToken: %v", err)
+			}
+			if got != "new" {
+				t.Fatalf("token = %q, want a new token", got)
+			}
+			if sent["expiresInMinutes"] != tt.want {
+				t.Errorf("expiresInMinutes = %v, want %v", sent["expiresInMinutes"], tt.want)
+			}
+		})
 	}
 }

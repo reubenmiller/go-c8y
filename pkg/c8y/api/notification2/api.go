@@ -420,7 +420,9 @@ func (s *Service) ParseToken(tokenString string) (*TokenClaim, error) {
 // RenewToken returns a token for the subscription and subscriber of opt: the
 // token of opt when it is valid and matches them, and otherwise a new token
 // which it creates. Claims which opt does not set are taken from the token it
-// has.
+// has. When opt.Options.ExpiresIn is not set and the claims match, the new token
+// gets the lifetime of the old one (rounded up to whole minutes, one minute at
+// the least).
 func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, error) {
 	isValid := true
 	claimMatch := true
@@ -470,9 +472,8 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 
 		if claimMatch && expiresIn == 0 {
 			if claims.ExpiresAt != nil && claims.IssuedAt != nil {
-				// The number of seconds of the old token is used as the number of
-				// minutes, as it was before ExpiresIn was a time.Duration.
-				expiresIn = time.Duration(claims.ExpiresAt.Unix()-claims.IssuedAt.Unix()) * time.Minute
+				// keep the lifetime of the old token (iat and exp are in seconds)
+				expiresIn = time.Duration(claims.ExpiresAt.Unix()-claims.IssuedAt.Unix()) * time.Second
 			}
 		}
 
