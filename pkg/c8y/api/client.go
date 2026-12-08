@@ -696,7 +696,7 @@ func newBaseTransport(opts ClientOptions, log *slog.Logger) http.RoundTripper {
 // loadKeyringToken replaces the static token in auth with the one stored in the
 // system keyring, if present.
 func loadKeyringToken(auth *authentication.AuthOptions, targetBaseURL *url.URL, log *slog.Logger) {
-	tok, err := keyring.Get(KeyringName(targetBaseURL, auth.Tenant), auth.Username)
+	tok, err := keyring.Get(keyringName(targetBaseURL, auth.Tenant), auth.Username)
 	if err != nil {
 		log.Warn("Failed to load token from keyring", "err", err)
 		return
@@ -948,6 +948,10 @@ func (c *Client) registerMiddleware() error {
 // SetBaseURL changes the base URL which the client sends its requests to. The
 // value is cleaned up (a scheme is added when missing and a trailing slash is
 // added); it returns an error when the value is not a valid URL.
+//
+// To configure a new client, set ClientOptions.BaseURL instead. SetBaseURL is
+// for a client which already exists, for example in a test which points it at a
+// local server.
 func (c *Client) SetBaseURL(v string) error {
 	fmtURL := FormatBaseURL(v)
 	targetBaseURL, err := url.Parse(fmtURL)
@@ -1046,7 +1050,7 @@ func (c *Client) SetToken(v string) {
 		if c.useKeyRing {
 			c.Logger().Warn("Trying to save token to keyring")
 			auth := c.Auth()
-			if err := keyring.Set(KeyringName(c.BaseURL(), auth.Tenant), auth.Username, auth.Token); err != nil {
+			if err := keyring.Set(keyringName(c.BaseURL(), auth.Tenant), auth.Username, auth.Token); err != nil {
 				c.Logger().Warn("Failed to save token")
 			} else {
 				c.Logger().Warn("Saved token in keyring")
@@ -1056,6 +1060,8 @@ func (c *Client) SetToken(v string) {
 }
 
 // SetDebug enables or disables custom debug mode with sensitive header redaction.
+// It is a switch for a client which already exists (an example or a test); to
+// configure a new client, use ClientOptions.Logger and ClientOptions.Middleware.
 // This is the safe debug mode that automatically redacts Authorization, Cookie, and other
 // sensitive headers before logging.
 //
@@ -2206,9 +2212,9 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 }
 
-// KeyringName returns the name under which the credentials of a tenant on a host
+// keyringName returns the name under which the credentials of a tenant on a host
 // are kept in the system keyring.
-func KeyringName(host *url.URL, tenant string) string {
+func keyringName(host *url.URL, tenant string) string {
 	return fmt.Sprintf("go-c8y-%s", strings.Join([]string{host.Hostname(), tenant}, "#"))
 }
 

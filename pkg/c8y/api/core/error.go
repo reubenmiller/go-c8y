@@ -153,9 +153,10 @@ func (r APIError) Error() string {
 	return strings.Join(parts, " ")
 }
 
-// NewError creates an [Error] from a *resty.Response (Code is its HTTP status),
-// or from an error, a string or a fmt.Stringer (Code is 0; an error is kept as
-// Err). An *Error is returned as it is, nil gives nil.
+// NewError creates an [Error] from an error, a string or a fmt.Stringer (Code
+// is 0; an error is kept as Err). An *Error is returned as it is, nil gives nil.
+// A *resty.Response is still accepted, as an internal detail until the HTTP core
+// stops calling NewError with one: Code is then its HTTP status.
 func NewError(err any) *Error {
 	if err == nil {
 		return nil

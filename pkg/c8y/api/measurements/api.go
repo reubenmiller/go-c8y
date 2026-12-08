@@ -262,9 +262,7 @@ type CreateOptions struct {
 //	    Type:   "c8y_Temperature",
 //	    Time:   time.Now(),
 //	    Fragments: []model.Fragment{
-//	        model.Frag("c8y_Temperature", map[string]any{
-//	            "T": map[string]any{"value": 23.5, "unit": "°C"},
-//	        }),
+//	        model.MeasurementValue("c8y_Temperature", "T", 23.5, "°C"),
 //	    },
 //	})
 //
@@ -526,7 +524,7 @@ type MeasurementStream = stream.Stream[realtime.StreamData[jsonmodels.Measuremen
 
 // SubscribeStreamOptions filter and limit the stream of SubscribeStream:
 // Actions keeps only the messages with one of these realtime actions (for
-// example "CREATE"), MaxMessages ends the stream after that many messages. Items
+// example stream.ActionCreate), MaxMessages ends the stream after that many messages. Items
 // and Documents both apply them. It is [stream.Options].
 type SubscribeStreamOptions = stream.Options
 

@@ -56,9 +56,7 @@ func main() {
 		Type:   "c8y_TemperatureMeasurement",
 		Time:   time.Now(),
 		Fragments: []model.Fragment{
-			model.Frag("c8y_Temperature", map[string]any{
-				"T": map[string]any{"value": *value, "unit": "C"},
-			}),
+			model.MeasurementValue("c8y_Temperature", "T", *value, "C"),
 		},
 	})
 	if result.Err != nil {

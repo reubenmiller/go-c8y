@@ -222,7 +222,10 @@ func (c *Client) AuthorizeWithDeviceFlow(ctx context.Context, initRequest string
 // open it in a browser (or print it for the user to open manually).
 type BrowserOpenFunc func(url string) error
 
-// DefaultBrowserOpen opens url in the system default browser.
+// DefaultBrowserOpen opens url in the system default browser: open on macOS,
+// start on Windows and xdg-open elsewhere. It returns once the command is
+// started, and it is the BrowserOpenFunc which a login flow uses when none is
+// given. Pass your own BrowserOpenFunc to print the address instead.
 func DefaultBrowserOpen(url string) error {
 	var cmd string
 	var args []string

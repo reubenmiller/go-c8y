@@ -27,7 +27,7 @@ func Example() {
 		Source: source,
 		Type:   "c8y_TemperatureMeasurement",
 		Fragments: []model.Fragment{
-			model.Frag("c8y_Temperature", map[string]any{"T": map[string]any{"value": 21.5, "unit": "C"}}),
+			model.MeasurementValue("c8y_Temperature", "T", 21.5, "C"),
 		},
 	})
 	if created.Err != nil {

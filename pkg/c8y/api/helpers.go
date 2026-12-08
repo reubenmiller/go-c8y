@@ -1,9 +1,7 @@
 package api
 
 import (
-	"encoding/base64"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -171,15 +169,3 @@ var (
 	// 503: the service is unavailable, usually temporarily.
 	ErrServer503 = Error{Code: 503}
 )
-
-// NewBasicAuthString returns a Basic Authorization key used for rest requests
-func NewBasicAuthString(tenant, username, password string) string {
-	var auth string
-	if tenant == "" {
-		auth = fmt.Sprintf("%s:%s", username, password)
-	} else {
-		auth = fmt.Sprintf("%s/%s:%s", tenant, username, password)
-	}
-
-	return "Basic " + base64.StdEncoding.EncodeToString([]byte(auth))
-}

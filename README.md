@@ -68,6 +68,16 @@ func main() {
 }
 ```
 
+To send a measurement, build the value fragment with `model.MeasurementValue` (or `model.Series("c8y_Power").Value("L1", 1.2, "kW").Value("L2", 1.4, "kW")` for several series). A NaN or infinite value fails before the request:
+
+```go
+created := client.Measurements.Create(ctx, measurements.CreateOptions{
+	Source:    managedobjects.ByName("my-device"),
+	Type:      "c8y_TemperatureMeasurement",
+	Fragments: []model.Fragment{model.MeasurementValue("c8y_Temperature", "T", 21.5, "C")},
+})
+```
+
 Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request: sending it again is safe and may succeed; see the error table below) and `RequestID` (the `X-Request-ID` response header, when the server sends one).
 
 A response which is not 2xx is always an error: `Delete` of something missing returns the 404, `Create` of something that exists returns the 409. To make a call idempotent, say so at the call site: `client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()` (or `.IgnoreConflict()`, or `op.IgnoreStatusCodes(result, 404, 422)` for other statuses). `Result` keeps a small set of methods; the rest are functions of `op` (`op.IsSuccess(result)`, `op.IsDeferred(result)`, `op.Seq(result)`), and the error is the field: `result.Err != nil`, `api.IsNotFound(result.Err)`. A dry run (`api.WithDryRun`) sends nothing and returns a `Skipped` result with no data and `DryRun == true`; mock data needs `api.WithMockResponses`.
@@ -269,7 +279,7 @@ for message, err := range stream.Items() {
 }
 ```
 
-Streams are `stream.Stream[T]` (package `pkg/c8y/stream`; the Notification 2.0 stream embeds it and adds `AcknowledgeMessage`), and `Items` is the one way to read them. The options are given when subscribing and apply to `Items` and `Documents`: `alarms.SubscribeStreamOptions{Actions: []string{"CREATE"}, MaxMessages: 10}` keeps the CREATE messages and ends after ten. For a time limit use `context.WithTimeout`. `client.Realtime().SubscribeStream(ctx, patterns, realtime.SubscribeStreamOptions{})` merges several channel patterns into one stream, and `client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: ...})` takes the client options and the stream options in one struct.
+Streams are `stream.Stream[T]` (package `pkg/c8y/stream`; the Notification 2.0 stream embeds it and adds `AcknowledgeMessage`), and `Items` is the one way to read them. The options are given when subscribing and apply to `Items` and `Documents`: `alarms.SubscribeStreamOptions{Actions: []string{stream.ActionCreate}, MaxMessages: 10}` (the actions are `stream.ActionCreate`, `stream.ActionUpdate` and `stream.ActionDelete`) keeps the CREATE messages and ends after ten. For a time limit use `context.WithTimeout`. `client.Realtime().SubscribeStream(ctx, patterns, realtime.SubscribeStreamOptions{})` merges several channel patterns into one stream, and `client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: ...})` takes the client options and the stream options in one struct.
 
 A stream ends in one of three ways, and `Items` tells which: `stream.Close()` ends it without an error, a cancelled context yields the error of the context once, and a client which stopped for good (for example a rejected handshake after a lost connection) yields the client's error once (`errors.Is(err, realtime.ErrHandshakeFailed)`), which `stream.Err()` returns too. `Close` never waits for the consumer, is safe to call twice and from any goroutine, and closing one stream does not end another stream on the same channel. The SDK does not handle signals: end a stream with your own context (`signal.NotifyContext`) or with `Close`. The realtime client reconnects by itself after a lost connection and restores the subscriptions, but messages that the server publishes meanwhile are lost.
 

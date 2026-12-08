@@ -11,12 +11,26 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 )
 
+// The realtime actions of a message. They are untyped constants, so they work
+// with Options.Actions and compare with the Action field of a realtime or a
+// Notification 2.0 message:
+//
+//	stream.Options{Actions: []string{stream.ActionCreate}}
+const (
+	// ActionCreate is the action of a message for a new object.
+	ActionCreate = "CREATE"
+	// ActionUpdate is the action of a message for a changed object.
+	ActionUpdate = "UPDATE"
+	// ActionDelete is the action of a message for a removed object.
+	ActionDelete = "DELETE"
+)
+
 // Options filter and limit a stream. They are given when subscribing (the
 // SubscribeStreamOptions of the services are this type), and Items and
 // Documents both apply them.
 type Options struct {
 	// Actions keeps only messages with one of these realtime actions
-	// (case-insensitive, e.g. "CREATE", "UPDATE", "DELETE"). Empty keeps all.
+	// (case-insensitive: ActionCreate, ActionUpdate, ActionDelete). Empty keeps all.
 	Actions []string
 	// MaxMessages ends the stream, normally and without an error, after this
 	// many messages were delivered (it also closes the stream). 0 is unlimited.

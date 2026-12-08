@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"net/http"
-	"sync/atomic"
 
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 )
@@ -102,32 +101,4 @@ func (c *Client) Use(middleware ...Middleware) {
 
 func isNotSent(ctx context.Context) bool {
 	return ctxhelpers.IsDryRun(ctx) || ctxhelpers.IsMockResponses(ctx)
-}
-
-// CountRequests returns middleware that adds 1 to counter for every request
-// attempt sent to the server. Retries count as separate attempts; dry-run and
-// mock requests are not counted.
-func CountRequests(counter *int64) Middleware {
-	return func(next http.RoundTripper) http.RoundTripper {
-		return RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
-			if !isNotSent(r.Context()) {
-				atomic.AddInt64(counter, 1)
-			}
-			return next.RoundTrip(r)
-		})
-	}
-}
-
-// CountByMethodAndPath returns middleware that counts request attempts by HTTP
-// method and URL path in stats. Retries count as separate attempts; dry-run and
-// mock requests are not counted.
-func CountByMethodAndPath(stats *StatsMap) Middleware {
-	return func(next http.RoundTripper) http.RoundTripper {
-		return RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
-			if !isNotSent(r.Context()) && r.URL != nil {
-				stats.Inc(r.Method, r.URL.Path)
-			}
-			return next.RoundTrip(r)
-		})
-	}
 }

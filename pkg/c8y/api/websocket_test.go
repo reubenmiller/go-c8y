@@ -302,7 +302,7 @@ func TestWebsocketHeaderAuthorization(t *testing.T) {
 		client := wsTestClient(srv.URL, wsBasicAuth(), false)
 		h, err := client.WebsocketHeader(ctx)
 		require.NoError(t, err)
-		assert.Equal(t, NewBasicAuthString("t123", "user", "secret"), h.Get("Authorization"))
+		assert.Equal(t, newBasicAuthString("t123", "user", "secret"), h.Get("Authorization"))
 		assert.NotEmpty(t, h.Get("User-Agent"))
 		for _, k := range []string{"Upgrade", "Connection", "Sec-Websocket-Version"} {
 			assert.Empty(t, h.Get(k), k)
@@ -313,7 +313,7 @@ func TestWebsocketHeaderAuthorization(t *testing.T) {
 		client := wsTestClient(srv.URL, wsBasicAuth(), false)
 		h, err := client.WebsocketHeader(WithTenant(ctx, "t999"))
 		require.NoError(t, err)
-		assert.Equal(t, NewBasicAuthString("t999", "user", "secret"), h.Get("Authorization"))
+		assert.Equal(t, newBasicAuthString("t999", "user", "secret"), h.Get("Authorization"))
 	})
 
 	t.Run("credentials and headers of the context", func(t *testing.T) {
@@ -392,7 +392,7 @@ func TestWebsocketMiddlewareHeaders(t *testing.T) {
 	rec := srv.Records()[0]
 	assert.Equal(t, "abc", rec.Header.Get("X-Trace"))
 	assert.Equal(t, "2", rec.Header.Get("X-Second"))
-	assert.Equal(t, NewBasicAuthString("t123", "user", "secret"), rec.Header.Get("Authorization"))
+	assert.Equal(t, newBasicAuthString("t123", "user", "secret"), rec.Header.Get("Authorization"))
 	assert.Equal(t, http.MethodGet, seenMethod)
 	assert.True(t, strings.HasPrefix(seenURL, "http://"), seenURL)
 
@@ -462,7 +462,7 @@ func TestWebsocketDryRun(t *testing.T) {
 		assert.Equal(t, "websocket", req.Header.Get("Upgrade"))
 		assert.Equal(t, "Upgrade", req.Header.Get("Connection"))
 		assert.Equal(t, "13", req.Header.Get("Sec-WebSocket-Version"))
-		assert.Equal(t, NewBasicAuthString("t123", "user", "secret"), req.Header.Get("Authorization"), "same as an HTTP dry run request")
+		assert.Equal(t, newBasicAuthString("t123", "user", "secret"), req.Header.Get("Authorization"), "same as an HTTP dry run request")
 		assert.NotContains(t, req.URL.String(), "secret-token")
 		assert.Equal(t, "c1", req.URL.Query().Get("consumer"))
 		require.Len(t, handled, 1)

@@ -138,16 +138,16 @@ func Test_Middleware_UseAfterCreation(t *testing.T) {
 	ms := newMWServer(t)
 	client := newMWClient(ms)
 	var n int64
-	client.Use(CountRequests(&n))
+	client.Use(countRequests(&n))
 
 	require.NoError(t, get(client, context.Background()).Err)
 	assert.EqualValues(t, 1, atomic.LoadInt64(&n))
 }
 
-func Test_CountRequests(t *testing.T) {
+func Test_countRequests(t *testing.T) {
 	ms := newMWServer(t)
 	var n int64
-	client := newMWClient(ms, CountRequests(&n))
+	client := newMWClient(ms, countRequests(&n))
 
 	for range 3 {
 		require.NoError(t, get(client, context.Background()).Err)
@@ -155,11 +155,11 @@ func Test_CountRequests(t *testing.T) {
 	assert.EqualValues(t, 3, atomic.LoadInt64(&n))
 }
 
-func Test_CountRequests_CountsRetryAttempts(t *testing.T) {
+func Test_countRequests_CountsRetryAttempts(t *testing.T) {
 	ms := newMWServer(t)
 	ms.failFirst = 1
 	var n int64
-	client := newMWClientRetry(ms, fastRetry(3), CountRequests(&n))
+	client := newMWClientRetry(ms, fastRetry(3), countRequests(&n))
 
 	result := get(client, context.Background())
 	require.NoError(t, result.Err)
@@ -171,8 +171,8 @@ func Test_CountRequests_CountsRetryAttempts(t *testing.T) {
 func Test_Counters_IgnoreDryRun(t *testing.T) {
 	ms := newMWServer(t)
 	var n int64
-	stats := NewStatsMap()
-	client := newMWClient(ms, CountRequests(&n), CountByMethodAndPath(stats))
+	stats := newRequestStats()
+	client := newMWClient(ms, countRequests(&n), countByMethodAndPath(stats))
 
 	_ = get(client, WithDryRun(context.Background(), true))
 	assert.EqualValues(t, 0, atomic.LoadInt64(&n))
@@ -180,10 +180,10 @@ func Test_Counters_IgnoreDryRun(t *testing.T) {
 	assert.EqualValues(t, 0, stats.Get(http.MethodGet, "/inventory/managedObjects"))
 }
 
-func Test_CountByMethodAndPath(t *testing.T) {
+func Test_countByMethodAndPath(t *testing.T) {
 	ms := newMWServer(t)
-	stats := NewStatsMap()
-	client := newMWClient(ms, CountByMethodAndPath(stats))
+	stats := newRequestStats()
+	client := newMWClient(ms, countByMethodAndPath(stats))
 
 	require.NoError(t, get(client, context.Background()).Err)
 	require.NoError(t, get(client, context.Background()).Err)
@@ -266,4 +266,40 @@ func Test_Request_RequestBodyStaysStable(t *testing.T) {
 	body, err := io.ReadAll(kept.Request.Body)
 	require.NoError(t, err)
 	assert.True(t, strings.Contains(string(body), `"original"`), "kept request body changed: %s", body)
+}
+
+// requestStats counts the requests sent, by method and path.
+type requestStats struct {
+	mu    sync.Mutex
+	count map[string]int64
+}
+
+func newRequestStats() *requestStats { return &requestStats{count: map[string]int64{}} }
+
+func (s *requestStats) Get(method, path string) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.count[method+" "+path]
+}
+
+// countRequests is a middleware that counts every attempt sent to the server.
+func countRequests(counter *int64) Middleware {
+	return func(next http.RoundTripper) http.RoundTripper {
+		return RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+			atomic.AddInt64(counter, 1)
+			return next.RoundTrip(r)
+		})
+	}
+}
+
+// countByMethodAndPath is a middleware that counts every attempt by method and path.
+func countByMethodAndPath(stats *requestStats) Middleware {
+	return func(next http.RoundTripper) http.RoundTripper {
+		return RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+			stats.mu.Lock()
+			stats.count[r.Method+" "+r.URL.Path]++
+			stats.mu.Unlock()
+			return next.RoundTrip(r)
+		})
+	}
 }

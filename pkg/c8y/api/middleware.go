@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -49,49 +48,6 @@ func setRequestBody(req *http.Request, body []byte) {
 		return io.NopCloser(bytes.NewReader(body)), nil
 	}
 	req.ContentLength = int64(len(body))
-}
-
-// StatsMap tracks counts by HTTP method and path (thread-safe)
-type StatsMap struct {
-	mu    sync.Mutex
-	stats map[string]map[string]int64 // method -> path -> count
-}
-
-// NewStatsMap returns an empty, concurrency safe counter of the requests sent,
-// by method and path.
-func NewStatsMap() *StatsMap {
-	return &StatsMap{stats: make(map[string]map[string]int64)}
-}
-
-// Inc increments the count for the given method and path
-func (s *StatsMap) Inc(method, path string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.stats[method] == nil {
-		s.stats[method] = make(map[string]int64)
-	}
-	s.stats[method][path]++
-}
-
-// Get returns the count for a method and path
-func (s *StatsMap) Get(method, path string) int64 {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.stats[method][path]
-}
-
-// All returns a copy of the stats map
-func (s *StatsMap) All() map[string]map[string]int64 {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := make(map[string]map[string]int64, len(s.stats))
-	for m, paths := range s.stats {
-		out[m] = make(map[string]int64, len(paths))
-		for p, c := range paths {
-			out[m][p] = c
-		}
-	}
-	return out
 }
 
 // DryRunTransport wraps an http.RoundTripper and intercepts requests when dry run is enabled
@@ -375,10 +331,6 @@ func middlewareAddHost(domain string) resty.RequestMiddleware {
 		return nil
 	}
 }
-
-// HeaderAuthorization is the name of the HTTP header which carries the
-// credentials of a request.
-var HeaderAuthorization = "Authorization"
 
 func basicAuthorization(user, password string) string {
 	return "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+password))

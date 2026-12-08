@@ -21,16 +21,16 @@ This change is second in round 7 (openspec/config.yaml). It starts after the res
 
 ## 7d. Removals and additive helpers (SDK PR 7d, size S-M)
 
-- [ ] 7d.1 Remove the v1 measurement builders (model/measurements.go:248-389), `api.DecodeJSON*`, `api.StatsMap`, `NewStatsMap`, `CountRequests` and `CountByMethodAndPath`, and `notification2.ActionType` with its values and its surface exception entry; unexport `NewBasicAuthString` (test helper), `KeyringName` and `HeaderAuthorization` (design.md D6); examples/pipeline counts with its own middleware
-- [ ] 7d.2 Doc sentences for the kept symbols (`SetDebug`, `SetDebugWithAuth`, `SetBaseURL`, `DefaultBrowserOpen`); the true `RequestOptions.Body` doc (checked against client_request.go); `core.NewError` and the pkg/c8y cache doc without resty and without the undefined `NewLoggingTransport`
-- [ ] 7d.3 `model.MeasurementFragment`, `MeasurementValue` and `Series` (design.md D7); the README quick start, the measurements package doc and Example, and examples/create-measurement use it
-- [ ] 7d.4 `jsondoc.JSONDoc.String` and `LogValue` (design.md D8); `stream.ActionCreate`, `ActionUpdate` and `ActionDelete`, used in the realtime and notification2 package docs
-- [ ] 7d.5 Offline tests for every scenario of the public-surface delta: the builder (one series, two series and reuse, a key with a quote, NaN fails before the request), `fmt.Sprint` and `slog.JSONHandler` of a view, the action filter on a realtime test stream; `tools/scripts/check-api-surface.sh` and the surface snapshot show the removals; `TestCompiledFunctionBudget` unchanged; CHANGELOG lists each removal with its replacement
+- [x] 7d.1 Remove the v1 measurement builders (model/measurements.go:248-389), `api.DecodeJSON*`, `api.StatsMap`, `NewStatsMap`, `CountRequests` and `CountByMethodAndPath`, and `notification2.ActionType` with its values and its surface exception entry; unexport `NewBasicAuthString` (test helper), `KeyringName` and `HeaderAuthorization` (design.md D6); examples/pipeline counts with its own middleware
+- [x] 7d.2 Doc sentences for the kept symbols (`SetDebug`, `SetDebugWithAuth`, `SetBaseURL`, `DefaultBrowserOpen`); the true `RequestOptions.Body` doc (checked against client_request.go); `core.NewError` and the pkg/c8y cache doc without resty and without the undefined `NewLoggingTransport`
+- [x] 7d.3 `model.MeasurementFragment`, `MeasurementValue` and `Series` (design.md D7); the README quick start, the measurements package doc and Example, and examples/create-measurement use it
+- [x] 7d.4 `jsondoc.JSONDoc.String` and `LogValue` (design.md D8); `stream.ActionCreate`, `ActionUpdate` and `ActionDelete`, used in the realtime and notification2 package docs
+- [x] 7d.5 Offline tests for every scenario of the public-surface delta: the builder (one series, two series and reuse, a key with a quote, NaN fails before the request), `fmt.Sprint` and `slog.JSONHandler` of a view, the action filter on a realtime test stream; `tools/scripts/check-api-surface.sh` and the surface snapshot show the removals; `TestCompiledFunctionBudget` unchanged; CHANGELOG lists each removal with its replacement
 
 ## 7d (CLI). Check only (no CLI PR unless 7d.6 finds a use)
 
-- [ ] 7d.6 Against the SDK PR 7d head: the CLI builds (no use of a removed symbol; grep for each name first), and a test pins that the `toBytes` fallback of pkg/c8ystream/runner.go:771 prints a view as JSON with the new `String` method; offline suites with no expectation changes
+- [x] 7d.6 Against the SDK PR 7d head: the CLI builds (no use of a removed symbol; grep for each name first), and a test pins that the `toBytes` fallback of pkg/c8ystream/runner.go:771 prints a view as JSON with the new `String` method; offline suites with no expectation changes
 
 ## 7z. Close
 
-- [ ] 7z.2 Both PR pairs merged (or 7d with its check only); exception tables hold only `permanent:` entries; archive this change
+- [x] 7z.2 Both PR pairs merged (or 7d with its check only); exception tables hold only `permanent:` entries; archive this change

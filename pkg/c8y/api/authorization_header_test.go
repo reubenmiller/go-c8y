@@ -154,7 +154,7 @@ func Test_AuthorizationHeader_TokenSourceError(t *testing.T) {
 func Test_AuthorizationHeader_MatchesWire(t *testing.T) {
 	var got string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got = r.Header.Get(HeaderAuthorization)
+		got = r.Header.Get(headerAuthorization)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer srv.Close()

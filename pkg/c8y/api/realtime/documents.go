@@ -22,7 +22,7 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 	return jsondoc.New(b)
 }
 
-// RealtimeAction returns the action that triggered the message (e.g. CREATE).
+// RealtimeAction returns the action that triggered the message (for example stream.ActionCreate).
 func (d StreamData[T]) RealtimeAction() string { return d.Action }
 
 // SubscribeStream subscribes to one or more channel patterns (e.g.
@@ -41,7 +41,7 @@ func (d StreamData[T]) RealtimeAction() string { return d.Action }
 // SubscribeStreamOptions{} for all messages.
 //
 //	patterns := []string{realtime.Alarms("*"), realtime.Events("*")}
-//	result := client.Realtime().SubscribeStream(ctx, patterns, realtime.SubscribeStreamOptions{Actions: []string{"CREATE"}})
+//	result := client.Realtime().SubscribeStream(ctx, patterns, realtime.SubscribeStreamOptions{Actions: []string{stream.ActionCreate}})
 func (c *Client) SubscribeStream(ctx context.Context, patterns []string, opt SubscribeStreamOptions) op.Result[*stream.Stream[StreamData[jsondoc.JSONDoc]]] {
 	if err := c.ConnectContext(ctx); err != nil {
 		if dry, ok := DryRunStream[StreamData[jsondoc.JSONDoc]](ctx, c, err, patterns...); ok {
