@@ -24,3 +24,4 @@
 - [x] 4.3 Group the CHANGELOG by area with migration tables for every breaking change
 - [ ] 4.4 Tag `v2.0.0` (maintainer decision; archive this change after tagging)
   - Round 4 (client-lifecycle, realtime-streams, honest-results, shape-residue-and-docs) is merged; round 5 (compile-cost, followup-fixes) must merge first; order in openspec/config.yaml.
+  - Round 7 (result-semantics, names-types-and-surface, operations-and-streams, docs-testing-and-auth) must merge first, in that order; rounds 5 and 6 are merged. The maintainer answers Q1 to Q4 of the round 7 proposals before the PRs start; with Q4 (c) the additive items of round 7 move to docs/ROADMAP_AFTER_V2.md. Order in openspec/config.yaml.
