@@ -189,11 +189,11 @@ func (d retryDelay) wait(attempt int) time.Duration {
 		}
 		return min(delay, d.max)
 	}
-	center := time.Duration(min(float64(d.max), float64(d.min)*math.Exp2(float64(attempt))) / 2)
-	if center <= 0 {
-		center = time.Nanosecond
+	half := time.Duration(min(float64(d.max), float64(d.min)*math.Exp2(float64(attempt))) / 2)
+	if half <= 0 {
+		half = time.Nanosecond
 	}
-	delay := center + time.Duration(rand.Int64N(int64(center)))
+	delay := half + time.Duration(rand.Int64N(int64(half)))
 	switch {
 	case delay <= 0 || delay > d.max:
 		return d.max
