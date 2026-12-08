@@ -171,46 +171,107 @@ type Client struct {
 
 	common httpcore.Service // Reuse a single struct instead of allocating one for each service on the heap.
 
-	// Services used for talking to different parts of the Cumulocity API.
-	// Context              *ContextService
-	Alarms         *alarms.Service
-	AuditRecords   *auditrecords.Service
-	BulkOperations *bulkoperations.Service
+	// The services of the Cumulocity API, one field per API, grouped by area.
+	// Related services are nested (for example Applications.Versions and
+	// Users.Current).
 
+	// Inventory and device management.
+
+	// ManagedObjects is the inventory: managed objects, their child references
+	// and their supported series.
+	ManagedObjects *managedobjects.Service
+	// Devices is the device view of the inventory: devices, device
+	// registration, device credentials and enrollment.
+	Devices *devices.Service
+	// DeviceGroups is the device groups and their members.
+	DeviceGroups *devicegroups.Service
+	// SmartGroups is the smart groups: groups of devices which an inventory
+	// query selects.
+	SmartGroups *smartgroups.Service
+	// DeviceProfiles is the device profiles: the firmware, software and
+	// configuration a device should run.
+	DeviceProfiles *deviceprofiles.Service
+	// Agents is the agents: managed objects which are agents.
+	Agents *agents.Service
+	// Identity is the external identities, which map the id of a device in an
+	// external system to a managed object.
+	Identity *identity.Service
+	// Repository is the software, firmware and configuration repository.
+	Repository *repository.Service
+	// SmartRestTemplates is the SmartREST 2.0 template collections.
+	SmartRestTemplates *smartresttemplates.Service
+
+	// Data: alarms, events, measurements and operations.
+
+	// Alarms is the alarms.
+	Alarms *alarms.Service
+	// Events is the events.
+	Events *events.Service
+	// Measurements is the measurements.
 	Measurements *measurements.Service
-	Binaries     *binaries.Service
+	// Operations is the device operations.
+	Operations *operations.Service
+	// BulkOperations is the bulk operations, which run an operation on a group
+	// of devices.
+	BulkOperations *bulkoperations.Service
+	// Binaries is the binaries (files) of the inventory.
+	Binaries *binaries.Service
+	// AuditRecords is the audit records.
+	AuditRecords *auditrecords.Service
+	// RetentionRules is the retention rules: how long the platform keeps its
+	// data.
+	RetentionRules *retentionrules.Service
 
+	// Tenants, users and login.
+
+	// Tenants is the tenants, their options, statistics and login tokens.
+	Tenants *tenants.Service
+	// Users is the users and their roles and groups.
+	Users *users.Service
+	// UserGroups is the user groups and their members.
+	UserGroups *usergroups.Service
+	// UserRoles is the user roles and who has them.
+	UserRoles *userroles.Service
+	// LoginOptions is the login options of the tenant (basic, OAuth2, SSO).
 	LoginOptions *loginoptions.Service
+	// TrustedCertificates is the trusted certificates, the certificate
+	// authority and the certificate revocation list.
+	TrustedCertificates *trustedcertificates.Service
+	// Features is the feature toggles of the platform.
+	Features *features.Service
 
-	Agents               *agents.Service
-	DataBroker           *databroker.Service
-	DataHub              *datahub.Service
-	DataPreparation      *dataprep.Service
-	DeploymentManager    *deploymentmanager.Service
-	DigitalTwin          *dtm.Service
-	Devices              *devices.Service
-	DeviceGroups         *devicegroups.Service
-	DeviceProfiles       *deviceprofiles.Service
-	ManagedObjects       *managedobjects.Service
-	Operations           *operations.Service
-	Tenants              *tenants.Service
-	Events               *events.Service
-	Applications         *applications.Service
-	Microservices        *microservices.Service
-	Repository           *repository.Service
-	UIPlugins            *plugins.Service
+	// Applications and UI.
+
+	// Applications is the applications and their versions.
+	Applications *applications.Service
+	// Microservices is the microservices: subscriptions, logs, the current
+	// microservice and the bootstrap user.
+	Microservices *microservices.Service
+	// UIPlugins is the UI plugins (web application extensions).
+	UIPlugins *plugins.Service
+	// UIApplicationPlugins is the UI plugins installed in a hosted application.
 	UIApplicationPlugins *applicationplugins.Service
-	Identity             *identity.Service
-	TrustedCertificates  *trustedcertificates.Service
-	Notification2        *notification2.Service
-	RemoteAccess         *remoteaccess.Service
-	RetentionRules       *retentionrules.Service
-	SmartGroups          *smartgroups.Service
-	SmartRestTemplates   *smartresttemplates.Service
-	Users                *users.Service
-	UserGroups           *usergroups.Service
-	UserRoles            *userroles.Service
-	Features             *features.Service
+
+	// Realtime, notifications and remote access.
+
+	// Notification2 is Notification 2.0: subscriptions, tokens and the
+	// websocket client.
+	Notification2 *notification2.Service
+	// RemoteAccess is Cloud Remote Access: the configurations of a device.
+	RemoteAccess *remoteaccess.Service
+
+	// Platform services.
+
+	// DataBroker is the data broker connectors.
+	DataBroker *databroker.Service
+	// DataHub is Device Data Hub: SQL queries over the offloaded data.
+	DataHub *datahub.Service
+	// DataPreparation is the Data Preparation API.
+	DataPreparation *dataprep.Service
+	// DeploymentManager is the Deployment Manager: gated rollouts.
+	DeploymentManager *deploymentmanager.Service
+	// DigitalTwin is the Digital Twin Manager (DTM).
+	DigitalTwin *dtm.Service
 }
 
 const (
@@ -287,6 +348,16 @@ type ClientOptions struct {
 	// "go-client".
 	UserAgent string
 
+	// Transport is the base transport of every request. Empty (nil) builds a
+	// default transport, which the client owns: it sets the TLS configuration
+	// from InsecureSkipVerify and the client certificate, and Close closes its
+	// idle connections. A transport which you give is used as the base: the
+	// middleware of ClientOptions.Middleware wraps it, Close leaves its idle
+	// connections open, and the client replaces the TLSClientConfig of an
+	// *http.Transport with one which holds InsecureSkipVerify only (a
+	// transport of another type keeps its own TLS settings). It is the place for
+	// a transport which caches, traces (for example otelhttp) or fakes the
+	// platform in a test.
 	Transport http.RoundTripper
 
 	// Middleware wraps the transport for every request the client sends; the
@@ -741,7 +812,6 @@ func (c *Client) initServices() {
 	c.UIPlugins = servicefactory.New[*plugins.Service](&c.common)
 	c.UIApplicationPlugins = servicefactory.New[*applicationplugins.Service](&c.common)
 	c.Notification2 = servicefactory.New1[*notification2.Service](&c.common, c.ManagedObjects)
-	// c.Context = (*ContextService)(&c.common)
 	c.RemoteAccess = servicefactory.New1[*remoteaccess.Service](&c.common, c.ManagedObjects)
 	c.RetentionRules = servicefactory.New[*retentionrules.Service](&c.common)
 	c.SmartGroups = servicefactory.New[*smartgroups.Service](&c.common)

@@ -397,3 +397,46 @@ func unexported() {}
 	sort.Strings(want)
 	assert.Equal(t, want, msgs, "a function, a method, a type with and without an article, a member of a group, a comment which starts with a number; the group comment, ConstA and ConstB and the unexported name pass")
 }
+
+// Every exported service field of Client has its own doc comment, and the
+// struct holds no commented-out field.
+func TestClientFieldsAreDocumented(t *testing.T) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "client.go", nil, parser.ParseComments)
+	require.NoError(t, err)
+	var fields *ast.FieldList
+	var structEnd token.Pos
+	var structStart token.Pos
+	ast.Inspect(f, func(n ast.Node) bool {
+		if ts, ok := n.(*ast.TypeSpec); ok && ts.Name.Name == "Client" {
+			if st, ok := ts.Type.(*ast.StructType); ok {
+				fields, structStart, structEnd = st.Fields, st.Pos(), st.End()
+			}
+		}
+		return true
+	})
+	require.NotNil(t, fields, "type Client")
+	services := 0
+	for _, field := range fields.List {
+		for _, name := range field.Names {
+			if !name.IsExported() {
+				continue
+			}
+			services++
+			assert.NotNil(t, field.Doc, "Client.%s has no doc comment", name.Name)
+		}
+	}
+	assert.Greater(t, services, 30, "the service fields were found")
+	for _, cg := range f.Comments {
+		if cg.Pos() < structStart || cg.End() > structEnd {
+			continue
+		}
+		for _, c := range cg.List {
+			text := strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
+			fieldsOfText := strings.Fields(text)
+			if len(fieldsOfText) == 2 && strings.HasPrefix(fieldsOfText[1], "*") && strings.HasSuffix(fieldsOfText[1], "Service") {
+				t.Errorf("client.go:%d: a commented-out field in Client: %s", fset.Position(c.Pos()).Line, text)
+			}
+		}
+	}
+}
