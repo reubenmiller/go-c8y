@@ -51,7 +51,7 @@ The round 7 assessment of origin/v2 at 6d290d0f (2026-12-08, five dimensions, go
 - (b) Keep `Retryable` as "temporary" and add a second field (`Resendable` or `SafeToRetry`); fix only the docs example. Two fields that differ only for POST and PATCH are easy to mix up.
 - (c) Remove `Retryable`; callers combine `api.IsTemporary(result.Err)` and `result.Idempotent`. This removes a field that the README and `TryGetOrCreate` use.
 
-Tasks 7a.2, 7a.3 and 7a.4 depend on the answer.
+Answer (2026-12-08): (a) Recommended. Tasks 7a.2, 7a.3 and 7a.4 depend on the answer.
 
 **Q2. How should the zero values of `RetryOptions` work?** `Count` 0 means "no retries" while `WaitMin`, `WaitMax` and the circuit breaker fields 0 mean "default", so `&RetryOptions{WaitMin: time.Millisecond}` turns retries off without saying so.
 
@@ -59,4 +59,4 @@ Tasks 7a.2, 7a.3 and 7a.4 depend on the answer.
 - (b) Recommended: 0 means the default for every field (3 retries), as `aws-sdk-go-v2` `retry.Standard` treats `MaxAttempts`; "none" is the constant `api.RetryNone` (-1, any negative count). One rule for the whole struct and a named "off". The CLI change is one line and keeps its v2.59.0 behavior (every request sent once unless `--retries` is given).
 - (c) Make `Count` a `*int` (stripe-go style). It works, but every caller then needs a pointer helper for a common setting.
 
-Tasks 7b.2 and 7b.7 depend on the answer.
+Answer (2026-12-08): (b) Recommended. Tasks 7b.2 and 7b.7 depend on the answer.

@@ -1,4 +1,4 @@
-This change is third in round 7 (openspec/config.yaml). It starts after the names-types-and-surface PRs are merged. Every task except 7e.5 is marked (Q4): it waits for the maintainer's answer in proposal.md. With (a) or (b) the tasks run as written; with (c) the tasks marked (Q4) move to docs/ROADMAP_AFTER_V2.md, and 7e.5 keeps only the "Device agent" section and examples/device-agent (no `Wait` Example, no `Count` or `GetOrCreate` godoc). 7e and 7f are independent and can be reviewed in parallel; each SDK PR goes into `v2`, and 7f has one go-c8y-cli PR into `v3` pinned to the SDK PR head.
+This change is third in round 7 (openspec/config.yaml). It starts after the names-types-and-surface PRs are merged. Every task except 7e.5 is marked (Q4): it follows the maintainer's answer in proposal.md (2026-12-08: Q4 (a), so the tasks run as written). 7e and 7f are independent and can be reviewed in parallel; each SDK PR goes into `v2`, and 7f has one go-c8y-cli PR into `v3` pinned to the SDK PR head.
 
 ## 7e. Wait, Count, GetOrCreate (SDK PR 7e, size M; no CLI PR)
 

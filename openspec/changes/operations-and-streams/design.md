@@ -1,7 +1,7 @@
 ## Context
 
 - Checked on go-c8y origin/v2 at 6d290d0f and go-c8y-cli origin/v3 at 046836d8b. go-c8y v0.38.0 (the SDK of go-c8y-cli v2.59.0) was read from the module cache for the old reconnect behavior: `Notification2Client.reconnect` loops until it connects, with no exit.
-- Every item is additive except the Notification 2.0 terminal state, which turns an endless retry into an error. All of it waits for Q4 (proposal.md).
+- Every item is additive except the Notification 2.0 terminal state, which turns an endless retry into an error. All of it follows the answer to Q4 (proposal.md; 2026-12-08: (a)).
 - This change lands third in round 7, after names-types-and-surface, so it uses the new names (`CountOptions` next to `DeleteManyOptions`, `stream.ActionCreate` in the docs). Two SDK PRs: 7e (Wait, Count, GetOrCreate, device-agent docs; no CLI PR) and 7f (Notification 2.0; one CLI PR).
 - Compile cost: the budget test (`TestCompiledFunctionBudget`, 2,150 functions, 330 KB arm64 / 420 KB amd64) counts the methods of generic instantiations compiled in importing packages. Every new method below returns an instantiation the package already has, and every loop lives in a non-generic function.
 

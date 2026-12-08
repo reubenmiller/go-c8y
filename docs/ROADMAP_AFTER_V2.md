@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, if the maintainer answers its Q4 with (a); the order is in `openspec/config.yaml`.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -24,7 +24,7 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 
 ## Pulled into v2.0.0 by round 7
 
-If the maintainer answers Q4 of operations-and-streams with (a), these items of the list above ship in v2.0.0: waiting for an operation (`Operations.Wait`), `Count` for events, measurements and operations, `GetOrCreate` for agents, device groups, device profiles and smart groups, the auth constructors with the OAuth2 and TFA examples, docs/TESTING.md, and docs/OBSERVABILITY.md with the request template (`api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan). With (c) they come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer. `TotalCount() (int64, bool)` is in round 7 whatever the answer, because it is breaking.
+The maintainer answered Q4 of operations-and-streams with (a) on 2026-12-08, so these items of the list above ship in v2.0.0: waiting for an operation (`Operations.Wait`), `Count` for events, measurements and operations, `GetOrCreate` for agents, device groups, device profiles and smart groups, the auth constructors with the OAuth2 and TFA examples, docs/TESTING.md, and docs/OBSERVABILITY.md with the request template (`api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan). With (c) they come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer. `TotalCount() (int64, bool)` is in round 7 whatever the answer, because it is breaking.
 
 ## Dropped
 
@@ -59,8 +59,15 @@ Round 5 took over the open questions of round 4:
 
 New in round 5: Q3 of `followup-fixes` (the no-reference upserts as permanent exceptions to R7) and Q4 of `compile-cost` (which `Result` methods become package functions).
 
-Round 7 (2026-12-08) asks four questions in its proposals: Q1 what `Result.Retryable` means and Q2 the zero values of `RetryOptions` (result-semantics), Q3 the collection verbs (names-types-and-surface), and Q4 which additive items go into v2.0.0 (operations-and-streams). It also leaves these points for the maintainer, which it did not change:
+Round 7 (2026-12-08) asked four questions in its proposals, answered by the maintainer on 2026-12-08 with "Yes, use defaults" (Q1 (a), Q2 (b), Q3 (a), Q4 (a)): Q1 what `Result.Retryable` means and Q2 the zero values of `RetryOptions` (result-semantics), Q3 the collection verbs (names-types-and-surface), and Q4 which additive items go into v2.0.0 (operations-and-streams).
 
-- **`alarms.ListOptions.Resolved bool`** (and the other `bool` filters with `omitempty`) cannot send `false`, while the platform treats `false` as a filter. A `*bool` would freeze better, but the CLI sets `Resolved: in.Bool("resolved")` and must keep the v2.59.0 request; this needs a v2.59.0 parity check before v2.0.0.
-- **The return type of `alarms.UpdateList`** (`UpdateMany` after round 7) stays `op.Result[jsonmodels.Alarm]`. The round 7 check did not confirm whether `PUT /alarm/alarms` answers with a body; if it does not, `core.NoContent` is the honest type and the change is breaking.
+- Q1 Answer (2026-12-08): (a) Recommended.
+- Q2 Answer (2026-12-08): (b) Recommended.
+- Q3 Answer (2026-12-08): (a) Recommended; `types.ApplicationAvailabilityShared` is added and `applications.TypeMicroservice`, `applications.TypeHosted` and `plugins.ApplicationTypeHosted` are removed, as proposed.
+- Q4 Answer (2026-12-08): (a) Recommended.
+
+It also left these points for the maintainer, with these answers:
+
+- **`alarms.ListOptions.Resolved bool`** (and the other `bool` filters with `omitempty`) cannot send `false`, while the platform treats `false` as a filter. A `*bool` would freeze better, but the CLI sets `Resolved: in.Bool("resolved")` and must keep the v2.59.0 request; this needs a v2.59.0 parity check before v2.0.0. Answer (2026-12-08): it stays as it is (no type change).
+- **The return type of `alarms.UpdateList`** (`UpdateMany` after round 7) stays `op.Result[jsonmodels.Alarm]`. The round 7 check did not confirm whether `PUT /alarm/alarms` answers with a body; if it does not, `core.NoContent` is the honest type and the change is breaking. Answer (2026-12-08): 7c checks the return type against the OAS and the fake server, and keeps it unless it is clearly wrong.
 - Not taken in round 7, and not planned: sentinels for 408, 410 and 504 (`IsTimeout` covers 408 and 504), a new signature of `core.ErrTokenRevoked`, enums for `logintokens` `GrantType` and datahub `JobType` (their OAS values were not checked), and renaming the options of `managedobjects.Count` to `CountOptions`.

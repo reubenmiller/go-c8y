@@ -1,4 +1,4 @@
-This change is second in round 7 (openspec/config.yaml). It starts after the result-semantics PRs are merged. Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR into `v3` pinned to the SDK PR head. Tasks marked (Q3) wait for the maintainer's answer in proposal.md; the other tasks of 7c do not.
+This change is second in round 7 (openspec/config.yaml). It starts after the result-semantics PRs are merged. Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR into `v3` pinned to the SDK PR head. Tasks marked (Q3) follow the maintainer's answer in proposal.md (2026-12-08: Q3 (a)); the other tasks of 7c do not depend on it.
 
 ## 7c. Renames, enums, field types (SDK PR 7c, size M)
 

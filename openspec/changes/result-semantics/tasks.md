@@ -1,4 +1,4 @@
-Round 7 is four changes, in this order: result-semantics, names-types-and-surface, operations-and-streams, docs-testing-and-auth (openspec/config.yaml). Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR into `v3` pinned to the SDK PR head (same merge and check routine as rounds 5 and 6). This change is first: 7a has no CLI change and goes first in the round; 7b starts after 7a is merged. Tasks marked (Q1) or (Q2) wait for the maintainer's answer in proposal.md.
+Round 7 is four changes, in this order: result-semantics, names-types-and-surface, operations-and-streams, docs-testing-and-auth (openspec/config.yaml). Each numbered group is one SDK PR into `v2` and, where noted, one go-c8y-cli PR into `v3` pinned to the SDK PR head (same merge and check routine as rounds 5 and 6). This change is first: 7a has no CLI change and goes first in the round; 7b starts after 7a is merged. Tasks marked (Q1) or (Q2) follow the maintainer's answers in proposal.md (2026-12-08: Q1 (a), Q2 (b)).
 
 ## 7a. Empty ids, Retryable, op helpers (SDK PR 7a, size S)
 

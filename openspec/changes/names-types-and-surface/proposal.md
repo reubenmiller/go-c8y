@@ -58,4 +58,10 @@ Every name, field type and exported symbol freezes at v2.0.0. The round 7 assess
 - (b) Keep the names, document in R7 what `...List` means for a write, and rename only `CreateMultiple` to `CreateList`.
 - (c) Keep everything as it is.
 
-Tasks 7c.2 and 7c.10 depend on the answer.
+Answer (2026-12-08): (a) Recommended. Tasks 7c.2 and 7c.10 depend on the answer.
+
+Smaller points, answered with the same "Yes, use defaults" (2026-12-08):
+
+- `types.ApplicationAvailabilityShared` is added, and `applications.TypeMicroservice`, `applications.TypeHosted` and `plugins.ApplicationTypeHosted` are removed, as proposed.
+- `alarms.ListOptions.Resolved` stays as it is (no type change).
+- The return type of `alarms.UpdateMany` is checked against the OAS and the fake server in 7c, and kept as `op.Result[jsonmodels.Alarm]` unless it is clearly wrong.
