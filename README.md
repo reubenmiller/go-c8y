@@ -344,6 +344,10 @@ Every public package has a package comment, and every exported identifier has a 
 - [software item and version](./pkg/c8y/api/repository/software/example_test.go)
 - [applications](./pkg/c8y/api/applications/example_test.go)
 - [users and `ResolveID` with a wildcard](./pkg/c8y/api/users/example_test.go)
+- [devices](./pkg/c8y/api/devices/example_test.go) (`GetOrCreate`, `Find`), [device groups](./pkg/c8y/api/devicegroups/example_test.go), [identity](./pkg/c8y/api/identity/example_test.go) and [device registration](./pkg/c8y/api/devices/registration/example_test.go)
+- [binaries](./pkg/c8y/api/binaries/example_test.go): upload from a reader, download, list and delete
+- [tenant options](./pkg/c8y/api/tenants/tenantoptions/example_test.go), [user groups](./pkg/c8y/api/usergroups/example_test.go) and [microservices](./pkg/c8y/api/microservices/example_test.go)
+- [Notification 2.0 subscriptions and tokens](./pkg/c8y/api/notification2/example_test.go) and [remote access configurations](./pkg/c8y/api/remoteaccess/configurations/example_test.go)
 - [pagination](./pkg/c8y/api/pagination/example_test.go)
 - [errors and dry run](./pkg/c8y/api/example_errors_dryrun_test.go)
 - [request hook and upload progress](./pkg/c8y/api/example_request_hook_test.go)
