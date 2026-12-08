@@ -124,28 +124,34 @@ func TestRetryOptions_NegativeRetryAfterMaxWaits(t *testing.T) {
 func TestRetryOptions_RetryAfterMaxBoundary(t *testing.T) {
 	tests := []struct {
 		name       string
+		status     int
 		retryAfter string
 		options    *RetryOptions
 		wantRetry  bool
 	}{
-		{"within the default", "1", &RetryOptions{}, true},
-		{"above the default", "121", &RetryOptions{}, false},
-		{"within the cap", "1", &RetryOptions{RetryAfterMax: 2 * time.Second}, true},
-		{"above the cap", "3", &RetryOptions{RetryAfterMax: 2 * time.Second}, false},
-		{"no options", "121", nil, false},
-		{"no cap", "121", &RetryOptions{RetryAfterMax: -1}, true},
+		{"within the default", http.StatusTooManyRequests, "1", &RetryOptions{}, true},
+		{"above the default", http.StatusTooManyRequests, "121", &RetryOptions{}, false},
+		{"within the cap", http.StatusTooManyRequests, "1", &RetryOptions{RetryAfterMax: 2 * time.Second}, true},
+		{"above the cap", http.StatusTooManyRequests, "3", &RetryOptions{RetryAfterMax: 2 * time.Second}, false},
+		{"no options", http.StatusTooManyRequests, "121", nil, false},
+		{"no cap", http.StatusTooManyRequests, "121", &RetryOptions{RetryAfterMax: -1}, true},
+		{"503 within the default", http.StatusServiceUnavailable, "1", &RetryOptions{}, true},
+		{"503 above the default", http.StatusServiceUnavailable, "121", &RetryOptions{}, false},
+		{"503 no cap", http.StatusServiceUnavailable, "121", &RetryOptions{RetryAfterMax: -1}, true},
+		{"500 ignores Retry-After", http.StatusInternalServerError, "3600", &RetryOptions{}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.wantRetry, retryAfterWithinCap(t, tt.retryAfter, retryAfterMax(tt.options)))
+			assert.Equal(t, tt.wantRetry, retryAfterWithinCap(t, tt.status, tt.retryAfter, retryAfterMax(tt.options)))
 		})
 	}
 }
 
-// retryAfterWithinCap runs shouldRetry for a 429 with the Retry-After header.
-func retryAfterWithinCap(t *testing.T, retryAfter string, maxWait time.Duration) bool {
+// retryAfterWithinCap runs shouldRetry for a GET which gets the status with
+// the Retry-After header.
+func retryAfterWithinCap(t *testing.T, status int, retryAfter string, maxWait time.Duration) bool {
 	t.Helper()
-	srv, _ := statusServer(t, http.StatusTooManyRequests, retryAfter)
+	srv, _ := statusServer(t, status, retryAfter)
 	client := retryOptionsClient(t, srv, &RetryOptions{Count: RetryNone})
 	res, err := client.httpClient.R().Get(srv.URL)
 	require.NoError(t, err)
