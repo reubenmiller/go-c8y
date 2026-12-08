@@ -446,11 +446,26 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 	return ws, rejectedUpgrade(resp, err)
 }
 
-// rejectedUpgrade wraps ErrSubscriptionRejected into the error of a handshake
-// which the server answered with a rejecting status.
+// upgradeError is the error of a websocket upgrade which the server answered
+// with an HTTP status. Its text is the text of the dial error (so the log and
+// the error of a first connect read as before), and errors.Is matches
+// ErrSubscriptionRejected for a rejecting status. A reconnect which meets such
+// an error stops the client and stores an error that names the status.
+type upgradeError struct {
+	status int
+	err    error
+}
+
+func (e *upgradeError) Error() string { return e.err.Error() }
+func (e *upgradeError) Unwrap() error { return e.err }
+func (e *upgradeError) Is(target error) bool {
+	return target == ErrSubscriptionRejected && rejectedStatus(e.status)
+}
+
+// rejectedUpgrade adds the status of the handshake answer to a failed dial.
 func rejectedUpgrade(resp *http.Response, err error) error {
-	if err != nil && resp != nil && rejectedStatus(resp.StatusCode) {
-		return fmt.Errorf("%w: the websocket upgrade was answered with status %d: %w", ErrSubscriptionRejected, resp.StatusCode, err)
+	if err != nil && resp != nil {
+		return &upgradeError{status: resp.StatusCode, err: err}
 	}
 	return err
 }
@@ -473,6 +488,10 @@ func (c *Client) reconnect() error {
 		if err != nil {
 			if isRejection(err) {
 				// Retrying would be refused again: stop the client and tell why.
+				var ue *upgradeError
+				if errors.As(err, &ue) {
+					err = fmt.Errorf("%w: the websocket upgrade was answered with status %d: %w", ErrSubscriptionRejected, ue.status, ue.err)
+				}
 				c.log().Warn("Subscription rejected, giving up", "err", err)
 				c.mtx.Lock()
 				if !c.isClosed() {

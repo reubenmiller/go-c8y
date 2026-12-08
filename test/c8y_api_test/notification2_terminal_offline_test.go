@@ -233,3 +233,32 @@ func TestNotification2Offline_SubscribeStreamDryRunUnchanged(t *testing.T) {
 	assert.Equal(t, op.StatusSkipped, res.Status, "dry run skips")
 	assert.Nil(t, srv.Notification2.WaitForConnection(200*time.Millisecond), "no websocket is opened")
 }
+
+// The first connect fails with the error it always had (the text is the one of
+// the websocket dialer), and it matches ErrSubscriptionRejected for a 4xx
+// status, so a caller can tell a refusal from a network error.
+func TestNotification2Offline_FirstConnectRejected(t *testing.T) {
+	if !testcore.IsOffline() {
+		t.Skip("offline-only test")
+	}
+	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	srv.Notification2.FailUpgrades(403, -1)
+	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
+		Consumer: "firstConsumer",
+		Options:  notif.CreateTokenOptions{Subscription: "firstSub"},
+	}})
+	require.Error(t, res.Err)
+	assert.ErrorIs(t, res.Err, notification2.ErrSubscriptionRejected)
+	assert.Equal(t, "websocket: bad handshake", res.Err.Error())
+
+	srv.Notification2.FailUpgrades(503, -1)
+	res = client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
+		Consumer: "firstConsumer",
+		Options:  notif.CreateTokenOptions{Subscription: "firstSub"},
+	}})
+	require.Error(t, res.Err)
+	assert.NotErrorIs(t, res.Err, notification2.ErrSubscriptionRejected)
+}
