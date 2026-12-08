@@ -66,6 +66,37 @@ func (f Family) Create(ctx context.Context, opt managedobjects.CreateOptions, de
 	return f.MO.Create(ctx, managedobjects.CreateOptions{Body: body})
 }
 
+// GetOrCreate returns the managed object a reference names and creates one
+// from opt, with the defaults of the kind of resource, when the reference finds
+// nothing. Only a not found error creates; any other error ends the call. The
+// result has Meta["found"], and Status Created when it was created.
+//
+// The lookup and the create are two requests, so two callers which look up the
+// same name at the same time can both create one.
+func (f Family) GetOrCreate(ctx context.Context, ref string, opt managedobjects.CreateOptions, defaults func(map[string]any)) op.Result[jsonmodels.ManagedObject] {
+	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
+		found := f.Get(execCtx, ref, managedobjects.GetOptions{})
+		if found.Err == nil {
+			found.Meta = withFound(found.Meta, true)
+			return found
+		}
+		if !core.IsNotFound(found.Err) {
+			return found
+		}
+		created := f.Create(execCtx, opt, defaults)
+		created.Meta = withFound(created.Meta, false)
+		return created
+	}), "operation", "getOrCreate"))
+}
+
+func withFound(meta map[string]any, found bool) map[string]any {
+	if meta == nil {
+		meta = map[string]any{}
+	}
+	meta["found"] = found
+	return meta
+}
+
 // SetDefault sets key to value when the map does not have the key.
 func SetDefault(m map[string]any, key string, value any) {
 	if _, ok := m[key]; !ok {

@@ -16,5 +16,6 @@ func TestExample(t *testing.T) {
 	got := examplesetup.CaptureStdout(t, Example)
 	assert.Equal(t, `created: PENDING Restart device
 updated: SUCCESSFUL <nil>
+waited: SUCCESSFUL <nil>
 `, got)
 }

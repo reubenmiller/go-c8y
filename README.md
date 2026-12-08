@@ -287,7 +287,7 @@ All three use the TLS, proxy and authentication settings of the client. To give 
 
 ## Features
 
-- Typed services for the Cumulocity core API, checked against the published OpenAPI spec in CI: inventory (managed objects, devices, groups, child references), alarms, events, measurements, operations and bulk operations, binaries, identity, audit records, retention rules
+- Typed services for the Cumulocity core API, checked against the published OpenAPI spec in CI: inventory (managed objects, devices, groups, child references; `GetOrCreate` for devices, agents, groups and device profiles), alarms, events, measurements, operations (with `Wait` for a status) and bulk operations, `Count` for events, measurements and operations, binaries, identity, audit records, retention rules
 - Device and software management: device registration, certificate enrollment, the repository (software, firmware and configuration, with versions and patches), device profiles, Device Data Hub, data broker, digital twin (DTM) and data preparation
 - Platform administration: tenants and tenant options, applications and application versions, microservices, UI plugins, users, groups, roles and inventory roles, login options, trusted certificates and the certificate authority, feature toggles, usage statistics
 - `op.Result[T]` results with metadata, an iterator for every `ListAll`, and `errors.Is` support with `api.IsNotFound`, `api.IsConflict` and other helpers
@@ -339,7 +339,7 @@ Complete programs are under the [examples](./examples) folder. Start with the fi
 
 - [create-measurement](./examples/create-measurement): send one measurement for a device (an id or a `name:` reference), with `-dry-run`
 - [list-devices-by-query](./examples/list-devices-by-query): list the devices which match an inventory query with `ListAll`
-- [device-agent](./examples/device-agent): receive the operations of a device with `SubscribeStream` and report `EXECUTING`, then `SUCCESSFUL` or `FAILED`
+- [device-agent](./examples/device-agent): receive the operations of a device with `SubscribeStream` and report `EXECUTING`, then `SUCCESSFUL` or `FAILED` (the caller side is `client.Operations.Wait`)
 - [client-quickstart](./examples/client-quickstart): a tour of lists, iterators, a concurrent pipeline and a binary upload
 - [realtime-client-simple](./examples/realtime-client-simple) and [notification2-client-cli](./examples/notification2-client-cli): realtime and Notification 2.0 streams
 - [dry-run](./examples/dry-run), [pipeline](./examples/pipeline), [cached-client](./examples/cached-client) and [measurement-series](./examples/measurement-series): one feature each

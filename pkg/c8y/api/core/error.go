@@ -28,6 +28,11 @@ var ErrNoAuth2Provider = errors.New("no external oauth2 provider configured")
 // again fails the same way.
 var ErrEmptyID = errors.New("empty id")
 
+// ErrNoTotal is the error of a count request whose response has no total:
+// the response lacks statistics.totalPages, so the count is unknown (and not
+// 0). It is wrapped with the request URL; match it with errors.Is.
+var ErrNoTotal = errors.New("response has no total (statistics.totalPages)")
+
 // EmptyReference returns the error of a resolver for an empty reference of
 // what ("device reference", "role reference"): its text is "empty <what>" and
 // errors.Is(err, ErrEmptyID) is true.
