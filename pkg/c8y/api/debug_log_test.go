@@ -141,7 +141,11 @@ func TestDebugRecordsGoToTheLogger(t *testing.T) {
 	assert.Equal(t, "GET", responses[0].attrs["method"].String())
 	assert.Equal(t, int64(200), responses[0].attrs["status"].Int64())
 	assert.Equal(t, "req-1", responses[0].attrs["request_id"].String())
-	assert.Equal(t, time.Duration(0) < responses[0].attrs["duration"].Duration(), true)
+	// the clock of Windows can measure a local round trip as 0
+	duration, ok := responses[0].attrs["duration"]
+	require.True(t, ok)
+	assert.Equal(t, slog.KindDuration, duration.Kind())
+	assert.GreaterOrEqual(t, duration.Duration(), time.Duration(0))
 
 	auth := requests[0].attrs["headers.Authorization"].String()
 	assert.NotEmpty(t, auth)
