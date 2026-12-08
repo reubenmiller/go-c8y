@@ -112,6 +112,18 @@ Call `client.Close()` (usually `defer client.Close()`) when the client is no lon
 | Microservice name and isolation | `APPLICATION_NAME`, `C8Y_MICROSERVICE_ISOLATION` | `microservice.New` |
 | Show sensitive values in the debug log | `C8Y_LOGGER_HIDE_SENSITIVE` (`false` shows them) | `api.NewClient` |
 
+Set the credentials in code with one call of package `authentication` per kind of auth. Each returns an `AuthOptions` for `ClientOptions.Auth`, and you can change the value before you pass it:
+
+| Call | Sends | Use it for |
+|---|---|---|
+| `authentication.Password(tenant, user, password)` | A token that the client gets for the credentials, and renews | Most programs |
+| `authentication.Basic(tenant, user, password)` | `Authorization: Basic` on every request, with no token request | Tests, and tenants that allow Basic auth |
+| `authentication.Bearer(token)` | `Authorization: Bearer` with a fixed token | A token you already have |
+| `authentication.Certificate(certFile, keyFile)` | A token that the client gets with a device certificate (a path or PEM content) | Devices |
+| `authentication.FromTokenSource(ts)` | A bearer token from your `TokenSource`, renewed by it | OAuth2, see [oauth2-client-credentials](./examples/oauth2-client-credentials) |
+
+`Password` and `Basic` look alike: `Basic` never asks for a token, `Password` does. For a two-factor login, see [tfa-login](./examples/tfa-login).
+
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 
 Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). A field of `RetryOptions` which is 0 keeps its default (`RetryOptions{}` retries like no options). `RetryOptions{Count: api.RetryNone}` turns retries off, and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
@@ -318,7 +330,9 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 - [DEVICE_RESOLVER_PATTERN.md](./docs/DEVICE_RESOLVER_PATTERN.md): device resolution
 - [REQUEST_INSPECTION.md](./docs/REQUEST_INSPECTION.md): request debugging and redaction
 - [IMPLEMENTATION_PATTERNS.md](./docs/IMPLEMENTATION_PATTERNS.md): pipelines, upsert, and retry
-- [OFFLINE_TESTING.md](./docs/OFFLINE_TESTING.md): testing against the fake server
+- [TESTING.md](./docs/TESTING.md): testing code that uses the SDK, with no tenant
+- [OBSERVABILITY.md](./docs/OBSERVABILITY.md): timing and labeling requests, and trace headers
+- [OFFLINE_TESTING.md](./docs/OFFLINE_TESTING.md): testing the SDK itself against the fake server (for contributors)
 
 ## Examples
 
@@ -345,6 +359,7 @@ Complete programs are under the [examples](./examples) folder. Start with the fi
 - [dry-run](./examples/dry-run), [pipeline](./examples/pipeline), [cached-client](./examples/cached-client) and [measurement-series](./examples/measurement-series): one feature each
 - [alarms-cli](./examples/alarms-cli): a [cobra](https://github.com/spf13/cobra) CLI whose flags come from the SDK option structs
 - [certificate-login](./examples/certificate-login), [cli-login-preference](./examples/cli-login-preference) and [device-enrollment](./examples/device-enrollment): login and enrollment
+- [oauth2-client-credentials](./examples/oauth2-client-credentials) and [tfa-login](./examples/tfa-login): an OAuth2 token source, and a login with a TOTP code
 - [software-uploader](./examples/software-uploader) and [tenant-sync](./examples/tenant-sync): larger tools
 - [microservice](./examples/microservice): three microservices
 

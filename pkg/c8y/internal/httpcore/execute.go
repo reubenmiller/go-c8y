@@ -41,6 +41,9 @@ func ExecuteResponseOnly(ctx context.Context, req *TryRequest) (*resty.Response,
 	// Apply context-driven request options (e.g. processing mode) that live on
 	// the TryRequest wrapper — resty's own SetContext below does not know them.
 	req.ApplyContextRequestOptions(ctx)
+	// Name the request for middleware (api.RequestTemplateFromContext): the
+	// path still holds its placeholders here.
+	ctx = ctxhelpers.WithRequestTemplate(ctx, req.Request.Method, req.templatePath())
 
 	sent, sendErr := req.Request.
 		SetContext(ctx).
@@ -190,6 +193,7 @@ func executeBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryRe
 		return FailedBefore[core.BinaryResponse](err)
 	}
 	req.ApplyContextRequestOptions(ctx)
+	ctx = ctxhelpers.WithRequestTemplate(ctx, req.Request.Method, req.templatePath())
 	sent, sendErr := req.Request.
 		SetContext(ctx).
 		SetResponseDoNotParse(true).

@@ -28,10 +28,7 @@ func main() {
 	// The host and the tenant come from the environment (C8Y_HOST, C8Y_TENANT);
 	// the certificate and its key from the arguments.
 	client, err := api.NewClientFromEnvironment(api.ClientOptions{
-		Auth: authentication.AuthOptions{
-			Certificate:    os.Args[1],
-			CertificateKey: os.Args[2],
-		},
+		Auth: authentication.Certificate(os.Args[1], os.Args[2]),
 	})
 	if err != nil {
 		log.Fatalf("Could not create the client: %v", err)

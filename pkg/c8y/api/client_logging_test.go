@@ -61,18 +61,13 @@ func TestClientLogsThroughOptionsLogger(t *testing.T) {
 // The warning about credentials over plain HTTP is about the client, not about
 // every request: it is logged once, however many requests and retries are sent.
 func TestClientWarnsOnceAboutPlainHTTPCredentials(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = w.Write([]byte(`{}`))
-	}))
-	t.Cleanup(srv.Close)
-
 	var buf bytes.Buffer
 	client := mustNewClient(ClientOptions{
-		BaseURL: srv.URL,
-		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
-		Logger:  slog.New(slog.NewTextHandler(&buf, nil)),
-		Retry:   &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
+		BaseURL:   "http://example.test",
+		Transport: jsonTransport(http.StatusServiceUnavailable, `{}`),
+		Auth:      authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+		Logger:    slog.New(slog.NewTextHandler(&buf, nil)),
+		Retry:     &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: 2 * time.Millisecond},
 	})
 	for range 2 {
 		_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})

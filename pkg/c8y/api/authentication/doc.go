@@ -4,13 +4,12 @@
 //
 // Pass the credentials in the Auth field of api.ClientOptions.
 //
+// One call per kind of auth returns the options: [Password] (a token for a
+// username and password), [Basic] (no token request), [Bearer], [Certificate]
+// and [FromTokenSource].
+//
 // Example, with a client and ctx in scope:
 //
-//	auth := authentication.AuthOptions{
-//		Tenant:   "t12345",
-//		Username: "user",
-//		Password: "password",
-//		AuthType: []authentication.AuthType{authentication.AuthTypeBasic},
-//	}
+//	auth := authentication.Basic("t12345", "user", "password")
 //	fmt.Println(auth.Tenant)
 package authentication
