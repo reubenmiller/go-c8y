@@ -223,7 +223,7 @@ var (
 	EnvVarLoggerHideSensitive = "C8Y_LOGGER_HIDE_SENSITIVE"
 )
 
-// Format the base url to ensure it is normalised for cases where the
+// FormatBaseURL formats the base url to ensure it is normalised for cases where the
 // scheme can be missing, and the trailing slash (which affects the default path used in calls)
 func FormatBaseURL(v string) string {
 	// add a default scheme if missing
@@ -237,7 +237,7 @@ func FormatBaseURL(v string) string {
 	return v + "/"
 }
 
-// Client options
+// ClientOptions are the settings of a client, for [NewClient].
 type ClientOptions struct {
 	BaseURL string
 

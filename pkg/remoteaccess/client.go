@@ -148,7 +148,7 @@ func (c *Client) createRemoteAccessConnection(ctx context.Context) (*websocket.C
 	return wsConn, remoteURL, nil
 }
 
-// Get the listener address. Useful when using the "free port" option, and need
+// GetListenerAddress gets the listener address. Useful when using the "free port" option, and need
 // to know which port the listener chose
 func (c *Client) GetListenerAddress() string {
 	if c.listener != nil {
@@ -157,7 +157,7 @@ func (c *Client) GetListenerAddress() string {
 	return ""
 }
 
-// Listen and serve a single connection. It bridges between the websocket and the given reader/writer
+// ListenServe listens and serves a single connection. It bridges between the websocket and the given reader/writer
 // Typically it can be used to setup proxying to stdin/stdout
 func (c *Client) ListenServe(r io.ReadCloser, w io.Writer) error {
 	return c.ListenServeContext(context.Background(), r, w)
@@ -182,7 +182,7 @@ func (c *Client) ListenServeContext(ctx context.Context, r io.ReadCloser, w io.W
 	return nil
 }
 
-// Start a client using which listens to either incoming requests via a TCP or Unix socket
+// Listen starts a client which listens to either incoming requests via a TCP or Unix socket
 // Set local stream address to listen to
 // Example: :8080, 127.0.0.1:8080, 127.0.0.1:0 (first free port)
 func (c *Client) Listen(addr string) error {

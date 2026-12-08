@@ -16,7 +16,7 @@ import (
 // has no fields yet.
 type CreateAccessTokenOptions struct{}
 
-// Obtain a device access token
+// CreateAccessToken obtains a device access token
 //
 // Only those devices which are registered to use cert auth can authenticate via mTLS protocol and retrieve JWT token.
 // Device access token API works only on port 8443 via mutual TLS (mTLS) connection. Immediate issuer of client

@@ -1,6 +1,6 @@
 ## Why
 
-Everything exported at v2.0.0 must be supported for the whole major version, and the first impression of v2 comes from the README. Today the README documents the v1 API (`github.com/reubenmiller/go-c8y/pkg/c8y`, `c8y.NewClientFromEnvironment(nil, false)`) and says there are no API stability guarantees. `docs/V2.md` and `docs/DEFERRED_EXECUTION.md` use import paths without `/v2`. Six v1 helper files in `pkg/c8y` and the `api/client_compat.go` shim are exported without a decision on whether they are supported v2 API. Nothing in CI stops a later v2.x release from breaking the API by accident. Review: docs/V2_STABILIZATION_REVIEW.md §5.4, §5.8, §5.9.
+Everything exported at v2.0.0 must be supported for the whole major version, and the first impression of v2 comes from the README. Today the README documents the v1 API (`github.com/reubenmiller/go-c8y/pkg/c8y`, `c8y.NewClientFromEnvironment(nil, false)`) and says there are no API stability guarantees. `docs/V2.md` and `docs/DEFERRED_EXECUTION.md` use import paths without `/v2`. Six v1 helper files in `pkg/c8y` and the `api/client_compat.go` shim are exported without a decision on whether they are supported v2 API. Nothing in CI stops a later v2.x release from breaking the API by accident. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §5.4, §5.8, §5.9.
 
 ## What Changes
 

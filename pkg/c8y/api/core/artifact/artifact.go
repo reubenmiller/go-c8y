@@ -5,7 +5,7 @@ import (
 	"regexp"
 )
 
-// Parse the name from a given file by striping any version information from the file name
+// ParseName parses the name from a given file by striping any version information from the file name
 func ParseName(file string) string {
 	baseFileName := filepath.Base(file)
 	fileExt := filepath.Ext(baseFileName)

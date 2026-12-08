@@ -43,7 +43,7 @@ func (s *Service) getB() *httpcore.TryRequest {
 // ListUsersOptions are the options of [Service.ListUsers]. It has no fields yet.
 type ListUsersOptions struct{}
 
-// Retrieve the subscribed users of the current application
+// ListUsers retrieves the subscribed users of the current application
 func (s *Service) ListUsers(ctx context.Context, opt ListUsersOptions) op.Result[jsonmodels.MicroserviceUser] {
 	return httpcore.ExecuteCollection(ctx, s.listUsersB(), "users", "", jsonmodels.NewMicroserviceUser)
 }

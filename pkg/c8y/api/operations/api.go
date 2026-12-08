@@ -336,7 +336,7 @@ func (s *Service) updateB(ID string, body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Delete a list of operations
+// DeleteManyOptions are the filters of [Service.DeleteMany]: they select the operations to delete.
 type DeleteManyOptions struct {
 	// An agent ID that may be part of the operation.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
@@ -358,7 +358,7 @@ type DeleteManyOptions struct {
 	Status types.OperationStatus `url:"status,omitempty"`
 }
 
-// Delete a list of operations
+// DeleteMany deletes a list of operations
 func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve DeviceID if it contains a resolver scheme
 	if opt.DeviceID != "" && s.deviceResolver != nil {

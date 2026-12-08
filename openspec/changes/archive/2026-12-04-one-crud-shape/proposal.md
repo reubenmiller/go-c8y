@@ -4,7 +4,7 @@ The services in `pkg/c8y/api` do the same things with different method shapes. O
 
 Everything exported at v2.0.0 is frozen for the major version, so this is the last cheap moment. The user decided that these cleanups land in place before v2.0.0, without deprecated aliases or shims, and that go-c8y-cli v3 (the only known consumer) is updated in the same round with unchanged output.
 
-Source: the SDK audit of round 1 (items api-04, api-06, api-07, api-08, api-10, api-11, api-15, api-18, api-20) and docs/V2_STABILIZATION_REVIEW.md §5 (API consistency). Each item was checked again against origin/v2 at b58cc85; the findings are in design.md.
+Source: the SDK audit of round 1 (items api-04, api-06, api-07, api-08, api-10, api-11, api-15, api-18, api-20) and docs/maintainers/V2_STABILIZATION_REVIEW.md §5 (API consistency). Each item was checked again against origin/v2 at b58cc85; the findings are in design.md.
 
 ## What Changes
 
@@ -42,4 +42,4 @@ All of this, including round 3, must land before v2.0.0. Decisions of 2026-11-30
 - About 785 exported identifiers in `pkg/c8y/api/...` (see inventory/report.md): 177 methods for api-04, 41 for api-06, 107 for api-07, 106 for api-08, 43 fields for api-10, 64 for api-11, 39 for api-15, 14 for api-18, 85 for api-20, 142 methods for api-21.
 - Not generated: every service is hand-written. Only `zz_generated_options.go` (option structs of alarms, auditrecords, binaries, events, loginoptions, measurements, notification2, operations, tenants) comes from `tools/c8ygen`, so the changes there (`loginoptions` `TenantID`, the `model.AlarmStatus` filter of alarms) are made in `docs/c8y-oas.overlay.yml` or the c8ygen type map and regenerated. The CLI's code generator (`internal/codegen`) emits `r.RequestCall` and no SDK service calls, so no CLI template changes.
 - go-c8y-cli v3: 617 uses of changed identifiers, of which 413 stop compiling and are edited by hand (per item in design.md). Its offline suites are the behaviour guard.
-- Docs: `docs/API_DESIGN.md` (method patterns, naming conventions, options pattern), `README.md`, `docs/V2.md`, `docs/DEVICE_RESOLVER_PATTERN.md`, `docs/IMPLEMENTATION_PATTERNS.md`, `docs/DEFERRED_EXECUTION.md`, examples; CHANGELOG migration tables per PR.
+- Docs: `docs/API_DESIGN.md` (method patterns, naming conventions, options pattern), `README.md`, `docs/V2.md`, `docs/DEVICE_RESOLVER_PATTERN.md`, `docs/maintainers/IMPLEMENTATION_PATTERNS.md`, `docs/DEFERRED_EXECUTION.md`, examples; CHANGELOG migration tables per PR.

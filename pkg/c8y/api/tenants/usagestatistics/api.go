@@ -72,7 +72,7 @@ type ListSummaryOptions struct {
 	Tenant string `url:"tenant,omitempty,omitzero"`
 }
 
-// List tenant statistics
+// ListSummary lists tenant statistics
 func (s *Service) ListSummary(ctx context.Context, opt ListSummaryOptions) op.Result[jsonmodels.TenantUsageStatistics] {
 	return httpcore.Execute(ctx, s.listSummaryB(opt), jsonmodels.NewTenantUsageStatistics)
 }

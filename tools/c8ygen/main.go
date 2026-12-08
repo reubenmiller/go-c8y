@@ -9,7 +9,7 @@
 //	c8ygen fetch    [--url URL] [--out PATH]
 //
 // The spec is read from docs/c8y-oas.yml by default. Pass --fetch to download the
-// latest spec from cumulocity.com instead. See docs/API_GEN.md for the design.
+// latest spec from cumulocity.com instead. See docs/maintainers/API_GEN.md for the design.
 package main
 
 import (

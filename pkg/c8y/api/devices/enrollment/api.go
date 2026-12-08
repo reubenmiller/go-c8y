@@ -286,6 +286,8 @@ func (r *DeviceEnrollmentPollResult) Ok() bool {
 	return r.Err == nil
 }
 
+// DeviceRegistrationHeader is the banner text (ASCII art) of the device registration page.
+//
 //go:embed device_registration.txt
 var DeviceRegistrationHeader string
 

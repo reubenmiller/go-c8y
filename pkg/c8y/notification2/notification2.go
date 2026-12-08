@@ -113,7 +113,6 @@ type Client struct {
 	rejected error
 }
 
-// ErrClientClosed is returned when sending on a closed client.
 // ErrMissingDialer is returned by Connect when the client has no websocket dialer.
 var ErrMissingDialer = errors.New("notification2: missing websocket dialer")
 

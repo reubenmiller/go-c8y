@@ -12,7 +12,7 @@ These items change what a call returns, so after v2.0.0 they would need a new ma
 8. **Iterator errors can vanish.** `pagination.Iterator.Seq()` skips every error and goes on (pagination/iterator.go:59-71), so a failed page looks like a short list, and an iterator from `NewIterator` (bulk streams) never sets `Err()`. There is no `Iterator.Collect`.
 9. **A list result looks like an item.** `List` returns `op.Result[jsonmodels.ManagedObject]` whose `Data` is the JSON array of the page, so `res.Data.ID()` compiles and returns `""`. User decision 3 (2026-12-05): keep the type, document it, point to `Items()`, `Collect()` and `ListAll`, and add `Iterator.Collect()`.
 
-Source: the assessment of 2026-12-04 (dimension results-errors, grade B; see docs/assessment.md), docs/V2_STABILIZATION_REVIEW.md §5 (the error contract must be fixed before v2.0.0), user decisions 1 and 3 of 2026-12-05.
+Source: the assessment of 2026-12-04 (dimension results-errors, grade B; see docs/maintainers/assessment.md), docs/maintainers/V2_STABILIZATION_REVIEW.md §5 (the error contract must be fixed before v2.0.0), user decisions 1 and 3 of 2026-12-05.
 
 Corrections to the assessment: it named only two 409 defaults (microservices Subscribe and trusted certificate Create); there are 11, plus one internal step in `applications.DeployHosted` that ignores a conflict on purpose. It also treated `Devices.List` as returning any managed object; the `q` parameter already restricts a non-empty query to devices, so only the empty `q` is open (item 5).
 

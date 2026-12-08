@@ -68,6 +68,6 @@ Each numbered group is one SDK PR into `v2` and one go-c8y-cli PR into `v3` pinn
 ## 5. Close
 
 - [x] 5.1 `shapeExceptions` and the go/ast exception table hold only permanent entries, each with a reason; no entry has the reason `round 3` (PR 6 is merged first; at the close every entry is permanent: no `round 2` or `round 3` entry is left)
-- [x] 5.2 docs/API_DESIGN.md states R1 to R9 as the rule; README, docs/V2.md, docs/DEVICE_RESOLVER_PATTERN.md, docs/IMPLEMENTATION_PATTERNS.md, docs/DEFERRED_EXECUTION.md and examples use the new shapes
+- [x] 5.2 docs/API_DESIGN.md states R1 to R9 as the rule; README, docs/V2.md, docs/DEVICE_RESOLVER_PATTERN.md, docs/maintainers/IMPLEMENTATION_PATTERNS.md, docs/DEFERRED_EXECUTION.md and examples use the new shapes
 - [x] 5.3 CHANGELOG: one "Service shape" section that links the per-PR migration tables
 - [x] 5.4 Regenerate `inventory/report.md`: every row is done or listed as a permanent exception; archive this change

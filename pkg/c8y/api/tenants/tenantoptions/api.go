@@ -141,7 +141,7 @@ type UpdateEditableFlagOptions struct {
 	Editable bool `url:"-"`
 }
 
-// Updates the editable flag of a specific option (by a given category and key) on target tenant which determines if the option can be edited
+// UpdateEditableFlag updates the editable flag of a specific option (by a given category and key) on target tenant which determines if the option can be edited
 func (s *Service) UpdateEditableFlag(ctx context.Context, category string, key string, opt UpdateEditableFlagOptions) op.Result[jsonmodels.TenantOption] {
 	return httpcore.Execute(ctx, s.updateEditableFlagB(category, key, opt), jsonmodels.NewTenantOption)
 }
@@ -185,7 +185,7 @@ type ListByCategoryOptions struct {
 	pagination.PaginationOptions
 }
 
-// List tenant options by category
+// ListByCategory lists tenant options by category
 func (s *Service) ListByCategory(ctx context.Context, category string, opt ListByCategoryOptions) op.Result[map[string]string] {
 	return httpcore.Execute(ctx, s.listByCategoryB(category, opt), func(b []byte) map[string]string {
 		data := make(map[string]string)

@@ -1,6 +1,6 @@
 ## Why
 
-The v2 public API exposes resty types (`*resty.Client`, `*resty.Request`, `*resty.Response`, `resty.RequestMiddleware`). resty v3 is still a release candidate. The beta to rc.4 upgrade (PR #180) needed six renames and fixed a silent change in how request buffers are pooled. Any such change in resty after v2.0.0 would break go-c8y users, even though go-c8y itself did not change its API. Review: docs/V2_STABILIZATION_REVIEW.md §5.1.
+The v2 public API exposes resty types (`*resty.Client`, `*resty.Request`, `*resty.Response`, `resty.RequestMiddleware`). resty v3 is still a release candidate. The beta to rc.4 upgrade (PR #180) needed six renames and fixed a silent change in how request buffers are pooled. Any such change in resty after v2.0.0 would break go-c8y users, even though go-c8y itself did not change its API. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §5.1.
 
 ## What Changes
 

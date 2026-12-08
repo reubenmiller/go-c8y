@@ -1,6 +1,6 @@
 ## Why
 
-`pkg/microservice` can already run code per tenant (`ForEachTenant`, `WithServiceUser`, `TenantContext`), but it cannot react to tenants subscribing or unsubscribing. Service users are loaded at bootstrap and refreshed only when a lookup misses, so unsubscribed tenants stay in the cache. The Java SDK polls subscriptions and fires added/removed events, reads settings per tenant with a cache, and runs per-tenant work concurrently. Without these, per-tenant setup (Notification 2.0 subscriptions, caches) cannot be built reliably. The CometD helper `SubscribeToNotifications` also leaks a goroutine that never exits. Review: docs/V2_STABILIZATION_REVIEW.md §4.3 to §4.6 and §4.8.
+`pkg/microservice` can already run code per tenant (`ForEachTenant`, `WithServiceUser`, `TenantContext`), but it cannot react to tenants subscribing or unsubscribing. Service users are loaded at bootstrap and refreshed only when a lookup misses, so unsubscribed tenants stay in the cache. The Java SDK polls subscriptions and fires added/removed events, reads settings per tenant with a cache, and runs per-tenant work concurrently. Without these, per-tenant setup (Notification 2.0 subscriptions, caches) cannot be built reliably. The CometD helper `SubscribeToNotifications` also leaks a goroutine that never exits. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §4.3 to §4.6 and §4.8.
 
 ## What Changes
 

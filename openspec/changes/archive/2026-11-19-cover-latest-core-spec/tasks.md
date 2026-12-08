@@ -29,4 +29,4 @@
 
 ## 4. Documentation
 
-- [x] 4.1 Update the coverage numbers and phase status in `docs/API_GEN.md`
+- [x] 4.1 Update the coverage numbers and phase status in `docs/maintainers/API_GEN.md`

@@ -31,7 +31,7 @@ jobs:
 
   # API drift gate: compares the vendored OpenAPI spec against the hand-written SDK and
   # fails on any drift NOT declared under `drift:` in docs/c8y-oas.overlay.yml (Phase 4 of
-  # docs/API_GEN.md). Also verifies the generated Layer-0 substrate is committed and current.
+  # docs/maintainers/API_GEN.md). Also verifies the generated Layer-0 substrate is committed and current.
   api-drift:
     name: api-drift
     runs-on: ubuntu-latest

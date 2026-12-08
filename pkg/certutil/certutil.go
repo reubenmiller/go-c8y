@@ -438,7 +438,7 @@ type RsaPrivateKey struct {
 	*rsa.PrivateKey
 }
 
-// Signs directly the data
+// Sign signs directly the data
 func (r *RsaPrivateKey) Sign(data []byte) ([]byte, error) {
 	return rsa.SignPKCS1v15(nil, r.PrivateKey, 0, data)
 }

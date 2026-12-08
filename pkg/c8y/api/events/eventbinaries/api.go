@@ -51,7 +51,7 @@ type CreateOptions core.UploadFileOptions
 // fields).
 type UpdateOptions core.UploadFileOptions
 
-// Upload a binary file to an event
+// Create uploads a binary file to an event
 func (s *Service) Create(ctx context.Context, eventID string, opt CreateOptions) op.Result[jsonmodels.EventBinary] {
 	if err := core.UploadFileOptions(opt).Validate(); err != nil {
 		return op.Failed[jsonmodels.EventBinary](err, false)
@@ -69,7 +69,7 @@ func (s *Service) createB(eventID string, opt core.UploadFileOptions) *httpcore.
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Create or replace an event binary
+// Upsert creates or replace an event binary
 //
 // It will first try to add a new binary to an event, but if a binary already exists (as indicated by a http 409 response)
 // then it is replaced by sending a PUT.

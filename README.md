@@ -329,10 +329,11 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 - [DEFERRED_EXECUTION.md](./docs/DEFERRED_EXECUTION.md): confirmation prompts before a request runs
 - [DEVICE_RESOLVER_PATTERN.md](./docs/DEVICE_RESOLVER_PATTERN.md): device resolution
 - [REQUEST_INSPECTION.md](./docs/REQUEST_INSPECTION.md): request debugging and redaction
-- [IMPLEMENTATION_PATTERNS.md](./docs/IMPLEMENTATION_PATTERNS.md): pipelines, upsert, and retry
+- [IMPLEMENTATION_PATTERNS.md](./docs/maintainers/IMPLEMENTATION_PATTERNS.md): pipelines, upsert, and retry
 - [TESTING.md](./docs/TESTING.md): testing code that uses the SDK, with no tenant
 - [OBSERVABILITY.md](./docs/OBSERVABILITY.md): timing and labeling requests, and trace headers
 - [OFFLINE_TESTING.md](./docs/OFFLINE_TESTING.md): testing the SDK itself against the fake server (for contributors)
+- [docs/maintainers](./docs/maintainers): documents for SDK maintainers (the stabilization review, the code generator, the fake server coverage, implementation patterns)
 
 ## Examples
 

@@ -10,7 +10,7 @@
 - The drift gate catches new methods on existing paths.
 
 **Non-Goals:**
-- Generating service methods from the spec (the generator stays at the option-struct and model layer, see docs/API_GEN.md).
+- Generating service methods from the spec (the generator stays at the option-struct and model layer, see docs/maintainers/API_GEN.md).
 
 ## Decisions
 

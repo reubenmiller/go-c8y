@@ -13,7 +13,7 @@ const DefaultOverlayPath = "docs/c8y-oas.overlay.yml"
 // The overlay file carries the SDK-specific codegen directives that layer on top of the
 // upstream OpenAPI spec — which operation becomes which option struct, the deliberate
 // type/doc divergences, embeds, and which schemas map to façade models. It is kept
-// separate from docs/c8y-oas.yml so it survives `task fetch-spec`. See docs/API_GEN.md §5.
+// separate from docs/c8y-oas.yml so it survives `task fetch-spec`. See docs/maintainers/API_GEN.md §5.
 //
 // This is a pragmatic, operation-keyed overlay rather than full OpenAPI Overlay 1.0
 // (JSONPath actions); the structure below is intentionally close to the generator's

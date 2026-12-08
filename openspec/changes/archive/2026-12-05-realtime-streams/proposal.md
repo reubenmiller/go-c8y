@@ -10,7 +10,7 @@ The REST side of the SDK paginates lazily and reports every error. The realtime 
 6. Two copies of `Stream` (pkg/c8y/api/realtime/stream.go and pkg/c8y/notification2/stream.go) with three ways to read (`Items`, `Seq`, `Next`/`Value`). `Seq` drops the error. `WithOptions` (realtime/documents.go:43-47) mutates the stream and only `Documents` honours it, so `stream.WithOptions(opts).Items()` filters nothing.
 7. The multi-pattern `realtime.Client.SubscribeStream` (documents.go:105-175) starts forwarder goroutines that stop on the caller's context, not on `Stream.Close`.
 
-notification2 already has the right lifecycle (`done` and `closeOnce`, pkg/c8y/notification2/notification2.go:100-103; `Hub.Run(done)`, hub.go:35), which this change copies. Removing `Seq`, `Next`, `Value` and `WithOptions` is breaking, so it lands before v2.0.0. Source: the assessment of 2026-12-04 (dimension iteration-concurrency, grade C+; see docs/assessment.md) and docs/V2_STABILIZATION_REVIEW.md §4 item 6 (realtime helpers must stop with their context).
+notification2 already has the right lifecycle (`done` and `closeOnce`, pkg/c8y/notification2/notification2.go:100-103; `Hub.Run(done)`, hub.go:35), which this change copies. Removing `Seq`, `Next`, `Value` and `WithOptions` is breaking, so it lands before v2.0.0. Source: the assessment of 2026-12-04 (dimension iteration-concurrency, grade C+; see docs/maintainers/assessment.md) and docs/maintainers/V2_STABILIZATION_REVIEW.md §4 item 6 (realtime helpers must stop with their context).
 
 ## What Changes
 

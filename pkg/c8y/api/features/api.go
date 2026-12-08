@@ -44,7 +44,7 @@ type Service struct {
 // ListOptions are the options to list a feature. It has no fields yet.
 type ListOptions struct{}
 
-// Retrieve all the features for the current tenant
+// List retrieves all the features for the current tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Feature] {
 	return httpcore.ExecuteCollection(ctx, s.listB(), "", "", jsonmodels.NewFeature)
 }

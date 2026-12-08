@@ -33,7 +33,7 @@ const paramID = "id"
 
 const resultProperty = "measurements"
 
-// Measurement service
+// Service is the measurements service.
 type Service struct {
 	svc            httpcore.Service
 	deviceResolver *managedobjects.DeviceResolver
@@ -49,7 +49,7 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
 
-// GetMeasurements return a measurement collection (multiple measurements)
+// List returns a measurement collection (multiple measurements).
 // The Source field supports resolver strings:
 //   - "12345" - direct ID
 //   - "name:deviceName" - lookup by device name

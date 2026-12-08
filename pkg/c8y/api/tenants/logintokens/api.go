@@ -57,7 +57,7 @@ type CreateOptions struct {
 	CodeVerifier string `url:"code_verifier,omitempty"`
 }
 
-// Obtain an OAI-Secure access token
+// Create obtains an OAI-Secure access token
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.OAIToken] {
 	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewOAIToken)
 }
@@ -108,7 +108,7 @@ var (
 	CookieXSRFToken = "XSRF-TOKEN"
 )
 
-// Obtain an OAI-Secure and XSRF tokens in cookies
+// CreateCookies obtains an OAI-Secure and XSRF tokens in cookies
 func (s *Service) CreateCookies(ctx context.Context, opt CreateOptions) error {
 	resp, err := httpcore.ExecuteResponseOnly(ctx, s.createCookiesB(opt))
 	if err != nil {

@@ -23,7 +23,7 @@ context: |
   - Offline integration tests against the fake server: TEST_MODE=offline go test ./test/c8y_api_test/...
   - API drift gate: task lint-api (go run ./tools/c8ygen lint --strict in CI).
 
-  Source of these changes: docs/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), and for round 7 the round 7 assessment (2026-12-08) summarized in each proposal.
+  Source of these changes: docs/maintainers/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), and for round 7 the round 7 assessment (2026-12-08) summarized in each proposal.
 
   Earlier roadmap (done and archived; rounds 2 and 3 were one-crud-shape, archived 2026-12-04):
   1. decouple-http-client-contracts
@@ -52,7 +52,7 @@ context: |
 
 rules:
   proposal:
-    - Reference the matching section of docs/V2_STABILIZATION_REVIEW.md.
+    - Reference the matching section of docs/maintainers/V2_STABILIZATION_REVIEW.md.
     - Mark any change to exported Go API as **BREAKING** and say whether it must land before v2.0.0.
   specs:
     - Name Go identifiers exactly as they will appear in the public API.

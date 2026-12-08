@@ -18,7 +18,7 @@ func generatedHeader(pkg, source string) string {
 //
 // This file is the mechanical, 1:1-with-OAS substrate (Layer 0). The ergonomic
 // public API (resolvers, option structs, upsert, iterators) is hand-written and
-// lives outside this package. See docs/API_GEN.md.
+// lives outside this package. See docs/maintainers/API_GEN.md.
 
 package %s
 `, source, pkg)

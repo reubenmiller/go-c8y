@@ -35,7 +35,7 @@ type UploadFileOptions struct {
 	Progress ProgressFunc
 }
 
-// Check if a read is defined or not. Either the FilePath or Reader must be set
+// IsZero checks if a read is defined or not. Either the FilePath or Reader must be set
 func (s *UploadFileOptions) IsZero() bool {
 	return s.FilePath == "" && s.Reader == nil
 }

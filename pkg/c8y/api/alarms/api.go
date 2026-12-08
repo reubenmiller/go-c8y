@@ -573,7 +573,7 @@ type DeleteManyOptions struct {
 	WithSourceAdditions bool `url:"withSourceAdditions,omitempty"`
 }
 
-// Remove alarm collections specified by query parameters
+// DeleteMany removes alarm collections specified by query parameters
 func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {

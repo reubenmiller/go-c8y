@@ -9,7 +9,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// Token Claim
+// TokenClaim holds the claims of a Cumulocity token (a JWT).
 //
 // Notes:
 // Issuer - Cumulocity URL if the token was issued by Cumulocity
@@ -21,7 +21,7 @@ type TokenClaim struct {
 	jwt.RegisteredClaims
 }
 
-// Parse a JWT claims. The payload is unpadded base64url (RFC 7515); padded input is tolerated.
+// ParseToken parses a JWT claims. The payload is unpadded base64url (RFC 7515); padded input is tolerated.
 func ParseToken(tokenString string) (*TokenClaim, error) {
 	parts := strings.Split(tokenString, ".")
 	if len(parts) != 3 {

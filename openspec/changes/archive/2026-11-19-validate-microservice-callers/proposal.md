@@ -1,6 +1,6 @@
 ## Why
 
-`microservice.TenantContext` never checks incoming credentials. It splits the tenant out of the Basic auth username, or reads the `ten` claim of a bearer token without verifying its signature. With `UseServiceUser: true`, it then runs the request as that tenant's service user. Anyone who can reach the container port can act as the service user of any subscribed tenant by sending `Authorization: Basic base64("t123/x:y")`. The Java SDK validates every request with `GET /user/currentUser`. Validation on every request is too expensive for busy microservices, so it must be cached and must have an opt-out. Review: docs/V2_STABILIZATION_REVIEW.md §4.1 and §4.2.
+`microservice.TenantContext` never checks incoming credentials. It splits the tenant out of the Basic auth username, or reads the `ten` claim of a bearer token without verifying its signature. With `UseServiceUser: true`, it then runs the request as that tenant's service user. Anyone who can reach the container port can act as the service user of any subscribed tenant by sending `Authorization: Basic base64("t123/x:y")`. The Java SDK validates every request with `GET /user/currentUser`. Validation on every request is too expensive for busy microservices, so it must be cached and must have an opt-out. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §4.1 and §4.2.
 
 ## What Changes
 

@@ -99,7 +99,7 @@ func (o PaginationOptions) OptimalPageSize() int {
 	return maxAllowed
 }
 
-// Set the current page to return
+// SetCurrentPage sets the current page to return
 func (o PaginationOptions) SetCurrentPage(v int) *PaginationOptions {
 	o.CurrentPage = v
 	return &o

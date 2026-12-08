@@ -125,7 +125,7 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// Retrieve all users in the tenant
+// List retrieves all users in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.User] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUser)
 }

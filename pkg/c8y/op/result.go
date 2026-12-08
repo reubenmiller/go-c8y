@@ -193,7 +193,7 @@ func Duplicate[T any](data T, meta ...map[string]any) Result[T] {
 	return r
 }
 
-// Not found, though generally this is not an error
+// NoMatch returns a result for "not found", though generally this is not an error.
 func NoMatch[T any](meta ...map[string]any) Result[T] {
 	var zero T
 	r := Result[T]{
