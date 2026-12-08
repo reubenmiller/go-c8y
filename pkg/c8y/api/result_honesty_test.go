@@ -63,7 +63,7 @@ func newHonestyClient(t *testing.T, base string) *Client {
 	t.Helper()
 	return mustNewClient(ClientOptions{
 		BaseURL: base,
-		Retry:   &RetryOptions{},
+		Retry:   &RetryOptions{Count: RetryNone},
 		Auth: authentication.AuthOptions{
 			Tenant: "t100", Username: "user", Password: "pass",
 			AuthType: []authentication.AuthType{authentication.AuthTypeBasic},

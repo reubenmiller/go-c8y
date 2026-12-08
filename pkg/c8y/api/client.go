@@ -6,12 +6,10 @@ import (
 	"crypto/hmac"
 	"crypto/sha1"
 	"crypto/tls"
-	"crypto/x509"
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -124,6 +122,13 @@ type Client struct {
 	// userAgent is sent as the User-Agent header (ClientOptions.UserAgent or
 	// the default); it never changes after NewClient.
 	userAgent string
+
+	// retryDelay is the wait schedule between retries, see RetryOptions.
+	retryDelay retryDelay
+
+	// retryAfterMax is RetryOptions.RetryAfterMax with its default applied; a
+	// negative value means no cap.
+	retryAfterMax time.Duration
 
 	// retryNonIdempotent is RetryOptions.RetryNonIdempotent.
 	retryNonIdempotent bool
@@ -243,17 +248,23 @@ type ClientOptions struct {
 	// Has no effect unless Debug is also true.
 	ShowSensitive bool
 
-	// Debug enables debug logging of all HTTP requests and responses made by this
-	// client, including any calls made during NewClient() itself (e.g. the initial
-	// token fetch via certificate auth). Sensitive headers are redacted unless
-	// ShowSensitive is also set.
+	// Debug logs every HTTP request and response of this client through the
+	// Logger at slog.LevelDebug (the records "request" and "response", and
+	// "retry" for each request which is sent again), including any calls made
+	// during NewClient() itself (e.g. the initial token fetch via certificate
+	// auth). The attributes are method, path, status, duration, attempt and
+	// request_id, with the headers and the body. Sensitive headers are redacted
+	// unless ShowSensitive is also set. The handler of the Logger decides
+	// whether the records are printed: it must accept slog.LevelDebug. With
+	// Debug and no Logger, the records go to standard error.
 	Debug bool
 
-	// Logger receives the messages of the HTTP layer: the request and
-	// response logs of Debug at info level, its warnings (e.g. credentials
+	// Logger receives the messages of the HTTP layer and of the client: the
+	// debug records of Debug at debug level, its warnings (e.g. credentials
 	// sent over plain HTTP) at info level and its errors at error level.
 	// Clients built on this one (e.g. remoteaccess) log to it too, see
-	// Client.Logger. nil uses slog.Default().
+	// Client.Logger. nil uses slog.Default(), and a text handler on standard
+	// error at debug level for the debug records of Debug.
 	Logger *slog.Logger
 
 	// Enable Keyring for saving and retrieving a token
@@ -288,9 +299,11 @@ type ClientOptions struct {
 	// breaker.
 	Retry *RetryOptions
 
-	// Timeout sets a global HTTP-level timeout for all requests made by this client.
-	// A value of zero (the default) means no timeout. Per-request timeouts can still be applied
-	// by passing a context with a deadline: ctx, cancel := context.WithTimeout(ctx, d)
+	// Timeout sets a global HTTP-level timeout for each attempt of every
+	// request made by this client. There is no default: zero means a request
+	// waits as long as the server and the network allow. Set a context
+	// deadline for a limit of the whole call, retries and their waits
+	// included: ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	Timeout time.Duration
 
 	// MTLSPort is the port used for the mutual-TLS device-certificate token endpoint.
@@ -311,7 +324,16 @@ type ClientOptions struct {
 	ContextCertificateSource func(tenant string) (tls.Certificate, error)
 }
 
+// RetryNone is the [RetryOptions.Count] which turns retries off: every request
+// is sent once.
+const RetryNone = -1
+
+// defaultRetryAfterMax is the default of [RetryOptions.RetryAfterMax].
+const defaultRetryAfterMax = 2 * time.Minute
+
 // RetryOptions configures the retries of failed requests, see ClientOptions.Retry.
+// The zero value of every field keeps its default, so RetryOptions{} retries
+// like a nil RetryOptions; set Count to [RetryNone] to turn retries off.
 //
 // Which requests are retried depends on the method, because Cumulocity has no
 // idempotency key and a POST which reached the server before a gateway error
@@ -332,10 +354,11 @@ type ClientOptions struct {
 //     again once; POST and PATCH are not sent again after a 401.
 //
 // The defaults are 3 retries, waiting 2s to 30s between them (the Retry-After
-// header of a 429 or 503 is used instead), no circuit breaker and no request
-// timeout. [op.Result].Attempts reports how often a request was sent.
+// header of a 429 or 503 is used instead, up to RetryAfterMax of 2 minutes),
+// no circuit breaker and no request timeout. [op.Result].Attempts reports how often a request was sent.
 type RetryOptions struct {
-	// Count is the maximum number of retries after the first attempt. 0 sends
+	// Count is the maximum number of retries after the first attempt. 0 keeps
+	// the default (3 retries). Use [RetryNone] (or any negative value) to send
 	// every request once.
 	Count int
 
@@ -345,6 +368,13 @@ type RetryOptions struct {
 	// WaitMax is the maximum time to wait between two retries. 0 keeps the
 	// default (30s).
 	WaitMax time.Duration
+
+	// RetryAfterMax is the longest wait for the Retry-After header of a 429 or
+	// 503 response which the client accepts. A response which asks for a longer
+	// wait is not retried: the call returns it at once, and
+	// [core.Error.RetryAfter] tells the wait, so the caller can decide. 0 keeps
+	// the default (2 minutes); a negative value waits for any Retry-After.
+	RetryAfterMax time.Duration
 
 	// Exponential waits WaitMin before the first retry, twice as long before the
 	// second, and so on (4x, 8x, ...), but at most WaitMax, without jitter. This
@@ -567,29 +597,10 @@ func retryWaitOrDefault(v, def time.Duration) time.Duration {
 	return def
 }
 
-// exponentialRetryDelay returns the delay strategy of RetryOptions.Exponential:
-// min before the first retry, doubling for each further retry up to max.
-func exponentialRetryDelay(minWait, maxWait time.Duration) resty.RetryDelayStrategyFunc {
-	return func(res *resty.Response, _ error) (time.Duration, error) {
-		retry := 1
-		if res != nil && res.Request != nil && res.Request.Attempt > 1 {
-			retry = res.Request.Attempt
-		}
-		delay := minWait
-		for i := 1; i < retry && delay < maxWait; i++ {
-			delay *= 2
-		}
-		return min(delay, maxWait), nil
-	}
-}
-
 // newRestyClient creates the resty client with the default retry, error and
 // circuit breaker settings, and applies the timeout and base URL from opts.
 func newRestyClient(opts ClientOptions, targetBaseURL *url.URL) *resty.Client {
 	rclient := resty.New().
-		SetRetryCount(3).
-		SetRetryWaitTime(2 * time.Second).
-		SetRetryMaxWaitTime(30 * time.Second).
 		SetResultError(core.APIError{}).
 		SetLogger(newRestyLogger(opts.Logger))
 
@@ -612,18 +623,15 @@ func newRestyClient(opts ClientOptions, targetBaseURL *url.URL) *resty.Client {
 		))
 	}
 
-	if r := opts.Retry; r != nil {
-		rclient.SetRetryCount(max(r.Count, 0))
-		if r.WaitMin > 0 {
-			rclient.SetRetryWaitTime(r.WaitMin)
-		}
-		if r.WaitMax > 0 {
-			rclient.SetRetryMaxWaitTime(r.WaitMax)
-		}
-		if r.Exponential {
-			rclient.SetRetryDelayStrategy(exponentialRetryDelay(retryWaitOrDefault(r.WaitMin, 2*time.Second), retryWaitOrDefault(r.WaitMax, 30*time.Second)))
-		}
+	var r RetryOptions
+	if opts.Retry != nil {
+		r = *opts.Retry
 	}
+	rclient.SetRetryCount(retryCount(r.Count))
+	waitMin := retryWaitOrDefault(r.WaitMin, defaultRetryWaitMin)
+	waitMax := retryWaitOrDefault(r.WaitMax, defaultRetryWaitMax)
+	rclient.SetRetryWaitTime(waitMin)
+	rclient.SetRetryMaxWaitTime(waitMax)
 
 	if opts.Timeout > 0 {
 		rclient.SetTimeout(opts.Timeout)
@@ -851,6 +859,8 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		auth:            opts.Auth,
 
 		retryNonIdempotent: opts.Retry != nil && opts.Retry.RetryNonIdempotent,
+		retryAfterMax:      retryAfterMax(opts.Retry),
+		retryDelay:         newRetryDelay(opts.Retry),
 
 		debugEnabled:  opts.Debug,
 		showSensitive: opts.ShowSensitive,
@@ -901,6 +911,7 @@ func (c *Client) registerMiddleware() error {
 	c.httpClient.AddRequestMiddleware(middlewareAuthType(c))
 	c.httpClient.AddRequestMiddleware(tokenSourceMiddleware(c.currentTokenSource))
 	c.httpClient.AddRetryConditions(tokenRenewalRetry(c))
+	c.registerRetryDelay()
 
 	// Apply per-request credentials carried in the context (see WithAuth /
 	// WithServiceUser). Registered after the token source middleware so that
@@ -929,7 +940,7 @@ func (c *Client) registerMiddleware() error {
 		if !c.debugEnabled {
 			return nil
 		}
-		return debugLogMiddleware(!c.showSensitive)(rc, resp)
+		return debugLogMiddleware(c.debugLogger(), !c.showSensitive)(rc, resp)
 	})
 	return nil
 }
@@ -1164,182 +1175,6 @@ func clientTLSCerts(client *resty.Client) []tls.Certificate {
 		unique = append(unique, cert)
 	}
 	return unique
-}
-
-// debugLogMiddleware returns a response middleware that logs request and response details.
-// When sanitise is true, sensitive headers (Authorization, Cookie, etc.) are redacted.
-func debugLogMiddleware(sanitise bool) func(*resty.Client, *resty.Response) error {
-	return func(client *resty.Client, resp *resty.Response) error {
-		req := resp.Request.RawRequest
-
-		fmt.Fprintf(os.Stderr, "\n==============================================================================\n")
-		fmt.Fprintf(os.Stderr, "~~~ REQUEST ~~~\n")
-		fmt.Fprintf(os.Stderr, "%s  %s  %s\n", req.Method, req.URL.RequestURI(), req.Proto)
-		fmt.Fprintf(os.Stderr, "HOST   : %s\n", req.URL.Host)
-
-		// Show client certificate info for mTLS requests.
-		if certs := clientTLSCerts(client); len(certs) > 0 {
-			fmt.Fprintf(os.Stderr, "CLIENT CERTS:\n")
-			for _, cert := range certs {
-				if len(cert.Certificate) == 0 {
-					continue
-				}
-				if x509Cert, err := x509.ParseCertificate(cert.Certificate[0]); err == nil {
-					fmt.Fprintf(os.Stderr, "   Subject    : %s\n", x509Cert.Subject.String())
-					fmt.Fprintf(os.Stderr, "   Issuer     : %s\n", x509Cert.Issuer.String())
-					fmt.Fprintf(os.Stderr, "   Valid From : %s\n", x509Cert.NotBefore.Format(time.RFC3339))
-					fmt.Fprintf(os.Stderr, "   Expires    : %s\n", x509Cert.NotAfter.Format(time.RFC3339))
-				}
-			}
-		}
-
-		// Sanitise headers if requested
-		reqHeaders := req.Header
-		if sanitise {
-			reqHeaders = sanitiseHeaders(req.Header)
-		}
-		fmt.Fprintf(os.Stderr, "HEADERS:\n%s\n", composeHeaders(reqHeaders))
-
-		// Log request body if available
-		contentType := req.Header.Get("Content-Type")
-		if strings.Contains(strings.ToLower(contentType), "multipart/form-data") {
-			// resty serialises multipart into a *bytes.Buffer and passes it to
-			// http.NewRequestWithContext, which sets GetBody automatically.
-			// backToBufPool (unlike releaseBuffer) does NOT call Reset(), so the
-			// captured byte slice remains valid after the transport has drained Body.
-			if req.GetBody != nil {
-				if rc, err := req.GetBody(); err == nil {
-					if partInfo, readErr := describeMultipartBody(rc, contentType); readErr == nil {
-						fmt.Fprintf(os.Stderr, "BODY   :\n%s\n", partInfo)
-					} else {
-						size := req.Header.Get("Content-Length")
-						fmt.Fprintf(os.Stderr, "BODY   :\n***** MULTIPART/FORM-DATA (Content-Length: %s, parse error: %v) *****\n", size, readErr)
-					}
-					rc.Close()
-				}
-			} else {
-				// Streaming multipart (io.Pipe) — GetBody is nil. Use pre-captured
-				// content from the request middleware, falling back to metadata only.
-				fmt.Fprintf(os.Stderr, "BODY   :\n%s\n", describeMultipartCaptures(resp.Request))
-			}
-		} else if resp.Request.Body != nil {
-			if isTextContent(contentType) {
-				bodyStr := ""
-				// Get the actual body bytes
-				var bodyBytes []byte
-				switch v := resp.Request.Body.(type) {
-				case []byte:
-					bodyBytes = v
-				case string:
-					bodyBytes = []byte(v)
-				default:
-					// For other types (structs, maps, etc.), marshal them
-					if b, err := json.Marshal(v); err == nil {
-						bodyBytes = b
-					} else {
-						bodyStr = fmt.Sprintf("%v", v)
-					}
-				}
-
-				// Pretty-print JSON if we have bytes and content type is JSON
-				if len(bodyBytes) > 0 && (strings.Contains(contentType, "application/json") || strings.Contains(contentType, "+json")) {
-					var prettyJSON bytes.Buffer
-					if err := json.Indent(&prettyJSON, bodyBytes, "", "   "); err == nil {
-						bodyStr = prettyJSON.String()
-					} else {
-						bodyStr = string(bodyBytes)
-					}
-				} else if len(bodyBytes) > 0 {
-					bodyStr = string(bodyBytes)
-				}
-				fmt.Fprintf(os.Stderr, "BODY   :\n%v\n", bodyStr)
-			} else {
-				// Binary body: extract bytes from resty's stored body. This is safe
-				// because the middleware runs after the request is sent — we are not
-				// consuming a live reader.
-				var binBytes []byte
-				switch v := resp.Request.Body.(type) {
-				case []byte:
-					binBytes = v
-				case string:
-					binBytes = []byte(v)
-				}
-				if binBytes != nil {
-					fmt.Fprintf(os.Stderr, "BODY   :\n%s\n", formatBinaryBody(contentType, binBytes))
-				} else {
-					// io.Reader or other stream — already consumed by the transport,
-					// bytes are no longer available. Show size from Content-Length if set.
-					size := req.Header.Get("Content-Length")
-					if size != "" {
-						fmt.Fprintf(os.Stderr, "BODY   :\n***** BINARY STREAM (Content-Type: %s, Content-Length: %s) *****\n", contentType, size)
-					} else {
-						fmt.Fprintf(os.Stderr, "BODY   :\n***** BINARY STREAM (Content-Type: %s) *****\n", contentType)
-					}
-				}
-			}
-		} else if len(resp.Request.FormData) > 0 {
-			// resty stores form-encoded fields in FormData, not Body
-			fmt.Fprintf(os.Stderr, "BODY   :\n%s\n", resp.Request.FormData.Encode())
-		} else {
-			fmt.Fprintf(os.Stderr, "BODY   :\n***** NO CONTENT *****\n")
-		}
-
-		fmt.Fprintf(os.Stderr, "------------------------------------------------------------------------------\n")
-		fmt.Fprintf(os.Stderr, "~~~ RESPONSE ~~~\n")
-		fmt.Fprintf(os.Stderr, "STATUS       : %s\n", resp.Status())
-		fmt.Fprintf(os.Stderr, "PROTO        : %s\n", resp.Proto())
-		fmt.Fprintf(os.Stderr, "RECEIVED AT  : %v\n", resp.ReceivedAt().Format(time.RFC3339Nano))
-		fmt.Fprintf(os.Stderr, "DURATION     : %v\n", resp.Duration())
-
-		// Sanitise response headers if requested
-		respHeaders := resp.Header()
-		if sanitise {
-			respHeaders = sanitiseHeaders(resp.Header())
-		}
-		fmt.Fprintf(os.Stderr, "HEADERS      :\n%s\n", composeHeaders(respHeaders))
-
-		respBytes := resp.Bytes()
-		// If resty auto-unmarshaled the body into Result/ResultError, bodyBytes is
-		// consumed. Fall back to marshalling the parsed struct so the debug output
-		// is still useful.
-		if len(respBytes) == 0 && resp.IsRead {
-			var data any
-			if resp.IsStatusFailure() {
-				data = resp.ResultError()
-			} else {
-				data = resp.Result()
-			}
-			if data != nil {
-				if b, err := json.MarshalIndent(data, "", "   "); err == nil {
-					respBytes = b
-				}
-			}
-		}
-		if len(respBytes) > 0 {
-			contentType := resp.Header().Get("Content-Type")
-			if isTextContent(contentType) || json.Valid(respBytes) {
-				bodyStr := ""
-				// Pretty-print JSON if the content type is JSON (including vendor types like +json)
-				if strings.Contains(contentType, "application/json") || strings.Contains(contentType, "+json") || json.Valid(respBytes) {
-					var prettyJSON bytes.Buffer
-					if err := json.Indent(&prettyJSON, respBytes, "", "   "); err == nil {
-						bodyStr = prettyJSON.String()
-					} else {
-						bodyStr = string(respBytes)
-					}
-				} else {
-					bodyStr = string(respBytes)
-				}
-				fmt.Fprintf(os.Stderr, "BODY         :\n%v\n", bodyStr)
-			} else {
-				fmt.Fprintf(os.Stderr, "BODY         :\n%s\n", formatBinaryBody(contentType, respBytes))
-			}
-		} else {
-			fmt.Fprintf(os.Stderr, "BODY         :\n***** NO CONTENT *****\n")
-		}
-		fmt.Fprintf(os.Stderr, "==============================================================================\n")
-		return nil
-	}
 }
 
 // multipartCaptureKey is used as a context key to store pre-captured multipart
@@ -2287,7 +2122,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Network errors (no response)
 		if res.RawResponse == nil {
-			return shouldRetry(res, err, c.retryNonIdempotent)
+			return shouldRetry(res, err, c.retryNonIdempotent, c.retryAfterMax)
 		}
 
 		if !res.IsStatusFailure() {
@@ -2366,7 +2201,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Server errors (5xx) and rate limiting (429) by the method rule; never
 		// client errors (4xx) like 404, 400 or 403.
-		return shouldRetry(res, err, c.retryNonIdempotent)
+		return shouldRetry(res, err, c.retryNonIdempotent, c.retryAfterMax)
 	}
 
 }

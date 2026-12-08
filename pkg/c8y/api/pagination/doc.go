@@ -20,8 +20,8 @@
 //     setup), also for an iterator from NewIterator.
 //   - Preview makes a single small request to fill TotalCount and TotalPages
 //     before the full iteration.
-//   - TotalCount and TotalPages return the totals reported by the server, or
-//     -1 when they are not known.
+//   - TotalCount and TotalPages return the totals reported by the server and
+//     true, or 0 and false when they are not known.
 //   - Map and As convert each item to another type.
 //
 // A List method returns one page as an op.Result: its Data is the page as a

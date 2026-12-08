@@ -47,7 +47,7 @@ func Test_ErrorText_EmptyFieldsAreLeftOut(t *testing.T) {
 	client := testclient.Must(api.ClientOptions{
 		BaseURL: srv.URL,
 		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:   &api.RetryOptions{},
+		Retry:   &api.RetryOptions{Count: api.RetryNone},
 	})
 	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	assert.Equal(t, "GET /alarm/alarms/1: [429]: slow down", err.Error())
@@ -70,7 +70,7 @@ func Test_ErrorText_TransportErrorHasNoFakeCode(t *testing.T) {
 	client := testclient.Must(api.ClientOptions{
 		BaseURL: "http://" + addr,
 		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:   &api.RetryOptions{},
+		Retry:   &api.RetryOptions{Count: api.RetryNone},
 	})
 	got := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	require.Error(t, got)
@@ -161,7 +161,7 @@ func Test_ErrorRetryAfterAndHeader(t *testing.T) {
 	client := testclient.Must(api.ClientOptions{
 		BaseURL: srv.URL,
 		Auth:    authentication.AuthOptions{Tenant: "t", Username: "u", Password: "p"},
-		Retry:   &api.RetryOptions{},
+		Retry:   &api.RetryOptions{Count: api.RetryNone},
 	})
 	err := client.Alarms.Get(context.Background(), "1", alarms.GetOptions{}).Err
 	require.True(t, api.IsRateLimited(err))

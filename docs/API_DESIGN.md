@@ -427,11 +427,13 @@ for operation, err := range result.Items() {
 operations, err := result.Collect()
 
 // Pagination metadata available in Meta
-if stats, ok := result.Meta["statistics"].(map[string]any); ok {
-    fmt.Println("Total pages:", stats["totalPages"])
-    fmt.Println("Current page:", stats["currentPage"])
+fmt.Println("Current page:", result.Meta.CurrentPage())
+if total, ok := result.Meta.TotalPages(); ok {
+    fmt.Println("Total pages:", total)
 }
 ```
+
+The server sends a total only when the request asks for it: `WithTotalElements: true` for `TotalElements()` and `WithTotalPages: true` for `TotalPages()`. Both return `(int64, bool)`, and `ok` is false when the page has no such total, so a missing total is not read as an empty collection. `Meta.CurrentPage()` and `PageSize()` return one value, because every collection response has them. `Iterator.TotalCount()` and `TotalPages()` follow the same rule: `ok` is false until `Preview` (or the first page) has read a total, and an iterator from `pagination.NewIterator` never has one.
 
 ### Iterator Pattern
 
@@ -757,7 +759,7 @@ The rule is written down in the SDK (`api.RetryOptions`), not inherited from the
 
 4xx responses other than 429 are never retried. A 401 renews an expired or revoked token and sends GET, HEAD, OPTIONS, PUT and DELETE requests again once; a POST or PATCH is not sent again after a 401 (the server rejected it, so a resend would be safe; this may be widened later). `Retry-After` of a 429 or 503 response is honoured instead of the back-off.
 
-Defaults of `ClientOptions.Retry == nil`: 3 retries, waiting 2 s to 30 s between them, no circuit breaker, no request timeout (`ClientOptions.Timeout`, or a context deadline per request). `RetryOptions{}` sends every request once. The circuit breaker is opt-in (`RetryOptions.CircuitBreaker = &api.CircuitBreakerOptions{Enabled: true}`); a request it rejects fails with `api.ErrCircuitOpen`, which `api.IsTemporary` reports as worth sending again later.
+Defaults of `ClientOptions.Retry == nil`: 3 retries, waiting 2 s to 30 s between them, no circuit breaker, no request timeout (there is no default: set `ClientOptions.Timeout` for each attempt, or a context deadline for the whole call, retries and waits included). Every field of `RetryOptions` keeps its default when it is 0, so `RetryOptions{}` retries like `nil`, and `RetryOptions{WaitMin: time.Millisecond}` only shortens the first wait. `RetryOptions{Count: api.RetryNone}` (or any negative `Count`) sends every request once. A `Retry-After` header of a 429 or 503 is waited for up to `RetryOptions.RetryAfterMax` (default 2 minutes; negative: no cap). A response which asks for a longer wait is not retried: the call returns it at once, and `Error.RetryAfter()` tells the wait. The circuit breaker is opt-in (`RetryOptions.CircuitBreaker = &api.CircuitBreakerOptions{Enabled: true}`); a request it rejects fails with `api.ErrCircuitOpen`, which `api.IsTemporary` reports as worth sending again later.
 
 ### User-Agent
 

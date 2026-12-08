@@ -78,7 +78,9 @@ func main() {
 		slog.Info("Measurement found", "id", measurement.ID(), "type", measurement.Type())
 	}
 
-	slog.Info("Measurements", "total", measurementsResult.Meta.TotalElements())
+	if total, ok := measurementsResult.Meta.TotalElements(); ok {
+		slog.Info("Measurements", "total", total)
+	}
 
 	//
 	// Alarms
@@ -94,7 +96,9 @@ func main() {
 		slog.Error("Failed to get preview of alarms.", "err", err)
 	}
 
-	slog.Info("Alarm summary", "total", alarmCollection.TotalCount())
+	if total, ok := alarmCollection.TotalCount(); ok {
+		slog.Info("Alarm summary", "total", total)
+	}
 
 	// iterate over the alarms (paging is done automatically)
 	count := 0
