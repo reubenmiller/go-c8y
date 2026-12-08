@@ -4,6 +4,21 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Notification 2.0: a rejected subscription ends the stream
+
+Part 7f of the change `openspec/changes/operations-and-streams` (round 7, question Q4 answered (a)).
+
+* **Breaking** (behavior fix): the Notification 2.0 client no longer reconnects forever after the platform rejected the subscription. A websocket upgrade answered with a 4xx status other than 408 and 429, or a token renewal that fails with such a status (the subscription or the user is gone), stops the client. A stream of `SubscribeStream` that used to hang now yields an error for which `errors.Is(err, notification2.ErrSubscriptionRejected)` is true, once, and ends. Network errors, timeouts, certificate errors and 5xx responses keep the retry with a back-off.
+* New: `notification2.ErrSubscriptionRejected`, `Client.Err()` (why the client stopped; nil while it runs and after a `Close` by the caller) and `Client.Done()`. `notification2.NewStream` reports `Client.Err()` when the client stops, so every stream built on a client ends with the reason.
+* New: `api/notification2.StreamClient(ctx, client, stream.Options)` streams a client that the caller created with `CreateClient` and connected (for example under a dry-run context, or with its own connector). It sends no request. `SubscribeStream` is `CreateClient`, `ConnectContext` and `StreamClient`; its dry run is unchanged.
+* Tests: a fake server that drops the connection and then rejects the token renewal (404) or the upgrade (403), 503 upgrades that keep retrying, `StreamClient` with a caller-connected client, the unchanged dry run, and goroutine baseline checks, all with `-race`. The fake server has `Notification2.FailUpgrades`, `FailTokens` and `SetTokenLifetime`.
+* Docs: the godoc of `ErrSubscriptionRejected`, `Client.Err`, `Client.Done` and `StreamClient`, the package doc of `pkg/c8y/notification2`, and the README streams section.
+
+| Before | After |
+|---|---|
+| A stream whose subscription was deleted or whose upgrade was refused retried forever and `Items` never ended | `Items` yields an error that wraps `notification2.ErrSubscriptionRejected` once; create the subscription again and use a new client |
+| Own forwarder around `notification2.NewStream` for a connected client | `notification2.StreamClient(ctx, nc, stream.Options{})` |
+
 ### Names, enums and field types
 
 Part 7c of the change `openspec/changes/names-types-and-surface` (round 7, question Q3 answered (a)). Names, enums and field types freeze at v2.0.0, so the leftovers are fixed now. Every request is byte-identical to the request before the change (dry-run and httptest tests pin them).

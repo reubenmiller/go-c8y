@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -513,10 +515,11 @@ func (s *Service) CreateClient(ctx context.Context, opt ClientOptions) (*notific
 	renewCtx := context.WithoutCancel(ctx)
 	client, err := notification2.NewClient(s.svc.Client.BaseURL(), nil, notification2.Subscription{
 		TokenRenewal: func(v string) (string, error) {
-			return s.RenewToken(renewCtx, ClientOptions{
+			token, err := s.RenewToken(renewCtx, ClientOptions{
 				Token:  v,
 				Logger: opt.Logger,
 			})
+			return token, rejectedRenewal(err)
 		},
 		Consumer: s.NormalizedConsumer(opt.Consumer),
 		Token:    token,
@@ -535,6 +538,25 @@ func (s *Service) CreateClient(ctx context.Context, opt ClientOptions) (*notific
 		client.SetConnector(s.svc.Connector)
 	}
 	return client, nil
+}
+
+// rejectedRenewal wraps notification2.ErrSubscriptionRejected into a failed
+// token renewal whose response was a 4xx other than 408 and 429: the
+// subscription or the user is gone, and a new try would fail the same way.
+func rejectedRenewal(err error) error {
+	var cerr core.Error
+	var pcerr *core.Error
+	code := 0
+	switch {
+	case errors.As(err, &pcerr) && pcerr != nil:
+		code = pcerr.Code
+	case errors.As(err, &cerr):
+		code = cerr.Code
+	}
+	if code >= 400 && code < 500 && code != http.StatusRequestTimeout && code != http.StatusTooManyRequests {
+		return fmt.Errorf("%w: the token renewal failed with status %d: %w", notification2.ErrSubscriptionRejected, code, err)
+	}
+	return err
 }
 
 // NormalizedConsumer returns the name of a consumer with only the letters and
@@ -583,8 +605,27 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 		return op.Failed[*MessageStream](err, false)
 	}
 
+	return op.OK(streamClient(ctx, client, opt.Options, s.log(opt.ClientOptions)))
+}
+
+// StreamClient returns the stream of the messages of client, which the caller
+// created with [Service.CreateClient] (or [notification2.NewClient]) and
+// connected. It sends no request and has no dry-run logic: a caller which
+// connects under a dry-run context gets a live stream.
+//
+// Close the stream to unsubscribe and close the client; cancelling ctx stops
+// the stream too. When the client stops because the platform rejected the
+// subscription (see [notification2.ErrSubscriptionRejected]), Items yields the
+// error once and the stream ends. Create the subscription again and call
+// CreateClient to go on.
+func StreamClient(ctx context.Context, client *notification2.Client, opt stream.Options) *MessageStream {
+	return streamClient(ctx, client, opt, slog.Default())
+}
+
+// streamClient is StreamClient with the logger of the unsubscribe warning.
+func streamClient(ctx context.Context, client *notification2.Client, opt stream.Options, log *slog.Logger) *MessageStream {
 	// The client delivers messages to ch; forward them to the stream until
-	// the stream is closed or ctx is done.
+	// the stream is closed, ctx is done or the client stops.
 	streamCtx, stopForwarding := context.WithCancel(ctx)
 	messages := make(chan *notification2.Message, 10)
 	ch := make(chan notification2.Message)
@@ -595,17 +636,21 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 			select {
 			case <-streamCtx.Done():
 				return
+			case <-client.Done():
+				return
 			case msg := <-ch:
 				select {
 				case messages <- &msg:
 				case <-streamCtx.Done():
+					return
+				case <-client.Done():
 					return
 				}
 			}
 		}
 	}()
 
-	st := notification2.NewStream(streamCtx, client, messages, func(msg *notification2.Message) notification2.StreamData[jsondoc.JSONDoc] {
+	return notification2.NewStream(streamCtx, client, messages, func(msg *notification2.Message) notification2.StreamData[jsondoc.JSONDoc] {
 		return notification2.StreamData[jsondoc.JSONDoc]{
 			Action:      msg.Action,
 			Identifier:  msg.Identifier,
@@ -617,12 +662,10 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 		// Unsubscribe from the realtime channel, then stop the client's
 		// goroutines.
 		if err := client.Unsubscribe(); err != nil {
-			s.log(opt.ClientOptions).Warn("Failed to unsubscribe", "err", err)
+			log.Warn("Failed to unsubscribe", "err", err)
 		}
 		_ = client.Close()
-	}, opt.Options)
-
-	return op.OK(st)
+	}, opt)
 }
 
 func init() { servicefactory.Register1(newService) }

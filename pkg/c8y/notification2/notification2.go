@@ -108,6 +108,9 @@ type Client struct {
 	// worker and any reconnect loop.
 	done      chan struct{}
 	closeOnce sync.Once
+
+	// rejected is the error which stopped the client (see Err), guarded by mtx.
+	rejected error
 }
 
 // ErrClientClosed is returned when sending on a closed client.
@@ -116,6 +119,20 @@ var ErrMissingDialer = errors.New("notification2: missing websocket dialer")
 
 // ErrClientClosed is returned by a call on a client which was closed.
 var ErrClientClosed = errors.New("notification2: client is closed")
+
+// ErrSubscriptionRejected is wrapped by the error of a client which the platform
+// rejected: a websocket upgrade answered with a 4xx status other than 408 and
+// 429, or a token renewal which failed because the subscription or the user is
+// gone (the renewal of api/notification2 Service.CreateClient wraps it for a
+// 4xx response other than 408 and 429).
+//
+// A client which met such an error while reconnecting stops: its Err returns
+// the error and its Done channel is closed, and a stream built on it yields the
+// error once. The client cannot recover, because retrying would be refused
+// again. To go on, create the subscription again and use a new client. Network
+// errors, timeouts, certificate errors and 5xx responses do not end a client:
+// it retries them with a back-off.
+var ErrSubscriptionRejected = errors.New("notification2: subscription rejected")
 
 // Subscription is what a client connects with: the token, the name of the
 // consumer, and an optional function which gets a new token when the old one
@@ -313,6 +330,32 @@ func (c *Client) Close() error {
 	return nil
 }
 
+// Err returns the error for which the client stopped on its own, which wraps
+// [ErrSubscriptionRejected], or nil while the client runs and after a Close by
+// the caller. It is set before Done is closed.
+func (c *Client) Err() error {
+	c.mtx.RLock()
+	defer c.mtx.RUnlock()
+	return c.rejected
+}
+
+// Done returns a channel which is closed when the client stops, after a Close
+// or because the platform rejected the subscription (see Err).
+func (c *Client) Done() <-chan struct{} {
+	return c.done
+}
+
+// isRejection reports whether a failed connect ends the client.
+func isRejection(err error) bool {
+	return errors.Is(err, ErrSubscriptionRejected)
+}
+
+// rejectedStatus reports whether the status of a websocket handshake answer is
+// a definite rejection: a 4xx status other than 408 and 429.
+func rejectedStatus(code int) bool {
+	return code >= 400 && code < 500 && code != http.StatusRequestTimeout && code != http.StatusTooManyRequests
+}
+
 // isClosed reports whether Close was called.
 func (c *Client) isClosed() bool {
 	select {
@@ -387,14 +430,23 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 
 	if connector != nil {
 		// The token in the URL is the credential of this endpoint
-		ws, _, err := connector.DialWebsocket(ctxhelpers.WithNoAuth(ctx, true), c.URL(false), nil) //nolint:bodyclose // a websocket handshake response has no body to close
-		return ws, err
+		ws, resp, err := connector.DialWebsocket(ctxhelpers.WithNoAuth(ctx, true), c.URL(false), nil) //nolint:bodyclose // a websocket handshake response has no body to close
+		return ws, rejectedUpgrade(resp, err)
 	}
 	if dialer == nil {
 		return nil, ErrMissingDialer
 	}
-	ws, _, err := dialer.DialContext(ctx, c.URL(false), nil)
-	return ws, err
+	ws, resp, err := dialer.DialContext(ctx, c.URL(false), nil) //nolint:bodyclose // a websocket handshake response has no body to close
+	return ws, rejectedUpgrade(resp, err)
+}
+
+// rejectedUpgrade wraps ErrSubscriptionRejected into the error of a handshake
+// which the server answered with a rejecting status.
+func rejectedUpgrade(resp *http.Response, err error) error {
+	if err != nil && resp != nil && rejectedStatus(resp.StatusCode) {
+		return fmt.Errorf("%w: the websocket upgrade was answered with status %d: %w", ErrSubscriptionRejected, resp.StatusCode, err)
+	}
+	return err
 }
 
 func (c *Client) reconnect() error {
@@ -413,6 +465,17 @@ func (c *Client) reconnect() error {
 		err := c.connect(c.connectionContext())
 
 		if err != nil {
+			if isRejection(err) {
+				// Retrying would be refused again: stop the client and tell why.
+				c.log().Warn("Subscription rejected, giving up", "err", err)
+				c.mtx.Lock()
+				if !c.isClosed() {
+					c.rejected = err
+				}
+				c.mtx.Unlock()
+				_ = c.Close()
+				return err
+			}
 			c.log().Warn("Failed to connect", "err", err)
 			interval = int64(math.Min(float64(MaximumRetryInterval), RetryBackoffFactor*float64(interval)))
 			continue

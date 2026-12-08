@@ -18,7 +18,7 @@ import (
 // that the SDK's token-renewal path can parse it without panicking.  The
 // signature segment is a fixed dummy value because the SDK only does
 // ParseUnverified.
-func fakeNotification2Token(body json.RawMessage) string {
+func fakeNotification2Token(body json.RawMessage, lifetime time.Duration) string {
 	var req struct {
 		Subscriber   string `json:"subscriber"`
 		Subscription string `json:"subscription"`
@@ -42,7 +42,7 @@ func fakeNotification2Token(body json.RawMessage) string {
 		"topic":  "t12345/" + req.Subscription,
 		"shared": sharedStr,
 		"iat":    now,
-		"exp":    now + 3600,
+		"exp":    now + int64(lifetime.Seconds()),
 	})
 	return header + "." + base64.RawURLEncoding.EncodeToString(payload) + ".dummy-sig"
 }
@@ -223,9 +223,13 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 	if strings.HasPrefix(r.URL.Path, "/notification2/token") {
 		switch r.Method {
 		case http.MethodPost:
+			if status := fs.Notification2.nextTokenFault(); status != 0 {
+				writeError(w, status, "notification2/subscriptionNotFound", "injected token failure")
+				return
+			}
 			body, _ := readBody(r)
 			resp := marshalJSON(map[string]any{
-				"token": fakeNotification2Token(body),
+				"token": fakeNotification2Token(body, fs.Notification2.lifetime()),
 			})
 			writeJSON(w, http.StatusOK, resp)
 		default:
