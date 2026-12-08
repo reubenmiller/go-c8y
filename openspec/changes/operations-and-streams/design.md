@@ -82,6 +82,8 @@ func (s OperationStatus) IsTerminal() bool // SUCCESSFUL or FAILED
 - New methods: `Client.Err() error` (the rejection error, nil while running and after a `Close` by the caller) and `Client.Done() <-chan struct{}` (closed when the client stops for either reason). `c.done` exists; `Done` returns it.
 - Everything else keeps retrying with the back-off of today: network errors, a 5xx, a timeout, a certificate error (`core.IsTemporary` is not used, because it calls a certificate error permanent and that should not end a stream that has run before).
 
+Implementation note (7f): the error of a failed upgrade is an unexported `upgradeError` whose text is the text of the dial error and whose `Is` matches `ErrSubscriptionRejected` for a rejecting status. The first connect therefore returns the error it always returned (`websocket: bad handshake`; the CLI offline test `handshake_errors.yaml` pins the v2.59.0 text), and `errors.Is(err, ErrSubscriptionRejected)` is true for it. Only `reconnect` builds the error that names the status and that `Client.Err()` returns. A small `Client.Logger()` lets `StreamClient` log a failed unsubscribe with the logger of the client, as `SubscribeStream` did, and a client that already stopped logs neither the failed unsubscribe nor a second close of the websocket.
+
 ### D5 StreamClient
 
 ```go

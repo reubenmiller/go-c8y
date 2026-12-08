@@ -78,6 +78,9 @@ type Stream[T any] struct {
 
 // NewStream creates a new typed stream from a Notification 2.0 subscription.
 // The transform function converts each Message to the desired type T.
+// When the client stops because the platform rejected the subscription, Items
+// yields the error of Client.Err once (it wraps ErrSubscriptionRejected) and
+// Err returns it.
 // The cleanup function is called when Close() is invoked for explicit resource cleanup.
 // opt filters and limits the stream. A message which opt.Actions drops is not
 // acknowledged (see AcknowledgeMessage).
@@ -92,12 +95,17 @@ func NewStream[T any](
 	cleanup func(),
 	opt stream.Options,
 ) *Stream[T] {
+	var cause func() error
+	if client != nil {
+		cause = client.Err
+	}
 	return &Stream[T]{
 		client: client,
 		Stream: stream.New(stream.Config[T]{
 			Ctx:     ctx,
 			Source:  stream.Chan(messages, transform),
 			Cleanup: cleanup,
+			Cause:   cause,
 			Options: opt,
 		}),
 	}
