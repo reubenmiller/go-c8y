@@ -20,7 +20,7 @@ func apiError(code int, retryAfter string) error {
 }
 
 func TestResendable(t *testing.T) {
-	batchInner := apiError(500, "").(core.Error)
+	batchInner := core.Error{Code: 500}
 	dial := &net.OpError{Op: "dial", Err: errors.New("connection refused")}
 	read := &net.OpError{Op: "read", Err: errors.New("connection reset by peer")}
 	tests := []struct {
