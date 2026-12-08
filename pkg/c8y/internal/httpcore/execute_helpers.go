@@ -16,6 +16,13 @@ import (
 // deferred builds the request in dry-run mode, so all parameters (including
 // resolved IDs) can be inspected, and returns a result that runs exec later.
 func deferred[T any](ctx context.Context, req *TryRequest, doNotParse bool, meta map[string]any, exec func(context.Context) op.Result[T]) op.Result[T] {
+	// An empty id fails now: the preview below would report the request to
+	// a dry-run handler (core.ErrEmptyID).
+	if err := req.validate(); err != nil {
+		result := FailedBefore[T](err)
+		mergeMeta(&result, meta)
+		return result
+	}
 	dryRunCtx := ctxhelpers.WithDryRun(ctx, true)
 	req.ApplyContextRequestOptions(dryRunCtx)
 	r := req.Request.SetContext(dryRunCtx)

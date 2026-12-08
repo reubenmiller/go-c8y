@@ -151,6 +151,17 @@ func TestEmptyID_Scenarios(t *testing.T) {
 		assert.Zero(t, requests.Load())
 	})
 
+	t.Run("deferred execution reports nothing", func(t *testing.T) {
+		before := reported.Load()
+		ctx := WithDryRunHandler(WithDeferredExecution(context.Background(), true), func(*http.Request) { reported.Add(1) })
+		result := c.Events.Delete(ctx, "", events.DeleteOptions{})
+		assert.ErrorIs(t, result.Err, core.ErrEmptyID)
+		assert.Equal(t, op.StatusFailed, result.Status)
+		assert.Equal(t, before, reported.Load(), "the preview of a deferred call is not reported")
+		assert.ErrorIs(t, result.Execute(context.Background()).Err, core.ErrEmptyID)
+		assert.Zero(t, requests.Load())
+	})
+
 	t.Run("get with a blank id", func(t *testing.T) {
 		result := c.Alarms.Get(context.Background(), " ", alarms.GetOptions{})
 		require.Error(t, result.Err)
