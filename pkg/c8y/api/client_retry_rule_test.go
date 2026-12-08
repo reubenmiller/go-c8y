@@ -267,7 +267,7 @@ func TestRetryRule_OptInRetriesPost(t *testing.T) {
 	assert.Equal(t, 2, n)
 }
 
-// A cancelled context stops the retries of an idempotent request.
+// A canceled context stops the retries of an idempotent request.
 func TestRetryRule_CancelledContextIsNotRetried(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	srv.Close()

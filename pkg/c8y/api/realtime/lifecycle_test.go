@@ -220,7 +220,7 @@ func TestSubscribeCloseCycles_LeaveNoGoroutine(t *testing.T) {
 	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
-// 200 runs of cancelling the context of a multi-pattern stream (whose forwarders
+// 200 runs of canceling the context of a multi-pattern stream (whose forwarders
 // close the merged channel because of the cancellation) always yield
 // context.Canceled once.
 func TestStream_ContextCancelled_YieldsCanceledOnce(t *testing.T) {

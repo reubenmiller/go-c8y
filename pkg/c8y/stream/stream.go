@@ -102,7 +102,7 @@ type core struct {
 	delivered   atomic.Int64
 
 	// closed is closed by Close, before the cleanup runs, so that a consumer
-	// which wakes up sees a Close and not a cancelled context.
+	// which wakes up sees a Close and not a canceled context.
 	closed    chan struct{}
 	closeOnce sync.Once
 
@@ -114,7 +114,7 @@ type core struct {
 
 // Stream delivers the messages of a subscription as typed values.
 //
-// Close ends the stream without an error, a cancelled context ends it with the
+// Close ends the stream without an error, a canceled context ends it with the
 // error of the context, and a client which stopped for good ends it with the
 // error of the client. Items yields that error once, then ends, and Err returns
 // it. Close is idempotent and safe to call from any goroutine. Items and
@@ -153,7 +153,7 @@ func New[T any](cfg Config[T]) *Stream[T] {
 }
 
 // ctxErr is the error of the caller's context, or of the context of the stream
-// (cancelled by Close).
+// (canceled by Close).
 func (s *core) ctxErr() error {
 	if err := s.parent.Err(); err != nil {
 		return err
@@ -218,14 +218,14 @@ func (s *core) step() (raw any, err error, ok bool) {
 		return nil, err, true
 	}
 	for {
-		// Order matters: a Close wins over a cancelled context (Close cancels it
+		// Order matters: a Close wins over a canceled context (Close cancels it
 		// too), and the context wins over a channel which the cancellation
 		// closed.
 		if s.isClosed() {
 			return nil, nil, false
 		}
 		if err := s.ctxErr(); err != nil {
-			// A Close which landed after the check above cancelled the context:
+			// A Close which landed after the check above canceled the context:
 			// Close closes s.closed first, so it is visible here.
 			if s.isClosed() {
 				return nil, nil, false
@@ -244,7 +244,7 @@ func (s *core) step() (raw any, err error, ok bool) {
 			return nil, nil, false
 		}
 		if err := s.ctxErr(); err != nil {
-			// A Close which landed after the check above cancelled the context:
+			// A Close which landed after the check above canceled the context:
 			// Close closes s.closed first, so it is visible here.
 			if s.isClosed() {
 				return nil, nil, false
@@ -348,7 +348,7 @@ func (s *core) close() error {
 
 // Documents reads the stream as JSON documents (see op.DocumentSource), with
 // the same options as Items, until the subscription ends or MaxMessages
-// documents were read, then closes the stream. A cancelled context ends it
+// documents were read, then closes the stream. A canceled context ends it
 // normally, without an error.
 //
 // Not inlined, see pkg/c8y/internal/compilecost.

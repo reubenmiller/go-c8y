@@ -615,7 +615,7 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 //
 // A failed unsubscribe is logged with the logger of the client (not when the
 // client already stopped). Close the
-// stream to unsubscribe and close the client; cancelling ctx stops
+// stream to unsubscribe and close the client; canceling ctx stops
 // the stream too. When the client stops because the platform rejected the
 // subscription (see [notification2.ErrSubscriptionRejected]), Items yields the
 // error once and the stream ends. Create the subscription again and call

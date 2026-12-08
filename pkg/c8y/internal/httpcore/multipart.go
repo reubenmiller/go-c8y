@@ -16,7 +16,7 @@ import (
 
 func NewMultiPartFileFields(opt core.UploadFileOptions) []*resty.MultipartField {
 	if opt.IsZero() {
-		// Defence in depth: an upload method checks this first, so a method
+		// Defense in depth: an upload method checks this first, so a method
 		// that forgets fails the request instead of panicking
 		opt.Reader = core.ReaderError{Err: core.ErrNoUploadSource}
 	}
@@ -76,7 +76,7 @@ func NewMultiPartFileFields(opt core.UploadFileOptions) []*resty.MultipartField 
 
 func NewMultiPartFile(opt core.UploadFileOptions) []*resty.MultipartField {
 	if opt.IsZero() {
-		// Defence in depth: an upload method checks this first, so a method
+		// Defense in depth: an upload method checks this first, so a method
 		// that forgets fails the request instead of panicking
 		opt.Reader = core.ReaderError{Err: core.ErrNoUploadSource}
 	}

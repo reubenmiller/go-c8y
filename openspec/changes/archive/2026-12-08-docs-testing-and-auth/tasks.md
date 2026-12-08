@@ -12,14 +12,14 @@ This change is last in round 7 (openspec/config.yaml). 7g can start, and be revi
 
 ## 7h. Godoc, Examples, docs layout (SDK PR 7h, size M; lands last)
 
-- [ ] 7h.1 The first-word rule in `TestAPISurfaceRules_Docs` with a negative fixture, and the 56 comment fixes (comment text only) (design.md D6)
-- [ ] 7h.2 tools/scripts/check-doc-snippets.sh in `task check-docs`, checked once against a package doc with an unused variable; fix the `pkg/c8y/api` doc loop (doc.go:26) and every block it reports
-- [ ] 7h.3 One comment per `api.Client` service field, grouped by area; remove the `ContextService` lines (client.go:170, :732); document `ClientOptions.Transport` (client.go:279)
-- [ ] 7h.4 Examples with hidden `TestExample` for devices, devicegroups, binaries, tenants/tenantoptions, usergroups, microservices, identity, devices/registration, notification2 and remoteaccess/configurations (design.md D7); README "Examples" list
-- [ ] 7h.5 Move the maintainer documents to docs/maintainers/ with `git mv`; update the coverage generator path, README, docs/, openspec/config.yaml (proposal rule) and links in openspec/changes; replace the docs/V2.md checklist with a link to the README feature list
-- [ ] 7h.6 The small doc fixes of the proposal (Client.Use, Iterator.Err, pagination example error check, devices alias docs naming the fields that matter, measurements `Revert` comment, `op.IgnoreStatusCodes` and `HTTPStatus` of lookup failures, the "the CLI" remark of microservices/loggers.Set, the core artifacts pseudo-example, misspell with `-locale US`, the README import path line, the `spec` package doc)
-- [ ] 7h.7 Offline tests for every scenario of the public-surface delta; `go vet ./...`, `task check-docs`, `task check-examples`, `go test -race ./pkg/...`; CHANGELOG (doc moves)
+- [x] 7h.1 The first-word rule in `TestAPISurfaceRules_Docs` with a negative fixture, and the 56 comment fixes (comment text only) (design.md D6)
+- [x] 7h.2 tools/scripts/check-doc-snippets.sh in `task check-docs`, checked once against a package doc with an unused variable; fix the `pkg/c8y/api` doc loop (doc.go:26) and every block it reports
+- [x] 7h.3 One comment per `api.Client` service field, grouped by area; remove the `ContextService` lines (client.go:170, :732); document `ClientOptions.Transport` (client.go:279)
+- [x] 7h.4 Examples with hidden `TestExample` for devices, devicegroups, binaries, tenants/tenantoptions, usergroups, microservices, identity, devices/registration, notification2 and remoteaccess/configurations (design.md D7); README "Examples" list
+- [x] 7h.5 Move the maintainer documents to docs/maintainers/ with `git mv`; update the coverage generator path, README, docs/, openspec/config.yaml (proposal rule) and links in openspec/changes; replace the docs/V2.md checklist with a link to the README feature list
+- [x] 7h.6 The small doc fixes of the proposal (Client.Use, Iterator.Err, pagination example error check, devices alias docs naming the fields that matter, measurements `Revert` comment, `op.IgnoreStatusCodes` and `HTTPStatus` of lookup failures, the "the CLI" remark of microservices/loggers.Set, the core artifacts pseudo-example, misspell with `-locale US`, the README import path line, the `spec` package doc)
+- [x] 7h.7 Offline tests for every scenario of the public-surface delta; `go vet ./...`, `task check-docs`, `task check-examples`, `go test -race ./pkg/...`; CHANGELOG (doc moves)
 
 ## 7z. Close
 
-- [ ] 7z.4 7g and 7h merged; archive this change (auth-constructors becomes a main spec); then prepare-v2-release task 4.4 (tag v2.0.0) is the maintainer's decision
+- [x] 7z.4 7g and 7h merged; archive this change (auth-constructors becomes a main spec); then prepare-v2-release task 4.4 (tag v2.0.0) is the maintainer's decision

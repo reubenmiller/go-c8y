@@ -27,7 +27,7 @@ func ExampleIterator() {
 		}
 	}
 
-	// Walk every event, two per request.
+	// Walk every managed object of the type, two per request.
 	count := 0
 	opts := managedobjects.ListOptions{Type: "example_Sensor", PaginationOptions: pagination.PaginationOptions{PageSize: 2}}
 	for _, err := range client.ManagedObjects.ListAll(ctx, opts).Items() {
@@ -42,7 +42,11 @@ func ExampleIterator() {
 	// Stop after three items.
 	opts.MaxItems = 3
 	count = 0
-	for range client.ManagedObjects.ListAll(ctx, opts).Items() {
+	for _, err := range client.ManagedObjects.ListAll(ctx, opts).Items() {
+		if err != nil {
+			fmt.Println("error:", err)
+			return
+		}
 		count++
 	}
 	fmt.Println("limited:", count)

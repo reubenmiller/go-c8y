@@ -4,6 +4,26 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Godoc, Examples and docs layout
+
+Part 7h of the change `openspec/changes/docs-testing-and-auth` (round 7, the last part). It changes comments, documents, tests and examples. No exported identifier is added, renamed or removed, and no request changes. The CLI (go-c8y-cli v3) needs no code change.
+
+* Docs: every doc comment of an exported declaration starts with its name (72 comments fixed, comment text only). `TestAPISurfaceRules_Docs` enforces it, with a negative fixture. A type may start with `A`, `An` or `The`.
+* Docs: the code blocks of every package doc are type-checked by `tools/scripts/check-doc-snippets.sh`, which `task check-docs` and CI run. It found a loop in the package doc of `pkg/c8y/api` that did not compile when copied (`err` was not used), and a few more blocks, which are fixed. A block which is not Go starts with the line `// not Go`.
+* Docs: every service field of `api.Client` has a one-line comment, grouped by area, and the dead `ContextService` lines are gone. `ClientOptions.Transport` says what the client does with a transport you give it (TLS settings, `Close`, middleware). `Client.Use`, `Iterator.Err`, the `devices` option aliases, `Result.HTTPStatus`, `op.IgnoreStatusCodes`, the `measurements` `Revert` option, the package docs of `artifact` and `spec`, and the README install section are corrected or extended.
+* Examples: runnable `Example` functions, each with a hidden `TestExample` against the fake server, for devices, device groups, binaries, tenant options, user groups, microservices, identity, device registration, Notification 2.0 subscriptions and tokens, and remote access configurations. The README "Examples" list links them.
+* Moved (documents): the maintainer documents are in `docs/maintainers/` now. Links in the README, the docs, the generated file headers and the openspec files follow. The status checklist of `docs/V2.md` is replaced by a link to the README feature list.
+* Lint: `misspell` uses the US locale (`.golangci.yml`).
+
+| Before | After |
+|---|---|
+| `docs/assessment.md` | `docs/maintainers/assessment.md` |
+| `docs/V2_STABILIZATION_REVIEW.md` | `docs/maintainers/V2_STABILIZATION_REVIEW.md` |
+| `docs/API_GEN.md` | `docs/maintainers/API_GEN.md` |
+| `docs/API_GEN_DECISIONS.md` | `docs/maintainers/API_GEN_DECISIONS.md` |
+| `docs/FAKESERVER_COVERAGE.md` | `docs/maintainers/FAKESERVER_COVERAGE.md` (`TestFakeServerCoverage` writes the new path) |
+| `docs/IMPLEMENTATION_PATTERNS.md` | `docs/maintainers/IMPLEMENTATION_PATTERNS.md` |
+
 ### Auth constructors, testing guide and request template
 
 Part 7g of the change `openspec/changes/docs-testing-and-auth` (round 7, question Q4 answered (a)). All of it is additive, except one log message that is no longer written for a local test server.

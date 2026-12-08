@@ -15,7 +15,7 @@ func newTestStream(ctx context.Context, messages <-chan *Message, cleanup func()
 }
 
 // Closing a stream ends Items without an error (it used to yield
-// context.Canceled), and cancelling the context yields the error once.
+// context.Canceled), and canceling the context yields the error once.
 func TestStream_CloseAndContext(t *testing.T) {
 	for i := 0; i < 200; i++ {
 		ctx, cancel := context.WithCancel(context.Background())

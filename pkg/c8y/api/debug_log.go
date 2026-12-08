@@ -28,9 +28,9 @@ func (c *Client) debugLogger() *slog.Logger {
 
 // debugLogMiddleware returns a response middleware that logs the request and
 // the response through the Logger at debug level, as the records "request" and
-// "response". When sanitise is true, sensitive headers (Authorization, Cookie,
+// "response". When sanitize is true, sensitive headers (Authorization, Cookie,
 // etc.) are redacted.
-func debugLogMiddleware(logger *slog.Logger, sanitise bool) func(*resty.Client, *resty.Response) error {
+func debugLogMiddleware(logger *slog.Logger, sanitize bool) func(*resty.Client, *resty.Response) error {
 	return func(client *resty.Client, resp *resty.Response) error {
 		ctx := resp.Request.Context()
 		if !logger.Enabled(ctx, slog.LevelDebug) {
@@ -52,7 +52,7 @@ func debugLogMiddleware(logger *slog.Logger, sanitise bool) func(*resty.Client, 
 			reqAttrs = append(reqAttrs, slog.Any("client_certs", certs))
 		}
 		reqHeaders := req.Header
-		if sanitise {
+		if sanitize {
 			reqHeaders = sanitiseHeaders(req.Header)
 		}
 		reqAttrs = append(reqAttrs,
@@ -62,7 +62,7 @@ func debugLogMiddleware(logger *slog.Logger, sanitise bool) func(*resty.Client, 
 		logger.LogAttrs(ctx, slog.LevelDebug, "request", reqAttrs...)
 
 		respHeaders := resp.Header()
-		if sanitise {
+		if sanitize {
 			respHeaders = sanitiseHeaders(respHeaders)
 		}
 		respAttrs := []slog.Attr{
@@ -141,7 +141,7 @@ func clientCertAttrs(client *resty.Client) []string {
 func debugRequestBody(resp *resty.Response, req *http.Request) string {
 	contentType := req.Header.Get("Content-Type")
 	if strings.Contains(strings.ToLower(contentType), "multipart/form-data") {
-		// resty serialises multipart into a *bytes.Buffer and passes it to
+		// resty serializes multipart into a *bytes.Buffer and passes it to
 		// http.NewRequestWithContext, which sets GetBody automatically.
 		// backToBufPool (unlike releaseBuffer) does NOT call Reset(), so the
 		// captured byte slice remains valid after the transport has drained Body.
@@ -221,7 +221,7 @@ func debugTextRequestBody(body any, contentType string) string {
 func debugResponseBody(resp *resty.Response) string {
 	respBytes := resp.Bytes()
 	// If resty auto-unmarshaled the body into Result/ResultError, bodyBytes is
-	// consumed. Fall back to marshalling the parsed struct so the debug output
+	// consumed. Fall back to marshaling the parsed struct so the debug output
 	// is still useful.
 	if len(respBytes) == 0 && resp.IsRead {
 		var data any

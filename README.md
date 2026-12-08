@@ -15,6 +15,8 @@ Unofficial Go client for the [Cumulocity](https://cumulocity.com/api/core/) REST
 go get github.com/reubenmiller/go-c8y/v2
 ```
 
+The module path has no package of its own. Import the packages below it: `github.com/reubenmiller/go-c8y/v2/pkg/c8y/api` is the client, and each service has a package under `pkg/c8y/api` (for example `.../pkg/c8y/api/alarms`).
+
 ## Quick start
 
 Set the connection details as environment variables:

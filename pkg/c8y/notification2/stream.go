@@ -47,7 +47,7 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 // While the subscription will eventually be cleaned up when the context times out,
 // defer stream.Close() ensures immediate cleanup when your code exits early.
 // Close never waits for the consumer, is idempotent and safe to call from any
-// goroutine. Close ends Items without an error; a cancelled context ends it with
+// goroutine. Close ends Items without an error; a canceled context ends it with
 // the error of the context.
 //
 //	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

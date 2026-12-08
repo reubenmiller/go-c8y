@@ -183,7 +183,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 	body any,
 ) op.Result[jsonmodels.ManagedObject] {
 
-	// Initialise state
+	// Initialize state
 	state := &externalIDState{
 		externalID:     externalID,
 		externalIDType: externalIDType,

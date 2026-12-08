@@ -23,4 +23,4 @@ This change is third in round 7 (openspec/config.yaml). It starts after the name
 
 ## 7z. Close
 
-- [ ] 7z.3 The PRs of 7e and 7f merged (or moved to the roadmap with Q4 (c)); archive this change; operation-wait becomes a main spec
+- [x] 7z.3 The PRs of 7e and 7f merged (or moved to the roadmap with Q4 (c)); archive this change; operation-wait becomes a main spec

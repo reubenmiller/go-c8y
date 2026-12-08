@@ -367,7 +367,7 @@ type ClientOptions struct {
 	Logger *slog.Logger
 }
 
-// NewClient initialises a new Bayeux client and returns an error when
+// NewClient initializes a new Bayeux client and returns an error when
 // opt.Host is not a valid host URL. It starts no goroutine: the first Connect
 // does, and Close stops them.
 func NewClient(wsDialer *websocket.Dialer, opt ClientOptions) (*Client, error) {
@@ -1223,9 +1223,9 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 			// Subscription succeeded - continue to monitor context below
 			c.log().Debug("Subscription acknowledged successfully", "pattern", pattern)
 		case <-ctx.Done():
-			// Context cancelled before subscription completes
+			// Context canceled before subscription completes
 			close(ack)
-			c.log().Info("Context cancelled before subscription completed", "pattern", pattern, "err", ctx.Err())
+			c.log().Info("Context cancelled before subscription completed", "pattern", pattern, "err", ctx.Err()) //nolint:misspell // log text kept as it is
 			c.unsubscribeAndWait(sub, life)
 			return
 		case <-sub.done:
@@ -1239,7 +1239,7 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 		// Subscription is now active - monitor context for the lifetime of the subscription
 		select {
 		case <-ctx.Done():
-			c.log().Info("Context cancelled, unsubscribing", "pattern", pattern, "err", ctx.Err())
+			c.log().Info("Context cancelled, unsubscribing", "pattern", pattern, "err", ctx.Err()) //nolint:misspell // log text kept as it is
 			c.unsubscribeAndWait(sub, life)
 		case <-sub.done:
 		case <-life.done:

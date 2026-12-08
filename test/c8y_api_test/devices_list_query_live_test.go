@@ -23,7 +23,7 @@ import (
 // It needs a real tenant (the fake server does not model the combination), so
 // it runs in the test-live job only.
 func TestLive_DevicesList_QueryCombinedWithFilters(t *testing.T) {
-	testcore.SkipOffline(t, "the platform behaviour of q with type, fragmentType and text needs a live tenant")
+	testcore.SkipOffline(t, "the platform behavior of q with type, fragmentType and text needs a live tenant")
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 

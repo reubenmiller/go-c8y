@@ -258,7 +258,7 @@ func (s *Service) document(ctx context.Context, opt CreateOptions) (any, map[str
 }
 
 // buildAlarmBody resolves the source device from CreateOptions and builds the
-// alarm request body as JSON from the typed fields. It returns the marshalled
+// alarm request body as JSON from the typed fields. It returns the marshaled
 // body, resolver metadata (e.g. the resolved source id/name), whether a failure
 // is retryable (only a failed lookup of the source can be) and any error
 // encountered.

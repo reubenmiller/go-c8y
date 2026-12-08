@@ -23,7 +23,7 @@ func newTestStream(ctx context.Context, messages <-chan string, cause func() err
 	})
 }
 
-// A cancelled context yields its error exactly once, whichever case of the
+// A canceled context yields its error exactly once, whichever case of the
 // select Go would pick, also when the sender closes the channel because of the
 // cancellation.
 func TestContextCancelled_YieldsErrorOnce(t *testing.T) {
@@ -223,7 +223,7 @@ func (h *hookCtx) Err() error {
 }
 
 // A Close which lands between the isClosed check and the ctxErr call at the top
-// of the loop ends the stream without the error of the context it cancelled.
+// of the loop ends the stream without the error of the context it canceled.
 func TestClose_BetweenChecks_LoopTop_EndsWithoutError(t *testing.T) {
 	hc := &hookCtx{Context: context.Background(), n: 1}
 	s := newTestStream(hc, make(chan string), nil, nil)

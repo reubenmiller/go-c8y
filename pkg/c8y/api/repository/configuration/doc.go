@@ -30,5 +30,5 @@
 // A reference is an id or a resolver form: "name:<name>", "name:<name>:<configurationType>"
 // or "query:<filter>". ListOptions filters by name, configuration type, device
 // type and description, adds a raw Query filter, an OrderBy (or no order with
-// Unordered), and honours the pagination Strategy of ListAll.
+// Unordered), and honors the pagination Strategy of ListAll.
 package configuration

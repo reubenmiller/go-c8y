@@ -186,16 +186,26 @@ func (s *Service) findB(opt FindOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// CreateOptions are the options to create a device (see managedobjects.CreateOptions).
+// CreateOptions are the options to create a device. It is
+// managedobjects.CreateOptions: Name and Type set their keys, Fragments are
+// merged under their keys, and Body is the base document which the other
+// fields are applied over. Service.GetOrCreate adds the c8y_IsDevice fragment.
 type CreateOptions = managedobjects.CreateOptions
 
-// GetOptions are the options to get a device (see managedobjects.GetOptions).
+// GetOptions are the options to get a device. It is managedobjects.GetOptions:
+// WithParents, WithChildren, WithChildrenCount, SkipChildrenNames,
+// WithLatestValues and WithGroups say what to return besides the device.
 type GetOptions = managedobjects.GetOptions
 
-// UpdateOptions are the options to update a device (see managedobjects.UpdateOptions).
+// UpdateOptions are the options to update a device. It is
+// managedobjects.UpdateOptions: only the fields which are set (Name, Type,
+// Fragments, and the keys of Body) are changed.
 type UpdateOptions = managedobjects.UpdateOptions
 
-// DeleteOptions are the options to delete a device (see managedobjects.DeleteOptions).
+// DeleteOptions are the options to delete a device. It is
+// managedobjects.DeleteOptions: Cascade deletes the hierarchy of the device,
+// ForceCascade does so without checking the type, and WithDeviceUser deletes
+// the credentials of the device too.
 type DeleteOptions = managedobjects.DeleteOptions
 
 // Create creates a new managed object. With only opt.Body set, the request body

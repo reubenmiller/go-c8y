@@ -86,7 +86,7 @@ type SetOptions struct {
 
 // Set configures the log level of a logger by POSTing the given body (opt.Body, e.g.
 // {"configuredLevel":"DEBUG"}). Passing {"configuredLevel":null} resets the
-// logger to its default level (the CLI delete command). The endpoint returns no
+// logger to its default level. The endpoint returns no
 // body on success.
 func (s *Service) Set(ctx context.Context, name string, loggerName string, opt SetOptions) op.Result[jsonmodels.MicroserviceLogger] {
 	return httpcore.Execute(ctx, s.setB(name, loggerName, opt.Body), jsonmodels.NewMicroserviceLogger)

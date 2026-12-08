@@ -46,7 +46,7 @@ type Service struct {
 
 // Log returns the logger of the client (ClientOptions.Logger), or the default
 // logger when none was given. The default is read on every call, so a later
-// slog.SetDefault is honoured.
+// slog.SetDefault is honored.
 func (s *Service) Log() *slog.Logger {
 	if s != nil && s.Logger != nil {
 		return s.Logger

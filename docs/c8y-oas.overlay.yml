@@ -107,6 +107,11 @@ resources:
               an id or a resolver form (name:, ext:, query:).
           revert:
             tag: revert # v1 parity: always emitted, even when false
+            doc: |-
+              Revert sets the order of the results of a range query (with DateFrom or
+              DateTo): true gives the newest measurements first, false the oldest first.
+              The parameter is always sent, also when false, so the default is the oldest
+              first (v1 behavior).
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions

@@ -180,7 +180,7 @@ func getEndpoint(host string, subscription Subscription) (*url.URL, error) {
 	return c8yHost, nil
 }
 
-// NewClient initialises a new notification2 client used to subscribe to
+// NewClient initializes a new notification2 client used to subscribe to
 // realtime notifications from Cumulocity. It returns an error when host is invalid.
 func NewClient(host string, wsDialer *websocket.Dialer, subscription Subscription, options ConnectionOptions) (*Client, error) {
 	endpoint, err := getEndpoint(host, subscription)

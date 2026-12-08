@@ -336,7 +336,7 @@ type ClientOptions struct {
 	// recommended. Websockets can be set differently with Websocket.
 	InsecureSkipVerify bool
 
-	// Websocket sets the TLS, proxy, handshake timeout and dry-run behaviour of
+	// Websocket sets the TLS, proxy, handshake timeout and dry-run behavior of
 	// the websocket connections (realtime, notification2, remote access), which
 	// by default follow the HTTP transport. See [WebsocketOptions].
 	Websocket WebsocketOptions

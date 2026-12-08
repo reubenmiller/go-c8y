@@ -94,7 +94,7 @@ func (s Scoped[T]) first(ctx context.Context, query, label, source string, meta 
 
 // queryNotFoundError is the error of a "query:" reference which matches nothing.
 // It keeps the plain message such a reference has always reported, while
-// [core.IsNotFound] recognises it as a 404 like the not found error of a name.
+// [core.IsNotFound] recognizes it as a 404 like the not found error of a name.
 type queryNotFoundError struct {
 	msg string
 	err *core.Error
