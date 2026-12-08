@@ -239,7 +239,7 @@ func Test_SoftwareVersionResolver_Errors(t *testing.T) {
 			softwareversions.GetOptions{},
 		)
 		assert.Error(t, result.Err)
-		assert.Contains(t, result.Err.Error(), "cannot be empty")
+		assert.Contains(t, result.Err.Error(), "empty identifier")
 	})
 
 	t.Run("version not found", func(t *testing.T) {

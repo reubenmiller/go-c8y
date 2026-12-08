@@ -46,7 +46,7 @@ const defaultExternalIDType = "c8y_Serial"
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
 		if ref == "" {
-			return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("the reference of the managed object to get or create is empty"), false)
+			return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("%w: the reference of the managed object to get or create is empty", core.ErrEmptyID), false)
 		}
 		body, err := opt.Document()
 		if err != nil {

@@ -3,7 +3,9 @@ package dtm
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
@@ -81,8 +83,8 @@ type GetDefinitionOptions struct {
 
 // Get returns the definition with the given identifier.
 func (s *DefinitionService) Get(ctx context.Context, identifier string, opt GetDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
-	if identifier == "" {
-		return op.Failed[jsonmodels.DigitalTwinDefinition](fmt.Errorf("empty definition identifier"), false)
+	if strings.TrimSpace(identifier) == "" {
+		return op.Failed[jsonmodels.DigitalTwinDefinition](core.EmptyReference("definition identifier"), false)
 	}
 	if s.kind != KindProperties {
 		opt.ApplicableTo = ""

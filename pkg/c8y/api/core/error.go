@@ -20,6 +20,29 @@ import (
 // use errors.Is to fall back to it.
 var ErrNoAuth2Provider = errors.New("no external oauth2 provider configured")
 
+// ErrEmptyID is the error of a request which was not sent because an
+// identity it needs is empty: a blank path parameter (a service method called
+// with an empty id), a path which still holds an unresolved {name} placeholder,
+// or an empty reference which a resolver was asked to look up. Match it with
+// errors.Is. It is never temporary (see IsTemporary), so sending the same call
+// again fails the same way.
+var ErrEmptyID = errors.New("empty id")
+
+// EmptyReference returns the error of a resolver for an empty reference of
+// what ("device reference", "role reference"): its text is "empty <what>" and
+// errors.Is(err, ErrEmptyID) is true.
+func EmptyReference(what string) error {
+	return emptyReferenceError("empty " + what)
+}
+
+// emptyReferenceError is the text of an empty reference which matches ErrEmptyID.
+type emptyReferenceError string
+
+func (e emptyReferenceError) Error() string { return string(e) }
+
+// Is makes errors.Is(err, ErrEmptyID) true.
+func (e emptyReferenceError) Is(target error) bool { return target == ErrEmptyID }
+
 // circuitOpenError is the type of ErrCircuitOpen.
 type circuitOpenError struct{}
 

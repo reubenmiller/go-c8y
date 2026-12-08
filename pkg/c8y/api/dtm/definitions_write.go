@@ -72,7 +72,7 @@ type AllowedItem struct {
 // definitionKey reads the identifier and contexts from a body.
 func definitionKey(body map[string]any) (string, []string, error) {
 	id, _ := body["identifier"].(string)
-	if id == "" {
+	if strings.TrimSpace(id) == "" {
 		return "", nil, fmt.Errorf("definition identifier is required")
 	}
 	var contexts []string
@@ -128,8 +128,8 @@ type contextsQuery struct {
 // Property definitions are addressed by identifier and opt.Contexts; the
 // other kinds take the identifier from the body, so Update sets it.
 func (s *DefinitionService) Update(ctx context.Context, identifier string, opt UpdateDefinitionOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
-	if identifier == "" {
-		return op.Failed[jsonmodels.DigitalTwinDefinition](fmt.Errorf("empty definition identifier"), false)
+	if strings.TrimSpace(identifier) == "" {
+		return op.Failed[jsonmodels.DigitalTwinDefinition](core.EmptyReference("definition identifier"), false)
 	}
 	m, err := toMap(opt.Body)
 	if err != nil {
@@ -165,8 +165,8 @@ type DeleteDefinitionOptions struct {
 // definition still referenced by another (HTTP 409) returns an error wrapping
 // ErrDefinitionInUse.
 func (s *DefinitionService) Delete(ctx context.Context, identifier string, opt DeleteDefinitionOptions) op.Result[core.NoContent] {
-	if identifier == "" {
-		return op.Failed[core.NoContent](fmt.Errorf("empty definition identifier"), false)
+	if strings.TrimSpace(identifier) == "" {
+		return op.Failed[core.NoContent](core.EmptyReference("definition identifier"), false)
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodDelete).

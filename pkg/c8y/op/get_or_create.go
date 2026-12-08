@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/retryrule"
 )
 
 type contextKey string
@@ -64,20 +65,32 @@ func getElseCreate[T any](
 		return found(existing)
 	}
 	if !errors.Is(err, ErrNotFound) {
-		return failed[T](err)
+		return failedLookup[T](err)
 	}
 	created, err := creator(ctx, obj)
 	if err != nil {
-		return failed[T](err)
+		return failedWrite[T](err)
 	}
 	return WithDuration(Created(created, map[string]any{
 		"key": key,
 	}), time.Since(start)), nil
 }
 
-// failed returns a failed result for err, retryable if err is.
-func failed[T any](err error) (Result[T], error) {
-	return Failed[T](err, isRetryableError(err)), err
+// failedLookup returns the failed result of a lookup (the getter or the
+// finder, a GET): Retryable when sending it again is safe and may succeed
+// (retryrule.Resendable for an idempotent request).
+func failedLookup[T any](err error) (Result[T], error) {
+	return Failed[T](err, retryrule.Resendable(err, true)), err
+}
+
+// failedWrite returns the failed result of a creator or an updater. The helper
+// does not know the method: a create is a POST and an update may be a PUT or
+// a POST, so it assumes the request is not idempotent, which is the safe side.
+// The result is Retryable only when the server did not process the request
+// (429, 503 with Retry-After, open circuit, refused connection), so
+// TryGetOrCreate does not send a create again after a 500.
+func failedWrite[T any](err error) (Result[T], error) {
+	return Failed[T](err, retryrule.Resendable(err, false)), err
 }
 
 // GetOrCreateWithFind uses a find operation instead of get by key
@@ -93,7 +106,7 @@ func GetOrCreateWithFind[T any](
 		// Try to find matching resource
 		found, err := finder(ctx, matcher)
 		if err != nil {
-			return failed[T](err)
+			return failedLookup[T](err)
 		}
 
 		// If found, return first match
@@ -106,7 +119,7 @@ func GetOrCreateWithFind[T any](
 		// Not found, create it
 		created, err := creator(ctx, obj)
 		if err != nil {
-			return failed[T](err)
+			return failedWrite[T](err)
 		}
 
 		return WithDuration(Created(created), time.Since(start)), nil
@@ -186,42 +199,6 @@ func TryGetOrCreate[T any](
 	}
 }
 
-// isRetryableError determines if an error can be retried
-func isRetryableError(err error) bool {
-	if err == nil {
-		return false
-	}
-
-	// Add logic to check for specific retryable errors
-	// For now, consider network errors and 5xx status codes retryable
-	errStr := err.Error()
-
-	// Network/timeout errors
-	if errors.Is(err, context.DeadlineExceeded) ||
-		errors.Is(err, context.Canceled) {
-		return false // Don't retry cancelled/timeout contexts
-	}
-
-	// Check for common retryable patterns
-	retryablePatterns := []string{
-		"connection refused",
-		"connection reset",
-		"timeout",
-		"503",
-		"502",
-		"500",
-		"429", // Rate limit
-	}
-
-	for _, pattern := range retryablePatterns {
-		if contains(errStr, pattern) {
-			return true
-		}
-	}
-
-	return false
-}
-
 // GetOrCreateR is a Result-based get-or-create pattern
 // finder returns (result, found) - if found is true, returns the result
 // creator is only called if finder returns found=false
@@ -248,18 +225,4 @@ func GetOrCreateR[T any](
 	}
 	createResult.Meta["found"] = false
 	return createResult
-}
-
-// contains checks if a string contains a substring
-func contains(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(s) > len(substr) && (s[:len(substr)] == substr || s[len(s)-len(substr):] == substr || findInString(s, substr)))
-}
-
-func findInString(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
-	return false
 }

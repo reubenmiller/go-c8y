@@ -58,8 +58,18 @@ type Result[T any] struct {
 	Err        error  // Error if operation failed
 
 	// Operation characteristics
-	Retryable  bool // A failed request may succeed when sent again (timeout, 429, 5xx, connection failure; see api.IsTemporary)
-	Idempotent bool // Sending the request twice has the effect of sending it once (GET, PUT, DELETE, ...)
+	// Retryable reports whether sending the same request again is safe and may
+	// succeed: a temporary error of an idempotent request, or of any request
+	// the server did not process (429, 503 with Retry-After, an open circuit, a
+	// refused connection). A POST or PATCH that failed with a 5xx or a timeout
+	// is not Retryable, because Cumulocity may have processed it. api.IsTemporary(Err)
+	// gives the plain classification.
+	Retryable bool
+	// Idempotent reports that sending the request twice has the effect of
+	// sending it once (GET, PUT, DELETE, ... and operations made so by
+	// IgnoreNotFound or get-or-create). It is what lets Retryable be true for
+	// a 5xx or a timeout.
+	Idempotent bool
 	Meta       Meta // Additional metadata (collection statistics: see the Meta accessors)
 
 	// Operation tracking

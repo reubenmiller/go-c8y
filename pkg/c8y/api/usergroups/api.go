@@ -108,7 +108,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 func (s *Service) resolveID(ctx context.Context, tenant, ref string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("user group", ref, resolveErr) }()
 	if ref == "" {
-		return "", fmt.Errorf("empty user group reference")
+		return "", core.EmptyReference("user group reference")
 	}
 	scheme, value, hasScheme := strings.Cut(ref, ":")
 	if !hasScheme {

@@ -3,8 +3,11 @@ package op
 import (
 	"context"
 	"errors"
+	"net/http"
 	"reflect"
 	"time"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 )
 
 // UpdateFunc updates an existing resource
@@ -28,7 +31,7 @@ func Upsert[T any](
 		return getElseCreate(ctx, getter, creator, key, obj, start, func(T) (Result[T], error) {
 			updated, err := updater(ctx, obj)
 			if err != nil {
-				return failed[T](err)
+				return failedWrite[T](err)
 			}
 			return WithDuration(Updated(updated, map[string]any{
 				"key": key,
@@ -61,7 +64,7 @@ func UpsertWithMerge[T any](
 
 			updated, err := updater(ctx, merged)
 			if err != nil {
-				return failed[T](err)
+				return failedWrite[T](err)
 			}
 			return WithDuration(Updated(updated, map[string]any{
 				"key":     key,
@@ -99,13 +102,13 @@ func UpsertWithConflictResolution[T any](
 				updated, err := updater(ctx, obj)
 				if err != nil {
 					// Check if it's a conflict error
-					if isConflictError(err) && attempt < maxConflictRetries-1 {
+					if errors.Is(err, core.Error{Code: http.StatusConflict}) && attempt < maxConflictRetries-1 {
 						// Retry with fresh data
 						lastErr = err
 						time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 						continue
 					}
-					return failed[T](err)
+					return failedWrite[T](err)
 				}
 
 				return WithAttempts(WithDuration(Updated(updated, map[string]any{
@@ -116,25 +119,27 @@ func UpsertWithConflictResolution[T any](
 
 			// If error is not "not found", check if retryable
 			if !errors.Is(err, ErrNotFound) {
-				if isRetryableError(err) && attempt < maxConflictRetries-1 {
+				// a timeout of the caller's own context is temporary too, but
+				// another attempt cannot succeed
+				if core.IsTemporary(err) && ctx.Err() == nil && attempt < maxConflictRetries-1 {
 					lastErr = err
 					time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 					continue
 				}
-				return failed[T](err)
+				return failedLookup[T](err)
 			}
 
 			// Resource doesn't exist, create it
 			created, err := creator(ctx, obj)
 			if err != nil {
 				// Check if another process created it (409)
-				if isConflictError(err) && attempt < maxConflictRetries-1 {
+				if errors.Is(err, core.Error{Code: http.StatusConflict}) && attempt < maxConflictRetries-1 {
 					// Retry - it should exist now
 					lastErr = err
 					time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 					continue
 				}
-				return failed[T](err)
+				return failedWrite[T](err)
 			}
 
 			return WithAttempts(WithDuration(Created(created, map[string]any{
@@ -220,11 +225,11 @@ func UpsertWithOptimisticLocking[T any](
 				// Update
 				updated, err := updater(ctx, obj)
 				if err != nil {
-					if isConflictError(err) && attempt < maxRetries-1 {
+					if errors.Is(err, core.Error{Code: http.StatusConflict}) && attempt < maxRetries-1 {
 						time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 						continue
 					}
-					return failed[T](err)
+					return failedWrite[T](err)
 				}
 
 				return WithAttempts(WithDuration(Updated(updated, map[string]any{
@@ -238,11 +243,11 @@ func UpsertWithOptimisticLocking[T any](
 			if errors.Is(err, ErrNotFound) {
 				created, err := creator(ctx, obj)
 				if err != nil {
-					if isConflictError(err) && attempt < maxRetries-1 {
+					if errors.Is(err, core.Error{Code: http.StatusConflict}) && attempt < maxRetries-1 {
 						time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 						continue
 					}
-					return failed[T](err)
+					return failedWrite[T](err)
 				}
 
 				return WithAttempts(WithDuration(Created(created, map[string]any{
@@ -253,26 +258,17 @@ func UpsertWithOptimisticLocking[T any](
 			}
 
 			// Other error
-			if isRetryableError(err) && attempt < maxRetries-1 {
+			if core.IsTemporary(err) && ctx.Err() == nil && attempt < maxRetries-1 {
 				time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 				continue
 			}
 
-			return failed[T](err)
+			return failedLookup[T](err)
 		}
 
 		return Failed[T](errors.New("max retries exceeded"), false),
 			errors.New("max retries exceeded")
 	}
-}
-
-// isConflictError checks if error is a 409 Conflict
-func isConflictError(err error) bool {
-	if err == nil {
-		return false
-	}
-	errStr := err.Error()
-	return contains(errStr, "409") || contains(errStr, "conflict")
 }
 
 // DeltaMerge provides a generic merge function that only updates non-zero fields

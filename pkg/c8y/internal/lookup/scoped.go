@@ -48,7 +48,7 @@ type Scoped[T Item] struct {
 func (s Scoped[T]) ResolveID(ctx context.Context, ref string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup(s.Resource, ref, resolveErr) }()
 	if ref == "" {
-		return "", fmt.Errorf("empty %s reference", s.Resource)
+		return "", core.EmptyReference(s.Resource + " reference")
 	}
 	scheme, value, hasScheme := strings.Cut(ref, ":")
 	if !hasScheme {

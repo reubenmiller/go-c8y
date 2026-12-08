@@ -68,7 +68,7 @@ func main() {
 }
 ```
 
-Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request) and `RequestID` (the `X-Request-ID` response header, when the server sends one).
+Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request: sending it again is safe and may succeed; see the error table below) and `RequestID` (the `X-Request-ID` response header, when the server sends one).
 
 A response which is not 2xx is always an error: `Delete` of something missing returns the 404, `Create` of something that exists returns the 409. To make a call idempotent, say so at the call site: `client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()` (or `.IgnoreConflict()`, or `op.IgnoreStatusCodes(result, 404, 422)` for other statuses). `Result` keeps a small set of methods; the rest are functions of `op` (`op.IsSuccess(result)`, `op.IsDeferred(result)`, `op.Seq(result)`), and the error is the field: `result.Err != nil`, `api.IsNotFound(result.Err)`. A dry run (`api.WithDryRun`) sends nothing and returns a `Skipped` result with no data and `DryRun == true`; mock data needs `api.WithMockResponses`.
 
@@ -133,7 +133,9 @@ What to call to find out what went wrong:
 | Too many requests? | `api.IsRateLimited(err)`; `Error.RetryAfter()` says how long to wait |
 | Did the server fail? | `api.IsServerError(err)` (5xx) |
 | Did it time out? | `api.IsTimeout(err)` (context deadline, network timeout, 408, 504) |
-| Worth sending again? | `api.IsTemporary(err)` (timeouts, 429, 5xx, connection failures; never a canceled context) |
+| Might it work if I wait? | `api.IsTemporary(err)` (timeouts, 429, 5xx, connection failures; never a canceled context) |
+| Is sending the same request again safe? | `result.Retryable`: `IsTemporary` and the request is idempotent (GET, PUT, DELETE) or the server did not process it (429, 503 with `Retry-After`, open circuit, refused connection). A POST or PATCH which failed with a 5xx or a timeout is not `Retryable`: look the resource up first (`GetOrCreate`) |
+| Was an id empty? | `errors.Is(err, api.ErrEmptyID)`: the call failed before any request was sent |
 | Could a name or reference not be resolved? | `api.IsLookupError(err)`, `api.NameNotFound(err)` |
 | Did a reference match more than one resource? | `api.IsAmbiguous(err)` |
 

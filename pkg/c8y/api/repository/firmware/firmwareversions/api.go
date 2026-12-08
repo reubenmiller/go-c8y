@@ -255,8 +255,8 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 	}
 
 	// Validate identifier is not empty
-	if identifier == "" {
-		return "", fmt.Errorf("identifier cannot be empty")
+	if strings.TrimSpace(identifier) == "" {
+		return "", core.EmptyReference("identifier")
 	}
 
 	// Direct ID (no prefix)

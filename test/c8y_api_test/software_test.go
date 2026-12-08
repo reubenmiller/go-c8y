@@ -231,7 +231,7 @@ func Test_SoftwareResolver_Errors(t *testing.T) {
 			softwareitems.GetOptions{},
 		)
 		assert.Error(t, result.Err)
-		assert.Contains(t, result.Err.Error(), "cannot be empty")
+		assert.Contains(t, result.Err.Error(), "empty identifier")
 	})
 
 	t.Run("not found by name", func(t *testing.T) {

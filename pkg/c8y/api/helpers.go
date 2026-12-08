@@ -108,6 +108,12 @@ func IsTemporary(err error) bool {
 // [CircuitBreakerOptions].ResetTimeout ([IsTemporary] is true).
 var ErrCircuitOpen = core.ErrCircuitOpen
 
+// ErrEmptyID is the error of a call which failed before a request was sent
+// because an identity it needs is empty or blank: a path parameter, an
+// unresolved {name} placeholder of the path, or an empty reference. Match it
+// with errors.Is. It is never temporary, so Retryable of the result is false for it.
+var ErrEmptyID = core.ErrEmptyID
+
 // StatusCode returns the HTTP status code carried by err (or an error it
 // wraps). The second result is false when err has no HTTP status, for example
 // a transport failure or a validation error.
