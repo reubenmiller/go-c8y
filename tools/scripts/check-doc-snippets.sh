@@ -60,9 +60,11 @@ while read -r path dir name; do
 done < <(go list -f '{{.ImportPath}} {{.Dir}} {{.Name}}' ./pkg/...)
 
 count=$(find "$work" -name snippet.go | wc -l | tr -d ' ')
+# the package docs hold dozens of blocks: none means that go list or the
+# extraction failed, which must not pass as a clean check
 if [ "$count" = 0 ]; then
-	echo "no package doc code blocks found"
-	exit 0
+	echo "error: no package doc code blocks found" >&2
+	exit 1
 fi
 
 # the documented package import stays only if the block uses it. A block which

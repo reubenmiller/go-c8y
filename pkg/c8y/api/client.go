@@ -354,8 +354,10 @@ type ClientOptions struct {
 	// idle connections. A transport which you give is used as the base: the
 	// middleware of ClientOptions.Middleware wraps it, Close leaves its idle
 	// connections open, and the client replaces the TLSClientConfig of an
-	// *http.Transport with one which holds InsecureSkipVerify only (a
-	// transport of another type keeps its own TLS settings). It is the place for
+	// *http.Transport with one which holds InsecureSkipVerify only. It does the
+	// same through a SetTLSClientConfig(*tls.Config) error method, and for the
+	// transport which a BaseTransport() http.RoundTripper method returns; any
+	// other transport keeps its own TLS settings. It is the place for
 	// a transport which caches, traces (for example otelhttp) or fakes the
 	// platform in a test.
 	Transport http.RoundTripper
