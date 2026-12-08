@@ -25,7 +25,7 @@ func Test_Filename(t *testing.T) {
 		},
 		{
 			// the example of the package doc
-			Filename: "/tmp/my-agent_1.0.0.deb",
+			Filename: "./my-agent_1.0.0.deb",
 			Expected: "my-agent",
 		},
 	}
