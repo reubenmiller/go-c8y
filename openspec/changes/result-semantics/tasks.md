@@ -16,12 +16,12 @@ Round 7 is four changes, in this order: result-semantics, names-types-and-surfac
 
 ## 7b. Totals, retry options, debug log (SDK PR 7b, size S-M)
 
-- [ ] 7b.1 `Meta.TotalElements()` and `TotalPages()` return `(int64, bool)`; `Iterator.TotalCount()` and `TotalPages()` return `(int64, bool)` (one-line methods); update the SDK call sites, the godoc (which option makes the server send the value) and docs/API_DESIGN.md "Collection Results"
-- [ ] 7b.2 (Q2) With answer (b): `Count` 0 means 3 retries, `const RetryNone = -1`, `retryCount` in `newRestyClient`; rewrite the SDK tests that use `RetryOptions{}` or `Count: 0` for "no retry" (grep first). With (a): `api.NoRetry()` and the field docs. With (c): `Count *int`
-- [ ] 7b.3 `RetryOptions.RetryAfterMax` (0 = 2 minutes, negative = no cap), enforced in `shouldRetry` (client_retry.go); the doc of `ClientOptions.Timeout` (no default, use a context deadline); README "Configuration"
-- [ ] 7b.4 Debug through the Logger (design.md D6): request, response and retry records at debug level with attributes, redaction kept, the stderr default handler when `Logger` is nil; fix the `ClientOptions.Logger` doc (client.go:251)
-- [ ] 7b.5 Offline tests for every scenario of the client-lifecycle delta and the "Totals tell a missing value from zero" requirement; `TestCompiledFunctionBudget` unchanged
-- [ ] 7b.6 docs/API_DESIGN.md ("Retry and Idempotency" defaults table, "Result Type"), README, CHANGELOG with a migration table (`TotalElements`, `TotalPages`, `TotalCount`, `RetryOptions{}`, the 2-minute `RetryAfterMax` default, the debug output)
+- [x] 7b.1 `Meta.TotalElements()` and `TotalPages()` return `(int64, bool)`; `Iterator.TotalCount()` and `TotalPages()` return `(int64, bool)` (one-line methods); update the SDK call sites, the godoc (which option makes the server send the value) and docs/API_DESIGN.md "Collection Results"
+- [x] 7b.2 (Q2) With answer (b): `Count` 0 means 3 retries, `const RetryNone = -1`, `retryCount` in `newRestyClient`; rewrite the SDK tests that use `RetryOptions{}` or `Count: 0` for "no retry" (grep first). With (a): `api.NoRetry()` and the field docs. With (c): `Count *int`
+- [x] 7b.3 `RetryOptions.RetryAfterMax` (0 = 2 minutes, negative = no cap), enforced in `shouldRetry` (client_retry.go); the doc of `ClientOptions.Timeout` (no default, use a context deadline); README "Configuration"
+- [x] 7b.4 Debug through the Logger (design.md D6): request, response and retry records at debug level with attributes, redaction kept, the stderr default handler when `Logger` is nil; fix the `ClientOptions.Logger` doc (client.go:251)
+- [x] 7b.5 Offline tests for every scenario of the client-lifecycle delta and the "Totals tell a missing value from zero" requirement; `TestCompiledFunctionBudget` unchanged
+- [x] 7b.6 docs/API_DESIGN.md ("Retry and Idempotency" defaults table, "Result Type"), README, CHANGELOG with a migration table (`TotalElements`, `TotalPages`, `TotalCount`, `RetryOptions{}`, the 2-minute `RetryAfterMax` default, the debug output)
 
 ## 7b (CLI). Pin the retry behavior and the totals (CLI PR 7b, size S)
 
@@ -30,4 +30,4 @@ Round 7 is four changes, in this order: result-semantics, names-types-and-surfac
 
 ## 7z. Close
 
-- [ ] 7z.1 Both PR pairs merged; exception tables hold only `permanent:` entries; archive this change (the deltas become part of the main specs)
+- [x] 7z.1 Both PR pairs merged; exception tables hold only `permanent:` entries; archive this change (the deltas become part of the main specs)

@@ -4,6 +4,27 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Totals, retry options and the debug log
+
+Part 7b of the change `openspec/changes/result-semantics` (round 7, question Q2 answered (b)). `Meta.TotalPages()` returned 0 when the server sent no total, and the iterator returned -1, so a caller could not tell a missing total from an empty collection. `RetryOptions{}` sent every request once while every other zero value meant the default, and a `Retry-After` of an hour was waited for. The debug output went to standard error whatever the Logger was.
+
+* **Breaking** (API): `Meta.TotalElements()`, `Meta.TotalPages()`, `Iterator.TotalCount()` and `Iterator.TotalPages()` return `(int64, bool)`; `ok` is false when the server did not send the total (the iterator: until `Preview` or a page with the total was read). The iterator no longer returns -1.
+* **Breaking** (semantics): `RetryOptions.Count` 0 means the default (3 retries), like every other field. New constant `api.RetryNone` (-1; any negative `Count`) sends every request once. `RetryOptions{}` and `RetryOptions{WaitMin: ...}` now retry.
+* **Breaking** (behavior): new field `RetryOptions.RetryAfterMax` (0 means 2 minutes, negative means no cap). A 429 or 503 whose `Retry-After` is longer is not retried: the call returns the response at once, and `Error.RetryAfter()` tells the wait. Before, the client waited for any `Retry-After`.
+* **Breaking** (output): `ClientOptions.Debug` logs through `Client.Logger()` at `slog.LevelDebug`: the records `request` and `response` with the attributes `method`, `path`, `status`, `duration`, `attempt` and `request_id`, the headers and the body (redacted as before), and the record `retry` with `wait`. The handler must accept debug level to print them. Nothing is written to standard error, except with `Debug` and no `Logger`, which uses a text handler at debug level on standard error. The text format of the old output is gone.
+* Docs: the field docs of `RetryOptions`, `ClientOptions.Timeout` (no default; use a context deadline), `ClientOptions.Debug` and `ClientOptions.Logger`; the godoc of the totals; `docs/API_DESIGN.md` ("Collection Results", "Retry and Idempotency"), README, the examples.
+* Tests: totals with and without a total in the page and before the first page of an iterator, `RetryOptions` zero value, `RetryNone` and a negative count, `RetryAfterMax` (an hour is returned at once, no cap waits), and the debug records captured with a `slog` handler. Tests which used `RetryOptions{}` or `Count: 0` for "no retry" use `api.RetryNone`.
+
+| Before | After |
+|---|---|
+| `n := result.Meta.TotalPages()` (0 when missing) | `n, ok := result.Meta.TotalPages()`; use `n, _ :=` to keep 0 for a missing total |
+| `n := result.Meta.TotalElements()` | `n, ok := result.Meta.TotalElements()` |
+| `it.TotalCount() == -1` (not known yet) | `n, ok := it.TotalCount()`; `!ok` means not known |
+| `it.TotalPages()` | `n, ok := it.TotalPages()` |
+| `Retry: &api.RetryOptions{}` or `Count: 0` sent every request once | `Retry: &api.RetryOptions{Count: api.RetryNone}`; `RetryOptions{}` retries 3 times |
+| the client waited for any `Retry-After` | it waits up to 2 minutes; `RetryAfterMax: -1` waits for any |
+| `Debug: true` printed `~~~ REQUEST ~~~` blocks on standard error | records at debug level through the Logger (give it a handler with `slog.LevelDebug`) |
+
 ### Empty ids and one retry answer
 
 Part 7a of the change `openspec/changes/result-semantics` (round 7, question Q1 answered (a)). A service method called with an empty id built a request for the collection URL: `Events.Delete(ctx, "", ...)` deleted every event the filters did not exclude, and `Alarms.Get(ctx, "", ...)` listed the alarms. `Result.Retryable` said that a POST which failed with a 500 could be sent again, which can create a second event, alarm or operation. The `op` helpers decided by searching the text of the error for "500" or "conflict".

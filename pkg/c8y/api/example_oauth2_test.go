@@ -245,5 +245,7 @@ func ExampleNewClient_withClientCredentials() {
 	if result.Err != nil {
 		panic(result.Err)
 	}
-	fmt.Printf("Total: %d\n", result.Meta.TotalElements())
+	if total, ok := result.Meta.TotalElements(); ok {
+		fmt.Printf("Total: %d\n", total)
+	}
 }

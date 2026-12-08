@@ -104,7 +104,7 @@ Call `client.Close()` (usually `defer client.Close()`) when the client is no lon
 
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 
-Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none). See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
+Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). A field of `RetryOptions` which is 0 keeps its default, so `RetryOptions{Count: api.RetryNone}` turns retries off, and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
 
 ## Errors
 
@@ -150,8 +150,8 @@ The SDK logs with `log/slog`. Give the client its own logger with `ClientOptions
 ```go
 client, err := api.NewClient(api.ClientOptions{
 	BaseURL: "https://example.cumulocity.com",
-	Logger:  slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})),
-	Debug:   true, // log every request and response (credentials are redacted unless ShowSensitive is set)
+	Logger:  slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})),
+	Debug:   true, // log every request, response and retry at debug level (credentials are redacted unless ShowSensitive is set)
 })
 if err != nil {
 	return err
@@ -159,7 +159,7 @@ if err != nil {
 defer client.Close()
 ```
 
-Protocol traces (the realtime frames, token handling) are logged at debug level; connection state and failures at info level and above. The warning about credentials sent over plain HTTP is logged once per client. Set `C8Y_LOGGER_HIDE_SENSITIVE=false` to show sensitive values in the debug output. `microservice.Options.Logger` does the same for microservices.
+`Debug` writes the records `request`, `response` and `retry` to the logger at debug level, with the attributes `method`, `path`, `status`, `duration`, `attempt` and `request_id` and the headers and the body in groups; the handler must accept `slog.LevelDebug` to print them. With `Debug` and no `Logger` the records go to standard error as text. Protocol traces (the realtime frames, token handling) are logged at debug level; connection state and failures at info level and above. The warning about credentials sent over plain HTTP is logged once per client. Set `C8Y_LOGGER_HIDE_SENSITIVE=false` to show sensitive values in the debug output. `microservice.Options.Logger` does the same for microservices.
 
 ## Pagination
 

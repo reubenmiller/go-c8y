@@ -69,6 +69,10 @@ func newMWClient(ms *mwServer, mw ...Middleware) *Client {
 
 // fastRetry retries count times with a negligible wait.
 func fastRetry(count int) *RetryOptions {
+	// 0 means no retry here, which is RetryNone in RetryOptions.
+	if count == 0 {
+		count = RetryNone
+	}
 	return &RetryOptions{Count: count, WaitMin: time.Millisecond, WaitMax: time.Millisecond}
 }
 

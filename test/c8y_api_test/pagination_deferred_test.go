@@ -24,9 +24,9 @@ func Test_Pagination_WithDeferredExecution(t *testing.T) {
 	})
 
 	// Iterator creation is lazy - no calls made yet
-	// TotalCount is -1 until iteration starts
-	if it.TotalCount() != -1 {
-		t.Errorf("Expected TotalCount to be -1 (not fetched yet), got %d", it.TotalCount())
+	// TotalCount is unknown until iteration starts
+	if n, ok := it.TotalCount(); ok {
+		t.Errorf("Expected TotalCount to be unknown (not fetched yet), got %d", n)
 	}
 
 	// With deferred execution, iterating should not execute requests
@@ -41,8 +41,8 @@ func Test_Pagination_WithDeferredExecution(t *testing.T) {
 	}
 
 	// Metadata still not available since no requests executed
-	if it.TotalCount() != -1 {
-		t.Errorf("Expected TotalCount to remain -1 with deferred execution, got %d", it.TotalCount())
+	if n, ok := it.TotalCount(); ok {
+		t.Errorf("Expected TotalCount to remain unknown with deferred execution, got %d", n)
 	}
 }
 
@@ -59,8 +59,8 @@ func Test_Pagination_WithMockResponses_Metadata(t *testing.T) {
 	})
 
 	// Before Preview() - no metadata available
-	if it.TotalCount() != -1 {
-		t.Errorf("Expected TotalCount to be -1 before Preview(), got %d", it.TotalCount())
+	if n, ok := it.TotalCount(); ok {
+		t.Errorf("Expected TotalCount to be unknown before Preview(), got %d", n)
 	}
 
 	// Call Preview() to fetch metadata without iterating
@@ -70,19 +70,20 @@ func Test_Pagination_WithMockResponses_Metadata(t *testing.T) {
 	}
 
 	// After Preview() - metadata should be available
-	t.Logf("After Preview() - Total count: %d, Total pages: %d",
-		it.TotalCount(), it.TotalPages())
+	totalCount, hasCount := it.TotalCount()
+	totalPages, hasPages := it.TotalPages()
+	t.Logf("After Preview() - Total count: %d, Total pages: %d", totalCount, totalPages)
 
-	if it.TotalCount() != 2 {
-		t.Errorf("Expected TotalCount to be 2, got %d", it.TotalCount())
+	if !hasCount || totalCount != 2 {
+		t.Errorf("Expected TotalCount to be 2, got %d (known: %v)", totalCount, hasCount)
 	}
 
-	if it.TotalPages() != 1 {
-		t.Errorf("Expected TotalPages to be 1, got %d", it.TotalPages())
+	if !hasPages || totalPages != 1 {
+		t.Errorf("Expected TotalPages to be 1, got %d (known: %v)", totalPages, hasPages)
 	}
 
 	// User can now decide whether to proceed with iteration
-	if it.TotalCount() > 1000 {
+	if totalCount > 1000 {
 		t.Skip("Too many items, skipping iteration")
 	}
 
@@ -121,12 +122,12 @@ func Test_Pagination_Preview_WithDeferredExecution(t *testing.T) {
 
 	// Preview should fail or return no data with deferred execution
 	// because the preview call itself would be deferred
-	t.Logf("Preview with deferred execution - Total count: %d, Error: %v",
-		it.TotalCount(), err)
+	totalCount, hasCount := it.TotalCount()
+	t.Logf("Preview with deferred execution - Total count: %d, Error: %v", totalCount, err)
 
 	// With deferred execution, metadata won't be available
-	if it.TotalCount() != -1 {
-		t.Logf("Note: TotalCount is %d (expected -1 with deferred execution)", it.TotalCount())
+	if hasCount {
+		t.Logf("Note: TotalCount is %d (expected unknown with deferred execution)", totalCount)
 	}
 }
 

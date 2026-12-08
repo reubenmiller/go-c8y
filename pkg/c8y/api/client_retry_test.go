@@ -11,7 +11,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/stretchr/testify/assert"
-	resty "resty.dev/v3"
 )
 
 func retryTestClient(t *testing.T, retry *RetryOptions) (*Client, *atomic.Int32) {
@@ -31,10 +30,9 @@ func retryTestClient(t *testing.T, retry *RetryOptions) (*Client, *atomic.Int32)
 	return client, &attempts
 }
 
-// Retry.Count 0 sends a failing request once: the default of 3 retries (with
-// seconds of waiting) is only kept when ClientOptions.Retry is nil.
-func TestClientOptions_RetryCountZeroSendsOnce(t *testing.T) {
-	client, attempts := retryTestClient(t, &RetryOptions{})
+// RetryNone sends a failing request once.
+func TestClientOptions_RetryNoneSendsOnce(t *testing.T) {
+	client, attempts := retryTestClient(t, &RetryOptions{Count: RetryNone})
 	start := time.Now()
 	_ = client.ManagedObjects.List(context.Background(), managedobjects.ListOptions{})
 	assert.Equal(t, int32(1), attempts.Load())
@@ -50,7 +48,7 @@ func TestClientOptions_RetryCountAndWait(t *testing.T) {
 }
 
 func TestExponentialRetryDelay(t *testing.T) {
-	strategy := exponentialRetryDelay(5*time.Second, 50*time.Second)
+	schedule := newRetryDelay(&RetryOptions{WaitMin: 5 * time.Second, WaitMax: 50 * time.Second, Exponential: true})
 	for attempt, want := range map[int]time.Duration{
 		1: 5 * time.Second,
 		2: 10 * time.Second,
@@ -59,14 +57,8 @@ func TestExponentialRetryDelay(t *testing.T) {
 		5: 50 * time.Second,
 		9: 50 * time.Second,
 	} {
-		got, err := strategy(newAttemptResponse(attempt), nil)
-		assert.NoError(t, err)
-		assert.Equal(t, want, got, "retry %d", attempt)
+		assert.Equal(t, want, schedule.wait(attempt), "retry %d", attempt)
 	}
-}
-
-func newAttemptResponse(attempt int) *resty.Response {
-	return &resty.Response{Request: &resty.Request{Attempt: attempt}}
 }
 
 // Exponential waits WaitMin, then twice as long, without jitter, so 2 retries

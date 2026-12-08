@@ -81,19 +81,20 @@ func ExecuteOrDefer[T any](ctx context.Context, r Result[T]) Result[T] {
 type Meta map[string]any
 
 // TotalElements returns the total number of matching elements reported by the
-// server for a collection result. It is only populated when the request
-// included WithTotalElements: true; otherwise it is 0.
-func (m Meta) TotalElements() int64 {
-	v, _ := m["totalElements"].(int64)
-	return v
+// server for a collection result, and true. The server sends it only when the
+// request included WithTotalElements: true; otherwise it returns 0 and false,
+// so a missing total is not read as an empty collection.
+func (m Meta) TotalElements() (int64, bool) {
+	v, ok := m["totalElements"].(int64)
+	return v, ok
 }
 
-// TotalPages returns the total number of pages for the current page size. It
-// is only populated when the request included WithTotalPages: true;
-// otherwise it is 0.
-func (m Meta) TotalPages() int64 {
-	v, _ := m["totalPages"].(int64)
-	return v
+// TotalPages returns the total number of pages for the current page size, and
+// true. The server sends it only when the request included
+// WithTotalPages: true; otherwise it returns 0 and false.
+func (m Meta) TotalPages() (int64, bool) {
+	v, ok := m["totalPages"].(int64)
+	return v, ok
 }
 
 // CurrentPage returns the page number of the result within the collection,

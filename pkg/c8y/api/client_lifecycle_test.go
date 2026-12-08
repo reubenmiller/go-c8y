@@ -199,7 +199,7 @@ func Test_LazyTenant_ConcurrentFirstRequestsShareOneLookup(t *testing.T) {
 func Test_LazyTenant_FailedLookupIsNotCached(t *testing.T) {
 	ls := newLifecycleServer(t)
 	ls.lookupStatus = []int{http.StatusInternalServerError}
-	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth(), Retry: &RetryOptions{Count: 0}})
+	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth(), Retry: &RetryOptions{Count: RetryNone}})
 
 	first := client.Applications.ListByTenant(t.Context(), applications.ListByTenantOptions{})
 	require.Error(t, first.Err)
@@ -217,7 +217,7 @@ func Test_LazyTenant_FailedLookupIsNotCached(t *testing.T) {
 func Test_LazyTenant_CancelledContextCancelsTheLookup(t *testing.T) {
 	ls := newLifecycleServer(t)
 	ls.lookupBlock = make(chan struct{}) // the lookup never answers
-	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth(), Retry: &RetryOptions{Count: 0}})
+	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth(), Retry: &RetryOptions{Count: RetryNone}})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	time.AfterFunc(100*time.Millisecond, cancel)
@@ -233,7 +233,7 @@ func Test_LazyTenant_CancelledContextCancelsTheLookup(t *testing.T) {
 func Test_LazyTenant_FollowerOutlivesACancelledLeader(t *testing.T) {
 	ls := newLifecycleServer(t)
 	ls.lookupBlock = make(chan struct{})
-	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth(), Retry: &RetryOptions{Count: 0}})
+	client := mustNewClient(ClientOptions{BaseURL: ls.URL, Auth: lifecycleAuth(), Retry: &RetryOptions{Count: RetryNone}})
 
 	leaderCtx, cancelLeader := context.WithCancel(t.Context())
 	leaderDone := make(chan error, 1)

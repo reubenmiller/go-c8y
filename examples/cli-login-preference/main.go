@@ -458,7 +458,9 @@ func main() {
 		slog.Error("Devices API call failed", "err", devResult.Err)
 		os.Exit(1)
 	}
-	fmt.Fprintf(os.Stderr, "  Devices: %d\n", devResult.Meta.TotalElements())
+	if total, ok := devResult.Meta.TotalElements(); ok {
+		fmt.Fprintf(os.Stderr, "  Devices: %d\n", total)
+	}
 }
 
 // ---------------------------------------------------------------------------

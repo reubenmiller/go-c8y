@@ -5,8 +5,11 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"math"
+	"math/rand/v2"
 	"net/http"
 	"regexp"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	resty "resty.dev/v3"
@@ -42,11 +45,16 @@ var idempotentMethods = map[string]struct{}{
 //     header, unless nonIdempotent is true: they then follow the rule above.
 //   - A request whose error response carries a "bulkRequest" object (a batch
 //     request, see core.BatchError) is never retried.
-func shouldRetry(res *resty.Response, err error, nonIdempotent bool) bool {
+//   - A 429 or 503 whose Retry-After is longer than retryAfterMax (when it is
+//     not negative) is not retried: the response is the result.
+func shouldRetry(res *resty.Response, err error, nonIdempotent bool, retryAfterMax time.Duration) bool {
 	if res == nil || res.Request == nil {
 		return false
 	}
 	if isBatchErrorResponse(res) {
+		return false
+	}
+	if wait, ok := retryAfterWait(res); ok && retryAfterMax >= 0 && wait > retryAfterMax {
 		return false
 	}
 	_, idempotent := idempotentMethods[res.Request.Method]
@@ -105,4 +113,113 @@ func isRetryableNetworkError(ctx context.Context, err error) bool {
 	return !regexErrTooManyRedirects.MatchString(msg) &&
 		!regexErrScheme.MatchString(msg) &&
 		!regexErrInvalidHeader.MatchString(msg)
+}
+
+const (
+	defaultRetryWaitMin = 2 * time.Second
+	defaultRetryWaitMax = 30 * time.Second
+)
+
+// defaultRetryCount is the number of retries of a RetryOptions.Count of 0.
+const defaultRetryCount = 3
+
+// retryCount returns the retry count of resty for RetryOptions.Count: 0 is
+// the default, a negative value (RetryNone) turns retries off.
+func retryCount(n int) int {
+	switch {
+	case n < 0:
+		return 0
+	case n == 0:
+		return defaultRetryCount
+	default:
+		return n
+	}
+}
+
+// retryAfterMax returns RetryOptions.RetryAfterMax with its default applied;
+// a negative value means no cap.
+func retryAfterMax(r *RetryOptions) time.Duration {
+	if r == nil || r.RetryAfterMax == 0 {
+		return defaultRetryAfterMax
+	}
+	return r.RetryAfterMax
+}
+
+// retryAfterWait returns the wait which a 429 or 503 response asks for with its
+// Retry-After header. resty ignores the header of other statuses, so do we.
+func retryAfterWait(res *resty.Response) (time.Duration, bool) {
+	if res == nil || res.RawResponse == nil {
+		return 0, false
+	}
+	if status := res.StatusCode(); status != http.StatusTooManyRequests && status != http.StatusServiceUnavailable {
+		return 0, false
+	}
+	return core.Error{Response: res.RawResponse}.RetryAfter()
+}
+
+// retryDelay is the wait schedule between two attempts, see
+// RetryOptions.WaitMin, WaitMax and Exponential.
+type retryDelay struct {
+	min, max    time.Duration
+	exponential bool
+}
+
+func newRetryDelay(r *RetryOptions) retryDelay {
+	var o RetryOptions
+	if r != nil {
+		o = *r
+	}
+	return retryDelay{
+		min:         retryWaitOrDefault(o.WaitMin, defaultRetryWaitMin),
+		max:         retryWaitOrDefault(o.WaitMax, defaultRetryWaitMax),
+		exponential: o.Exponential,
+	}
+}
+
+// wait returns the wait after the given failed attempt (1 for the first).
+// Exponential doubles WaitMin for each retry; the default schedule is the
+// capped exponential backoff with jitter of resty (twice WaitMin before the
+// first retry, at least WaitMin and at most WaitMax).
+func (d retryDelay) wait(attempt int) time.Duration {
+	attempt = max(attempt, 1)
+	if d.exponential {
+		delay := d.min
+		for i := 1; i < attempt && delay < d.max; i++ {
+			delay *= 2
+		}
+		return min(delay, d.max)
+	}
+	center := time.Duration(min(float64(d.max), float64(d.min)*math.Exp2(float64(attempt))) / 2)
+	if center <= 0 {
+		center = time.Nanosecond
+	}
+	delay := center + time.Duration(rand.Int64N(int64(center)))
+	switch {
+	case delay <= 0 || delay > d.max:
+		return d.max
+	case delay < d.min:
+		return d.min
+	}
+	return delay
+}
+
+// registerRetryDelay sets the wait schedule of the client and logs each retry
+// at debug level (record "retry"). A 429 or 503 with a Retry-After header is
+// waited for by resty without asking the schedule, so its wait is logged by the
+// retry hook.
+func (c *Client) registerRetryDelay() {
+	c.httpClient.SetRetryDelayStrategy(func(res *resty.Response, _ error) (time.Duration, error) {
+		attempt := 1
+		if res != nil && res.Request != nil {
+			attempt = res.Request.Attempt
+		}
+		wait := c.retryDelay.wait(attempt)
+		c.logRetry(res, wait)
+		return wait, nil
+	})
+	c.httpClient.AddRetryHooks(func(res *resty.Response, _ error) {
+		if wait, ok := retryAfterWait(res); ok {
+			c.logRetry(res, wait)
+		}
+	})
 }

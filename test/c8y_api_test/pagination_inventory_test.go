@@ -163,7 +163,9 @@ func Test_ManagedObjectsAdvanced(t *testing.T) {
 
 	assert.NoError(t, it.Preview())
 
-	assert.GreaterOrEqual(t, it.TotalCount(), int64(1))
+	total, ok := it.TotalCount()
+	assert.True(t, ok)
+	assert.GreaterOrEqual(t, total, int64(1))
 
 	// Apply client side filter
 	matchingMos := rill.Filter(rill.FromSeq(it.Seq(), it.Err()), 1, func(mo jsonmodels.ManagedObject) (bool, error) {

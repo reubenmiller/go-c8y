@@ -493,7 +493,7 @@ func (c *Client) AuthorizeWithBrowserFlow(ctx context.Context, initRequest strin
 		if code == "" {
 			return nil, fmt.Errorf("browser flow: SSO callback returned an error")
 		}
-		tokenClient, err := NewClient(ClientOptions{BaseURL: c.httpClient.BaseURL()})
+		tokenClient, err := NewClient(ClientOptions{BaseURL: c.httpClient.BaseURL(), Logger: c.logger})
 		if err != nil {
 			return nil, err
 		}

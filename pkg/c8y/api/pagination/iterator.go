@@ -37,8 +37,7 @@ type Iterator[T any] struct {
 	items       iter.Seq2[T, error]
 	pages       iter.Seq2[jsondoc.JSONDoc, error]
 	err         error
-	totalCount  int64
-	totalPages  int64
+	totals      totals
 	previewDone bool
 	previewFunc func() error // Closure to perform preview call
 }
@@ -143,16 +142,36 @@ func (it *Iterator[T]) Err() error {
 	return it.err
 }
 
-// TotalCount returns the total number of items available
-// Returns -1 until Preview() or first iteration populates this value
-func (it *Iterator[T]) TotalCount() int64 {
-	return it.totalCount
+// totals are the collection totals an iterator learned from a page. A total is
+// known only when the server sent it, so each value has its own flag.
+type totals struct {
+	count, pages       int64
+	hasCount, hasPages bool
 }
 
-// TotalPages returns the total number of pages available
-// Returns -1 until Preview() or first iteration populates this value
-func (it *Iterator[T]) TotalPages() int64 {
-	return it.totalPages
+// totalsOf reads the totals from the metadata of a page. It is not generic, so
+// it is compiled once.
+func totalsOf(meta op.Meta) totals {
+	var t totals
+	t.count, t.hasCount = meta["totalElements"].(int64)
+	t.pages, t.hasPages = meta["totalPages"].(int64)
+	return t
+}
+
+// TotalCount returns the total number of items of the collection and true.
+// It returns 0 and false until Preview or the first page populated it, and
+// when the server did not send the total (for example an iterator from
+// NewIterator). Preview asks the server for the total.
+func (it *Iterator[T]) TotalCount() (int64, bool) {
+	return it.totals.count, it.totals.hasCount
+}
+
+// TotalPages returns the total number of pages for the page size and true.
+// It returns 0 and false until Preview or the first page populated it, and
+// when the server did not send the total. Preview asks the server for the
+// total.
+func (it *Iterator[T]) TotalPages() (int64, bool) {
+	return it.totals.pages, it.totals.hasPages
 }
 
 // Preview performs a lightweight API call (pageSize=1, withTotalElements=true)
@@ -170,13 +189,10 @@ func (it *Iterator[T]) Preview() error {
 }
 
 // NewIterator wraps a pre-built iter.Seq2 in an Iterator.
-// TotalCount and TotalPages will return -1 (not applicable for non-paginated sources).
+// TotalCount and TotalPages will return false (not applicable for non-paginated sources).
 // The first error items yields is available from Err().
 func NewIterator[T any](items iter.Seq2[T, error]) *Iterator[T] {
-	it := &Iterator[T]{
-		totalCount: -1,
-		totalPages: -1,
-	}
+	it := &Iterator[T]{}
 	it.items = func(yield func(T, error) bool) {
 		for item, err := range items {
 			if err != nil && it.err == nil {
@@ -195,11 +211,9 @@ func NewIterator[T any](items iter.Seq2[T, error]) *Iterator[T] {
 // strategy) through the normal Items()/Pages()/Err() interface.
 func NewErrorIterator[T any](err error) *Iterator[T] {
 	return &Iterator[T]{
-		items:      func(yield func(T, error) bool) { yield(*new(T), err) },
-		pages:      func(yield func(jsondoc.JSONDoc, error) bool) { yield(jsondoc.Empty(), err) },
-		err:        err,
-		totalCount: -1,
-		totalPages: -1,
+		items: func(yield func(T, error) bool) { yield(*new(T), err) },
+		pages: func(yield func(jsondoc.JSONDoc, error) bool) { yield(jsondoc.Empty(), err) },
+		err:   err,
 	}
 }
 
@@ -246,22 +260,14 @@ func PaginateWith[T any, D JSONDocument](
 		strategy = SinglePageStrategy{}
 	}
 
-	iterator := &Iterator[T]{
-		totalCount: -1,
-		totalPages: -1,
-	}
+	iterator := &Iterator[T]{}
 
 	captureMeta := func(result op.Result[D]) {
 		if iterator.previewDone {
 			return
 		}
 		iterator.previewDone = true
-		if totalElements, ok := result.Meta["totalElements"].(int64); ok {
-			iterator.totalCount = totalElements
-		}
-		if totalPages, ok := result.Meta["totalPages"].(int64); ok {
-			iterator.totalPages = totalPages
-		}
+		iterator.totals = totalsOf(result.Meta)
 	}
 
 	// Create preview function closure
@@ -284,12 +290,7 @@ func PaginateWith[T any, D JSONDocument](
 			return iterator.err
 		}
 
-		if totalElements, ok := result.Meta["totalElements"].(int64); ok {
-			iterator.totalCount = totalElements
-		}
-		if totalPages, ok := result.Meta["totalPages"].(int64); ok {
-			iterator.totalPages = totalPages
-		}
+		iterator.totals = totalsOf(result.Meta)
 
 		return nil
 	}
