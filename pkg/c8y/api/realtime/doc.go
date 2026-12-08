@@ -1,7 +1,11 @@
 // Package realtime is the Cumulocity realtime (Bayeux) client and the typed
 // streams the services build on it (client.Alarms.SubscribeStream and so on).
 // The streams are stream.Stream values (package pkg/c8y/stream): Items reads
-// them, and the options (Actions, MaxMessages) are given when subscribing.
+// them, and the options (Actions, MaxMessages) are given when subscribing. Name
+// the actions with stream.ActionCreate, stream.ActionUpdate and
+// stream.ActionDelete:
+//
+//	realtime.SubscribeStreamOptions{Actions: []string{stream.ActionCreate}}
 //
 // Use it through api.Client.Realtime(): the client then connects with the
 // settings of the API client (TLS, proxy, current authorization, request

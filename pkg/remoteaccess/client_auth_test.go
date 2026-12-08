@@ -23,7 +23,7 @@ func TestRemoteAccessConnectionAuthorization(t *testing.T) {
 		{
 			name: "basic auth with the tenant",
 			auth: authentication.AuthOptions{Tenant: "t123", Username: "user", Password: "secret"},
-			want: api.NewBasicAuthString("t123", "user", "secret"),
+			want: testBasicAuth("t123", "user", "secret"),
 		},
 		{
 			name: "token",

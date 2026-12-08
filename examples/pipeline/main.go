@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"iter"
 	"log"
+	"net/http"
 	"os"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
@@ -31,9 +33,21 @@ func main() {
 		client.SetDebug(enabledDebug)
 	}
 
-	// Add API call statistics middleware
-	stats := api.NewStatsMap()
-	client.Use(api.CountByMethodAndPath(stats))
+	// Add API call statistics middleware. It is a plain api.Middleware that counts
+	// the requests sent, by method and path.
+	var statsMu sync.Mutex
+	stats := map[string]map[string]int{}
+	client.Use(func(next http.RoundTripper) http.RoundTripper {
+		return api.RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+			statsMu.Lock()
+			if stats[r.Method] == nil {
+				stats[r.Method] = map[string]int{}
+			}
+			stats[r.Method][r.URL.Path]++
+			statsMu.Unlock()
+			return next.RoundTrip(r)
+		})
+	})
 
 	ctx := context.Background()
 
@@ -118,7 +132,9 @@ func main() {
 	fmt.Println() // newline after progress
 
 	fmt.Println("\nAPI call statistics:")
-	for method, paths := range stats.All() {
+	statsMu.Lock()
+	defer statsMu.Unlock()
+	for method, paths := range stats {
 		for path, count := range paths {
 			fmt.Printf("%s %s: %d\n", method, path, count)
 		}

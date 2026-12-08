@@ -14,8 +14,11 @@
 //		Source: managedobjects.ByName("my-device"),
 //		Type:   "c8y_TemperatureMeasurement",
 //		Fragments: []model.Fragment{
-//			model.Frag("c8y_Temperature", map[string]any{"T": map[string]any{"value": 21.5, "unit": "C"}}),
+//			model.MeasurementValue("c8y_Temperature", "T", 21.5, "C"),
 //		},
 //	})
 //	fmt.Println(created.Err)
+//
+// model.MeasurementValue builds a fragment with one series. For several series
+// use model.Series("c8y_Power").Value("L1", 1.2, "kW").Value("L2", 1.4, "kW").
 package measurements

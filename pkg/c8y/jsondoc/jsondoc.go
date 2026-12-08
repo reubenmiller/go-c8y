@@ -3,6 +3,7 @@ package jsondoc
 import (
 	"encoding/json"
 	"iter"
+	"log/slog"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/tidwall/gjson"
@@ -31,6 +32,27 @@ func Empty() JSONDoc {
 // Bytes returns a copy of the document. Use Raw to avoid the copy.
 func (d JSONDoc) Bytes() []byte {
 	return append([]byte(nil), d.raw...)
+}
+
+// String returns the document as JSON text, or "" for an empty document. It
+// makes fmt print a document, and every view that embeds one, as JSON instead
+// of a list of byte numbers:
+//
+//	fmt.Println(alarm) // {"id":"1"}
+func (d JSONDoc) String() string {
+	return string(d.raw)
+}
+
+// LogValue implements slog.LogValuer. A slog.JSONHandler writes the document
+// as an embedded JSON object and a slog.TextHandler writes it as JSON text,
+// instead of a list of byte numbers:
+//
+//	slog.Info("created", "alarm", alarm) // "alarm":{"id":"1"}
+func (d JSONDoc) LogValue() slog.Value {
+	if len(d.raw) == 0 {
+		return slog.StringValue("")
+	}
+	return slog.AnyValue(json.RawMessage(d.raw))
 }
 
 // Raw returns the underlying bytes without copying.

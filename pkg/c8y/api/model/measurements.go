@@ -1,22 +1,14 @@
 package model
 
 import (
-	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
 	"github.com/tidwall/gjson"
 )
-
-// MeasurementRepresentationCollection is the generic data structure which contains the response cumulocity when requesting a measurement collection
-type MeasurementRepresentationCollection struct {
-	*BaseResponse
-
-	Measurements []MeasurementRepresentation `json:"measurements"`
-}
 
 // MeasurementSeriesDefinition represents information about a single series
 type MeasurementSeriesDefinition struct {
@@ -243,149 +235,93 @@ func (d *MeasurementSeriesGroup) MarshalCSV(delimiter string) ([]byte, error) {
 	return []byte(output), nil
 }
 
-// SimpleMeasurementOptions contains the arguments which can be provided when using the NewSimpleMeasurementRepresentation constructor
-// Timestamp will be set to time.Now() if it is not provided by the user
-type SimpleMeasurementOptions struct {
-	SourceID            string
-	Timestamp           time.Time
-	Type                string
-	ValueFragmentType   string
-	ValueFragmentSeries string
-	FragmentType        []string
-	Value               any
-	Unit                string
+// MeasurementFragment is a measurement fragment with one or more series: the
+// value of a fragment such as c8y_Temperature, which holds the series T with
+// its value and unit. It is a [Fragment], so it goes into the Fragments of a
+// create or update body without nested maps.
+//
+//	model.MeasurementValue("c8y_Temperature", "T", 21.5, "C")
+//	model.Series("c8y_Power").Value("L1", 1.2, "kW").Value("L2", 1.4, "kW")
+//
+// The fragment marshals to {"<series>":{"value":v,"unit":"u"}} in the order of
+// its series. An empty unit is left out. A NaN or infinite value makes the
+// marshal fail, so a create that holds it fails before the request is sent.
+type MeasurementFragment struct {
+	key    string
+	series []measurementSeries
 }
 
-// MeasurementRepresentation is the measurement object in order to push it into the Cumulocity platform
-type MeasurementRepresentation struct {
-	Timestamp          time.Time           `json:"time,omitempty,omitzero"`
-	Source             Source              `json:"source"`
-	Type               string              `json:"type"`
-	Fragments          []string            `json:"-"`
-	ValueFragmentTypes []ValueFragmentType `json:"-"`
+type measurementSeries struct {
+	name  string
+	value float64
+	unit  string
 }
 
-// ValueFragmentType represents the Value Fragment Type information
-// A Value Fragment Type can have multiple series definitions
-// This layout deviates from the Cumulocity Measurement model
-type ValueFragmentType struct {
-	Name   string
-	Values []ValueFragmentSeries
+// MeasurementValue returns the fragment with one series.
+func MeasurementValue(fragment, series string, value float64, unit string) MeasurementFragment {
+	return Series(fragment).Value(series, value, unit)
 }
 
-// ValueFragmentSeries represents the Value Fragment Series information
-// This layout deviates from the Cumulocity Measurement model
-type ValueFragmentSeries struct {
-	Name  string
-	Value any
-	Unit  string
+// Series returns an empty fragment, to which Value adds the series.
+func Series(fragment string) MeasurementFragment {
+	return MeasurementFragment{key: fragment}
 }
 
-// ErrInvalidMeasurementValueType is returned when a measurement value is not a
-// number, because the platform only accepts numbers as values.
-var ErrInvalidMeasurementValueType = errors.New("only numbers are supported as measurement values")
-
-// MarshalJSON custom marshalling of the Value Fragment Type representation in a measurement
-func (m ValueFragmentType) MarshalJSON() ([]byte, error) {
-	buffer := bytes.NewBufferString("{")
-
-	setMeasurementValue := func(val any, unit string) string {
-		return fmt.Sprintf("{\"value\": %v, \"unit\":\"%s\" }", val, unit)
-	}
-
-	valueFragmentSeries := []string{}
-	for _, value := range m.Values {
-		valueStr := ""
-		switch v := value.Value.(type) {
-
-		case []byte:
-			return nil, ErrInvalidMeasurementValueType
-		case []rune:
-			return nil, ErrInvalidMeasurementValueType
-		case string:
-			return nil, ErrInvalidMeasurementValueType
-		case bool:
-			// convert boolean to an integer
-			if v {
-				valueStr = setMeasurementValue(1, value.Unit)
-			} else {
-				valueStr = setMeasurementValue(0, value.Unit)
-			}
-		case int:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case int8:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case int16:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case int32:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case int64:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case uint:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case uint8:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case uint16:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case uint32:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case uint64:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case float32:
-			valueStr = setMeasurementValue(v, value.Unit)
-		case float64:
-			valueStr = setMeasurementValue(v, value.Unit)
-
-		default:
-			return nil, ErrInvalidMeasurementValueType
+// Value returns a copy of the fragment with one more series. A series which is
+// already there is replaced. The receiver is not changed, so a fragment can be
+// the base of several measurements.
+func (m MeasurementFragment) Value(series string, value float64, unit string) MeasurementFragment {
+	next := make([]measurementSeries, 0, len(m.series)+1)
+	replaced := false
+	for _, s := range m.series {
+		if s.name == series {
+			s = measurementSeries{name: series, value: value, unit: unit}
+			replaced = true
 		}
-
-		valueFragmentSeries = append(valueFragmentSeries, fmt.Sprintf("\"%s\": %s", value.Name, valueStr))
+		next = append(next, s)
 	}
-
-	fmt.Fprintf(buffer, "\"%s\":{%s}", m.Name, strings.Join(valueFragmentSeries, ","))
-
-	buffer.WriteString("}")
-
-	return buffer.Bytes(), nil
+	if !replaced {
+		next = append(next, measurementSeries{name: series, value: value, unit: unit})
+	}
+	return MeasurementFragment{key: m.key, series: next}
 }
 
-// MarshalJSON converts the Measurement Representation to a json string
-// A custom marshalling is required as the measurement object is structured
-// differently to the official Cumulocity Measurement structure to make it easier to handle
-func (m MeasurementRepresentation) MarshalJSON() ([]byte, error) {
-	// Collect the json property strings, then join all of the parts together at the end
-	parts := []string{}
+// FragmentKey implements [Fragment]. It is the name of the fragment, for
+// example c8y_Temperature.
+func (m MeasurementFragment) FragmentKey() string { return m.key }
 
-	// Source
-	parts = append(parts, fmt.Sprintf("\"source\":{\"id\":\"%s\"}", m.Source.ID))
-
-	// Type
-	if m.Type != "" {
-		parts = append(parts, fmt.Sprintf("\"type\":\"%s\"", m.Type))
-	}
-
-	// Timestamp
-	parts = append(parts, fmt.Sprintf("\"time\":\"%s\"", m.Timestamp.Format(time.RFC3339)))
-
-	// Custom Fragments
-	for _, fragmentName := range m.Fragments {
-		parts = append(parts, fmt.Sprintf("\"%s\":{}", fragmentName))
-	}
-
-	// Values
-	for _, valueFragmentType := range m.ValueFragmentTypes {
-
-		b, err := json.Marshal(valueFragmentType)
+// MarshalJSON implements json.Marshaler. It fails for a NaN or an infinite value.
+func (m MeasurementFragment) MarshalJSON() ([]byte, error) {
+	var b strings.Builder
+	b.WriteByte('{')
+	for i, s := range m.series {
+		if math.IsNaN(s.value) || math.IsInf(s.value, 0) {
+			return nil, fmt.Errorf("measurement %s.%s: value %v is not a finite number", m.key, s.name, s.value)
+		}
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		name, err := json.Marshal(s.name)
 		if err != nil {
-			return nil, fmt.Errorf("could not marshal valueFragmentType. %w", err)
+			return nil, err
 		}
-
-		// Remove the "{" and "}" object brackets from the returned result as we need to merge the
-		// object properties to the overall measurement.
-		parts = append(parts, string(b[1:len(b)-1]))
+		value, err := json.Marshal(s.value)
+		if err != nil {
+			return nil, err
+		}
+		b.Write(name)
+		b.WriteString(`:{"value":`)
+		b.Write(value)
+		if s.unit != "" {
+			unit, err := json.Marshal(s.unit)
+			if err != nil {
+				return nil, err
+			}
+			b.WriteString(`,"unit":`)
+			b.Write(unit)
+		}
+		b.WriteByte('}')
 	}
-
-	o := []byte(fmt.Sprintf("{%s}", strings.Join(parts, ",")))
-	return o, nil
+	b.WriteByte('}')
+	return []byte(b.String()), nil
 }

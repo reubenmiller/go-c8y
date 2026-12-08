@@ -139,7 +139,7 @@ func TestRemoteAccessDialAuthorizationAndMiddleware(t *testing.T) {
 	require.NoError(t, err)
 	conn.Close()
 	last := srv.Headers()[2]
-	assert.Equal(t, api.NewBasicAuthString("t999", "user", "secret"), last.Get("Authorization"))
+	assert.Equal(t, testBasicAuth("t999", "user", "secret"), last.Get("Authorization"))
 	assert.Equal(t, "1", last.Get("X-Extra"))
 }
 
@@ -209,7 +209,7 @@ func TestRemoteAccessDryRun(t *testing.T) {
 		assert.Equal(t, "websocket", req.Header.Get("Upgrade"))
 		assert.Equal(t, "Upgrade", req.Header.Get("Connection"))
 		assert.Equal(t, "13", req.Header.Get("Sec-WebSocket-Version"))
-		assert.Equal(t, api.NewBasicAuthString("t123", "user", "secret"), req.Header.Get("Authorization"))
+		assert.Equal(t, testBasicAuth("t123", "user", "secret"), req.Header.Get("Authorization"))
 	}
 
 	t.Run("DialContext", func(t *testing.T) {

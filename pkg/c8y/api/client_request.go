@@ -39,7 +39,9 @@ type RequestOptions struct {
 	// Query parameters - can be a string, struct with url tags, or url.Values
 	Query any
 
-	// Body is the request body - can be any type that resty supports
+	// Body is the request body: a value which marshals to JSON (a struct, a
+	// map or a slice), a string or a []byte, which are sent as they are, or an
+	// io.Reader, which is streamed. nil sends no body. A DELETE keeps its body.
 	Body any
 
 	// Accept header value (defaults to "application/json")

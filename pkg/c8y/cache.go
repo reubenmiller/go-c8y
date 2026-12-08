@@ -59,7 +59,10 @@ func isCacheableResponse(res *http.Response) bool {
 }
 
 // NewCachedTransport creates an http.RoundTripper that caches HTTP responses to disk.
-// This is a convenience function for using with clients like Resty that need a direct RoundTripper.
+// Give it to ClientOptions.Transport to cache the responses of an api.Client:
+//
+//	transport := c8y.NewCachedTransport(nil, 5*time.Minute, cacheDir, nil, c8y.CacheOptions{})
+//	client, err := api.NewClient(api.ClientOptions{BaseURL: host, Transport: transport})
 //
 // Cached responses include the following headers to indicate cache status:
 //   - X-Cache: "HIT" (from cache) or "MISS" (fresh response)
@@ -73,15 +76,12 @@ func isCacheableResponse(res *http.Response) bool {
 //		fmt.Printf("Response from cache (age: %s seconds)\n", result.Meta["age"])
 //	}
 //
-// When using Resty directly:
+// With a plain http.Client the headers are on the response:
 //
-//	client := resty.New()
-//	transport := c8y.NewCachedTransport(nil, 5*time.Minute, cacheDir, nil, c8y.CacheOptions{})
-//	client.SetTransport(transport)
-//
-//	resp, err := client.R().Get("/some/endpoint")
-//	if resp.Header().Get("X-Cache") == "HIT" {
-//		fmt.Printf("Response from cache (age: %s seconds)\n", resp.Header().Get("Age"))
+//	hc := &http.Client{Transport: transport}
+//	resp, err := hc.Get(host + "/some/endpoint")
+//	if err == nil && resp.Header.Get("X-Cache") == "HIT" {
+//		fmt.Printf("Response from cache (age: %s seconds)\n", resp.Header.Get("Age"))
 //	}
 //
 // To set TLS config on the cached transport:
@@ -100,11 +100,10 @@ func isCacheableResponse(res *http.Response) bool {
 //
 // To chain multiple transports, pass one as the baseTransport to the next:
 //
-//	// Chain: Default → Logging → Caching → Resty
-//	base := http.DefaultTransport
-//	logged := NewLoggingTransport(base)
+//	// Chain: Default → your RoundTripper → Caching
+//	var logged http.RoundTripper = myLoggingTransport{base: http.DefaultTransport}
 //	cached := c8y.NewCachedTransport(logged, 5*time.Minute, cacheDir, nil, c8y.CacheOptions{})
-//	client.SetTransport(cached)
+//	client, err := api.NewClient(api.ClientOptions{BaseURL: host, Transport: cached})
 //
 // If baseTransport is nil, http.DefaultTransport is used.
 func NewCachedTransport(baseTransport http.RoundTripper, ttl time.Duration, dir string, isCacheable Cacheable, options CacheOptions) http.RoundTripper {

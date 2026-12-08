@@ -244,7 +244,6 @@ var surfaceNameExceptions = map[string]string{
 	"dtm.Action":                          "permanent: what Apply or Plan does to an item of an asset model, a result of the SDK, not a value of the platform",
 	"dtm.DefinitionKind":                  "permanent: the path segment of a definition type of the Digital Twin Manager client, a name of the SDK, not a value of a REST field",
 	"c8y/op.Status":                       "permanent: the outcome of a call of the SDK (created, duplicate, skipped, ...), not a value of the platform",
-	"c8y/notification2.ActionType":        "permanent: the action header of a Notification 2.0 websocket message, a value of the protocol of the notification2 client, not of a REST resource",
 }
 
 func TestAPISurfaceRules_GoNames(t *testing.T) {

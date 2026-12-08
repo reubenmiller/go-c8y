@@ -41,6 +41,30 @@ Part 7c of the change `openspec/changes/names-types-and-surface` (round 7, quest
 | `restrictedroles.Options{}` | `restrictedroles.ListOptions{}` |
 | `Configurations.Detect(ctx, configurations.DetectOptions{ManagedObjectID: dev, Name: n})` | `Configurations.Detect(ctx, dev, configurations.DetectOptions{Name: n})` |
 
+### Removals and additive helpers
+
+Part 7d of the change `openspec/changes/names-types-and-surface` (round 7). Symbols with no supported use are removed before v2.0.0 (the SDK, the examples and go-c8y-cli use none of them), and three helpers are added.
+
+* **Breaking** (removed): the v1 measurement builders of package `model`: `SimpleMeasurementOptions`, `MeasurementRepresentation`, `MeasurementRepresentationCollection`, `ValueFragmentType`, `ValueFragmentSeries` and `ErrInvalidMeasurementValueType`. Use `model.MeasurementValue` or `model.Series(...).Value(...)` in the `Fragments` of `measurements.CreateOptions`.
+* **Breaking** (removed): `api.DecodeJSONBytes`, `api.DecodeJSONFile` and `api.DecodeJSONReader`. Use `json.NewDecoder` with `UseNumber()`, or `jsondoc.New` to read a document with gjson paths.
+* **Breaking** (removed): the request statistics `api.StatsMap`, `api.NewStatsMap`, `api.CountRequests` and `api.CountByMethodAndPath`. Count requests with your own `api.Middleware` (see `examples/pipeline`).
+* **Breaking** (removed): `notification2.ActionType` and its values `ActionTypeCreate`, `ActionTypeUpdate` and `ActionTypeDelete`. Use `stream.ActionCreate`, `stream.ActionUpdate` and `stream.ActionDelete`.
+* **Breaking** (removed): `api.NewBasicAuthString`, `api.KeyringName` and `api.HeaderAuthorization` are no longer exported. For a Basic header use `req.SetBasicAuth(tenant+"/"+user, password)`; the other two have no use outside the client.
+* New (additive): `model.MeasurementFragment` with `model.MeasurementValue(fragment, series, value, unit)` and `model.Series(fragment).Value(series, value, unit)`. It is a `model.Fragment`, marshals to `{"<series>":{"value":v,"unit":"u"}}`, leaves out an empty unit, and a NaN or infinite value fails the create before the request (`Retryable` is false).
+* New (additive): `jsondoc.JSONDoc.String` and `LogValue`, so `fmt.Println(alarm)` prints the JSON of any `jsonmodels` view and a `slog.JSONHandler` writes it as an embedded object. Before, `%v` of a view printed a list of byte numbers.
+* New (additive): `stream.ActionCreate`, `stream.ActionUpdate` and `stream.ActionDelete` (untyped constants) for `stream.Options.Actions` and for the `Action` of a realtime or Notification 2.0 message.
+* Docs: `RequestOptions.Body` says which values it takes, `core.NewError` and the `NewCachedTransport` doc no longer describe resty (the cache doc shows `ClientOptions.Transport`), and `SetDebug`, `SetDebugWithAuth`, `SetBaseURL` and `DefaultBrowserOpen` say what they are for. The README, the measurements package doc and `examples/create-measurement` use the new builder.
+
+| Before | After |
+|---|---|
+| `model.Frag("c8y_Temperature", map[string]any{"T": map[string]any{"value": 21.5, "unit": "C"}})` (still compiles) | `model.MeasurementValue("c8y_Temperature", "T", 21.5, "C")` |
+| `model.MeasurementRepresentation{...}`, `model.SimpleMeasurementOptions{...}` | `measurements.CreateOptions{Fragments: []model.Fragment{model.MeasurementValue(...)}}` |
+| `api.DecodeJSONBytes(b, &v)` | `d := json.NewDecoder(bytes.NewReader(b)); d.UseNumber(); d.Decode(&v)` |
+| `stats := api.NewStatsMap(); client.Use(api.CountByMethodAndPath(stats))` | `client.Use(yourMiddleware)` (an `api.Middleware` that counts `r.Method` and `r.URL.Path`) |
+| `client.Use(api.CountRequests(&n))` | `client.Use(yourMiddleware)` with `atomic.AddInt64(&n, 1)` |
+| `notification2.ActionTypeCreate` | `stream.ActionCreate` |
+| `api.NewBasicAuthString(tenant, user, password)` | `"Basic " + base64.StdEncoding.EncodeToString([]byte(tenant + "/" + user + ":" + password))` |
+
 ### Totals, retry options and the debug log
 
 Part 7b of the change `openspec/changes/archive/2026-12-08-result-semantics` (round 7, question Q2 answered (b)). `Meta.TotalPages()` returned 0 when the server sent no total, and the iterator returned -1, so a caller could not tell a missing total from an empty collection. `RetryOptions{}` sent every request once while every other zero value meant the default, and a `Retry-After` of an hour was waited for. The debug output went to standard error whatever the Logger was.

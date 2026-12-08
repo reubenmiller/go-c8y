@@ -250,3 +250,28 @@ func TestClose_BetweenChecks_AfterClosedChannel_EndsWithoutError(t *testing.T) {
 	assert.Empty(t, errs)
 	assert.NoError(t, s.Err())
 }
+
+// The action constants are untyped, so they work as an Options.Actions entry
+// and compare with the action of a message.
+func TestActionConstants(t *testing.T) {
+	assert.Equal(t, "CREATE", ActionCreate)
+	assert.Equal(t, "UPDATE", ActionUpdate)
+	assert.Equal(t, "DELETE", ActionDelete)
+
+	ch := make(chan doc, 2)
+	ch <- doc{ActionUpdate, "u1"}
+	ch <- doc{ActionCreate, "c1"}
+	close(ch)
+	s := New(Config[doc]{
+		Ctx:     context.Background(),
+		Source:  Chan(ch, func(d doc) doc { return d }),
+		Options: Options{Actions: []string{ActionCreate}},
+	})
+	var got []doc
+	for d, err := range s.Items() {
+		require.NoError(t, err)
+		got = append(got, d)
+	}
+	require.Len(t, got, 1)
+	assert.True(t, got[0].action == ActionCreate)
+}

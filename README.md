@@ -68,6 +68,16 @@ func main() {
 }
 ```
 
+To send a measurement, build the value fragment with `model.MeasurementValue` (or `model.Series("c8y_Power").Value("L1", 1.2, "kW").Value("L2", 1.4, "kW")` for several series). A NaN or infinite value fails before the request:
+
+```go
+created := client.Measurements.Create(ctx, measurements.CreateOptions{
+	Source:    managedobjects.ByName("my-device"),
+	Type:      "c8y_TemperatureMeasurement",
+	Fragments: []model.Fragment{model.MeasurementValue("c8y_Temperature", "T", 21.5, "C")},
+})
+```
+
 Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request: sending it again is safe and may succeed; see the error table below) and `RequestID` (the `X-Request-ID` response header, when the server sends one).
 
 A response which is not 2xx is always an error: `Delete` of something missing returns the 404, `Create` of something that exists returns the 409. To make a call idempotent, say so at the call site: `client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()` (or `.IgnoreConflict()`, or `op.IgnoreStatusCodes(result, 404, 422)` for other statuses). `Result` keeps a small set of methods; the rest are functions of `op` (`op.IsSuccess(result)`, `op.IsDeferred(result)`, `op.Seq(result)`), and the error is the field: `result.Err != nil`, `api.IsNotFound(result.Err)`. A dry run (`api.WithDryRun`) sends nothing and returns a `Skipped` result with no data and `DryRun == true`; mock data needs `api.WithMockResponses`.

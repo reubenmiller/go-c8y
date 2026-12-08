@@ -3,6 +3,7 @@ package api_test
 import (
 	"context"
 	"net/http"
+	"sync/atomic"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
@@ -446,8 +447,15 @@ func Test_DryRun_CreateBulkStream_MultiBatch(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 
 	// Count actual HTTP requests via middleware — dry run ones are NOT counted.
-	stats := api.NewStatsMap()
-	client.Use(api.CountByMethodAndPath(stats))
+	var posts atomic.Int64
+	client.Use(func(next http.RoundTripper) http.RoundTripper {
+		return api.RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost && r.URL.Path == "/inventory/managedObjects" {
+				posts.Add(1)
+			}
+			return next.RoundTrip(r)
+		})
+	})
 
 	ctx := api.WithDryRun(context.Background(), true)
 
@@ -467,6 +475,6 @@ func Test_DryRun_CreateBulkStream_MultiBatch(t *testing.T) {
 	}
 
 	// No real requests should have been sent to the server.
-	assert.Equal(t, int64(0), stats.Get(http.MethodPost, "/inventory/managedObjects"),
+	assert.Equal(t, int64(0), posts.Load(),
 		"dry run should make zero real HTTP calls")
 }

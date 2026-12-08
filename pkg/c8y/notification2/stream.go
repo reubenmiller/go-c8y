@@ -9,7 +9,8 @@ import (
 )
 
 // StreamData wraps a realtime message with its action type and typed data payload.
-// The Action field indicates what triggered the realtime notification (e.g., "CREATE", "UPDATE", "DELETE").
+// The Action field indicates what triggered the realtime notification:
+// stream.ActionCreate, stream.ActionUpdate or stream.ActionDelete.
 type StreamData[T any] struct {
 	Identifier string
 

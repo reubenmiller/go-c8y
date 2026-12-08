@@ -9,4 +9,11 @@
 // stream which ends immediately. The token in the URL authenticates the
 // connection, so no Authorization header is sent and the token is redacted in
 // dry-run output.
+//
+// A stream filters the messages by action with the constants of package stream:
+//
+//	client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{
+//		Options: stream.Options{Actions: []string{stream.ActionCreate}},
+//	})
+//	msg.Action == stream.ActionCreate
 package notification2

@@ -146,18 +146,6 @@ type Message struct {
 	Payload     []byte `json:"data,omitempty"`
 }
 
-// ActionType is the kind of change a notification reports.
-type ActionType string
-
-// ActionTypeCreate is the action of a notification for a new object.
-var ActionTypeCreate ActionType = "CREATE"
-
-// ActionTypeUpdate is the action of a notification for a changed object.
-var ActionTypeUpdate ActionType = "UPDATE"
-
-// ActionTypeDelete is the action of a notification for a removed object.
-var ActionTypeDelete ActionType = "DELETE"
-
 // JSON returns the payload of the message parsed as JSON.
 func (m *Message) JSON() gjson.Result {
 	return gjson.ParseBytes(m.Payload)
