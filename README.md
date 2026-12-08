@@ -104,7 +104,7 @@ Call `client.Close()` (usually `defer client.Close()`) when the client is no lon
 
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 
-Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). A field of `RetryOptions` which is 0 keeps its default, so `RetryOptions{Count: api.RetryNone}` turns retries off, and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
+Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). A field of `RetryOptions` which is 0 keeps its default (`RetryOptions{}` retries like no options). `RetryOptions{Count: api.RetryNone}` turns retries off, and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
 
 ## Errors
 
