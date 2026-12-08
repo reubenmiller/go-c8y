@@ -89,7 +89,7 @@ func debugLogMiddleware(logger *slog.Logger, sanitize bool) func(*resty.Client, 
 // logRetry logs the record "retry" of a request which is sent again: attempt
 // is the number of the attempt which failed and wait the time before the next.
 func (c *Client) logRetry(res *resty.Response, wait time.Duration) {
-	if !c.debugEnabled || res == nil || res.Request == nil || res.Request.RawRequest == nil {
+	if !c.debugEnabled.Load() || res == nil || res.Request == nil || res.Request.RawRequest == nil {
 		return
 	}
 	logger := c.debugLogger()

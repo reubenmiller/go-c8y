@@ -4,6 +4,11 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Fixed
+
+* Fixed: `notification2.Service.RenewToken` took the lifetime of the old token in seconds as minutes, so a renewed token lived 60 times longer (a token of one hour became one of 60 hours) when `Options.ExpiresIn` was not set and the claims matched. It keeps the lifetime of the old token now. This changes the lifetime of renewed tokens; the platform takes whole minutes, so the value is rounded up and is one minute at the least. go-c8y-cli v3 always sets `ExpiresIn` (default 1440 minutes), so the CLI is not affected.
+* Fixed: data race on the debug flags of `api.Client`. `SetDebug` and `SetDebugWithAuth` wrote the flags while the debug middleware, `HideSensitive` and the retry log read them without a lock. They are `atomic.Bool` now.
+
 ### Godoc, Examples and docs layout
 
 Part 7h of the change `openspec/changes/docs-testing-and-auth` (round 7, the last part). It changes comments, documents, tests and examples. No exported identifier is added, renamed or removed, and no request changes. The CLI (go-c8y-cli v3) needs no code change.
