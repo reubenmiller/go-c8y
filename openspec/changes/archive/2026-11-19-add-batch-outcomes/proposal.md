@@ -1,6 +1,6 @@
 ## Why
 
-Cumulocity's bulk endpoints report which item failed (`bulkRequest.failedIndex`) and, when part of a bulk create was written, how to find it (`bulkRequest.fragmentType`, a `c8y_BatchId_*` fragment). The SDK drops both fields, so a caller cannot tell "nothing was created" from "some objects were created", and cannot recover without creating duplicates. The same `bulkRequestError` schema is used by `POST /inventory/managedObjects`, `PUT /inventory/managedObjects`, and `POST /measurement/measurements`, and other collection endpoints are likely to adopt it. Review: docs/V2_STABILIZATION_REVIEW.md §2.
+Cumulocity's bulk endpoints report which item failed (`bulkRequest.failedIndex`) and, when part of a bulk create was written, how to find it (`bulkRequest.fragmentType`, a `c8y_BatchId_*` fragment). The SDK drops both fields, so a caller cannot tell "nothing was created" from "some objects were created", and cannot recover without creating duplicates. The same `bulkRequestError` schema is used by `POST /inventory/managedObjects`, `PUT /inventory/managedObjects`, and `POST /measurement/measurements`, and other collection endpoints are likely to adopt it. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §2.
 
 ## What Changes
 

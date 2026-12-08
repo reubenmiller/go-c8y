@@ -6,7 +6,7 @@
 > - Digital Twin Manager (DTM): <https://cumulocity.com/api/dtm/dist/c8y-dtm-oas.json> (base path `/service/dtm`)
 > - Rule package format: <https://cumulocity.com/docs/data-preparation/external-development/#rule-package-format>
 >
-> **Related:** [API_DESIGN.md](../API_DESIGN.md), [IMPLEMENTATION_PATTERNS.md](../IMPLEMENTATION_PATTERNS.md), [DEFERRED_EXECUTION.md](../DEFERRED_EXECUTION.md)
+> **Related:** [API_DESIGN.md](../API_DESIGN.md), [IMPLEMENTATION_PATTERNS.md](../maintainers/IMPLEMENTATION_PATTERNS.md), [DEFERRED_EXECUTION.md](../DEFERRED_EXECUTION.md)
 
 ## 1. Goals
 

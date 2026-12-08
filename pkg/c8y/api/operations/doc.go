@@ -26,7 +26,7 @@
 // errors.Is(err, operations.ErrFailed) is true, and errors.As gives the
 // *WaitError with the failure reason:
 //
-//	done := client.Operations.Wait(ctx, created.Data.ID(), operations.WaitOptions{})
+//	done := client.Operations.Wait(ctx, "12345", operations.WaitOptions{})
 //	var failed *operations.WaitError
 //	if errors.As(done.Err, &failed) {
 //		fmt.Println("the device said:", failed.FailureReason)

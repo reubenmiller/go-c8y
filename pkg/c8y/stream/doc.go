@@ -3,7 +3,7 @@
 // the [Options] which a SubscribeStream method takes to filter and limit it.
 //
 // A stream ends with a cause. Close by the consumer ends Items without an
-// error, a cancelled context ends it with the error of the context, and a
+// error, a canceled context ends it with the error of the context, and a
 // client which stopped for good (for example a rejected handshake) ends it with
 // the error of the client. Items yields that error once, then ends, and Err
 // returns it. Close never waits for the consumer, is idempotent and safe to

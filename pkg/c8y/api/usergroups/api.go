@@ -57,7 +57,7 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// Retrieve all groups in the tenant
+// List retrieves all groups in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.UserGroup] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewUserGroup)
 }

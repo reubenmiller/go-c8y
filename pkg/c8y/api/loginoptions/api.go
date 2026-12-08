@@ -68,7 +68,7 @@ func (s *Service) restrictB(typeOrID string, opt RestrictOptions) *httpcore.TryR
 // ListOptions is generated from the OpenAPI spec — see zz_generated_options.go.
 // (Tenant is now correctly typed string; it was previously a typo'd bool.)
 
-// Retrieve all login options available in the tenant
+// List retrieves all login options available in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.LoginOption] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewLoginOption)
 }
@@ -100,7 +100,7 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 // the pagination of [ListOptions].
 type ListNoAuthOptions ListOptions
 
-// Retrieve all login options available in the tenant without using credentials
+// ListNoAuth retrieves all login options available in the tenant without using credentials
 func (s *Service) ListNoAuth(ctx context.Context, opt ListNoAuthOptions) op.Result[jsonmodels.LoginOption] {
 	return httpcore.ExecuteCollection(ctx, s.listNoAuthB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewLoginOption)
 }

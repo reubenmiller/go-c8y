@@ -258,7 +258,7 @@ func (s *Service) document(ctx context.Context, opt CreateOptions) (any, map[str
 }
 
 // buildAlarmBody resolves the source device from CreateOptions and builds the
-// alarm request body as JSON from the typed fields. It returns the marshalled
+// alarm request body as JSON from the typed fields. It returns the marshaled
 // body, resolver metadata (e.g. the resolved source id/name), whether a failure
 // is retryable (only a failed lookup of the source can be) and any error
 // encountered.
@@ -573,7 +573,7 @@ type DeleteManyOptions struct {
 	WithSourceAdditions bool `url:"withSourceAdditions,omitempty"`
 }
 
-// Remove alarm collections specified by query parameters
+// DeleteMany removes alarm collections specified by query parameters
 func (s *Service) DeleteMany(ctx context.Context, opt DeleteManyOptions) op.Result[core.NoContent] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {

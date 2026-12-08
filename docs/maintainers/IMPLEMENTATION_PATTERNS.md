@@ -1,9 +1,9 @@
 # Go REST SDK Implementation Patterns
 
 > **Related Documentation:**  
-> - **[API_DESIGN.md](./API_DESIGN.md)** - User-facing API design and usage guide
-> - **[DEFERRED_EXECUTION.md](./DEFERRED_EXECUTION.md)** - Deferred execution pattern
-> - **[DEVICE_RESOLVER_PATTERN.md](./DEVICE_RESOLVER_PATTERN.md)** - Device resolution patterns
+> - **[API_DESIGN.md](../API_DESIGN.md)** - User-facing API design and usage guide
+> - **[DEFERRED_EXECUTION.md](../DEFERRED_EXECUTION.md)** - Deferred execution pattern
+> - **[DEVICE_RESOLVER_PATTERN.md](../DEVICE_RESOLVER_PATTERN.md)** - Device resolution patterns
 
 ## Purpose
 
@@ -14,7 +14,7 @@ This document describes the **internal implementation patterns** used in the go-
 - ✅ Flexible JSON handling (typed models + free-form access)
 - ✅ Rich result metadata
 
-For user-facing API documentation, see [API_DESIGN.md](./API_DESIGN.md).
+For user-facing API documentation, see [API_DESIGN.md](../API_DESIGN.md).
 
 ---
 
@@ -752,11 +752,11 @@ type MicroserviceService struct {
 
 ## Related Documentation
 
-- **[API_DESIGN.md](./API_DESIGN.md)** - Complete user-facing API documentation
-- **[V2.md](./V2.md)** - API overview and implementation status  
-- **[DEFERRED_EXECUTION.md](./DEFERRED_EXECUTION.md)** - Deferred execution for user confirmations
-- **[DEVICE_RESOLVER_PATTERN.md](./DEVICE_RESOLVER_PATTERN.md)** - Device resolution architecture
-- **[REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md)** - Request debugging and security
+- **[API_DESIGN.md](../API_DESIGN.md)** - Complete user-facing API documentation
+- **[V2.md](../V2.md)** - API overview and implementation status  
+- **[DEFERRED_EXECUTION.md](../DEFERRED_EXECUTION.md)** - Deferred execution for user confirmations
+- **[DEVICE_RESOLVER_PATTERN.md](../DEVICE_RESOLVER_PATTERN.md)** - Device resolution architecture
+- **[REQUEST_INSPECTION.md](../REQUEST_INSPECTION.md)** - Request debugging and security
 
 ## Bulk requests and partial failures
 

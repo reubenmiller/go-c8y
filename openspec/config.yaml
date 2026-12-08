@@ -23,7 +23,7 @@ context: |
   - Offline integration tests against the fake server: TEST_MODE=offline go test ./test/c8y_api_test/...
   - API drift gate: task lint-api (go run ./tools/c8ygen lint --strict in CI).
 
-  Source of these changes: docs/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), and for round 7 the round 7 assessment (2026-12-08) summarized in each proposal.
+  Source of these changes: docs/maintainers/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), and for round 7 the round 7 assessment (2026-12-08) summarized in each proposal.
 
   Earlier roadmap (done and archived; rounds 2 and 3 were one-crud-shape, archived 2026-12-04):
   1. decouple-http-client-contracts
@@ -42,17 +42,17 @@ context: |
 
   Round 6 (done and archived 2026-12-07): query-filter-residue.
 
-  Round 7 (designed 2026-12-08 from the round 7 assessment of origin/v2 at 6d290d0f), in this order:
+  Round 7 (done and archived 2026-12-08), in this order:
   1. result-semantics (breaking): empty ids fail before the request, Retryable means "safe to resend", totals as (value, ok), RetryOptions zero values, debug log through the Logger. PRs 7a (SDK only) and 7b (SDK + CLI).
   2. names-types-and-surface (breaking): GetBy, collection verbs, typed enums and fields, removals of unused exports, the measurement value builder. PRs 7c (SDK + CLI) and 7d (SDK, CLI check only).
   3. operations-and-streams (additive): Operations.Wait, Count, GetOrCreate for four inventory services, the Notification 2.0 terminal error and StreamClient. PRs 7e (SDK) and 7f (SDK + CLI).
-  4. docs-testing-and-auth (additive, lands last): auth constructors, TESTING.md, the request template, godoc rules, Examples, docs/maintainers. PRs 7g and 7h (SDK only).
-  Open questions Q1 to Q4 are in the proposals of result-semantics (Q1, Q2), names-types-and-surface (Q3) and operations-and-streams (Q4).
-  Remaining before v2.0.0: round 7, then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
+  4. docs-testing-and-auth (additive, landed last): auth constructors, TESTING.md, the request template, godoc rules, Examples, docs/maintainers. PRs 7g and 7h (SDK only).
+  Open questions Q1 to Q4 were answered on 2026-12-08 ("Yes, use defaults"); the answers are in docs/ROADMAP_AFTER_V2.md.
+  Remaining before v2.0.0: prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:
-    - Reference the matching section of docs/V2_STABILIZATION_REVIEW.md.
+    - Reference the matching section of docs/maintainers/V2_STABILIZATION_REVIEW.md.
     - Mark any change to exported Go API as **BREAKING** and say whether it must land before v2.0.0.
   specs:
     - Name Go identifiers exactly as they will appear in the public API.

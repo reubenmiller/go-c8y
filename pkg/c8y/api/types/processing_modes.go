@@ -3,7 +3,7 @@ package types
 // ProcessingMode represents the Cumulocity processing mode
 type ProcessingMode string
 
-// Cumulocity Processing Mode header
+// HeaderProcessingMode is the Cumulocity processing mode header.
 var HeaderProcessingMode = "X-Cumulocity-Processing-Mode"
 
 // Available processing modes

@@ -217,7 +217,7 @@ type ListByOwnerOptions struct {
 	pagination.PaginationOptions
 }
 
-// Retrieve all applications owned by a particular tenant (by a given tenant ID)
+// ListByOwner retrieves all applications owned by a particular tenant (by a given tenant ID)
 func (s *Service) ListByOwner(ctx context.Context, opt ListByOwnerOptions) op.Result[jsonmodels.Application] {
 	return httpcore.ExecuteCollection(ctx, s.listByOwnerB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewApplication)
 }

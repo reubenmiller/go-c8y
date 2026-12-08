@@ -218,6 +218,7 @@ func (s *Service) deleteB(id string) *httpcore.TryRequest {
 /*
 * Device Credentials
  */
+
 // CreateCredentialsOptions are the options to request device credentials. The
 // external ID of the device is a parameter of [Service.CreateCredentials].
 type CreateCredentialsOptions struct {
@@ -315,6 +316,7 @@ type CreateBulkOptions core.UploadFileOptions
 /*
 * Bulk Registration
  */
+
 // CreateBulk registers several devices in one request. The file is a CSV
 // file with a header row and one row per device (see the Cumulocity bulk
 // registration documentation for the columns). It is sent as the only part of

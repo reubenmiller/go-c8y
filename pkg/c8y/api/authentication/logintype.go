@@ -25,7 +25,7 @@ var (
 	ErrInvalidLoginType = errors.New("invalid login type")
 )
 
-// Parse the login type and select as default if no value options are found
+// ParseLoginType parses the login type and select as default if no value options are found
 // It returns the selected method, and if the input was valid or not
 func ParseLoginType(v string) (string, error) {
 	v = strings.ToUpper(v)

@@ -356,7 +356,7 @@ type DeleteManyOptions struct {
 	Type string `url:"type,omitempty"`
 }
 
-// Remove event collections specified by query parameters
+// DeleteMany removes event collections specified by query parameters
 //
 // DELETE requests are not synchronous. The response could be returned
 // before the delete request has been completed. This may happen especially

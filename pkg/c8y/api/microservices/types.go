@@ -46,10 +46,10 @@ func GetServiceUserFromEnvironment() (tenant, username, password string) {
 	return os.Getenv(EnvironmentTenant), os.Getenv(EnvironmentUsername), os.Getenv(EnvironmentPassword)
 }
 
-// Manifest file name
+// ManifestFile is the name of the microservice manifest file.
 var ManifestFile = "cumulocity.json"
 
-// Microservice manifest
+// Manifest is the microservice manifest (cumulocity.json).
 type Manifest struct {
 	// Document type format discriminator. The accepted values are positive integer numbers proceeded by an optional "v", such as "v2" and "2". Values which do not conform to this convention are considered "v2"
 	APIVersion types.APIVersion `json:"apiVersion,omitempty"`
@@ -250,7 +250,7 @@ type RequestedResources struct {
 	Memory string `json:"memory,omitempty"`
 }
 
-// Microservice option
+// Option is a setting of a microservice.
 type Option struct {
 	// Key of the option
 	Key string `json:"key,omitempty"`
@@ -300,7 +300,7 @@ func WithInheritFromOwner(v bool) OptionFunc {
 	}
 }
 
-// Microservice provider
+// Provider is the company which provides a microservice.
 type Provider struct {
 	// Company name of the provider
 	Name string `json:"name,omitempty"`

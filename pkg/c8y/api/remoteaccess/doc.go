@@ -7,7 +7,7 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	configs := client.RemoteAccess.Configurations.List(ctx, "12345", remoteaccessconfigs.ListOptions{})
+//	configs := client.RemoteAccess.Configurations.List(ctx, "12345", configurations.ListOptions{})
 //	for config, err := range configs.Items() {
 //		if err != nil {
 //			break

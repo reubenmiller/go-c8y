@@ -30,5 +30,5 @@
 
 - [x] 5.1 Godoc for `BatchError`, `StatusPartial`, `RecoverCreateBulk`, and the stream options
 - [x] 5.2 Note in the `UpdateBulk` godoc that `externalIds` cannot be changed by bulk update (use the Identity API)
-- [x] 5.3 Add a bulk create and recovery example to `docs/IMPLEMENTATION_PATTERNS.md`
+- [x] 5.3 Add a bulk create and recovery example to `docs/maintainers/IMPLEMENTATION_PATTERNS.md`
 - [x] 5.4 Point the `UpdateBulkStream` godoc to `pipeline.Batch` instead of `rill.Batch`

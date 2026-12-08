@@ -1,6 +1,6 @@
 ## Why
 
-Request-scoped options are exposed from three public packages: `pkg/c8y/api` (7 setters, 4 getters), `pkg/c8y/api/contexthelpers` (the full set of ~30 functions), and `pkg/c8y/api/context` (processing mode only, forwarding to `contexthelpers`). The package named `context` shadows the standard library, so every caller needs an import alias. Users cannot tell which package is the supported one, and all three would be frozen at v2.0.0. Review: docs/V2_STABILIZATION_REVIEW.md §5.2.
+Request-scoped options are exposed from three public packages: `pkg/c8y/api` (7 setters, 4 getters), `pkg/c8y/api/contexthelpers` (the full set of ~30 functions), and `pkg/c8y/api/context` (processing mode only, forwarding to `contexthelpers`). The package named `context` shadows the standard library, so every caller needs an import alias. Users cannot tell which package is the supported one, and all three would be frozen at v2.0.0. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §5.2.
 
 ## What Changes
 

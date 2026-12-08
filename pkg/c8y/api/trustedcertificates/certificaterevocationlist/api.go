@@ -27,7 +27,7 @@ type Service struct {
 	svc httpcore.Service
 }
 
-// ListOptions trusted certificates filter options
+// GetOptions are the options of [Service.Get].
 type GetOptions struct{}
 
 // Download returns the certificate revocation list as raw bytes.
@@ -70,7 +70,7 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 // read from FilePath or Reader (see core.UploadFileOptions for the fields).
 type AddFileOptions core.UploadFileOptions
 
-// Add CRL list from file
+// AddFile adds CRL list from file
 func (s *Service) AddFile(ctx context.Context, opt AddFileOptions) op.Result[core.NoContent] {
 	if err := core.UploadFileOptions(opt).Validate(); err != nil {
 		return op.Failed[core.NoContent](err, false)

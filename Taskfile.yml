@@ -88,9 +88,10 @@ tasks:
       - ./tools/scripts/check-api-surface.sh
 
   check-docs:
-    desc: Fail on v1 import paths in docs, and build every package main example in README.md and docs/
+    desc: Fail on v1 import paths in docs, build every package main example in README.md and docs/, and type-check the code blocks of every package doc
     cmds:
       - ./tools/scripts/check-doc-examples.sh
+      - ./tools/scripts/check-doc-snippets.sh
 
   check-examples:
     desc: Build every example module under examples/ (its own go.mod) read-only and check that its go.mod and go.sum are tidy

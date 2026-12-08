@@ -136,8 +136,9 @@ func (it *Iterator[T]) Pages() iter.Seq2[jsondoc.JSONDoc, error] {
 
 // Err returns the first error of the walk: a failed page, or the error of the
 // source of an iterator from NewIterator. It is nil until the iterator has been
-// read up to that error, so check it after ranging over Items(), Seq() or
-// Pages().
+// read up to that error. Items() and Pages() also yield the error, as their
+// second value, and stop; Seq() yields only the items, so for Seq() this is the
+// only place to find out why the walk ended. Check Err after the loop.
 func (it *Iterator[T]) Err() error {
 	return it.err
 }

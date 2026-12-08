@@ -272,6 +272,7 @@ func (s *Service) deleteB(fingerprint string, opt DeleteOptions) *httpcore.TryRe
 /*
   Proof of Possession
 */
+
 // ProofOptions are the options of [Service.Proof]: the proof of possession
 // verification options.
 type ProofOptions struct {

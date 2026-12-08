@@ -126,7 +126,7 @@ func renderOptions(doc *OAS, source string, r resource) (string, error) {
 		}
 		if len(spec.Extra) > 0 {
 			b.WriteString("\n\t// The following fields are not present in the OpenAPI spec\n")
-			b.WriteString("\t// (declared via the overlay's extraFields). See docs/API_GEN.md.\n")
+			b.WriteString("\t// (declared via the overlay's extraFields). See docs/maintainers/API_GEN.md.\n")
 			for _, e := range spec.Extra {
 				for _, line := range strings.Split(e.Doc, "\n") {
 					if line != "" {

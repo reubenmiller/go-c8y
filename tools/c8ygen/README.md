@@ -3,7 +3,7 @@
 `c8ygen` generates the **Layer-0 substrate** of the go-c8y v2 SDK from the Cumulocity
 OpenAPI specification, and reports drift between the spec and the hand-written SDK.
 
-It implements Phases 0–1 of [docs/API_GEN.md](../../docs/API_GEN.md): generate the
+It implements Phases 0–1 of [docs/maintainers/API_GEN.md](../../docs/maintainers/API_GEN.md): generate the
 mechanical, 1:1-with-OAS parts; leave the ergonomic API surface hand-written.
 
 ## Design in one paragraph
@@ -12,7 +12,7 @@ The SDK is intentionally **not** a 1:1 mirror of the API (resolver strings, ergo
 option structs, `Upsert`, iterators, realtime). So the generator owns only what is
 provably derivable from the spec — path constants and enums — emitting them into
 `pkg/c8y/api/spec` as `zz_generated_*.go` files marked `DO NOT EDIT`. The hand-written
-per-resource packages compose those constants. See [docs/API_GEN.md](../../docs/API_GEN.md)
+per-resource packages compose those constants. See [docs/maintainers/API_GEN.md](../../docs/maintainers/API_GEN.md)
 for the full two-layer design and the planned later phases (option structs, façade models).
 
 ## Commands
@@ -79,7 +79,7 @@ hand-written struct/accessors (keep the resolver field, nested-object accessors 
 `SourceID`, and constructors). The overlay is kept separate from `c8y-oas.yml` so it
 survives `task fetch-spec`.
 
-Currently migrated: `alarms`, `events`. See [docs/API_GEN.md](../../docs/API_GEN.md) §8
+Currently migrated: `alarms`, `events`. See [docs/maintainers/API_GEN.md](../../docs/maintainers/API_GEN.md) §8
 for the design finding on why option structs are generated whole rather than embedded.
 
 ## Adding later phases

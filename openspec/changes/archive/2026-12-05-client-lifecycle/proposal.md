@@ -10,7 +10,7 @@ The client is the first thing a Go developer meets, and today it surprises them:
 - The User-Agent is the constant `go-client-v2` (client.go:192) with no version. The override is `ClientOptions.Agent`, a name that collides with Cumulocity agents.
 - The environment variables are documented in three partial lists, and `authentication.Environment*` (pkg/c8y/api/authentication/env.go:8-16) are exported mutable slices.
 
-All of these are breaking changes or behaviour changes, so they land before v2.0.0. Source: the SDK assessment of 2026-12-04 (dimensions first-use, testability-ops, iteration-concurrency; see docs/assessment.md) and docs/V2_STABILIZATION_REVIEW.md §5 (resty must not leak into the frozen API).
+All of these are breaking changes or behaviour changes, so they land before v2.0.0. Source: the SDK assessment of 2026-12-04 (dimensions first-use, testability-ops, iteration-concurrency; see docs/maintainers/assessment.md) and docs/maintainers/V2_STABILIZATION_REVIEW.md §5 (resty must not leak into the frozen API).
 
 Correction to the assessment: it reported that `Alarms.Create` sent 3 POSTs with `Retry.Count` 2. A re-check found that the two extra POSTs were the token requests of the hidden tenant lookup in `NewClient`; `Alarms.Create` sent one POST, and a POST on a network error was sent once. The SDK does not duplicate POSTs today. This change makes that rule explicit and owned by the SDK, and adds the safe retries.
 

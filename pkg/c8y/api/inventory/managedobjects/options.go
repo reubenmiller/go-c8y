@@ -34,7 +34,7 @@ type CreateOptions struct {
 	// Type of the managed object (the "type" key).
 	Type string
 
-	// Fragments are custom top-level fields. Each is serialised under its
+	// Fragments are custom top-level fields. Each is serialized under its
 	// FragmentKey() and deep-merged into the body; later entries win.
 	Fragments []model.Fragment
 }

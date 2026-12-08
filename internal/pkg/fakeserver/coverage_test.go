@@ -23,7 +23,7 @@ package fakeserver
 // known gaps. It is a ratchet: the test fails when an endpoint is not handled
 // and not in the allowlist (a new SDK endpoint), and when an endpoint in the
 // allowlist is handled (remove it from the list). Regenerate the list and
-// docs/FAKESERVER_COVERAGE.md with
+// docs/maintainers/FAKESERVER_COVERAGE.md with
 //
 //	UPDATE=1 go test ./internal/pkg/fakeserver -run TestFakeServerCoverage
 
@@ -45,7 +45,7 @@ import (
 const (
 	coverageAPIRoot  = "../../../pkg/c8y/api"
 	coverageGapsFile = "testdata/fakeserver_coverage_gaps.txt"
-	coverageDocFile  = "../../../docs/FAKESERVER_COVERAGE.md"
+	coverageDocFile  = "../../../docs/maintainers/FAKESERVER_COVERAGE.md"
 	coverageModule   = "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 )
 
@@ -573,7 +573,7 @@ func TestFakeServerCoverage(t *testing.T) {
 		}
 	}
 
-	// docs/FAKESERVER_COVERAGE.md must be current
+	// docs/maintainers/FAKESERVER_COVERAGE.md must be current
 	want := renderCoverageDoc(rows, scan, gapsFor(unhandled, gaps))
 	got, err := os.ReadFile(coverageDocFile)
 	if err != nil || string(got) != want {

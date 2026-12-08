@@ -5,7 +5,7 @@
 //
 // This file is the mechanical, 1:1-with-OAS substrate (Layer 0). The ergonomic
 // public API (resolvers, option structs, upsert, iterators) is hand-written and
-// lives outside this package. See docs/API_GEN.md.
+// lives outside this package. See docs/maintainers/API_GEN.md.
 
 package auditrecords
 
@@ -36,7 +36,7 @@ type ListOptions struct {
 	User string `url:"user,omitempty"`
 
 	// The following fields are not present in the OpenAPI spec
-	// (declared via the overlay's extraFields). See docs/API_GEN.md.
+	// (declared via the overlay's extraFields). See docs/maintainers/API_GEN.md.
 	// If you are using a range query, setting revert=true sorts the results by
 	// the oldest audit records first (default: newest first).
 	// Note: not present in the OpenAPI spec; supported by the server.

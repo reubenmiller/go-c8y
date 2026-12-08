@@ -1,6 +1,6 @@
 ## Why
 
-Cumulocity added `POST /tenant/oauth/certificate`, which exchanges an X.509 certificate for an access token over standard HTTPS. It works for regular users and microservice service users, not only devices. The SDK only supports the device flow (mTLS on port 8443, `POST /devicecontrol/deviceAccessToken`) and has no helpers to opt an account in to certificate authentication. The HTTPS exchange only works for RSA keys, because the platform returns the token encrypted to the certificate's public key (JWE, `RSA-OAEP-256` / `A256GCM`). EC certificates must keep using mTLS on port 8443; a platform bug that currently lets EC keys use HTTPS is being fixed. Review: docs/V2_STABILIZATION_REVIEW.md §3 and §4.7.
+Cumulocity added `POST /tenant/oauth/certificate`, which exchanges an X.509 certificate for an access token over standard HTTPS. It works for regular users and microservice service users, not only devices. The SDK only supports the device flow (mTLS on port 8443, `POST /devicecontrol/deviceAccessToken`) and has no helpers to opt an account in to certificate authentication. The HTTPS exchange only works for RSA keys, because the platform returns the token encrypted to the certificate's public key (JWE, `RSA-OAEP-256` / `A256GCM`). EC certificates must keep using mTLS on port 8443; a platform bug that currently lets EC keys use HTTPS is being fixed. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §3 and §4.7.
 
 ## What Changes
 

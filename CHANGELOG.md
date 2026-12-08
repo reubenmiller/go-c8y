@@ -4,6 +4,26 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Godoc, Examples and docs layout
+
+Part 7h of the change `openspec/changes/docs-testing-and-auth` (round 7, the last part). It changes comments, documents, tests and examples. No exported identifier is added, renamed or removed, and no request changes. The CLI (go-c8y-cli v3) needs no code change.
+
+* Docs: every doc comment of an exported declaration starts with its name (72 comments fixed, comment text only). `TestAPISurfaceRules_Docs` enforces it, with a negative fixture. A type may start with `A`, `An` or `The`.
+* Docs: the code blocks of every package doc are type-checked by `tools/scripts/check-doc-snippets.sh`, which `task check-docs` and CI run. It found a loop in the package doc of `pkg/c8y/api` that did not compile when copied (`err` was not used), and a few more blocks, which are fixed. A block which is not Go starts with the line `// not Go`.
+* Docs: every service field of `api.Client` has a one-line comment, grouped by area, and the dead `ContextService` lines are gone. `ClientOptions.Transport` says what the client does with a transport you give it (TLS settings, `Close`, middleware). `Client.Use`, `Iterator.Err`, the `devices` option aliases, `Result.HTTPStatus`, `op.IgnoreStatusCodes`, the `measurements` `Revert` option, the package docs of `artifact` and `spec`, and the README install section are corrected or extended.
+* Examples: runnable `Example` functions, each with a hidden `TestExample` against the fake server, for devices, device groups, binaries, tenant options, user groups, microservices, identity, device registration, Notification 2.0 subscriptions and tokens, and remote access configurations. The README "Examples" list links them.
+* Moved (documents): the maintainer documents are in `docs/maintainers/` now. Links in the README, the docs, the generated file headers and the openspec files follow. The status checklist of `docs/V2.md` is replaced by a link to the README feature list.
+* Lint: `misspell` uses the US locale (`.golangci.yml`).
+
+| Before | After |
+|---|---|
+| `docs/assessment.md` | `docs/maintainers/assessment.md` |
+| `docs/V2_STABILIZATION_REVIEW.md` | `docs/maintainers/V2_STABILIZATION_REVIEW.md` |
+| `docs/API_GEN.md` | `docs/maintainers/API_GEN.md` |
+| `docs/API_GEN_DECISIONS.md` | `docs/maintainers/API_GEN_DECISIONS.md` |
+| `docs/FAKESERVER_COVERAGE.md` | `docs/maintainers/FAKESERVER_COVERAGE.md` (`TestFakeServerCoverage` writes the new path) |
+| `docs/IMPLEMENTATION_PATTERNS.md` | `docs/maintainers/IMPLEMENTATION_PATTERNS.md` |
+
 ### Auth constructors, testing guide and request template
 
 Part 7g of the change `openspec/changes/docs-testing-and-auth` (round 7, question Q4 answered (a)). All of it is additive, except one log message that is no longer written for a local test server.
@@ -912,7 +932,7 @@ Not breaking: these fix behavior which was wrong. No signature changes.
 
 * `configuration.Upsert` and `firmwareitems.Upsert` linked the binary which they upload for a `File` to the item with `ChildAdditions.Create`, which creates a new managed object from the JSON string of the binary id (so the link was never made, and the error was only noted in the `_childAdditionError` fragment). They now assign the binary as a child addition of the item with `ChildAdditions.Assign`, as `repoitem.LinkBinary` does for the create. The software and firmware version services were not affected.
 * `eventbinaries.Upsert` with a `Reader` sent an empty `PUT` after the `409` of the first `POST`, because the `POST` had consumed the reader. The reader is rewound when it is an `io.Seeker` which can seek and buffered in memory otherwise (a pipe such as `os.Stdin` cannot seek); a `FilePath` is opened again, as before.
-* The fake server coverage test (`TestFakeServerCoverage`) failed because the deployment manager endpoints were in neither the fake server nor the allowlist. They are in the allowlist now, and `docs/FAKESERVER_COVERAGE.md` is regenerated. `task test-ci` also runs `./internal/...` (about 5 seconds), so this test is part of the CI gate.
+* The fake server coverage test (`TestFakeServerCoverage`) failed because the deployment manager endpoints were in neither the fake server nor the allowlist. They are in the allowlist now, and `docs/maintainers/FAKESERVER_COVERAGE.md` is regenerated. `task test-ci` also runs `./internal/...` (about 5 seconds), so this test is part of the CI gate.
 
 ### Realtime streams (lifecycle)
 
@@ -1320,7 +1340,7 @@ The reference resolution of the services was copied between packages. It is now 
   * The standard web applications (cockpit, devicemanagement, administration) are owned by the management tenant, user groups have numeric ids, the global roles of a tenant are seeded, and the self link of a user escapes `@` as `%40`.
   * A request with the wrong password of the seeded `admin` or of a user created with a password is answered with `401`. Users do not return their password. Other users are still accepted with any password.
   * `c8y-fakeserver --tls` (`fakeserver.NewTLSServer`) serves https with a self-signed certificate, so the self links start with `https://` like on a tenant. Clients must accept the certificate.
-* The fake server coverage is measured and enforced. `TestFakeServerCoverage` (`internal/pkg/fakeserver/coverage_test.go`) reads every endpoint (method and path) the typed services of `pkg/c8y/api` call from their `SetMethod` and `SetURL` calls, sends each to the fake server, and writes the result to `docs/FAKESERVER_COVERAGE.md`. The known gaps are an allowlist (`internal/pkg/fakeserver/testdata/fakeserver_coverage_gaps.txt`) that may only shrink: the test fails for a new SDK endpoint that is neither handled nor listed, and for a listed endpoint that is handled now. Regenerate both files with `UPDATE=1 go test ./internal/pkg/fakeserver -run TestFakeServerCoverage`. Before this change 235 of 306 endpoints were handled, now 250.
+* The fake server coverage is measured and enforced. `TestFakeServerCoverage` (`internal/pkg/fakeserver/coverage_test.go`) reads every endpoint (method and path) the typed services of `pkg/c8y/api` call from their `SetMethod` and `SetURL` calls, sends each to the fake server, and writes the result to `docs/maintainers/FAKESERVER_COVERAGE.md`. The known gaps are an allowlist (`internal/pkg/fakeserver/testdata/fakeserver_coverage_gaps.txt`) that may only shrink: the test fails for a new SDK endpoint that is neither handled nor listed, and for a listed endpoint that is handled now. Regenerate both files with `UPDATE=1 go test ./internal/pkg/fakeserver -run TestFakeServerCoverage`. Before this change 235 of 306 endpoints were handled, now 250.
 * The fake server (`c8y-fakeserver`) handles more endpoints used by go-c8y-cli:
   * Microservice log levels: `GET /service/{name}/loggers[/{logger}]` and `POST /service/{name}/loggers/{logger}` (`{"configuredLevel": null}` resets a logger; a logger inherits the level of its closest configured package, else `ROOT`). An unknown microservice answers `404`.
   * Data broker connectors: `/databroker/connectors` (create, list with paging, get, update, delete).

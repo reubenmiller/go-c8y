@@ -113,7 +113,6 @@ type Client struct {
 	rejected error
 }
 
-// ErrClientClosed is returned when sending on a closed client.
 // ErrMissingDialer is returned by Connect when the client has no websocket dialer.
 var ErrMissingDialer = errors.New("notification2: missing websocket dialer")
 
@@ -181,7 +180,7 @@ func getEndpoint(host string, subscription Subscription) (*url.URL, error) {
 	return c8yHost, nil
 }
 
-// NewClient initialises a new notification2 client used to subscribe to
+// NewClient initializes a new notification2 client used to subscribe to
 // realtime notifications from Cumulocity. It returns an error when host is invalid.
 func NewClient(host string, wsDialer *websocket.Dialer, subscription Subscription, options ConnectionOptions) (*Client, error) {
 	endpoint, err := getEndpoint(host, subscription)

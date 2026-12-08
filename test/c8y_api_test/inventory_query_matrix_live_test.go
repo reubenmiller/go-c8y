@@ -39,7 +39,7 @@ import (
 //
 // It needs a real tenant, so it runs in the test-live job only.
 func TestLive_InventoryQueryMatrix(t *testing.T) {
-	testcore.SkipOffline(t, "the platform behaviour of the inventory filters together with q needs a live tenant")
+	testcore.SkipOffline(t, "the platform behavior of the inventory filters together with q needs a live tenant")
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
 

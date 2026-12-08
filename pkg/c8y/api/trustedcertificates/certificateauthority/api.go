@@ -50,7 +50,7 @@ type CreateOptions struct {
 	AutoRegistrationEnabled *bool `url:"-"`
 }
 
-// ListOptions trusted certificates filter options
+// GetOptions are the options of [Service.Get]: the tenant whose certificate authority is read.
 type GetOptions struct {
 	Tenant string `url:"-"`
 }
@@ -174,7 +174,7 @@ func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// Get or create a certificate authority
+// GetOrCreate gets or creates a certificate authority
 // If the certificate does not exist it will be created, with the settings of
 // opt as Create applies them. The certificate authority of opt.Tenant is
 // returned.

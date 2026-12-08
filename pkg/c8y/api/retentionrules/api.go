@@ -36,7 +36,7 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// Retrieve all login options available in the tenant
+// List retrieves all retention rules of the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.RetentionRule] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewRetentionRule)
 }

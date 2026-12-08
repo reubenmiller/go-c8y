@@ -1,7 +1,7 @@
 package main
 
 // This file is the in-code precursor to the OpenAPI overlay (x-c8y-sdk-* extensions)
-// described in docs/API_GEN.md §5. It declares, per resource, how the generated Layer-0
+// described in docs/maintainers/API_GEN.md §5. It declares, per resource, how the generated Layer-0
 // substrate maps onto the hand-written package: which operation becomes which option
 // struct, which params are resolver-overridden (and therefore omitted so the human can
 // add an ergonomic field), and which Go types to pin for enum/ref fields.
@@ -31,7 +31,7 @@ type resource struct {
 //
 // We generate the full public struct rather than an embedded sub-struct: Go does not
 // allow setting promoted fields in a composite literal, so embedding a generated params
-// struct would break ListOptions{Severity: ...} for callers. See docs/API_GEN.md §6.
+// struct would break ListOptions{Severity: ...} for callers. See docs/maintainers/API_GEN.md §6.
 type optionSpec struct {
 	TypeName  string            // public struct name, e.g. "ListOptions"
 	Doc       string            // type doc comment (without the leading name)

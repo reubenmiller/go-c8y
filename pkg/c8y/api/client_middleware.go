@@ -17,7 +17,14 @@ import (
 //			return next.RoundTrip(r)
 //		})
 //	}
-//	client := api.NewClient(api.ClientOptions{Middleware: []api.Middleware{addHeader}})
+//	client, err := api.NewClient(api.ClientOptions{
+//		BaseURL:    "https://example.cumulocity.com",
+//		Middleware: []api.Middleware{addHeader},
+//	})
+//	if err != nil {
+//		return err
+//	}
+//	defer client.Close()
 //
 // Middleware runs once per attempt: when a request is retried, it sees each
 // attempt. Dry-run and mock requests are answered before the middleware chain,
@@ -88,8 +95,12 @@ func chainMiddleware(base http.RoundTripper, middleware []Middleware) http.Round
 	return &middlewareTransport{chain: rt, base: base}
 }
 
-// Use adds middleware to the client. Call it before sending requests: changing
-// the middleware while requests are in flight is not safe.
+// Use adds middleware to the client, after the middleware of
+// ClientOptions.Middleware and after the middleware added by an earlier call:
+// the first one registered sees the request first (see [Middleware]). Call it
+// before the client sends requests, for example right after [NewClient]: the
+// chain is replaced while the call runs, so a request which is in flight at the
+// same time may use the old or the new chain.
 func (c *Client) Use(middleware ...Middleware) {
 	c.clientMu.Lock()
 	defer c.clientMu.Unlock()

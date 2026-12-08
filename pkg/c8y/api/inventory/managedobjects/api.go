@@ -325,7 +325,7 @@ func (s *Service) updateBulkB(managedObjects []any) *httpcore.TryRequest {
 // ListSupportedMeasurementsOptions are the options of [Service.ListSupportedMeasurements]. It has no fields yet.
 type ListSupportedMeasurementsOptions struct{}
 
-// List of supported measurement types for a given managed object
+// ListSupportedMeasurements returns the supported measurement types of a managed object
 func (s *Service) ListSupportedMeasurements(ctx context.Context, id string, opt ListSupportedMeasurementsOptions) op.Result[jsonmodels.SupportedMeasurements] {
 	return httpcore.Execute(ctx, s.listSupportedMeasurementsB(id), jsonmodels.NewSupportedMeasurements)
 }
@@ -342,7 +342,7 @@ func (s *Service) listSupportedMeasurementsB(ID string) *httpcore.TryRequest {
 // ListSupportedSeriesOptions are the options of [Service.ListSupportedSeries]. It has no fields yet.
 type ListSupportedSeriesOptions struct{}
 
-// List of supported measurement series for a given managed object
+// ListSupportedSeries returns the supported measurement series of a managed object
 func (s *Service) ListSupportedSeries(ctx context.Context, id string, opt ListSupportedSeriesOptions) op.Result[jsonmodels.SupportedSeries] {
 	return httpcore.Execute(ctx, s.listSupportedSeriesB(id), jsonmodels.NewSupportedSeries)
 }

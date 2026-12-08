@@ -16,7 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsconnadapter"
 )
 
-// Multiplexing (e.g. thin-edge.io remote access plugin): many local connections are carried over
+// MultiplexProtocol is the protocol name of multiplexing (e.g. thin-edge.io remote access plugin): many local connections are carried over
 // a single remote access websocket using yamux (https://github.com/hashicorp/yamux/blob/master/spec.md),
 // instead of opening a new websocket (and remote access operation) per connection.
 //

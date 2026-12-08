@@ -1,6 +1,6 @@
 ## Why
 
-The vendored spec (`docs/c8y-oas.yml`, June 2026) is behind the published core OpenAPI spec. The latest spec has 9 new operations, 8 of them missing from the SDK, plus 3 older gaps still waived in the overlay. The drift check (`c8ygen lint`) compares paths only, so a new method on an existing path (for example `PUT /inventory/managedObjects`) is invisible to it. Review: docs/V2_STABILIZATION_REVIEW.md §1.
+The vendored spec (`docs/c8y-oas.yml`, June 2026) is behind the published core OpenAPI spec. The latest spec has 9 new operations, 8 of them missing from the SDK, plus 3 older gaps still waived in the overlay. The drift check (`c8ygen lint`) compares paths only, so a new method on an existing path (for example `PUT /inventory/managedObjects`) is invisible to it. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §1.
 
 ## What Changes
 

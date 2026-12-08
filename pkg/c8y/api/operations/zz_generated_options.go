@@ -5,7 +5,7 @@
 //
 // This file is the mechanical, 1:1-with-OAS substrate (Layer 0). The ergonomic
 // public API (resolvers, option structs, upsert, iterators) is hand-written and
-// lives outside this package. See docs/API_GEN.md.
+// lives outside this package. See docs/maintainers/API_GEN.md.
 
 package operations
 
@@ -21,7 +21,7 @@ import (
 // The struct shape is generated from the OpenAPI spec; the AgentID/DeviceID
 // resolver fields are a deliberate divergence (they accept
 // "name:"/"ext:"/"query:" strings, resolved by the List method).
-// See docs/API_GEN.md.
+// See docs/maintainers/API_GEN.md.
 type ListOptions struct {
 	// An agent ID that may be part of the operation.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass

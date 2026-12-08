@@ -1,6 +1,6 @@
 package model
 
-// Binary ManagedObject representation
+// Application is the representation of an application.
 type Application struct {
 	ID                string            `json:"id,omitempty"`
 	Key               string            `json:"key,omitempty"`

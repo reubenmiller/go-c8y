@@ -3,9 +3,7 @@
 // The streams are stream.Stream values (package pkg/c8y/stream): Items reads
 // them, and the options (Actions, MaxMessages) are given when subscribing. Name
 // the actions with stream.ActionCreate, stream.ActionUpdate and
-// stream.ActionDelete:
-//
-//	realtime.SubscribeStreamOptions{Actions: []string{stream.ActionCreate}}
+// stream.ActionDelete.
 //
 // Use it through api.Client.Realtime(): the client then connects with the
 // settings of the API client (TLS, proxy, current authorization, request
@@ -13,7 +11,8 @@
 //
 //	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 //	defer cancel()
-//	result := client.Realtime().SubscribeStream(ctx, []string{realtime.Alarms("*")}, realtime.SubscribeStreamOptions{})
+//	opt := realtime.SubscribeStreamOptions{Actions: []string{stream.ActionCreate}}
+//	result := client.Realtime().SubscribeStream(ctx, []string{realtime.Alarms("*")}, opt)
 //	if result.Err != nil {
 //		return result.Err
 //	}

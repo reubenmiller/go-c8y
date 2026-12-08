@@ -55,7 +55,7 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// Retrieve all user roles in the tenant
+// List retrieves all user roles in the tenant
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Role] {
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), resultProperty, types.ResponseFieldStatistics, jsonmodels.NewRole)
 }

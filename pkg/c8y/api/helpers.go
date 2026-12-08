@@ -131,41 +131,41 @@ type Error = core.Error
 // whatever its message, e.g. errors.Is(err, api.ErrConflict). Cumulocity
 // documents the statuses at https://cumulocity.com/api/core/#section/Error-reporting.
 var (
-	// 400: the request was unacceptable, often due to a missing or invalid parameter.
+	// ErrBadRequest matches HTTP 400: the request was unacceptable, often due to a missing or invalid parameter.
 	ErrBadRequest = Error{Code: 400}
 
-	// 401: authentication has failed, or credentials were required but not provided.
+	// ErrUnauthorized matches HTTP 401: authentication has failed, or credentials were required but not provided.
 	ErrUnauthorized = Error{Code: 401}
 
-	// 403: the credentials are valid but do not give access to the resource.
+	// ErrForbidden matches HTTP 403: the credentials are valid but do not give access to the resource.
 	ErrForbidden = Error{Code: 403}
 
-	// 405: the HTTP method cannot be used on this resource (for example, using PUT on a read-only resource).
+	// ErrMethodNotAllowed matches HTTP 405: the HTTP method cannot be used on this resource (for example, using PUT on a read-only resource).
 	ErrMethodNotAllowed = Error{Code: 405}
 
-	// 406: the server could not produce a response matching the list of accepted types defined in the request.
+	// ErrNotAcceptable matches HTTP 406: the server could not produce a response matching the list of accepted types defined in the request.
 	ErrNotAcceptable = Error{Code: 406}
 
-	// 409: the data is correct but it breaks some constraints (for example, the application version limit is exceeded).
+	// ErrConflict matches HTTP 409: the data is correct but it breaks some constraints (for example, the application version limit is exceeded).
 	ErrConflict = Error{Code: 409}
 
-	// 422: the data was sent in a valid form but cannot be processed: a query
+	// ErrUnprocessableEntity matches HTTP 422: the data was sent in a valid form but cannot be processed: a query
 	// could not be understood, the resource cannot be updated, or mandatory
 	// fields are missing on the executed operation.
 	ErrUnprocessableEntity = Error{Code: 422}
 
-	// 429: too many requests were sent. See [Error.RetryAfter].
+	// ErrTooManyRequests matches HTTP 429: too many requests were sent. See [Error.RetryAfter].
 	ErrTooManyRequests = Error{Code: 429}
 
-	// 500: something went wrong on Cumulocity's end.
+	// ErrServer500 matches HTTP 500: something went wrong on Cumulocity's end.
 	ErrServer500 = Error{Code: 500}
 
-	// 501: the server does not support the requested functionality.
+	// ErrServer501 matches HTTP 501: the server does not support the requested functionality.
 	ErrServer501 = Error{Code: 501}
 
-	// 502: a gateway received an invalid response.
+	// ErrServer502 matches HTTP 502: a gateway received an invalid response.
 	ErrServer502 = Error{Code: 502}
 
-	// 503: the service is unavailable, usually temporarily.
+	// ErrServer503 matches HTTP 503: the service is unavailable, usually temporarily.
 	ErrServer503 = Error{Code: 503}
 )

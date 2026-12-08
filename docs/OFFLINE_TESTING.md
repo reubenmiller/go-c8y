@@ -111,7 +111,7 @@ internal/pkg/fakeserver/
 
 ### Coverage
 
-`docs/FAKESERVER_COVERAGE.md` lists every endpoint the SDK services call and whether the fake server handles it.
+`docs/maintainers/FAKESERVER_COVERAGE.md` lists every endpoint the SDK services call and whether the fake server handles it.
 `TestFakeServerCoverage` regenerates it and fails when an SDK endpoint is neither handled nor in
 `internal/pkg/fakeserver/testdata/fakeserver_coverage_gaps.txt` (the list may only shrink).
 Run `UPDATE=1 go test ./internal/pkg/fakeserver -run TestFakeServerCoverage` after adding a handler or an SDK endpoint.

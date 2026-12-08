@@ -76,7 +76,7 @@ type UpdatePasswordOptions struct {
 	NewPassword string `json:"newPassword,omitempty"`
 }
 
-// Update the current user's password
+// UpdatePassword updates the current user's password
 func (s *Service) UpdatePassword(ctx context.Context, opt UpdatePasswordOptions) op.Result[jsonmodels.User] {
 	return httpcore.Execute(ctx, s.updatePasswordB(opt), jsonmodels.NewUser)
 }

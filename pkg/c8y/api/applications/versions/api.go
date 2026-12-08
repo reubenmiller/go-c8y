@@ -146,7 +146,7 @@ func (s *Service) createB(applicationID string, opts CreateOptions) *httpcore.Tr
 
 	applicationVersion, _ := json.Marshal(opts)
 
-	// GetReader honours FilePath as well as Reader, and the progress callback.
+	// GetReader honors FilePath as well as Reader, and the progress callback.
 	// A Reader wins over FilePath, which CreateFromFile may set to a URL.
 	upload := opts.File
 	if upload.Reader != nil {

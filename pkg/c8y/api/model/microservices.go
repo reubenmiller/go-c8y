@@ -9,7 +9,7 @@ type ServiceUser struct {
 	Tenant   string `json:"tenant"`
 }
 
-// Binary ManagedObject representation
+// Microservice is the representation of a microservice application.
 type Microservice struct {
 	ID                string            `json:"id,omitempty"`
 	Key               string            `json:"key,omitempty"`

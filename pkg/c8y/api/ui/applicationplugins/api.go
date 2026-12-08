@@ -4,6 +4,7 @@
 // The installed plugins are the application's config.remotes: a map from
 // "<plugin contextPath>@<version>" to the list of the plugin's modules, e.g.
 //
+//	// not Go
 //	{"config": {"remotes": {"my-plugin@1.2.0": ["MyPluginModule"]}}}
 //
 // Entries whose key has no "@<version>" are not plugins managed here and are

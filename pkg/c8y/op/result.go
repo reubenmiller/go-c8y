@@ -54,7 +54,7 @@ const (
 type Result[T any] struct {
 	Data       T      // The actual result data
 	Status     Status // Operation outcome
-	HTTPStatus int    // HTTP status code
+	HTTPStatus int    // HTTP status of the response; 0 when no request was sent or no response came (see IgnoreStatusCodes)
 	Err        error  // Error if operation failed
 
 	// Operation characteristics
@@ -193,7 +193,7 @@ func Duplicate[T any](data T, meta ...map[string]any) Result[T] {
 	return r
 }
 
-// Not found, though generally this is not an error
+// NoMatch returns a result for "not found", though generally this is not an error.
 func NoMatch[T any](meta ...map[string]any) Result[T] {
 	var zero T
 	r := Result[T]{
@@ -311,6 +311,11 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 // IgnoreStatusCodes clears the error if the HTTP status is one of codes. The
 // Status becomes StatusDuplicate for 409 and StatusSkipped for any other code,
 // and Idempotent is set, like IgnoreNotFound and IgnoreConflict do.
+//
+// It reads HTTPStatus only. A call which failed before it sent a request has
+// HTTPStatus 0, for example a name, an external id or a query which matched no
+// resource, so 404 does not match it: IgnoreNotFound also clears that error
+// (core.IsNotFound is true for it).
 //
 //	result := op.IgnoreStatusCodes(client.Events.Update(ctx, id, events.UpdateOptions{Body: data}), 404, 409)
 //

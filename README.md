@@ -15,6 +15,8 @@ Unofficial Go client for the [Cumulocity](https://cumulocity.com/api/core/) REST
 go get github.com/reubenmiller/go-c8y/v2
 ```
 
+The module path has no package of its own. Import the packages below it: `github.com/reubenmiller/go-c8y/v2/pkg/c8y/api` is the client, and each service has a package under `pkg/c8y/api` (for example `.../pkg/c8y/api/alarms`).
+
 ## Quick start
 
 Set the connection details as environment variables:
@@ -329,10 +331,11 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 - [DEFERRED_EXECUTION.md](./docs/DEFERRED_EXECUTION.md): confirmation prompts before a request runs
 - [DEVICE_RESOLVER_PATTERN.md](./docs/DEVICE_RESOLVER_PATTERN.md): device resolution
 - [REQUEST_INSPECTION.md](./docs/REQUEST_INSPECTION.md): request debugging and redaction
-- [IMPLEMENTATION_PATTERNS.md](./docs/IMPLEMENTATION_PATTERNS.md): pipelines, upsert, and retry
+- [IMPLEMENTATION_PATTERNS.md](./docs/maintainers/IMPLEMENTATION_PATTERNS.md): pipelines, upsert, and retry
 - [TESTING.md](./docs/TESTING.md): testing code that uses the SDK, with no tenant
 - [OBSERVABILITY.md](./docs/OBSERVABILITY.md): timing and labeling requests, and trace headers
 - [OFFLINE_TESTING.md](./docs/OFFLINE_TESTING.md): testing the SDK itself against the fake server (for contributors)
+- [docs/maintainers](./docs/maintainers): documents for SDK maintainers (the stabilization review, the code generator, the fake server coverage, implementation patterns)
 
 ## Examples
 
@@ -343,6 +346,10 @@ Every public package has a package comment, and every exported identifier has a 
 - [software item and version](./pkg/c8y/api/repository/software/example_test.go)
 - [applications](./pkg/c8y/api/applications/example_test.go)
 - [users and `ResolveID` with a wildcard](./pkg/c8y/api/users/example_test.go)
+- [devices](./pkg/c8y/api/devices/example_test.go) (`GetOrCreate`, `Find`), [device groups](./pkg/c8y/api/devicegroups/example_test.go), [identity](./pkg/c8y/api/identity/example_test.go) and [device registration](./pkg/c8y/api/devices/registration/example_test.go)
+- [binaries](./pkg/c8y/api/binaries/example_test.go): upload from a reader, download, list and delete
+- [tenant options](./pkg/c8y/api/tenants/tenantoptions/example_test.go), [user groups](./pkg/c8y/api/usergroups/example_test.go) and [microservices](./pkg/c8y/api/microservices/example_test.go)
+- [Notification 2.0 subscriptions and tokens](./pkg/c8y/api/notification2/example_test.go) and [remote access configurations](./pkg/c8y/api/remoteaccess/configurations/example_test.go)
 - [pagination](./pkg/c8y/api/pagination/example_test.go)
 - [errors and dry run](./pkg/c8y/api/example_errors_dryrun_test.go)
 - [request hook and upload progress](./pkg/c8y/api/example_request_hook_test.go)

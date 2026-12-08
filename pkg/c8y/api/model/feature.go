@@ -32,7 +32,7 @@ type Feature struct {
 	TenantID string `json:"tenantId,omitempty"`
 }
 
-// Check if the feature toggle is set to the default for the tenant
+// IsDefault checks if the feature toggle is set to the default for the tenant
 func (f *Feature) IsDefault() bool {
 	return f.Strategy == FeatureStrategyDefault
 }

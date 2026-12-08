@@ -9,7 +9,7 @@ import (
 
 func ExampleConnectError() {
 	// An error returned by Connect or Subscribe when the websocket cannot be
-	// opened. Recognise it with errors.As; do not match its text.
+	// opened. Recognize it with errors.As; do not match its text.
 	err := fmt.Errorf("subscribe: %w", &realtime.ConnectError{
 		URL: "wss://tenant.example.com/notification/realtime",
 		Err: errors.New("connection refused"),

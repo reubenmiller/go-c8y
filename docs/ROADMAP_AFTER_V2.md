@@ -22,14 +22,25 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **Realtime back-off settings.** The package variables `MinimumRetryInterval`, `MaximumRetryInterval` and `RetryBackoffFactor` of notification2 and realtime as fields of `ConnectionOptions`.
 - **Partitioned keyset pagination** (already deferred in docs/proposals/PAGINATION_STRATEGIES.md).
 
-## Pulled into v2.0.0 by round 7
+## Pulled into v2.0.0 by round 7 (done)
 
-The maintainer answered Q4 of operations-and-streams with (a) on 2026-12-08, so these items of the list above ship in v2.0.0: waiting for an operation (`Operations.Wait`), `Count` for events, measurements and operations, `GetOrCreate` for agents, device groups, device profiles and smart groups, the auth constructors with the OAuth2 and TFA examples, docs/TESTING.md, and docs/OBSERVABILITY.md with the request template (`api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan). With (c) they come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer. `TotalCount() (int64, bool)` is in round 7 whatever the answer, because it is breaking.
+The maintainer answered Q4 of operations-and-streams with (a) on 2026-12-08, so these items of the list above ship in v2.0.0. All of them are done in round 7:
+
+- [x] Waiting for an operation: `Operations.Wait` (PR 7e).
+- [x] `Count` for events, measurements and operations (PR 7e).
+- [x] `GetOrCreate` for agents, device groups, device profiles and smart groups (PR 7e).
+- [x] The Notification 2.0 terminal error `notification2.ErrSubscriptionRejected` and `StreamClient` (PR 7f).
+- [x] The auth constructors `authentication.Password`, `Basic`, `Bearer`, `Certificate` and `FromTokenSource`, with the OAuth2 and TFA example programs (PR 7g).
+- [x] docs/TESTING.md (PR 7g).
+- [x] docs/OBSERVABILITY.md and the request template `api.RequestTemplateFromContext`, named `OperationFromContext` in the earlier plan (PR 7g).
+- [x] `TotalCount() (int64, bool)`, which is in round 7 whatever the answer, because it is breaking (PR 7a).
+
+With (c) they would have come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer.
 
 ## Dropped
 
 - **A collection type for List.** `List*` keeps returning `op.Result[T]` with `Data` as the page array (decision 3, 2026-12-05). A new type would touch about 100 methods, the `pagination.Iterator` type parameter and 108 CLI call sites. `Items()`, `Collect()` and `ListAll` already cover the use; honest-results documents them.
-- **Per-service interfaces in the SDK.** Consumers define the interface they need; docs/TESTING.md will show it.
+- **Per-service interfaces in the SDK.** Consumers define the interface they need; docs/TESTING.md shows it.
 - **Breakers keyed by path segment.** An opt-in client-wide breaker is enough (client-lifecycle).
 - **Replacing resty with net/http before v2.0.0.** Once `Client.Resty()` is gone (client-lifecycle), resty is an internal dependency and can change in any minor release.
 - **Reshaping pagination and results for style.** A nested `Walk` struct in `PaginationOptions`, a flat `PageSize` on every `ListOptions`, renaming `Result.Unwrap`, moving the `op` constructors to internal: churn with little gain for users.

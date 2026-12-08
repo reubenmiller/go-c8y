@@ -98,7 +98,7 @@ func run(ctx context.Context, client *api.Client, device string) error {
 			handle(message.Data)
 		}
 	}
-	// the stream ends without an error when the context is cancelled
+	// the stream ends without an error when the context is canceled
 	return subscribed.Err()
 }
 
@@ -124,7 +124,7 @@ func handleOperation(ctx context.Context, client *api.Client, operation jsonmode
 		}
 	}
 
-	// A cancelled context must not stop the final report: use a context of its own.
+	// A canceled context must not stop the final report: use a context of its own.
 	reportCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	result := client.Operations.Update(reportCtx, id, final)

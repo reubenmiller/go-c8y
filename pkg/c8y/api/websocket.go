@@ -325,7 +325,7 @@ func dialContext(ctx context.Context, dialer *websocket.Dialer, rawURL string, h
 // ([Client.DialWebsocket]) but with options of its own. Give it to one
 // websocket client, e.g. realtime.Client.SetConnector or
 // notification2.Client.SetConnector, to set the TLS, proxy, handshake and dry
-// run behaviour of that protocol only:
+// run behavior of that protocol only:
 //
 //	insecure := true
 //	client.Realtime().SetConnector(client.WebsocketConnector(api.WebsocketOptions{

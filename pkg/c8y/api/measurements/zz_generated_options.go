@@ -5,7 +5,7 @@
 //
 // This file is the mechanical, 1:1-with-OAS substrate (Layer 0). The ergonomic
 // public API (resolvers, option structs, upsert, iterators) is hand-written and
-// lives outside this package. See docs/API_GEN.md.
+// lives outside this package. See docs/maintainers/API_GEN.md.
 
 package measurements
 
@@ -19,7 +19,7 @@ import (
 //
 // The struct shape is generated from the OpenAPI spec; the Source resolver
 // field is a deliberate divergence (it accepts "name:"/"ext:"/"query:"
-// strings, resolved by the List method). See docs/API_GEN.md.
+// strings, resolved by the List method). See docs/maintainers/API_GEN.md.
 type ListOptions struct {
 	// Start date or date and time of the measurement.
 	DateFrom time.Time `url:"dateFrom,omitempty,omitzero" layout:"2006-01-02T15:04:05.999999999Z07:00"`
@@ -27,7 +27,10 @@ type ListOptions struct {
 	// End date or date and time of the measurement.
 	DateTo time.Time `url:"dateTo,omitempty,omitzero" layout:"2006-01-02T15:04:05.999999999Z07:00"`
 
-	// If you are using a range query (that is, at least one of the `dateFrom` or `dateTo` parameters is included in the request), then setting `revert=false` will sort the
+	// Revert sets the order of the results of a range query (with DateFrom or
+	// DateTo): true gives the newest measurements first, false the oldest first.
+	// The parameter is always sent, also when false, so the default is the oldest
+	// first (v1 behavior).
 	Revert bool `url:"revert"`
 
 	// Source device to filter measurements by.

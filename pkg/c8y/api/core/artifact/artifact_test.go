@@ -23,6 +23,11 @@ func Test_Filename(t *testing.T) {
 			Filename: "./helloworld3-0.0.1-SNAPSHOT (100).zip",
 			Expected: "helloworld3",
 		},
+		{
+			// the example of the package doc
+			Filename: "./my-agent_1.0.0.deb",
+			Expected: "my-agent",
+		},
 	}
 
 	for _, testcase := range cases {

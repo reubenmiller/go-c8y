@@ -1,6 +1,6 @@
 ## Why
 
-Go 1.27 allows methods with their own type parameters. Many v2 helpers are free functions only because methods could not take type parameters before: `op.MapResult(r, fn)`, `op.IterAs[U](r)`, `jsondoc.Decode[T](d)`, `jsonmodels.GetAs[T](mo, key)`. As methods they are discoverable with autocomplete and can be chained (`client.ManagedObjects.Get(ctx, id, opts).Decode[MyDevice]()`). Adopting them before v2.0.0 lets the SDK ship one way of doing each thing; after v2.0.0, both the functions and the methods would have to stay for the whole major version. Review: docs/V2_STABILIZATION_REVIEW.md §6.
+Go 1.27 allows methods with their own type parameters. Many v2 helpers are free functions only because methods could not take type parameters before: `op.MapResult(r, fn)`, `op.IterAs[U](r)`, `jsondoc.Decode[T](d)`, `jsonmodels.GetAs[T](mo, key)`. As methods they are discoverable with autocomplete and can be chained (`client.ManagedObjects.Get(ctx, id, opts).Decode[MyDevice]()`). Adopting them before v2.0.0 lets the SDK ship one way of doing each thing; after v2.0.0, both the functions and the methods would have to stay for the whole major version. Review: docs/maintainers/V2_STABILIZATION_REVIEW.md §6.
 
 ## What Changes
 
