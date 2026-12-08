@@ -19,9 +19,7 @@
 // connected by the caller, stream it with api/notification2.StreamClient.
 //
 // A stream filters the messages by action with the constants of package stream:
-//
-//	client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{
-//		Options: stream.Options{Actions: []string{stream.ActionCreate}},
-//	})
-//	msg.Action == stream.ActionCreate
+// give stream.Options{Actions: []string{stream.ActionCreate}} to SubscribeStream
+// of the Notification2 service of the client, and compare the Action of a message
+// with stream.ActionCreate.
 package notification2

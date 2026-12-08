@@ -8,10 +8,10 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	members := client.UserGroups.Users.List(ctx, "name:admins", groupusers.ListOptions{})
+//	members := client.UserGroups.Users.List(ctx, "name:admins", users.ListOptions{})
 //	fmt.Println(members.Err)
 //
 //	// the SDK sends {"user":{"self":"<self link of the user>"}}
-//	added := client.UserGroups.Users.AssignUser(ctx, "name:admins", "peterpi@example.com", groupusers.AssignUserOptions{})
+//	added := client.UserGroups.Users.AssignUser(ctx, "name:admins", "peterpi@example.com", users.AssignUserOptions{})
 //	fmt.Println(added.Err)
 package users

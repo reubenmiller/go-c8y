@@ -13,6 +13,7 @@
 // [JSONDoc.Get] returns a gjson result for a path. A path is a dot separated
 // list of keys, with # for array length and queries:
 //
+//	doc := jsondoc.New([]byte(`{"name":"gateway","c8y_Battery":{"level":80}}`))
 //	doc.Get("name").String()
 //	doc.Get("c8y_Battery.level").Int()
 //	doc.Get("childDevices.references.#").Int()
@@ -32,9 +33,12 @@
 // decoding error. [JSONDoc.Fragment] does the same for a type which names its
 // own key with FragmentKey, the type which model.Frag writes:
 //
+//	mo := jsondoc.New([]byte(`{"c8y_Position":{"lat":1,"lng":2},"c8y_Battery":{"level":80}}`))
 //	pos, err := mo.Fragment[model.Position]()
 //	level, err := mo.GetAs[int]("c8y_Battery.level")
+//	type MyDevice struct{ Name string }
 //	device, err := mo.Decode[MyDevice]()
+//	fmt.Println(pos, level, device, err)
 //
 // See the example of package jsonmodels for a complete program.
 //

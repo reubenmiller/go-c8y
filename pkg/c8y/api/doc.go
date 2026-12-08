@@ -24,6 +24,9 @@
 //		return result.Err
 //	}
 //	for alarm, err := range result.Items() {
+//		if err != nil {
+//			return err
+//		}
 //		fmt.Println(alarm.Text())
 //	}
 //

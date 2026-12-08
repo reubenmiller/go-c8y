@@ -25,10 +25,13 @@
 //
 //	func (Position) FragmentKey() string { return "c8y_Position" }
 //
-// Then read it from a view:
+// Then read it from a view (the example uses model.Position, which has
+// FragmentKey already):
 //
-//	pos, err := device.Fragment[Position]()   // by the key of the type
-//	pos, err = device.GetAs[Position]("c8y_Position")  // by a path
+//	device := jsonmodels.NewManagedObject([]byte(`{"c8y_Position":{"lat":1,"lng":2}}`))
+//	pos, err := device.Fragment[model.Position]()   // by the key of the type
+//	pos, err = device.GetAs[model.Position]("c8y_Position")  // by a path
+//	fmt.Println(pos, err)
 //
 // Both return jsondoc.ErrKeyNotFound when the fragment is missing. The
 // generated fragments of package model (model.Position and others) already

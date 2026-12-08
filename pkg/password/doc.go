@@ -13,4 +13,8 @@
 //		password.WithDigits(4),
 //		password.WithURLCompatibleSymbols(2),
 //	)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(pw)
 package password
