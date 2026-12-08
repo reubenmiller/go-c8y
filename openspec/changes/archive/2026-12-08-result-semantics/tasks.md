@@ -25,8 +25,8 @@ Round 7 is four changes, in this order: result-semantics, names-types-and-surfac
 
 ## 7b (CLI). Pin the retry behavior and the totals (CLI PR 7b, size S)
 
-- [ ] 7b.7 (Q2) Pin the SDK PR 7b head; pkg/cmdutil/clientv2.go:132: `Count` from `HTTPRetryMax()` with 0 mapped to `apiv2.RetryNone` (answer b; nothing with a), and `RetryAfterMax: -1` (go-c8y-cli v2.59.0 used go-retryablehttp v0.7.8 `DefaultBackoff`, which waits for `Retry-After` without a cap); extend pkg/cmdutil/clientv2_retry_test.go: no `--retries` sends one request after a 503, `--retries 2` sends three, a 429 with `Retry-After: 1` is waited for
-- [ ] 7b.8 pkg/c8ywait/checks.go:250: `n, _ := res.Meta.TotalPages()`, so a missing total stays 0 as in v2.59.0; the four `assert count` commands keep their requests (`pageSize=1&withTotalPages=true`); offline suites with no expectation changes
+- [x] 7b.7 (Q2) Pin the SDK PR 7b head; pkg/cmdutil/clientv2.go:132: `Count` from `HTTPRetryMax()` with 0 mapped to `apiv2.RetryNone` (answer b; nothing with a), and `RetryAfterMax: -1` (go-c8y-cli v2.59.0 used go-retryablehttp v0.7.8 `DefaultBackoff`, which waits for `Retry-After` without a cap); extend pkg/cmdutil/clientv2_retry_test.go: no `--retries` sends one request after a 503, `--retries 2` sends three, a 429 with `Retry-After: 1` is waited for
+- [x] 7b.8 pkg/c8ywait/checks.go:250: `n, _ := res.Meta.TotalPages()`, so a missing total stays 0 as in v2.59.0; the four `assert count` commands keep their requests (`pageSize=1&withTotalPages=true`); offline suites with no expectation changes
 
 ## 7z. Close
 
