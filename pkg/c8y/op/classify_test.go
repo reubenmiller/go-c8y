@@ -115,6 +115,40 @@ func TestUpsertWithConflictResolution_ClassifiesByType(t *testing.T) {
 		assert.Equal(t, 1, updates)
 	})
 
+	t.Run("a lookup error whose text contains 500 is not retried", func(t *testing.T) {
+		// a typed 404 is a not found (the helper creates); an error of
+		// another type is classified by its type, never by digits in its text
+		gets := 0
+		get := func(context.Context, string) (item, error) {
+			gets++
+			return item{}, errors.New("GET /inventory/managedObjects/15003: [404] no managedObject for id 15003")
+		}
+		update := func(_ context.Context, v item) (item, error) { return v, nil }
+		create := func(context.Context, item) (item, error) { t.Fatal("create must not run"); return item{}, nil }
+
+		res, err := UpsertWithConflictResolution(get, update, create, key, 3)(context.Background(), item{Key: "a"})
+		require.Error(t, err)
+		assert.False(t, res.Retryable)
+		assert.Equal(t, 1, gets)
+	})
+
+	t.Run("a lookup is not retried after the context ended", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
+		defer cancel()
+		<-ctx.Done()
+		gets := 0
+		get := func(ctx context.Context, _ string) (item, error) { gets++; return item{}, ctx.Err() }
+		update := func(_ context.Context, v item) (item, error) { return v, nil }
+		create := func(context.Context, item) (item, error) { return item{}, nil }
+
+		_, err := UpsertWithConflictResolution(get, update, create, key, 3)(ctx, item{Key: "a"})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Equal(t, 1, gets)
+		_, err = UpsertWithOptimisticLocking(get, update, create, key, func(item) string { return "" }, 3)(ctx, item{Key: "a"})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Equal(t, 2, gets)
+	})
+
 	t.Run("a temporary lookup error is retried", func(t *testing.T) {
 		gets := 0
 		get := func(context.Context, string) (item, error) {

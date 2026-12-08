@@ -119,7 +119,9 @@ func UpsertWithConflictResolution[T any](
 
 			// If error is not "not found", check if retryable
 			if !errors.Is(err, ErrNotFound) {
-				if core.IsTemporary(err) && attempt < maxConflictRetries-1 {
+				// a timeout of the caller's own context is temporary too, but
+				// another attempt cannot succeed
+				if core.IsTemporary(err) && ctx.Err() == nil && attempt < maxConflictRetries-1 {
 					lastErr = err
 					time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 					continue
@@ -256,7 +258,7 @@ func UpsertWithOptimisticLocking[T any](
 			}
 
 			// Other error
-			if core.IsTemporary(err) && attempt < maxRetries-1 {
+			if core.IsTemporary(err) && ctx.Err() == nil && attempt < maxRetries-1 {
 				time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
 				continue
 			}

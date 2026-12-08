@@ -19,13 +19,14 @@ Part 7a of the change `openspec/changes/result-semantics` (round 7, question Q1 
 |---|---|
 | `Events.Delete(ctx, "", ...)` sent `DELETE /event/events` | `Err` with `errors.Is(err, api.ErrEmptyID)`, nothing sent, nothing reported in a dry run |
 | `Alarms.Get(ctx, " ", ...)` sent a request for the collection | the same error, nothing sent |
+| `Binaries.Download(ctx, "", ...)`, `Events.Binaries.Download` and `Applications.DownloadBinary` with an empty id sent the request | the same error, nothing sent |
 | `ManagedObjects.Delete(ctx, "", ...)` failed with the text "empty managedobject reference" | the same text, and `errors.Is(err, api.ErrEmptyID)` is true |
 | `Events.Create` failed with a 500: `result.Retryable == true` | `false`: the event may exist. Look it up first, or use `GetOrCreate` where there is one |
 | `Events.Create` failed with a 503 with `Retry-After`, a 429, an open circuit or a refused connection: `Retryable == true` | unchanged: the server did not process the request |
 | `Events.Create` failed with a timeout: `Retryable == true` | `false` (`api.IsTemporary(result.Err)` is still true) |
 | `Operations.Update` (PUT) or any GET failed with a 5xx or a timeout: `Retryable == true` | unchanged |
 | `op.TryGetOrCreate` sent a create again after a 500 | the create is sent once; after a 503 with `Retry-After` it is sent again |
-| a lookup error whose text held "500" was retried by the `op` helpers | not retried unless `api.IsTemporary` is true |
+| a lookup error whose text held "500" was retried by the `op` helpers | not retried unless `api.IsTemporary` is true; never after the context of the call ended |
 
 ### Dry run without a real upload
 

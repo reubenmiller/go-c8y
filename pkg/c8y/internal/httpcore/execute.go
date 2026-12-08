@@ -184,6 +184,11 @@ func executeBinary(ctx context.Context, req *TryRequest) op.Result[core.BinaryRe
 		})
 	}
 
+	// A download sends the request itself (not through ExecuteResponseOnly),
+	// so it checks for an empty id here (core.ErrEmptyID).
+	if err := req.validate(); err != nil {
+		return FailedBefore[core.BinaryResponse](err)
+	}
 	req.ApplyContextRequestOptions(ctx)
 	sent, sendErr := req.Request.
 		SetContext(ctx).
