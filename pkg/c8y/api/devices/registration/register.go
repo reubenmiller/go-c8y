@@ -7,9 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
