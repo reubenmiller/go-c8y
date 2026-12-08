@@ -93,8 +93,9 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return managedobjects.ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
-		opt.PaginationOptions, opt.Query = paging, query
-		return s.List(ctx, opt)
+		o := opt
+		o.PaginationOptions, o.Query = paging, query
+		return s.List(ctx, o)
 	})
 }
 

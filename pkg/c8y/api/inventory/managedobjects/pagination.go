@@ -15,8 +15,11 @@ import (
 // service (managed objects, devices, agents, device groups, device profiles,
 // smart groups). It picks the strategy with [ResolveListStrategy] from kind,
 // query and opt (the list options of the service), and calls list for every
-// page, one page after the other, with the paging of the page and the query to
-// send: query itself, or with the _id cursor of the keyset.
+// page with the paging of the page and the query to send: query itself, or
+// with the _id cursor of the keyset. With PaginationOptions.Concurrency > 1
+// the offset pages are fetched in parallel, so list is called from several
+// goroutines: it copies the options of the service for each page instead of
+// changing a shared value.
 func ListAllByCursor(
 	ctx context.Context,
 	opt any,

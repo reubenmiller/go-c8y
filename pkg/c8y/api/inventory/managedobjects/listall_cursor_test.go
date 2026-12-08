@@ -3,6 +3,7 @@ package managedobjects
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -96,5 +97,47 @@ func TestListAll_RejectsTheTimeKeyset(t *testing.T) {
 	}
 	if n := len(queries()); n != 0 {
 		t.Errorf("%d requests sent, want none", n)
+	}
+}
+
+// With Concurrency > 1 the offset pages are fetched in parallel: each page
+// sends its own page number, so every page is read once (run with -race).
+func TestListAll_ParallelPagesKeepTheirOptions(t *testing.T) {
+	const totalPages = 6
+	var mu sync.Mutex
+	seen := map[string]int{}
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		page := r.URL.Query().Get("currentPage")
+		if page == "" {
+			page = "1" // the first page is sent without a page number
+		}
+		mu.Lock()
+		seen[page]++
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"next":"more","managedObjects":[{"id":"` + page + `"}],"statistics":{"currentPage":` + page + `,"pageSize":1,"totalPages":6}}`))
+	})
+	defer closeFn()
+
+	opt := ListOptions{Query: "name eq 'x'"}
+	opt.Strategy, opt.PageSize, opt.Concurrency = pagination.StrategyOffset, 1, 4
+	items, err := svc.ListAll(context.Background(), opt).Collect()
+	if err != nil {
+		t.Fatalf("ListAll: %v", err)
+	}
+	if len(items) != totalPages {
+		t.Fatalf("got %d items, want %d", len(items), totalPages)
+	}
+	for i, item := range items {
+		if want := strconv.Itoa(i + 1); item.ID() != want {
+			t.Errorf("item %d has id %q, want %q", i, item.ID(), want)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for p := 1; p <= totalPages; p++ {
+		if n := seen[strconv.Itoa(p)]; n != 1 {
+			t.Errorf("page %d was requested %d times, want 1 (requests: %v)", p, n, seen)
+		}
 	}
 }
