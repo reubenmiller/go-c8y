@@ -5,8 +5,9 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"strings"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"

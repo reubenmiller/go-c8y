@@ -6,11 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/ziputil"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
