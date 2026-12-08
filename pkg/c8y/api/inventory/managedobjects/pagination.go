@@ -15,8 +15,8 @@ import (
 // service (managed objects, devices, agents, device groups, device profiles,
 // smart groups). It picks the strategy with [ResolveListStrategy] from kind,
 // query and opt (the list options of the service), and calls list for every
-// page with the paging of the page and the query to send: query itself, or
-// with the _id cursor of the keyset.
+// page, one page after the other, with the paging of the page and the query to
+// send: query itself, or with the _id cursor of the keyset.
 func ListAllByCursor(
 	ctx context.Context,
 	opt any,

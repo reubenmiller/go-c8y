@@ -464,9 +464,8 @@ func (s *Service) Count(ctx context.Context, opt ListOptions) op.Result[int64] {
 // ListOptions.Strategy to override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
-		o := opt
-		o.PaginationOptions, o.Query = paging, query
-		return s.List(ctx, o)
+		opt.PaginationOptions, opt.Query = paging, query
+		return s.List(ctx, opt)
 	})
 }
 
