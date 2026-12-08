@@ -73,12 +73,20 @@ func (e *WaitError) Is(target error) bool {
 // Each read is a Get, so the client's own retry applies to it as usual. There
 // is no timeout option: when ctx ends, the result holds the last operation read
 // and the error of ctx. In dry-run mode Wait does one Get and returns its
-// result, because there is no status to wait for.
+// result, because there is no status to wait for. Under deferred execution
+// (api.WithDeferredExecution) Wait sends nothing: the result holds the request
+// of the first Get, and Execute runs the wait.
 //
 //	created := client.Operations.Create(ctx, opt)
 //	done := client.Operations.Wait(ctx, created.Data.ID(), operations.WaitOptions{})
 //	if errors.Is(done.Err, operations.ErrFailed) { ... }
 func (s *Service) Wait(ctx context.Context, id string, opt WaitOptions) op.Result[jsonmodels.Operation] {
+	if ctxhelpers.IsDeferredExecution(ctx) {
+		// The prepared first Get shows the request; Execute runs the whole wait.
+		return op.WithExecutor(s.Get(ctx, id, GetOptions{}), func(execCtx context.Context) op.Result[jsonmodels.Operation] {
+			return s.Wait(execCtx, id, opt)
+		})
+	}
 	wanted := opt.Status
 	if len(wanted) == 0 {
 		wanted = []types.OperationStatus{types.OperationStatusSuccessful}

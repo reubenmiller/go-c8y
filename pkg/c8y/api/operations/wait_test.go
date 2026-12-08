@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -156,6 +157,26 @@ func TestWaitContextEndsFirst(t *testing.T) {
 	require.Error(t, res.Err)
 	assert.True(t, errors.Is(res.Err, context.DeadlineExceeded), "got %v", res.Err)
 	assert.Equal(t, types.OperationStatusExecuting, res.Data.Status())
+}
+
+func TestWaitDeferredExecution(t *testing.T) {
+	client, seen := scriptedClient(t,
+		step{200, opBody("EXECUTING", "")},
+		step{200, opBody("SUCCESSFUL", "")},
+	)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	prepared := client.Operations.Wait(api.WithDeferredExecution(ctx, true), "55", fast)
+	require.NoError(t, prepared.Err)
+	assert.True(t, op.IsDeferred(prepared))
+	require.NotNil(t, prepared.Request)
+	assert.Equal(t, "/devicecontrol/operations/55", prepared.Request.URL.Path)
+	assert.Empty(t, seen(), "a deferred wait sends nothing")
+
+	res := prepared.Execute(ctx)
+	require.NoError(t, res.Err)
+	assert.Equal(t, types.OperationStatusSuccessful, res.Data.Status())
+	assert.Len(t, seen(), 2)
 }
 
 func TestWaitDryRunSendsOneGet(t *testing.T) {

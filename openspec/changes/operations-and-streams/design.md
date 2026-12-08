@@ -112,6 +112,7 @@ The operations package doc gets a "Device agent" section, and examples/device-ag
 - The poll loop is `httpcore.PollUntil`, exported: `pollUntil` in D1 would not be reachable from package operations. It stays non-generic and internal (pkg/c8y/internal).
 - `Count` builds its request with `httpcore.NewCountRequest` (the list query without the dropped parameters) and sends it with `httpcore.ExecuteTotal`. The `List` of events, measurements and operations now resolve their device references in one helper (`resolveSource`, `resolveDevices`) that `Count` shares.
 - `Family.GetOrCreate` creates when the lookup or the `Get` of a plain id is not found (as `managedobjects.GetOrCreate` does for an id), so a name, a query and an id behave the same.
+- Under deferred execution (`api.WithDeferredExecution`) `Wait` returns the prepared first `Get` with an executor which runs the wait. D1 does not name the mode; without this, each deferred `Get` sent nothing and the wait polled until `ctx` ended (found in review).
 - The UpdateMany return type question of the user decisions concerns alarms (7d), not this PR.
 
 ## Risks / Trade-offs
