@@ -1,12 +1,48 @@
 package managedobjects
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
+
+// ListAllByCursor returns the iterator of a ListAll of an inventory-style
+// service (managed objects, devices, agents, device groups, device profiles,
+// smart groups). It picks the strategy with [ResolveListStrategy] from kind,
+// query and opt (the list options of the service), and calls list for every
+// page with the paging of the page and the query to send: query itself, or
+// with the _id cursor of the keyset.
+func ListAllByCursor(
+	ctx context.Context,
+	opt any,
+	kind pagination.StrategyKind,
+	query string,
+	paging pagination.PaginationOptions,
+	list func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject],
+) *pagination.Iterator[jsonmodels.ManagedObject] {
+	strategy, err := ResolveListStrategy(kind, query, opt)
+	if err != nil {
+		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
+	}
+	return pagination.PaginateWith(
+		ctx,
+		pagination.PageRequest{PaginationOptions: paging},
+		strategy,
+		func(req pagination.PageRequest) op.Result[jsonmodels.ManagedObject] {
+			q := query
+			if req.AfterID != "" {
+				q = model.WithIDCursor(query, req.AfterID)
+			}
+			return list(req.PaginationOptions, q)
+		},
+		jsonmodels.NewManagedObject,
+	)
+}
 
 // ResolveListStrategy picks the pagination strategy for an inventory-style list
 // (managed objects, devices, device groups — all backed by /inventory/managedObjects).

@@ -104,6 +104,8 @@ func (m MeasurementFragment) MarshalJSON() ([]byte, error)
 - **7c: `RenewToken` keeps its old arithmetic.** It took the lifetime of a still-matching token as `ExpiresAt - IssuedAt` in seconds and used the number as minutes. With `ExpiresIn` it is `time.Duration(seconds) * time.Minute`, so the body of the new token is the same as before. This looks like a unit bug (the token lives 60 times longer than the old one); it is not changed in 7c because it would change a request body, and it is noted for the maintainer.
 - **7c: `alarms.UpdateMany` keeps `op.Result[jsonmodels.Alarm]`.** The OAS (`putAlarmCollectionResource`) documents 200 and 202 without a response body, and the fake server answers 200 with an empty body. A `core.NoContent` result would describe that better, but the real platform may answer with a body and the CLI prints whatever comes back, so the type is not clearly wrong and is kept. A live check can settle it after v2.0.0.
 
+- **7c: one shared `ListAll` body for the inventory services.** The `opts` to `opt` rename touched six identical `ListAll` bodies, and SonarCloud counted the changed lines as duplicated new code (3.9%, limit 3%). The body moved to `managedobjects.ListAllByCursor` (non-generic, it calls the existing `PaginateWith` instantiation), so each service keeps six lines. Requests are unchanged.
+
 ## Risks / Trade-offs
 
 - [A string variable no longer assigns to a typed field] -> a conversion at the call site; string literals and untyped constants still compile; listed in the CHANGELOG migration table.

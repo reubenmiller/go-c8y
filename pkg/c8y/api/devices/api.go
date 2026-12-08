@@ -117,24 +117,11 @@ func rejectIDs(opt ListOptions) error {
 // ListAll returns an iterator for all devices. By default it uses the _id
 // keyset optimisation; set ListOptions.Strategy to override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
-	strategy, err := managedobjects.ResolveListStrategy(opt.Strategy, opt.Query, opt)
-	if err != nil {
-		return pagination.NewErrorIterator[jsonmodels.ManagedObject](err)
-	}
-	return pagination.PaginateWith(
-		ctx,
-		pagination.PageRequest{PaginationOptions: opt.PaginationOptions},
-		strategy,
-		func(req pagination.PageRequest) op.Result[jsonmodels.ManagedObject] {
-			o := opt
-			o.PaginationOptions = req.PaginationOptions
-			if req.AfterID != "" {
-				o.Query = model.WithIDCursor(opt.Query, req.AfterID)
-			}
-			return s.List(ctx, o)
-		},
-		jsonmodels.NewManagedObject,
-	)
+	return managedobjects.ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
+		o := opt
+		o.PaginationOptions, o.Query = paging, query
+		return s.List(ctx, o)
+	})
 }
 
 func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
