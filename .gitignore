@@ -61,3 +61,5 @@ examples/tenant-sync/tenant.yaml
 examples/create-measurement/create-measurement
 examples/device-agent/device-agent
 examples/list-devices-by-query/list-devices-by-query
+examples/oauth2-client-credentials/oauth2-client-credentials
+examples/tfa-login/tfa-login
