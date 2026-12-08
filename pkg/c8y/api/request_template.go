@@ -19,8 +19,8 @@ type RequestTemplate struct {
 // context ctx is. A Middleware reads it from req.Context(). It returns the zero
 // value and false for a context that no SDK request carries.
 //
-// A request that Client.Do builds from a full URL has the path as given, with
-// no query.
+// A request of Client.Request has the path of RequestOptions.Path, without
+// the query (and without the host of a full URL).
 func RequestTemplateFromContext(ctx context.Context) (RequestTemplate, bool) {
 	method, path, ok := ctxhelpers.RequestTemplate(ctx)
 	if !ok {

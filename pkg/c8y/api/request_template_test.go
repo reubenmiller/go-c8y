@@ -60,12 +60,15 @@ func TestRequestTemplateInMiddleware(t *testing.T) {
 	_ = client.Alarms.List(ctx, alarms.ListOptions{})
 	_ = client.Binaries.Download(ctx, "7", binaries.DownloadOptions{})
 	_ = client.Request(ctx, api.RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects?pageSize=1"})
+	// A full URL is sent to the base URL with its path, so the template is the path.
+	_ = client.Request(ctx, api.RequestOptions{Method: http.MethodGet, Path: "https://other.example.test/tenant/currentTenant?withParent=true"})
 
 	assert.Equal(t, []api.RequestTemplate{
 		{Method: "GET", Path: "/alarm/alarms/{id}"},
 		{Method: "GET", Path: "/alarm/alarms"},
 		{Method: "GET", Path: "/inventory/binaries/{id}"},
 		{Method: "GET", Path: "/inventory/managedObjects"},
+		{Method: "GET", Path: "/tenant/currentTenant"},
 	}, rec.templates)
 	assert.Zero(t, rec.missing)
 }

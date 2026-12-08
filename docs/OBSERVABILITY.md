@@ -67,7 +67,7 @@ func main() {
 
 The template of this call is `GET /alarm/alarms/{id}`, not `GET /alarm/alarms/12`.
 
-A request that `Client.Request` builds from a path has the path as given, without the query. A request that carries no template (a token request, for example) returns `false`.
+A request of `Client.Request` has the path of `RequestOptions.Path`, without the query. The token request of a login has a template too (`POST /tenant/oauth/token`). A context that no SDK request carries returns `false`.
 
 ## The debug records
 

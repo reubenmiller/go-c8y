@@ -116,6 +116,8 @@ func main() {
 }
 ```
 
+The SDK runs this program as `Example_testingWithHTTPTest` of package `api`, so `go test` checks its output.
+
 In a Go test, use `t.Cleanup(srv.Close)` and `t.Context()`, and check the request that the handler saw with `assert` or `t.Errorf`.
 
 ## 3. A RoundTripper function

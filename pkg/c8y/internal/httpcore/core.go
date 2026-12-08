@@ -89,9 +89,16 @@ func (r *TryRequest) URL() *url.URL {
 }
 
 // templatePath returns the path the request builder passed to SetURL, before
-// path parameters are filled in and without a query. A full URL gives its path.
+// path parameters are filled in (see TemplatePath).
 func (r *TryRequest) templatePath() string {
-	p := r.Request.URL
+	return TemplatePath(r.Request.URL)
+}
+
+// TemplatePath returns the path of a request URL as the request template has it
+// (api.RequestTemplateFromContext): without a query or a fragment, and only the
+// path of a full URL. Placeholders such as {id} are kept.
+func TemplatePath(rawURL string) string {
+	p := rawURL
 	if i := strings.IndexAny(p, "?#"); i >= 0 {
 		p = p[:i]
 	}
