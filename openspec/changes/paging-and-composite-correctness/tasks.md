@@ -39,8 +39,8 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8d (CLI). createBulk retries and timeout (CLI PR 8d, size S)
 
-- [ ] 8d.5 Pin go-c8y to the 8d head; offline tests with the request_lib.sh server: `c8y measurements createBulk --retries 1` sends two POSTs after a 500, one without `--retries`; `c8y devices list --timeout 300ms` still prints `command timed out` with exit code 106 (request_parity.yaml)
-- [ ] 8d.6 No entry in BREAKING_CHANGE_CANDIDATES.md; the PR body lists the restored retry
+- [x] 8d.5 Pin go-c8y to the 8d head; offline tests with the request_lib.sh server: `c8y measurements createBulk --retries 1` sends two POSTs after a 500, one without `--retries`; `c8y devices list --timeout 300ms` still prints `command timed out` with exit code 106 (request_parity.yaml)
+- [x] 8d.6 No entry in BREAKING_CHANGE_CANDIDATES.md; the PR body lists the restored retry
 
 ## 8e. Pipeline contract (SDK PR 8e, size S-M, Q4)
 
