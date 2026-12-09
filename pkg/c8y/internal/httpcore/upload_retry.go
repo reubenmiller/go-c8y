@@ -63,8 +63,9 @@ func (u *UploadState) Close() {
 //     the same way
 //   - a plain form field gets an empty reader, which the HTTP client wants to
 //     seek on a retry
-//   - a reader without Seek cannot be read again: the request is sent once
-//     (RetryCount 0), and the state is OneShot
+//   - a reader without Seek (or whose Seek fails, as for a pipe) cannot be
+//     read again: the request is sent once (RetryCount 0), and the state is
+//     OneShot
 //
 // A request without multipart parts or a reader body is not changed.
 func PrepareUpload(req *resty.Request) *UploadState {
@@ -97,7 +98,7 @@ func PrepareUpload(req *resty.Request) *UploadState {
 			}
 			state.closers = append(state.closers, rf)
 		case mf.Reader != nil:
-			rs, ok := mf.Reader.(io.ReadSeeker)
+			rs, ok := seekable(mf.Reader)
 			if !ok {
 				state.OneShot = true
 				continue
@@ -123,7 +124,7 @@ func PrepareUpload(req *resty.Request) *UploadState {
 	// the same way. net/http closes it after each attempt too.
 	if body, ok := req.Body.(io.Reader); ok {
 		if _, isBuffer := body.(*bytes.Buffer); !isBuffer {
-			if rs, ok := body.(io.ReadSeeker); ok {
+			if rs, ok := seekable(body); ok {
 				req.Body = state.keepOpen(rs)
 			} else {
 				state.OneShot = true
@@ -134,6 +135,19 @@ func PrepareUpload(req *resty.Request) *UploadState {
 		req.SetRetryCount(0)
 	}
 	return state
+}
+
+// seekable returns r as an io.ReadSeeker when it can seek. A reader with a Seek
+// method which fails (an *os.File of a pipe, such as os.Stdin) cannot.
+func seekable(r io.Reader) (io.ReadSeeker, bool) {
+	rs, ok := r.(io.ReadSeeker)
+	if !ok {
+		return nil, false
+	}
+	if _, err := rs.Seek(0, io.SeekCurrent); err != nil {
+		return nil, false
+	}
+	return rs, true
 }
 
 // keepOpen returns a reader which the HTTP client does not close after an
