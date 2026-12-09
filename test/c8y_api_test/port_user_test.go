@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	usersgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
@@ -291,9 +292,29 @@ func Test_GetGroups(t *testing.T) {
 	assert.NotEmpty(t, groupList[0].Name(), "Group name should not be empty")
 }
 
+// ensureCurrentUserInGroup puts the current user in a group when the test runs
+// against the fake server. On a tenant the users are in groups (admins); the
+// fake only lists the groups a user was added to.
+func ensureCurrentUserInGroup(t *testing.T, client *api.Client) {
+	t.Helper()
+	if !testcore.IsOffline() {
+		return
+	}
+	ctx := context.Background()
+	group := client.UserGroups.Create(ctx, usergroups.CreateOptions{Body: map[string]any{"name": "ci-group" + testingutils.RandomString(7)}})
+	require.NoError(t, group.Err)
+	t.Cleanup(func() {
+		client.UserGroups.Delete(ctx, usergroups.ByID(group.Data.ID()), usergroups.DeleteOptions{Tenant: client.Auth().Tenant})
+	})
+	assigned := client.UserGroups.Users.AssignUser(ctx, group.Data.ID(), client.Auth().Username, usersgroups.AssignUserOptions{Tenant: client.Auth().Tenant})
+	require.NoError(t, assigned.Err)
+}
+
 func Test_GetGroupsByUser(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
+
+	ensureCurrentUserInGroup(t, client)
 
 	result := client.UserGroups.ListByUser(ctx, client.Auth().Username, usergroups.ListByUserOptions{
 		Tenant: client.Auth().Tenant,
@@ -345,6 +366,7 @@ func Test_AssignRoleToUser(t *testing.T) {
 	assert.Equal(t, roles[0].Name(), assignResult.Data.Name())
 
 	// Get roles by user using ListGroupsWithUser to verify
+	ensureCurrentUserInGroup(t, client)
 	groupsResult := client.Users.ListGroupsWithUser(ctx, client.Auth().Username, users.ListGroupsWithUserOptions{
 		Tenant: client.Auth().Tenant,
 	})

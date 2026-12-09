@@ -94,6 +94,9 @@ type FakeServer struct {
 
 	// Group membership: groupID → list of userIDs
 	GroupMembers map[string][]string
+	// memberships holds the role assignments of users and groups, and guards
+	// GroupMembers.
+	memberships *membershipState
 
 	// Login-option access mappings: loginOption typeOrId → Store of access mappings
 	LoginOptionAccessMappings map[string]*Store
@@ -230,6 +233,7 @@ func newUnstarted() *FakeServer {
 		EventBinaries:  make(map[string][]byte),
 		BinaryData:     make(map[string][]byte),
 		GroupMembers:   make(map[string][]string),
+		memberships:    newMembershipState(),
 
 		LoginOptionAccessMappings:          make(map[string]*Store),
 		LoginOptionInventoryAccessMappings: make(map[string]*Store),

@@ -59,7 +59,7 @@ func (fs *FakeServer) handleEvents(w http.ResponseWriter, r *http.Request) {
 	// /event/events (collection)
 	switch r.Method {
 	case http.MethodGet:
-		items := OrderTimeItems(r, FilterItems(r, fs.Events.List()))
+		items := OrderTimeItems(r, fs.FilterSourceItems(r, fs.Events.List()))
 		page := Paginate(r, items)
 		writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "events", page))
 
@@ -93,7 +93,7 @@ func (fs *FakeServer) handleEvents(w http.ResponseWriter, r *http.Request) {
 
 	case http.MethodDelete:
 		// Delete matching events
-		items := FilterItems(r, fs.Events.List())
+		items := fs.FilterSourceItems(r, fs.Events.List())
 		for _, item := range items {
 			id := getJSONString(item, "id")
 			if id != "" {

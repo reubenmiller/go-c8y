@@ -2,15 +2,15 @@ This change is first in round 8 (openspec/config.yaml). It has one SDK PR (8a) i
 
 ## 8a. Fake server fidelity (SDK PR 8a, size M)
 
-- [ ] 8a.1 Notification 2.0 delivery: publish REST writes of alarms, events, measurements, operations and managed objects to the matching subscriptions, a queue per subscriber, redelivery of unacknowledged messages on connect (design.md D1)
-- [ ] 8a.2 HS256 tokens with a key per server, a signature check on the upgrade, 409 for a duplicate subscription (design.md D2)
-- [ ] 8a.3 `withSourceAssets` and `withSourceDevices` on alarm list, alarm count and event list (design.md D3)
-- [ ] 8a.4 Child references with `id`, `name` and `self` (design.md D4)
-- [ ] 8a.5 Stored memberships and role assignments of users and groups (design.md D5)
-- [ ] 8a.6 Validation of measurement collections with the `bulkRequest` error shape (design.md D6)
-- [ ] 8a.7 Live tests `TestLive_AlarmCountWithSourceAssets` and `TestLive_DuplicateAssignments` (each cleans up what it creates); they run in the PR's test-live job. Adjust D3 (depth) and D5 (duplicate status) to what they show, in this PR
-- [ ] 8a.8 Offline tests for every scenario of the fake-server-fidelity spec; update the SDK tests that relied on a gap; `go test -race ./internal/pkg/fakeserver/...` and `TEST_MODE=offline go test ./test/c8y_api_test/...`
-- [ ] 8a.9 Docs: docs/maintainers/FAKESERVER_COVERAGE.md (each behavior above, and what the fake still does not do: typeFilter, fragmentsToCopy, shared subscriptions, series aggregates); the cmd/c8y-fakeserver usage text names the Notification 2.0 delivery
+- [x] 8a.1 Notification 2.0 delivery: publish REST writes of alarms, events, measurements, operations and managed objects to the matching subscriptions, a queue per subscriber, redelivery of unacknowledged messages on connect (design.md D1)
+- [x] 8a.2 HS256 tokens with a key per server, a signature check on the upgrade, 409 for a duplicate subscription (design.md D2)
+- [x] 8a.3 `withSourceAssets` and `withSourceDevices` on alarm list, alarm count and event list (design.md D3)
+- [x] 8a.4 Child references with `id`, `name` and `self` (design.md D4)
+- [x] 8a.5 Stored memberships and role assignments of users and groups (design.md D5)
+- [x] 8a.6 Validation of measurement collections with the `bulkRequest` error shape (design.md D6)
+- [x] 8a.7 Live tests `TestLive_AlarmCountWithSourceAssets` and `TestLive_DuplicateAssignments` (each cleans up what it creates); they run in the PR's test-live job. Adjust D3 (depth) and D5 (duplicate status) to what they show, in this PR
+- [x] 8a.8 Offline tests for every scenario of the fake-server-fidelity spec; update the SDK tests that relied on a gap; `go test -race ./internal/pkg/fakeserver/...` and `TEST_MODE=offline go test ./test/c8y_api_test/...`
+- [x] 8a.9 Docs: docs/maintainers/FAKESERVER_COVERAGE.md (each behavior above, and what the fake still does not do: typeFilter, fragmentsToCopy, shared subscriptions, series aggregates); the cmd/c8y-fakeserver usage text names the Notification 2.0 delivery
 
 ## 8a (CLI). Offline suite against the new fake (CLI PR 8a, only if needed, size S)
 

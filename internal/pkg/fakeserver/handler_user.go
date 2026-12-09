@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -196,56 +197,14 @@ func (fs *FakeServer) handleTenantUsers(w http.ResponseWriter, r *http.Request, 
 
 		// /user/{tenant}/users/{id}/roles/{roleId}
 		if len(segments) >= 5 && segments[3] == "roles" {
-			if r.Method == http.MethodDelete {
-				writeNoContent(w)
-				return
-			}
-			writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
+			fs.handleRoleReference(w, r, userID, segments[4], fs.memberships.userRoles)
 			return
 		}
 
 		// /user/{tenant}/users/{id}/roles
 		if len(segments) >= 4 && segments[3] == "roles" {
-			switch r.Method {
-			case http.MethodGet:
-				// Real C8Y answers the role collection with a roleReferenceCollection
-				// ({ references: [{ role: {...} }] }), not a plain role collection.
-				roles := fs.UserRoles.List()
-				refs := make([]map[string]json.RawMessage, 0, len(roles))
-				for _, role := range roles {
-					refs = append(refs, map[string]json.RawMessage{"role": role})
-				}
-				refsJSON, _ := json.Marshal(refs)
-				resp := marshalJSON(map[string]any{
-					"self": fs.URL() + r.URL.Path,
-					"statistics": map[string]int{
-						"currentPage": 1,
-						"pageSize":    2000,
-						"totalPages":  1,
-					},
-				})
-				resp = mergeFields(resp, map[string]any{"references": json.RawMessage(refsJSON)})
-				writeJSON(w, http.StatusOK, resp)
-			case http.MethodPost:
-				body, _ := readBody(r)
-				// Body: {"role":{"self":"..."}}, find role and return reference
-				var payload struct {
-					Role struct {
-						Self string `json:"self"`
-					} `json:"role"`
-				}
-				json.Unmarshal(body, &payload)
-				for _, doc := range fs.UserRoles.List() {
-					if getJSONString(doc, "self") == payload.Role.Self {
-						resp := marshalJSON(map[string]any{"role": json.RawMessage(doc)})
-						writeJSON(w, http.StatusCreated, resp)
-						return
-					}
-				}
-				writeJSON(w, http.StatusCreated, body)
-			default:
-				writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
-			}
+			_, exists := fs.Users.Get(userID)
+			fs.handleRoleReferences(w, r, userID, fs.memberships.userRoles, exists)
 			return
 		}
 
@@ -297,6 +256,7 @@ func (fs *FakeServer) handleTenantUsers(w http.ResponseWriter, r *http.Request, 
 				writeNotFound(w, "user")
 				return
 			}
+			fs.forgetUser(userID)
 			writeNoContent(w)
 
 		default:
@@ -334,115 +294,20 @@ func (fs *FakeServer) handleUserGroups(w http.ResponseWriter, r *http.Request, s
 
 		// /user/{tenant}/groups/{id}/users
 		if len(segments) >= 4 && segments[3] == "users" {
-			if len(segments) >= 5 {
-				// /user/{tenant}/groups/{id}/users/{userId} — DELETE
-				if r.Method == http.MethodDelete {
-					writeNoContent(w)
-					return
-				}
-				writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
-				return
-			}
-			switch r.Method {
-			case http.MethodGet:
-				// Return users that are members of this group as references: [{user: {...}}, ...]
-				members := fs.GroupMembers[groupID]
-				refs := make([]map[string]json.RawMessage, 0, len(members))
-				for _, uid := range members {
-					if doc, ok := fs.Users.Get(uid); ok {
-						refs = append(refs, map[string]json.RawMessage{"user": doc})
-					}
-				}
-				refsJSON, _ := json.Marshal(refs)
-				resp := marshalJSON(map[string]any{
-					"self": fs.URL() + r.URL.Path,
-					"statistics": map[string]int{
-						"currentPage": 1,
-						"pageSize":    5,
-						"totalPages":  1,
-					},
-				})
-				resp = mergeFields(resp, map[string]any{"references": json.RawMessage(refsJSON)})
-				writeJSON(w, http.StatusOK, resp)
-			case http.MethodPost:
-				body, _ := readBody(r)
-				// Body: {"user":{"self":"..."}}, extract user self link
-				var payload struct {
-					User struct {
-						Self string `json:"self"`
-					} `json:"user"`
-				}
-				json.Unmarshal(body, &payload)
-				if payload.User.Self != "" {
-					for _, doc := range fs.Users.List() {
-						if getJSONString(doc, "self") == payload.User.Self {
-							uid := getJSONString(doc, "id")
-							fs.GroupMembers[groupID] = append(fs.GroupMembers[groupID], uid)
-							// Like the platform, respond with the user reference
-							// (its own self link plus the full user).
-							writeJSON(w, http.StatusCreated, mergeFields(marshalJSON(map[string]any{
-								"self": fs.URL() + r.URL.Path + "/" + uid,
-							}), map[string]any{"user": doc}))
-							return
-						}
-					}
-				}
-				writeError(w, http.StatusNotFound, "security/Not Found", "User not found")
-			default:
-				writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
-			}
+			fs.handleGroupUsers(w, r, groupID, segments[4:])
 			return
 		}
 
 		// /user/{tenant}/groups/{id}/roles/{roleId}
 		if len(segments) >= 5 && segments[3] == "roles" {
-			if r.Method == http.MethodDelete {
-				writeNoContent(w)
-				return
-			}
-			writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
+			fs.handleRoleReference(w, r, groupID, segments[4], fs.memberships.groupRoles)
 			return
 		}
 
 		// /user/{tenant}/groups/{id}/roles
 		if len(segments) >= 4 && segments[3] == "roles" {
-			switch r.Method {
-			case http.MethodGet:
-				roles := fs.UserRoles.List()
-				refs := make([]map[string]json.RawMessage, 0, len(roles))
-				for _, role := range roles {
-					refs = append(refs, map[string]json.RawMessage{"role": role})
-				}
-				refsJSON, _ := json.Marshal(refs)
-				resp := marshalJSON(map[string]any{
-					"self": fs.URL() + r.URL.Path,
-					"statistics": map[string]int{
-						"currentPage": 1,
-						"pageSize":    2000,
-						"totalPages":  1,
-					},
-				})
-				resp = mergeFields(resp, map[string]any{"references": json.RawMessage(refsJSON)})
-				writeJSON(w, http.StatusOK, resp)
-			case http.MethodPost:
-				body, _ := readBody(r)
-				var payload struct {
-					Role struct {
-						Self string `json:"self"`
-					} `json:"role"`
-				}
-				json.Unmarshal(body, &payload)
-				for _, doc := range fs.UserRoles.List() {
-					if getJSONString(doc, "self") == payload.Role.Self {
-						resp := marshalJSON(map[string]any{"role": json.RawMessage(doc)})
-						writeJSON(w, http.StatusCreated, resp)
-						return
-					}
-				}
-				writeJSON(w, http.StatusCreated, body)
-			default:
-				writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
-			}
+			_, exists := fs.UserGroups.Get(groupID)
+			fs.handleRoleReferences(w, r, groupID, fs.memberships.groupRoles, exists)
 			return
 		}
 
@@ -474,6 +339,7 @@ func (fs *FakeServer) handleUserGroups(w http.ResponseWriter, r *http.Request, s
 				writeNotFound(w, "user/group")
 				return
 			}
+			fs.forgetGroup(groupID)
 			writeNoContent(w)
 
 		default:
@@ -594,31 +460,96 @@ func (fs *FakeServer) handleInventoryRoles(w http.ResponseWriter, r *http.Reques
 	}
 }
 
-func (fs *FakeServer) handleUserGroupMembership(w http.ResponseWriter, r *http.Request, _ string) {
+// handleGroupUsers serves .../groups/{id}/users and .../groups/{id}/users/{user}.
+func (fs *FakeServer) handleGroupUsers(w http.ResponseWriter, r *http.Request, groupID string, rest []string) {
+	if _, ok := fs.UserGroups.Get(groupID); !ok {
+		writeNotFound(w, "user/group")
+		return
+	}
+	if len(rest) >= 1 {
+		// DELETE /user/{tenant}/groups/{id}/users/{userId}
+		if r.Method != http.MethodDelete {
+			writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
+			return
+		}
+		fs.memberships.mu.Lock()
+		defer fs.memberships.mu.Unlock()
+		i := slices.Index(fs.GroupMembers[groupID], rest[0])
+		if i < 0 {
+			writeNotFound(w, "user")
+			return
+		}
+		fs.GroupMembers[groupID] = slices.Delete(slices.Clone(fs.GroupMembers[groupID]), i, i+1)
+		writeNoContent(w)
+		return
+	}
 	switch r.Method {
 	case http.MethodGet:
-		// Return groups as references: [{group: {...}}, ...]
-		groups := fs.UserGroups.List()
-		refs := make([]map[string]json.RawMessage, 0, len(groups))
-		for _, g := range groups {
-			refs = append(refs, map[string]json.RawMessage{"group": g})
+		// The users that are members of this group, as references: [{user: {...}}, ...]
+		fs.memberships.mu.Lock()
+		members := slices.Clone(fs.GroupMembers[groupID])
+		fs.memberships.mu.Unlock()
+		docs := make([]json.RawMessage, 0, len(members))
+		for _, uid := range members {
+			if doc, ok := fs.Users.Get(uid); ok {
+				docs = append(docs, doc)
+			}
 		}
-		refsJSON, _ := json.Marshal(refs)
-		resp := marshalJSON(map[string]any{
-			"self": fs.URL() + r.URL.Path,
-			"statistics": map[string]int{
-				"currentPage": 1,
-				"pageSize":    5,
-				"totalPages":  1,
-			},
+		fs.writeReferences(w, r, "user", docs, func(doc json.RawMessage) string {
+			return fs.URL() + r.URL.Path + "/" + getJSONString(doc, "id")
 		})
-		// Inject references array
-		resp = mergeFields(resp, map[string]any{"references": json.RawMessage(refsJSON)})
-		writeJSON(w, http.StatusOK, resp)
-
+	case http.MethodPost:
+		body, _ := readBody(r)
+		// Body: {"user":{"self":"..."}}, extract user self link
+		self := getJSONString(getJSONRaw(body, "user"), "self")
+		for _, doc := range fs.Users.List() {
+			if self == "" || getJSONString(doc, "self") != self {
+				continue
+			}
+			uid := getJSONString(doc, "id")
+			fs.memberships.mu.Lock()
+			if slices.Contains(fs.GroupMembers[groupID], uid) {
+				fs.memberships.mu.Unlock()
+				writeError(w, duplicateAssignmentStatus, "user/Conflict", "User "+uid+" is already a member of the group")
+				return
+			}
+			fs.GroupMembers[groupID] = append(fs.GroupMembers[groupID], uid)
+			fs.memberships.mu.Unlock()
+			// Like the platform, respond with the user reference
+			// (its own self link plus the full user).
+			writeJSON(w, http.StatusCreated, mergeFields(marshalJSON(map[string]any{
+				"self": fs.URL() + r.URL.Path + "/" + uid,
+			}), map[string]any{"user": doc}))
+			return
+		}
+		writeError(w, http.StatusNotFound, "security/Not Found", "User not found")
 	default:
 		writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
 	}
+}
+
+// handleUserGroupMembership lists the groups of a user as references:
+// [{group: {...}}, ...]. Only the groups the user is a member of are listed.
+func (fs *FakeServer) handleUserGroupMembership(w http.ResponseWriter, r *http.Request, userID string) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
+		return
+	}
+	if _, ok := fs.Users.Get(userID); !ok {
+		writeNotFound(w, "user")
+		return
+	}
+	fs.memberships.mu.Lock()
+	var docs []json.RawMessage
+	for _, g := range fs.UserGroups.List() {
+		if slices.Contains(fs.GroupMembers[getJSONString(g, "id")], userID) {
+			docs = append(docs, g)
+		}
+	}
+	fs.memberships.mu.Unlock()
+	fs.writeReferences(w, r, "group", docs, func(doc json.RawMessage) string {
+		return fs.URL() + r.URL.Path + "/" + getJSONString(doc, "id")
+	})
 }
 
 func (fs *FakeServer) handleDevicePermissions(w http.ResponseWriter, r *http.Request, _ string) {

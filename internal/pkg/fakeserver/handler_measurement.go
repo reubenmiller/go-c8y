@@ -3,6 +3,7 @@ package fakeserver
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -58,8 +59,18 @@ func (fs *FakeServer) handleMeasurements(w http.ResponseWriter, r *http.Request)
 			Measurements []json.RawMessage `json:"measurements"`
 		}
 		if json.Unmarshal(body, &collection) == nil && collection.Measurements != nil {
-			// A measurement collection (bulk create): each measurement is
-			// created, and the created measurements are returned
+			// A measurement collection (bulk create): the platform checks every
+			// item first and writes nothing when one is invalid.
+			if index, problem := invalidMeasurement(collection.Measurements); index >= 0 {
+				writeJSON(w, http.StatusUnprocessableEntity, marshalJSON(map[string]any{
+					"error":       "undefined/validationError",
+					"message":     problem,
+					"info":        "https://cumulocity.com/api/",
+					"bulkRequest": map[string]any{"failedIndex": index},
+				}))
+				return
+			}
+			// Each measurement is created, and the created measurements are returned
 			created := make([]json.RawMessage, 0, len(collection.Measurements))
 			for _, item := range collection.Measurements {
 				_, doc := fs.Measurements.Create(enrichSource(item, fs.URL()), fs.URL()+"/measurement/measurements")
@@ -154,4 +165,25 @@ func (fs *FakeServer) handleMeasurementSeries(w http.ResponseWriter, r *http.Req
 
 	out, _ := json.Marshal(resp)
 	writeJSON(w, http.StatusOK, out)
+}
+
+// invalidMeasurement returns the position of the first item of a measurement
+// collection that lacks source.id, type or time, and what is missing. The
+// position is -1 when every item is valid.
+func invalidMeasurement(items []json.RawMessage) (int, string) {
+	for i, item := range items {
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(item, &m); err != nil {
+			return i, "Measurement " + strconv.Itoa(i) + " is not a JSON object"
+		}
+		switch {
+		case getJSONString(getJSONRaw(item, "source"), "id") == "":
+			return i, "Measurement " + strconv.Itoa(i) + ": source.id must not be empty"
+		case getJSONString(item, "type") == "":
+			return i, "Measurement " + strconv.Itoa(i) + ": type must not be empty"
+		case getJSONString(item, "time") == "":
+			return i, "Measurement " + strconv.Itoa(i) + ": time must not be empty"
+		}
+	}
+	return -1, ""
 }
