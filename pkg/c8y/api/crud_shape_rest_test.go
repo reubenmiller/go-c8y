@@ -60,7 +60,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles"
-	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser"
 )

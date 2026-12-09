@@ -9,9 +9,9 @@
 // always set. The platform also puts the stored fragments of the child into
 // the reference (a live test finds c8y_Hardware there), but a reference can
 // hold less than the object: c8y_Availability was missing in a usability test.
-// Rely on no other fragment. To read the full objects of the assets of a group, list them
-// with the inventory query bygroupid, which returns the whole managed objects
-// in one request:
+// Rely on no other fragment. To read the full objects of the assets of a
+// group, list them with the inventory query bygroupid, which returns the whole
+// managed objects in one request:
 //
 //	for mo, err := range client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: "bygroupid(12345)"}).Items() {
 //		if err != nil {

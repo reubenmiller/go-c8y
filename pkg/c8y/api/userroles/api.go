@@ -12,7 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"

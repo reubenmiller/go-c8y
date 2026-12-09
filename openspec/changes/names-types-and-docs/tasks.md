@@ -11,7 +11,7 @@ This change is last in round 8 (openspec/config.yaml). It has two SDK PRs into `
 
 ## 8g (CLI). Import paths (CLI PR 8g, size S)
 
-- [ ] 8g.7 (Q3) Pin go-c8y to the 8g head; change the 11 import lines (roleusers, rolegroups, groupusers, inventoryroles; drop the aliases that now equal the package names). No other change; the offline suite passes; no entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md (no request or output change)
+- [x] 8g.7 (Q3) Pin go-c8y to the 8g head; change the 11 import lines (roleusers, rolegroups, groupusers, inventoryroles; drop the aliases that now equal the package names). No other change; the offline suite passes; no entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md (no request or output change)
 
 ## 8h. Docs and the doc gate (SDK PR 8h, size M, lands last)
 

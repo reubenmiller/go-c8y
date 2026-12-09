@@ -149,3 +149,23 @@ func TestByName_TwoDevicesResolveToTheFirst(t *testing.T) {
 	assert.False(t, api.IsAmbiguous(got.Err))
 	assert.Equal(t, first, got.Data.ID(), "the first match the platform lists")
 }
+
+// An item whose Body is raw JSON ([]byte or string) and which sets no typed
+// field is sent as that JSON, not as an encoded byte slice or a JSON string.
+func TestCreateMany_ItemWithOnlyARawBody(t *testing.T) {
+	testcore.SkipLive(t)
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	raw := `{"source":{"id":"1"},"type":"c8y_Temperature","time":"2024-01-02T03:04:05Z","c8y_Temperature":{"T":{"value":1.5,"unit":"C"}}}`
+
+	dryCtx, requests := reportDryRun(t, true)
+	for _, body := range []any{[]byte(raw), raw, json.RawMessage(raw)} {
+		res := client.Measurements.CreateMany(dryCtx, measurements.CreateManyOptions{Items: []measurements.CreateOptions{{Body: body}}})
+		require.NoError(t, res.Err, "%T", body)
+	}
+
+	got := requests()
+	require.Len(t, got, 3)
+	for i, r := range got {
+		assert.JSONEq(t, `{"measurements":[`+raw+`]}`, r.Body, "request %d", i)
+	}
+}

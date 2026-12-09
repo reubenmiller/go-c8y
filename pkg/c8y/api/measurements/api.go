@@ -464,6 +464,12 @@ func itemsBody(items []CreateOptions) (any, error) {
 			list[i] = json.RawMessage("{}")
 		case json.RawMessage:
 			list[i] = d
+		case []byte:
+			// a raw Body of an item without typed fields comes back as it is:
+			// it is JSON, not a byte slice to encode
+			list[i] = d
+		case string:
+			list[i] = json.RawMessage(d)
 		default:
 			if list[i], err = json.Marshal(d); err != nil {
 				return nil, fmt.Errorf("measurements.CreateMany: item %d: %w", i, err)
