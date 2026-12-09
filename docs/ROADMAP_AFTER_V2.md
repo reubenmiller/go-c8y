@@ -87,7 +87,6 @@ Round 7 (2026-12-08) asked four questions in its proposals, answered by the main
 
 - Q1 Answer (2026-12-08): (a) Recommended.
 - Q2 Answer (2026-12-08): (b) Recommended.
-  - Answer (2026-12-09): (a) `Devices.Create` adds `c8y_IsDevice` to map and typed bodies; raw bodies are sent unchanged.
 - Q3 Answer (2026-12-08): (a) Recommended; `types.ApplicationAvailabilityShared` is added and `applications.TypeMicroservice`, `applications.TypeHosted` and `plugins.ApplicationTypeHosted` are removed, as proposed.
 - Q4 Answer (2026-12-08): (a) Recommended.
 
@@ -102,6 +101,7 @@ Round 8 (2026-12-09) asked five questions in its proposals, answered by the main
 - Q1 the type of child list items (names-types-and-docs; recommended (b): docs, a recipe and a live check, no new type).
   - Answer (2026-12-09): (b) no new type; the godoc and package docs name the set fields, a recipe reads the full objects, and a live test checks the fields.
 - Q2 whether `Devices.Create` adds `c8y_IsDevice` (paging-and-composite-correctness; recommended (a): yes, for map and typed bodies).
+  - Answer (2026-12-09): (a) `Devices.Create` adds `c8y_IsDevice` to map and typed bodies; raw bodies are sent unchanged.
 - Q3 the names of the user role and group packages (names-types-and-docs; recommended (a): the CLI aliases).
   - Answer (2026-12-09): (a) the packages move to roleusers, rolegroups, groupusers and inventoryroles.
 - Q4 the pipeline error and cancel contract (paging-and-composite-correctness; recommended (a): the context error wins, skipped items reported).
