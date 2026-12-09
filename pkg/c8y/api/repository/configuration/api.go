@@ -653,6 +653,11 @@ func (s *Service) find(ref string) repoitem.Find[jsonmodels.Configuration] {
 //	client.Repository.Configuration.GetOrCreate(ctx,
 //	    configuration.ByName("agent", "tedge"),
 //	    configuration.CreateOptions{Name: "agent", ConfigurationType: "tedge"})
+//
+// Only a not found result creates: any other lookup error (401, 500, a timeout)
+// ends the call with that error, and nothing is created. In a dry run the lookup
+// and the read of the found object are sent for real; only the create is a
+// dry-run request.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Configuration] {
 	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.Configuration] {
 		return s.Create(ctx, opt)

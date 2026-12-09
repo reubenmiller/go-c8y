@@ -64,13 +64,14 @@ func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context,
 		if strings.TrimSpace(ref) == "" {
 			return op.Result[T]{}, false, core.EmptyReference("reference of the item to look up")
 		}
-		id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, nil)
+		lookupCtx := ctxhelpers.ResolutionContext(ctx)
+		id, err := resolve(lookupCtx, ref, nil)
 		if err != nil {
-			return op.Result[T]{}, false, ignoreNotFound(err)
+			return op.Result[T]{}, false, lookupError(ref, err)
 		}
-		found := get(ctx, id)
+		found := get(lookupCtx, id)
 		if found.Err != nil {
-			return op.Result[T]{}, false, ignoreNotFound(found.Err)
+			return op.Result[T]{}, false, lookupError(ref, found.Err)
 		}
 		method := "id"
 		if scheme, _, ok := strings.Cut(ref, ":"); ok {
@@ -84,21 +85,23 @@ func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context,
 	}
 }
 
-// ignoreNotFound turns a not found error into nil.
-func ignoreNotFound(err error) error {
+// lookupError turns a not found error into nil and names the reference in any
+// other error. GetOrCreate and Upsert put the operation in front of it.
+func lookupError(ref string, err error) error {
 	if core.IsNotFound(err) {
 		return nil
 	}
-	return err
+	return fmt.Errorf("%q: %w", ref, err)
 }
 
 // GetOrCreate returns the item find finds and runs create when there is none.
-// A failed lookup fails the operation (nothing is created). The whole flow is
-// one deferred operation, so confirmation and dry run apply to it.
+// A failed lookup fails the operation: nothing is created and Meta["found"] is
+// not set. The whole flow is one deferred operation, so confirmation and dry
+// run apply to it.
 func GetOrCreate[T any](ctx context.Context, operation string, find Find[T], create func(context.Context) op.Result[T]) op.Result[T] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
 		var findErr error
-		return op.GetOrCreateR(execCtx,
+		r := op.GetOrCreateR(execCtx,
 			func(ctx context.Context) (op.Result[T], bool) {
 				var found op.Result[T]
 				var ok bool
@@ -107,10 +110,16 @@ func GetOrCreate[T any](ctx context.Context, operation string, find Find[T], cre
 			},
 			func(ctx context.Context) op.Result[T] {
 				if findErr != nil {
-					return httpcore.FailedBefore[T](findErr)
+					// The text names the operation and the reference:
+					// getOrCreate "name:tedge": <cause>
+					return httpcore.FailedBefore[T](fmt.Errorf("%s %w", operation, findErr))
 				}
 				return create(ctx)
 			})
+		if findErr != nil {
+			delete(r.Meta, "found") // the lookup failed: nothing is known
+		}
+		return r
 	}), "operation", operation))
 }
 
@@ -126,7 +135,7 @@ func Upsert[T any](
 ) op.Result[T] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
 		var findErr error
-		return op.UpsertR(execCtx,
+		r := op.UpsertR(execCtx,
 			func(ctx context.Context) (op.Result[T], bool) {
 				var found op.Result[T]
 				var ok bool
@@ -136,10 +145,16 @@ func Upsert[T any](
 			update,
 			func(ctx context.Context) op.Result[T] {
 				if findErr != nil {
-					return httpcore.FailedBefore[T](findErr)
+					// The text names the operation and the reference:
+					// upsert "name:tedge": <cause>
+					return httpcore.FailedBefore[T](fmt.Errorf("%s %w", operation, findErr))
 				}
 				return create(ctx)
 			})
+		if findErr != nil {
+			delete(r.Meta, "found") // the lookup failed: nothing is known
+		}
+		return r
 	}), "operation", operation))
 }
 

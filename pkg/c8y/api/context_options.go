@@ -38,6 +38,12 @@ import (
 // result has Status == op.StatusSkipped, DryRun == true, the zero value as
 // Data and the request in Request. To get canned data back instead, also set
 // WithMockResponses.
+//
+// A dry run sends no request which changes data, but it does send the GET
+// requests which look up a reference (name:, ext:, query: and the scoped
+// resolvers) and the lookup and read of a GetOrCreate, so the dry run can
+// report the write a real run would make. They are sent as they are in the
+// request log.
 func WithDryRun(ctx context.Context, enabled bool) context.Context {
 	return ctxhelpers.WithDryRun(ctx, enabled)
 }

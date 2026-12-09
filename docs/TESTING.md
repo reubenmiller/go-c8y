@@ -214,6 +214,10 @@ func main() {
 
 A dry-run test pins the method, the URL and the body that your code builds, and runs in microseconds.
 
+## Ignore helpers on a fake
+
+`IgnoreConflict`, `IgnoreNotFound` and `op.IgnoreStatusCodes` also match the error of a result which a fake built by hand. A fake has no `HTTPStatus`, so `op.Failed[jsonmodels.ManagedObject](api.ErrConflict, false).IgnoreConflict()` is a result with a nil `Err` and `Status == op.StatusDuplicate`, as the same call on a real 409 is.
+
 ## What is not public
 
 - **The fake server.** The stateful in-memory server of the SDK's own tests is in `internal/pkg/fakeserver`. Code outside this module cannot import it.

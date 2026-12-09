@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -208,10 +209,20 @@ type UpdateOptions = managedobjects.UpdateOptions
 // the credentials of the device too.
 type DeleteOptions = managedobjects.DeleteOptions
 
-// Create creates a new managed object. With only opt.Body set, the request body
-// is Body unchanged (see managedobjects.CreateOptions).
+// Create creates a device. It adds the marker c8y_IsDevice: {} to a map body and
+// to the typed fields (Name, Type, Fragments), when they do not set it, as
+// Service.GetOrCreate does; a managed object without the marker is not a device
+// in the platform. A raw body (json.RawMessage, []byte, string, io.Reader) is
+// sent unchanged, so the caller adds the marker. The map of the caller is not
+// modified.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	return s.managedObjects.Create(ctx, opt)
+	return lookup.Family{MO: s.managedObjects}.Create(ctx, opt, createDefaults)
+}
+
+// createDefaults adds the keys of a device which a created document does not
+// set.
+func createDefaults(m map[string]any) {
+	lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
 }
 
 // Get retrieves a device by reference (an id, or a resolver form such as
@@ -235,6 +246,11 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // there is none. It works like managedobjects.GetOrCreate (see there for the
 // reference forms), and a device which is created gets the c8y_IsDevice
 // fragment.
+//
+// Only a not found result creates: any other lookup error (401, 500, a timeout)
+// ends the call with that error, and nothing is created. In a dry run the lookup
+// and the read of the found object are sent for real; only the create is a
+// dry-run request.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	opt.Fragments = append(slices.Clone(opt.Fragments), model.Frag(FragmentIsDevice, map[string]any{}))
 	return s.managedObjects.GetOrCreate(ctx, ref, opt)

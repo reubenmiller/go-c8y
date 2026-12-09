@@ -281,7 +281,7 @@ Two switches, which are independent:
 | `api.WithMockResponses(api.WithDryRun(ctx, true), true)` | no | canned `Data` (`Created`, 201 for a create), `DryRun == true`, `Request` set |
 | `api.WithMockResponses(ctx, true)` | no | canned `Data`, `DryRun == false` |
 
-Mock data is for tests which need a response without a server. A name or external id is still looked up with a real request in a dry run (the lookup is a read, so the reported request has the resolved id), unless mock responses are on.
+Mock data is for tests which need a response without a server. A name or external id is still looked up with a real request in a dry run (the lookup is a read, so the reported request has the resolved id), unless mock responses are on. The same holds for a `GetOrCreate`: its lookup and the read of the found object are real GET requests, and only the create is a dry-run request. A dry run sends no request that changes data.
 
 A method which uploads a file and then writes an item (`Configuration.Update` with a `File`, `Configuration.Create` and `Firmware.Items.Create` with a `Body` and a `File`, `ManagedObjects.CreateWithBinary`) reports the upload as `POST /inventory/binaries` in a dry run and does not send it. There is no binary then, so the reported write has the placeholder url `{host}/inventory/binaries/{id}` and the binary is not linked (no child-addition request). Outside a dry run the upload is sent once, without the request approver, so a confirmation is asked once, for the write.
 
