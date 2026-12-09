@@ -189,7 +189,9 @@ func TestLive_TimeseriesKeysetOrder(t *testing.T) {
 			return out, err
 		})
 	run("operations", 12,
-		func(r bool) ([]entry, error) { return list("/devicecontrol/operations", r, url.Values{"deviceId": {id}}) },
+		func(r bool) ([]entry, error) {
+			return list("/devicecontrol/operations", r, url.Values{"deviceId": {id}})
+		},
 		func(r bool, s pagination.StrategyKind) ([]entry, error) {
 			items, err := client.Operations.ListAll(ctx, operations.ListOptions{DeviceID: id, DateFrom: from, DateTo: to, Revert: r, PaginationOptions: pg(s)}).Collect()
 			var out []entry
