@@ -62,6 +62,8 @@ The round 8 usability test (2026-12-09: five agents built fleet-health, firmware
 - (b) No code change: the godoc of `Devices.Create` says loudly that it does not add the marker, and points to `Devices.GetOrCreate` and `model.Frag(devices.FragmentIsDevice, ...)`.
 - (c) Remove `Devices.Create` and keep only `ManagedObjects.Create` and `Devices.GetOrCreate`. Breaks every caller for little gain.
 
+Answer (2026-12-09): (a) Recommended: `Devices.Create` adds `c8y_IsDevice` to map and typed bodies; raw bodies are sent unchanged.
+
 Tasks marked (Q2) follow the answer. With (b) task 8c.2 becomes a doc task in PR 8g.
 
 ### Q4. What is the pipeline error and cancel contract?
@@ -69,5 +71,7 @@ Tasks marked (Q2) follow the answer. With (b) task 8c.2 becomes a doc task in PR
 - (a) Recommended: the context error wins: after a cancel or a deadline the error matches `errors.Is(err, ctx.Err())` and is joined with the `*PipelineError` of the failures so far; `*AbortError` for `MaxErrors` and `ErrorThreshold`; `*PipelineError` for a run that completed with failures; nil only when every item succeeded. The pipeline calls no `fn` after the context ended, reports every finished item, and reports the items it read but did not start with `Options.OnSkipped(item any)` and `Stats.Skipped`. The final `OnProgress` call has the final `Stats`.
 - (b) Docs only: say that a run with failures returns `*PipelineError` and that a cancel after a failure is not `context.Canceled`; keep the dropped results.
 - (c) As (a) without `OnSkipped` and `Stats.Skipped`; callers diff their own input.
+
+Answer (2026-12-09): (a) Recommended: the context error wins, skipped items are reported with `OnSkipped` and `Stats.Skipped`.
 
 Tasks marked (Q4) follow the answer. With (b), task 8e.4 (docs) is the only task of PR 8e.

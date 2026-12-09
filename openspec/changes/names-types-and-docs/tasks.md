@@ -1,4 +1,4 @@
-This change is last in round 8 (openspec/config.yaml). It has two SDK PRs into `v2` (8g, 8h) and one go-c8y-cli PR into `v3` (8g CLI), and closes the round with the re-run of the five usability apps (8z). Tasks marked (Q1), (Q3) or (Q5) wait for the answer to that open question in proposal.md.
+This change is last in round 8 (openspec/config.yaml). It has two SDK PRs into `v2` (8g, 8h) and one go-c8y-cli PR into `v3` (8g CLI), and closes the round with the re-run of the five usability apps (8z). Tasks marked (Q1), (Q3) or (Q5) follow the answer recorded in proposal.md (2026-12-09: Q1 (b), Q3 (a), Q5 (a)).
 
 ## 8g. Names and types (SDK PR 8g, size M)
 

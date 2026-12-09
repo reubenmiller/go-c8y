@@ -40,6 +40,7 @@
 ### D2 Dry run reads references for real
 
 - A get-or-create reads for real in a dry run: the lookup (`ext:`, `name:`, `query:`, an id) and the read of the found object. Only the create is a dry-run request. `ResolutionContext` already does this for every resolver, so the lookup of the family `GetOrCreate` (internal/lookup/family.go:78, through the resolver) and of `repoitem.GetOrCreate` is real today. Their read of the found object is not: it is a dry-run GET, so the result is `Skipped` with `Meta["found"] == true` and an empty `Data` (probe). `managedobjects.GetOrCreate` (get_or_create.go:82-118 and :180-215), the family and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too.
+- Confirmed by the maintainer (2026-12-09): the read of the found object is real in a dry run, also in the family `GetOrCreate` and the repository `GetOrCreate`.
 - The result-semantics requirement "Dry run is pure" is restated: a dry run sends no request that changes data; it may send the GET requests of a reference lookup and of a get-or-create read, and reports them in the request log as sent.
 - `WithDryRun` (api/context_options.go) says the same.
 
@@ -78,6 +79,7 @@
 - `Result.Retryable` of a batch request is true only for 429 and for 503 with `Retry-After` (httpcore/execute_helpers.go sets it false for batches today).
 - The client-lifecycle requirement "Retry rule by method" and the batch-outcomes requirement "Batch requests are never retried automatically" are restated.
 - go-c8y-cli sets `RetryNonIdempotent` when `--retries` is above 0 (clientv2.go:146-150), so `measurements createBulk --retries 2` retries a 500 again, as v2.59.0 did through go-retryablehttp. Without `--retries`, `RetryNone` sends one request.
+- Confirmed by the maintainer (2026-12-09): retrying measurement collections on a plain 500 with `RetryNonIdempotent` may write duplicates, as v2.59.0 did.
 
 ### D9 Pipeline contract (Q4)
 

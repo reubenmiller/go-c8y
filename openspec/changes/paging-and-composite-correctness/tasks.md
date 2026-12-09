@@ -1,4 +1,4 @@
-This change is second in round 8 (openspec/config.yaml), after fake-server-fidelity. It has four SDK PRs into `v2` (8b, 8c, 8d, 8e) and three go-c8y-cli PRs into `v3`, each pinned to the head of its SDK PR. Tasks marked (Q2) or (Q4) wait for the answer to that open question in proposal.md.
+This change is second in round 8 (openspec/config.yaml), after fake-server-fidelity. It has four SDK PRs into `v2` (8b, 8c, 8d, 8e) and three go-c8y-cli PRs into `v3`, each pinned to the head of its SDK PR. Tasks marked (Q2) or (Q4) follow the answer recorded in proposal.md (2026-12-09: Q2 (a), Q4 (a)).
 
 ## 8b. Time keyset order (SDK PR 8b, size S)
 

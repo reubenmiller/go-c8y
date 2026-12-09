@@ -54,6 +54,8 @@ The round 8 usability test (2026-12-09) found names, types and docs that sent ne
 - (b) Recommended: keep `jsonmodels.ManagedObject`; document the set fields in the godoc and package docs; add a recipe that reads the full objects; the fake server returns the name (fake-server-fidelity D4); a live test checks the fields.
 - (c) Add a `Hydrate bool` option that reads the full objects. Hides an N+1 or a second query behind a flag.
 
+Answer (2026-12-09): (b) Recommended: no new type; the godoc and package docs name the set fields, a recipe reads the full objects, and a live test checks the fields.
+
 Tasks marked (Q1) follow the answer. With (a), 8g.2 grows to a type and a CLI change, and the compile budget needs a review.
 
 ### Q3. Should the colliding packages be renamed?
@@ -62,11 +64,15 @@ Tasks marked (Q1) follow the answer. With (a), 8g.2 grows to a type and a CLI ch
 - (b) Move only api/userroles/inventory to api/userroles/inventoryroles (the package name already differs from the directory) and document aliases for the rest.
 - (c) Docs only: an import table with the aliases in README.
 
+Answer (2026-12-09): (a) Recommended: the packages move to roleusers, rolegroups, groupusers and inventoryroles.
+
 Tasks marked (Q3) follow the answer.
 
 ### Q5. Typed bodies for users, groups and roles: before or after v2.0.0?
 
 - (a) Recommended: after v2.0.0, as additive typed fields next to `Body`. Before v2.0.0 the godoc of each create and update lists the JSON keys the platform takes. tenant-as-code used maps without errors once it had the keys.
 - (b) Before v2.0.0. About 6 option types, their tests and docs; more surface to keep stable, and it delays the tag.
+
+Answer (2026-12-09): (a) Recommended: typed bodies come after v2.0.0; the godoc lists the JSON keys now.
 
 Tasks marked (Q5) follow the answer.

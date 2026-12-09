@@ -87,6 +87,7 @@ Round 7 (2026-12-08) asked four questions in its proposals, answered by the main
 
 - Q1 Answer (2026-12-08): (a) Recommended.
 - Q2 Answer (2026-12-08): (b) Recommended.
+  - Answer (2026-12-09): (a) `Devices.Create` adds `c8y_IsDevice` to map and typed bodies; raw bodies are sent unchanged.
 - Q3 Answer (2026-12-08): (a) Recommended; `types.ApplicationAvailabilityShared` is added and `applications.TypeMicroservice`, `applications.TypeHosted` and `plugins.ApplicationTypeHosted` are removed, as proposed.
 - Q4 Answer (2026-12-08): (a) Recommended.
 
@@ -96,10 +97,14 @@ It also left these points for the maintainer, with these answers:
 - **The return type of `alarms.UpdateList`** (`UpdateMany` after round 7) stays `op.Result[jsonmodels.Alarm]`. The round 7 check did not confirm whether `PUT /alarm/alarms` answers with a body; if it does not, `core.NoContent` is the honest type and the change is breaking. Answer (2026-12-08): 7c checks the return type against the OAS and the fake server, and keeps it unless it is clearly wrong.
 - Not taken in round 7, and not planned: sentinels for 408, 410 and 504 (`IsTimeout` covers 408 and 504), a new signature of `core.ErrTokenRevoked`, enums for `logintokens` `GrantType` and datahub `JobType` (their OAS values were not checked), and renaming the options of `managedobjects.Count` to `CountOptions`.
 
-Round 8 (2026-12-09) asks five questions in its proposals; the dependent tasks are marked in each tasks.md:
+Round 8 (2026-12-09) asked five questions in its proposals, answered by the maintainer on 2026-12-09 with "Yes, use defaults" (Q1 (b), Q2 (a), Q3 (a), Q4 (a), Q5 (a)); the dependent tasks are marked in each tasks.md:
 
 - Q1 the type of child list items (names-types-and-docs; recommended (b): docs, a recipe and a live check, no new type).
+  - Answer (2026-12-09): (b) no new type; the godoc and package docs name the set fields, a recipe reads the full objects, and a live test checks the fields.
 - Q2 whether `Devices.Create` adds `c8y_IsDevice` (paging-and-composite-correctness; recommended (a): yes, for map and typed bodies).
 - Q3 the names of the user role and group packages (names-types-and-docs; recommended (a): the CLI aliases).
+  - Answer (2026-12-09): (a) the packages move to roleusers, rolegroups, groupusers and inventoryroles.
 - Q4 the pipeline error and cancel contract (paging-and-composite-correctness; recommended (a): the context error wins, skipped items reported).
+  - Answer (2026-12-09): (a) the context error wins, skipped items are reported with `OnSkipped` and `Stats.Skipped`.
 - Q5 typed bodies for users, groups and roles (names-types-and-docs; recommended (a): after v2.0.0, JSON keys in the godoc now).
+  - Answer (2026-12-09): (a) typed bodies come after v2.0.0; the godoc lists the JSON keys now.

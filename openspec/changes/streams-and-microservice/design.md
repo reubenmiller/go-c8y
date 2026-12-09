@@ -22,6 +22,7 @@
 - `var ErrSubscriptionRejected = notification2.ErrSubscriptionRejected`, `var ErrClientClosed = notification2.ErrClientClosed`, `type Client = notification2.Client`, each with a doc comment that names the original.
 - They are the same values, so `errors.Is(err, notification2api.ErrSubscriptionRejected)` and the old name both match. The old names stay (the CLI uses them).
 - This is not a shim: the low-level package keeps its own API, and api/notification2 is the package most callers use.
+- Confirmed by the maintainer (2026-12-09): the re-exports are accepted as one import path, not a shim.
 
 ### D2 Connection state
 
