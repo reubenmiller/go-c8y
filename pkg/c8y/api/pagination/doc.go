@@ -28,6 +28,17 @@
 // JSON array, not an item, so Data.ID() is empty. Read the page with Items()
 // or Collect() of the result, and use ListAll to read every page.
 //
+// Page size: a ListAll without PageSize asks for 2,000 items per page, the
+// most the platform allows (a PageSize above 2,000 is lowered to it, and a
+// MaxItems below 2,000 is used as the page size). Set PageSize to ask for
+// smaller pages.
+//
+// Date filters: DateFrom and DateTo are inclusive on the platform. They are
+// sent as RFC 3339 timestamps with the offset of the time.Time kept, so a time
+// in another zone is not moved. The time keyset strategy relies on the
+// inclusive bounds: it asks for the next page from the time of the last item
+// and drops the items it has seen.
+//
 // Example, with a client and ctx in scope:
 //
 //	opts := managedobjects.ListOptions{

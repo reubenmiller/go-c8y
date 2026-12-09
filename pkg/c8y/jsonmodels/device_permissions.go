@@ -6,6 +6,7 @@ import (
 
 // DevicePermissionOwners represents the response from
 //
+//	// not Go
 //	GET /user/devicePermissions/{id}
 //
 // where {id} is a managed-object ID. The platform returns the list of users
@@ -15,6 +16,7 @@ import (
 //
 // Example shape:
 //
+//	// not Go
 //	{
 //	  "users": [
 //	    {
@@ -70,6 +72,7 @@ func (d DevicePermissionOwners) GroupIDs() []int64 {
 //
 // Example shape returned by the platform:
 //
+//	// not Go
 //	{
 //	  "id": 1,
 //	  "self": "https://.../user/{tenantId}/users/{userId}/roles/inventory/1",

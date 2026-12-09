@@ -211,10 +211,12 @@ type TenantContextOptions struct {
 //	mux := http.NewServeMux()
 //	mux.Handle("/devices", ms.TenantContext()(http.HandlerFunc(listDevices)))
 //
+// The handler reads with the tenant of the caller:
+//
 //	func listDevices(w http.ResponseWriter, r *http.Request) {
 //		// Runs as the caller's tenant
 //		result := ms.Client.Devices.List(r.Context(), devices.ListOptions{})
-//		...
+//		_ = result
 //	}
 func (m *Microservice) TenantContext(opts ...TenantContextOptions) func(http.Handler) http.Handler {
 	options := TenantContextOptions{}

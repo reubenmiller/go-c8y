@@ -43,6 +43,7 @@ All services support these resolver formats for device references:
 ### For Measurements (Already Implemented)
 
 ```go
+// not Go
 // Service struct
 type Service struct {
     svc httpcore.Service
@@ -84,6 +85,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[T] {
 ### For Operations (To Be Implemented)
 
 ```go
+// not Go
 // Service struct - add deviceResolver
 type Service struct {
     svc httpcore.Service
@@ -111,6 +113,7 @@ type ListOptions struct {
 ### For Events (To Be Implemented)
 
 ```go
+// not Go
 // Service struct - add deviceResolver
 type Service struct {
     svc httpcore.Service
@@ -138,6 +141,7 @@ type ListOptions struct {
 ### For Alarms (To Be Implemented)
 
 ```go
+// not Go
 // Service struct - add deviceResolver  
 type Service struct {
     svc httpcore.Service
@@ -231,6 +235,7 @@ c.Alarms = servicefactory.New1[*alarms.Service](&c.common, c.ManagedObjects)
 Tests verify all resolution patterns work correctly:
 
 ```go
+// not Go
 func Test_Service_DeviceResolver_ByName(t *testing.T) {
     // Test using device name resolver
     opts := ServiceOptions{
@@ -258,8 +263,8 @@ func Test_Service_DeviceResolver_StringBased(t *testing.T) {
 identifier := configuration.ByName(name)
 result := client.Repository.Configuration.Get(ctx, identifier, opts)
 
-identifier := softwareitems.ByQuery("name eq 'package1'")
-result := client.Repository.Software.Items.Get(ctx, identifier, opts)
+softwareRef := softwareitems.ByQuery("name eq 'package1'")
+softwareResult := client.Repository.Software.Items.Get(ctx, softwareRef, opts)
 ```
 
 ❌ **Incorrect:**
@@ -268,8 +273,8 @@ result := client.Repository.Software.Items.Get(ctx, identifier, opts)
 identifier := "name:" + name  // Brittle, breaks if format changes
 result := client.Repository.Configuration.Get(ctx, identifier, opts)
 
-identifier := "query:name eq 'package1'"  // Hardcoded format
-result := client.Repository.Software.Items.Get(ctx, identifier, opts)
+softwareRef := "query:name eq 'package1'"  // Hardcoded format
+softwareResult := client.Repository.Software.Items.Get(ctx, softwareRef, opts)
 ```
 
 **Rationale:**

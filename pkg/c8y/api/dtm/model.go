@@ -100,6 +100,7 @@ func (d *Definition) UnmarshalJSON(b []byte) error {
 // used. A file holds one or more objects (YAML documents separated by ---,
 // or a list), and each object has a "kind":
 //
+//	// not Go
 //	kind: PropertyDefinition
 //	identifier: maxFlow
 //	contexts: [asset]

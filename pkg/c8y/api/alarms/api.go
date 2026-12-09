@@ -234,7 +234,7 @@ type CreateOptions struct {
 //
 // A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
 //
-//	result := client.Alarms.Create(ctx, alarms.CreateOptions{Body: map[string]any{...}})
+//	result := client.Alarms.Create(ctx, alarms.CreateOptions{Body: map[string]any{"type": "c8y_TestAlarm"}})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Alarm] {
 	body, meta, retryable, err := s.document(ctx, opt)
 	if err != nil {
@@ -346,7 +346,7 @@ func (s *Service) createB(body any) *httpcore.TryRequest {
 //	    Severity: "MAJOR",
 //	})
 //
-//	result := client.Alarms.Upsert(ctx, alarms.CreateOptions{Body: map[string]any{...}})
+//	result := client.Alarms.Upsert(ctx, alarms.CreateOptions{Body: map[string]any{"type": "c8y_TestAlarm"}})
 func (s *Service) Upsert(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Alarm] {
 	body, meta, retryable, err := s.document(ctx, opt)
 	if err != nil {

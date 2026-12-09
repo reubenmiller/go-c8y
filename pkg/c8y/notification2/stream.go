@@ -53,7 +53,7 @@ func (d StreamData[T]) GetJSONDoc() jsondoc.JSONDoc {
 //	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 //	defer cancel()
 //
-//	streamResult := client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{...})
+//	streamResult := client.Notification2.SubscribeStream(ctx, opts)
 //	if streamResult.Err != nil {
 //	    return streamResult.Err
 //	}

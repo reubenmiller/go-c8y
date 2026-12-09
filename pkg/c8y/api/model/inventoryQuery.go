@@ -136,6 +136,7 @@ func (b *InventoryQuery) ByGroupID(k string) *InventoryQuery {
 // "$orderby=_id asc". An empty afterID is treated as "0" (the start). This is
 // the v2 port of the go-c8y-cli v1 managed-object pagination optimisation.
 //
+//	// not Go
 //	WithIDCursor("", "0")                       => $filter=(_id gt '0') $orderby=_id asc
 //	WithIDCursor("$filter=(type eq 'x')", "42") => $filter=(_id gt '42' and (type eq 'x')) $orderby=_id asc
 func WithIDCursor(query, afterID string) string {
@@ -160,6 +161,7 @@ func WithIDCursor(query, afterID string) string {
 // AndFilter ANDs the filter parts into an inventory query and keeps the
 // "$orderby" of the query:
 //
+//	// not Go
 //	AndFilter("", "(type eq 'x')")                          => $filter=(type eq 'x')
 //	AndFilter("$filter=has(a) $orderby=name", "has(b)")     => $filter=(has(a)) and has(b) $orderby=name
 //

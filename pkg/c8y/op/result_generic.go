@@ -56,6 +56,7 @@ func (r Result[T]) FlatMap[R any](fn func(T) Result[R]) Result[R] {
 // Decode decodes the result's JSON document into U, for example a user-defined
 // struct:
 //
+//	type MyDevice struct{ Name string `json:"name"` }
 //	device, err := client.ManagedObjects.Get(ctx, id, opts).Decode[MyDevice]()
 //
 // It returns the result's error when the request failed, and ErrNoJSONDocument

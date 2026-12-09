@@ -11,6 +11,7 @@ var ErrKeyNotFound = errors.New("jsondoc: key not found")
 // Decode decodes the whole document into U, for example a user-defined struct.
 // It is available on every jsonmodels type through embedding:
 //
+//	type MyDevice struct{ Name string `json:"name"` }
 //	device, err := mo.Decode[MyDevice]()
 func (d JSONDoc) Decode[U any]() (U, error) {
 	var out U

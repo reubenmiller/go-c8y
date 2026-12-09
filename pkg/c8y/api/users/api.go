@@ -223,7 +223,29 @@ type CreateOptions struct {
 	Body any `url:"-"`
 }
 
-// Create a user. The body of the request is opt.Body.
+// Create a user. The body of the request is opt.Body: a map, a struct or raw
+// JSON with the keys the platform takes. A typed body is planned for after
+// v2.0.0, so for now write the keys:
+//
+//   - userName: the name of the user (required)
+//   - password: the password; leave it out and set sendPasswordResetEmail to
+//     true to let the user choose one
+//   - email, firstName, lastName, phone and displayName: the profile
+//   - enabled: false creates the user disabled (default true)
+//   - customProperties: an object with your own properties
+//
+// For example:
+//
+//	result := client.Users.Create(ctx, users.CreateOptions{
+//		Body: map[string]any{
+//			"userName":  "jdoe",
+//			"email":     "jdoe@example.com",
+//			"firstName": "John",
+//			"lastName":  "Doe",
+//			"password":  password,
+//			"enabled":   true,
+//		},
+//	})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.User] {
 	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewUser)
 }
@@ -249,7 +271,9 @@ type UpdateOptions struct {
 }
 
 // Update a user. id is the id (the user name) of the user; the body of the
-// request is opt.Body.
+// request is opt.Body, with the keys of [Service.Create] (userName, email,
+// firstName, lastName, phone, displayName, password, enabled and
+// customProperties). Only the keys you send change.
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.User] {
 	return httpcore.Execute(ctx, s.updateB(id, opt), jsonmodels.NewUser)
 }

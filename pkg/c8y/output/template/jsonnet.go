@@ -38,6 +38,7 @@ func WithStringVar(name, value string) JsonnetOption {
 // template. The template is compiled once; per item it is invoked with two
 // top-level bindings:
 //
+//	// not Go
 //	output — the current document
 //	index  — zero-based position of the document in the stream
 //

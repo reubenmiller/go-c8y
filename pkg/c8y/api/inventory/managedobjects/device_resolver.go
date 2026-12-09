@@ -14,9 +14,9 @@ import (
 // "ext:<type>:<id>", "query:" or a prefix added with RegisterResolver). The
 // By* functions build the forms, for example:
 //
-//	Source: managedobjects.ByName("myDevice")
-//	Source: managedobjects.ByExternalID("c8y_Serial", "ABC123")
-//	Source: device.ID()
+//	byName := managedobjects.ByName("myDevice")
+//	byExternalID := managedobjects.ByExternalID("c8y_Serial", "ABC123")
+//	byID := device.ID()
 func ByID(id string) string { return id }
 
 // ByName returns a reference resolved by managed-object name.

@@ -190,7 +190,7 @@ type CreateOptions struct {
 //
 // A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
 //
-//	result := client.Operations.Create(ctx, operations.CreateOptions{Body: map[string]any{...}})
+//	result := client.Operations.Create(ctx, operations.CreateOptions{Body: map[string]any{"description": "Restart"}})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Operation] {
 	if opt.Body != nil {
 		return s.createFromBody(ctx, opt)

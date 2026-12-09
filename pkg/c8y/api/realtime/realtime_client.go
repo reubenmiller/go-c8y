@@ -475,11 +475,11 @@ func (c *Client) SetBearerToken(token string) {
 // Example - Add custom attributes:
 //
 //	customLogger := slog.Default().With("service", "my-app", "client_id", "abc123")
-//	client.SetLogger(customLogger)
+//	rt.SetLogger(customLogger)
 //
 // Example - Disable logging:
 //
-//	client.SetLogger(slog.New(slog.NewTextHandler(io.Discard, nil)))
+//	rt.SetLogger(slog.New(slog.NewTextHandler(io.Discard, nil)))
 //
 // The api.Client sets the logger it was created with (api.ClientOptions.Logger)
 // on its realtime client.

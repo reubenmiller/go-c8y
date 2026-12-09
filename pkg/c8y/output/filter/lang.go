@@ -14,6 +14,7 @@ import (
 // Parse compiles go-c8y-cli style --filter expressions into a single
 // Predicate (multiple expressions are ANDed). Expressions have the form
 //
+//	// not Go
 //	<property> <operator> <value>   e.g. "name like linux*"
 //	<operator> <value>              e.g. "has c8y_Mobile"
 //

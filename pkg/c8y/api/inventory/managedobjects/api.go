@@ -510,7 +510,7 @@ type SubscribeStreamOptions = stream.Options
 //	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 //	defer cancel()
 //
-//	streamResult := client.Inventory.ManagedObjects.SubscribeStream(ctx, deviceID, managedobjects.SubscribeStreamOptions{})
+//	streamResult := client.ManagedObjects.SubscribeStream(ctx, deviceID, managedobjects.SubscribeStreamOptions{})
 //	if streamResult.Err != nil {
 //	    return streamResult.Err
 //	}

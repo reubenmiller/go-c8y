@@ -81,6 +81,30 @@ With `ClientOptions.Debug` set, the client logs three records through its `Logge
 
 Headers with credentials are redacted unless you ask for them, see [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md).
 
+## See the retries
+
+A retry is logged at Debug, not at Info, so a default logger shows nothing when the client sends a request again. Each retry is one `retry` record with the `attempt` which failed (1 for the first send), the `status` it got and the `wait` before the next attempt. The `wait` is the `Retry-After` of a 429 or 503 when the response has one, and the backoff of the client otherwise. To see them, set `Debug` and give the logger a handler which accepts `slog.LevelDebug`:
+
+```go
+client, err := api.NewClient(api.ClientOptions{
+	BaseURL: "https://example.cumulocity.com",
+	Logger:  slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})),
+	Debug:   true,
+})
+if err != nil {
+	return err
+}
+defer client.Close()
+```
+
+A request which fails once with a 503 and then works logs this (the time and the other records are left out):
+
+```text
+level=DEBUG msg=retry method=GET path=/alarm/alarms status=503 attempt=1 wait=2s
+```
+
+Without `Debug` the client logs no retry, but `Result.Attempts` says how often a request was sent: more than 1 means it was retried. `RetryOptions{Count: api.RetryNone}` sends every request once, so no `retry` record appears.
+
 When the context of a call ends while the client waits before a retry (a deadline on a server which is down), the error keeps the failure which caused the retry: `context deadline exceeded (last attempt: dial tcp 127.0.0.1:8080: connect: connection refused)`. `errors.Is` matches `context.DeadlineExceeded` and the cause, so a log line can tell a slow server from a dead one.
 
 ## Pass a trace header

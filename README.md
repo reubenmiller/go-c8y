@@ -12,10 +12,25 @@ Unofficial Go client for the [Cumulocity](https://cumulocity.com/api/core/) REST
 ## Install
 
 ```sh
-go get github.com/reubenmiller/go-c8y/v2
+go get github.com/reubenmiller/go-c8y/v2/pkg/c8y/api@latest
 ```
 
-The module path has no package of its own. Import the packages below it: `github.com/reubenmiller/go-c8y/v2/pkg/c8y/api` is the client, and each service has a package under `pkg/c8y/api` (for example `.../pkg/c8y/api/alarms`).
+The module path `github.com/reubenmiller/go-c8y/v2` has no package of its own, so `go get` of the bare path fails. Get the client package as above. After the first import in your code, run `go mod tidy` to add the other packages you use.
+
+`github.com/reubenmiller/go-c8y/v2/pkg/c8y/api` is the client, and each service has a package under `pkg/c8y/api` (for example `.../pkg/c8y/api/alarms`). The packages you import next to it:
+
+| Import path (below `github.com/reubenmiller/go-c8y/v2/pkg/c8y`) | What it holds |
+|---|---|
+| `op` | `op.Result[T]`, the result of every call, and the helpers `op.Single`, `op.Failed` and `op.FailedWithStatus` |
+| `jsonmodels` | The response views: `ManagedObject`, `Alarm`, `Event`, `Measurement`, `Operation` and the others |
+| `jsondoc` | The JSON document under every view: read by path, decode into your own type |
+| `notification2` | The websocket consumer of a Notification 2.0 subscription (`Client`) |
+| `api/model` | Request side models: fragments, the inventory query builder, typed enums |
+| `api/pagination` | `Iterator`, the result of every `ListAll`, and the paging options |
+| `api/pipeline` | Helpers for streams of items: `ForEach`, `Collect`, `Batch`, `Merge` |
+| `api/notification2` | The Notification 2.0 service (`client.Notification2`): subscriptions, tokens and `SubscribeStream`; it also exports `Client`, `ErrSubscriptionRejected` and `ErrClientClosed` |
+| `api/users`, `api/usergroups`, `api/userroles` | Users, user groups and global roles |
+| `api/userroles/roleusers`, `api/userroles/rolegroups`, `api/userroles/inventoryroles`, `api/usergroups/groupusers` | The options of the assignments: roles of a user (`client.UserRoles.Users`), roles of a group (`client.UserRoles.Groups`), inventory roles (`client.UserRoles.Inventory`) and the members of a group (`client.UserGroups.Users`) |
 
 ## Quick start
 
@@ -128,7 +143,15 @@ Set the credentials in code with one call of package `authentication` per kind o
 
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 
-Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). Bulk requests (`CreateBulk`, `UpdateBulk`, `Measurements.CreateMany`) follow the POST rule; a response with a `bulkRequest` error is never sent again, and a bulk registration (a multipart request) is sent once. A field of `RetryOptions` which is 0 keeps its default (`RetryOptions{}` retries like no options). `RetryOptions{Count: api.RetryNone}` turns retries off, and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
+Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). Bulk requests (`CreateBulk`, `UpdateBulk`, `Measurements.CreateMany`) follow the POST rule; a response with a `bulkRequest` error is never sent again, and a bulk registration (a multipart request) is sent once. A field of `RetryOptions` which is 0 keeps its default (`RetryOptions{}` retries like no options). `RetryOptions{Count: api.RetryNone}` turns retries off (see below), and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
+
+To send every request once, for example when your code does its own retries:
+
+```go
+client, err := api.NewClient(api.ClientOptions{
+	Retry: &api.RetryOptions{Count: api.RetryNone},
+})
+```
 
 ## Errors
 
@@ -154,13 +177,13 @@ What to call to find out what went wrong:
 | Does it not exist? | `api.IsNotFound(err)` |
 | Already exists, or a constraint is broken? | `api.IsConflict(err)` |
 | Bad credentials, or no permission? | `api.IsUnauthorized(err)`, `api.IsForbidden(err)` |
-| Too many requests? | `api.IsRateLimited(err)`; `Error.RetryAfter()` says how long to wait |
+| Too many requests? | `api.IsRateLimited(err)`; `Error.RetryAfter()` returns `(wait, ok)`: how long to wait, and false when the response has no usable `Retry-After` header |
 | Did the server fail? | `api.IsServerError(err)` (5xx) |
 | Did it time out? | `api.IsTimeout(err)` (context deadline, network timeout, 408, 504) |
 | Might it work if I wait? | `api.IsTemporary(err)` (timeouts, 429, 5xx, connection failures; never a canceled context) |
 | Is sending the same request again safe? | `result.Retryable`: `IsTemporary` and the request is idempotent (GET, PUT, DELETE) or the server did not process it (429, 503 with `Retry-After`, open circuit, refused connection). A POST or PATCH which failed with a 5xx or a timeout is not `Retryable`: look the resource up first (`GetOrCreate`) |
 | Was an id empty? | `errors.Is(err, api.ErrEmptyID)`: the call failed before any request was sent |
-| Could a name or reference not be resolved? | `api.IsLookupError(err)`, `api.NameNotFound(err)` |
+| Did a lookup of a name or reference fail? | `api.IsLookupError(err)` is true for any failure while the reference was resolved (a 401, a 500, a timeout or no match). Use `api.NameNotFound(err)` for "no match" |
 | Did a reference match more than one resource? | `api.IsAmbiguous(err)` |
 
 An error is an `*api.Error`; `errors.As` finds it as `*api.Error` or as `api.Error`. For an error response `Code` is the HTTP status and `Method()`, `Path()`, `Header(key)` and `RetryAfter()` describe the request which failed. When no response was received (connection refused, timeout) `Code` is 0 and `errors.Unwrap` gives the cause. The text is for people, for example `GET /inventory/managedObjects/1: [404] inventory/notFound: No managedObject for id '1'!`; do not match it.

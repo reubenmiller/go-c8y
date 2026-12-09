@@ -91,7 +91,11 @@ func formatAsCurl(req *http.Request) string {
     return cmd
 }
 
-// Usage
+```
+
+Use it on the request of a result:
+
+```go
 result := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: data})
 curlCmd := formatAsCurl(result.Request)
 fmt.Println(curlCmd)

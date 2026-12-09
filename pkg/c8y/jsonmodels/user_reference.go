@@ -8,6 +8,7 @@ import (
 // user-group membership endpoints (and by a single add-user-to-group call): a
 // reference with its own self link wrapping the referenced user:
 //
+//	// not Go
 //	{ "self": ".../groups/42/users/peterpi%40example.com", "user": { "self": ..., "id": "peterpi@example.com", "userName": "peterpi@example.com" } }
 //
 // ID and Name delegate to the embedded user (a user's id equals its userName in

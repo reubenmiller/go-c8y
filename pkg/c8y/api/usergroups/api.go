@@ -198,7 +198,14 @@ type CreateOptions struct {
 	Body any `url:"-"`
 }
 
-// Create a user group. The body of the request is opt.Body.
+// Create a user group. The body of the request is opt.Body: a map, a struct or
+// raw JSON with the keys the platform takes. A typed body is planned for after
+// v2.0.0, so for now write the keys: name (required) and description. For
+// example:
+//
+//	result := client.UserGroups.Create(ctx, usergroups.CreateOptions{
+//		Body: map[string]any{"name": "operators", "description": "Can run operations"},
+//	})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.UserGroup] {
 	return httpcore.Execute(ctx, s.createB(opt), jsonmodels.NewUserGroup)
 }
@@ -227,7 +234,8 @@ type UpdateOptions struct {
 
 // Update a user group. id may be a plain group id or a "name:<name>"
 // reference, which is resolved via the groupByName endpoint. The body of the
-// request is opt.Body.
+// request is opt.Body, with the keys of [Service.Create] (name and
+// description). Only the keys you send change.
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.UserGroup] {
 	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {
