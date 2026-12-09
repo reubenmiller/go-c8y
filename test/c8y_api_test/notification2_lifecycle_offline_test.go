@@ -72,12 +72,20 @@ func TestNotification2Offline_SubscribeStreamKeepsMessagesAtConnect(t *testing.T
 	for i := 0; i < count; i++ {
 		id := strconv.Itoa(i)
 		payload, _ := json.Marshal(map[string]any{"id": id})
-		srv.Notification2.Enqueue("connectSub", "connectConsumer", "queued-"+id, "/t12345/measurements/"+id, "CREATE", payload)
+		srv.Notification2.Enqueue("connectSub", "goc8y", "queued-"+id, "/t12345/measurements/"+id, "CREATE", payload)
 	}
 
 	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
 		Consumer: "connectConsumer",
 		Options:  notif.CreateTokenOptions{Subscription: "connectSub"},
+		// The state callback runs before the connect returns, after the client
+		// started to read. The pause makes the messages of the queue arrive
+		// while a listener registered after the connect would not exist yet.
+		ConnectionOptions: notification2.ConnectionOptions{OnStateChange: func(state notification2.State, _ error) {
+			if state == notification2.StateConnected {
+				time.Sleep(300 * time.Millisecond)
+			}
+		}},
 	}})
 	require.NoError(t, res.Err)
 	st := res.Data
