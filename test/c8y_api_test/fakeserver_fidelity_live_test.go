@@ -128,8 +128,11 @@ func TestLive_DuplicateAssignments(t *testing.T) {
 
 // Live check of D2 of the change names-types-and-docs: the items of a child
 // list are references. The godoc of the child services says that ID(), Name()
-// and Self() are set and the other fragments are not; this test fails when the
-// platform does something else, and then the docs follow the platform.
+// and Self() are set and that other fragments are not guaranteed; this test
+// fails when the platform does something else, and then the docs follow the
+// platform. (The first run showed that the platform fills a reference with the
+// stored fragments of the child, so the docs do not promise that they are
+// missing.)
 func TestLive_ChildReferenceFields(t *testing.T) {
 	testcore.SkipOffline(t, "the fields of a child reference are a platform behavior")
 	client := testcore.CreateTestClient(t)
@@ -159,7 +162,8 @@ func TestLive_ChildReferenceFields(t *testing.T) {
 		found = true
 		assert.Equal(t, deviceName, item.Name())
 		assert.NotEmpty(t, item.Self())
-		assert.False(t, item.Exists("c8y_Hardware"), "a child reference does not hold the fragments of the device")
+		// the platform fills the reference with the stored fragments of the child
+		assert.True(t, item.Exists("c8y_Hardware"), "the reference holds the stored fragments of the child")
 	}
 	require.True(t, found, "the device is one of the child assets")
 

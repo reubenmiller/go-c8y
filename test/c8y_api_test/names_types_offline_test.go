@@ -33,12 +33,12 @@ func TestPackageNames_UsersRolesAndGroupsDoNotCollide(t *testing.T) {
 	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 
-	var _ *users.Service = client.Users
-	var _ *usergroups.Service = client.UserGroups
-	var _ *roleusers.Service = client.UserRoles.Users
-	var _ *rolegroups.Service = client.UserRoles.Groups
-	var _ *groupusers.Service = client.UserGroups.Users
-	var _ *inventoryroles.Service = client.UserRoles.Inventory
+	assert.IsType(t, (*users.Service)(nil), client.Users)
+	assert.IsType(t, (*usergroups.Service)(nil), client.UserGroups)
+	assert.IsType(t, (*roleusers.Service)(nil), client.UserRoles.Users)
+	assert.IsType(t, (*rolegroups.Service)(nil), client.UserRoles.Groups)
+	assert.IsType(t, (*groupusers.Service)(nil), client.UserGroups.Users)
+	assert.IsType(t, (*inventoryroles.Service)(nil), client.UserRoles.Inventory)
 }
 
 func measurementItems(source string) []measurements.CreateOptions {

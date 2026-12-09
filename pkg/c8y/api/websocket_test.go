@@ -476,7 +476,10 @@ func TestWebsocketDryRun(t *testing.T) {
 		slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
 		defer slog.SetDefault(old)
 
-		_, _, err := client.DialWebsocket(WithDryRun(context.Background(), true), srv.URL+"/service/remoteaccess/x", nil)
+		_, resp, err := client.DialWebsocket(WithDryRun(context.Background(), true), srv.URL+"/service/remoteaccess/x", nil)
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
 		require.True(t, errors.Is(err, wsdial.ErrDryRun))
 		out := buf.String()
 		assert.Contains(t, out, "DRY RUN")
