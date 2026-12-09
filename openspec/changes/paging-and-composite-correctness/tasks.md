@@ -16,12 +16,12 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8c. Composites, ignore helpers and filters (SDK PR 8c, size M)
 
-- [ ] 8c.1 `managedobjects.GetOrCreate`: lookup and read through `ResolutionContext`; create only on not found; the reference in the error text; drop the `nolint` at get_or_create.go:201. The family `GetOrCreate` and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too (they already create only on not found) (design.md D2, D3)
-- [ ] 8c.2 (Q2) `Devices.Create` adds `c8y_IsDevice` to map and typed bodies through the defaults hook; raw bodies unchanged (design.md D4)
-- [ ] 8c.3 `IgnoreConflict` and `IgnoreStatusCodes` match `core.ErrHasStatus` (design.md D5)
-- [ ] 8c.4 `alarms.CountOptions` comma tags, `WithSourceChildren` and `WithSourceAdditions`; the drift test of Count and List tags for alarms, events, measurements and operations (design.md D6)
-- [ ] 8c.5 Docs: `api.WithDryRun` (reference lookups are sent), the godoc of every `GetOrCreate` (lookup errors), `Devices.Create` (the marker), docs/TESTING.md (`IgnoreConflict` works on a faked `api.ErrConflict`)
-- [ ] 8c.6 Offline tests for each scenario of the result-semantics (dry run, ignore helpers) and service-shape deltas
+- [x] 8c.1 `managedobjects.GetOrCreate`: lookup and read through `ResolutionContext`; create only on not found; the reference in the error text; drop the `nolint` at get_or_create.go:201. The family `GetOrCreate` and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too (they already create only on not found) (design.md D2, D3)
+- [x] 8c.2 (Q2) `Devices.Create` adds `c8y_IsDevice` to map and typed bodies through the defaults hook; raw bodies unchanged (design.md D4)
+- [x] 8c.3 `IgnoreConflict` and `IgnoreStatusCodes` match `core.ErrHasStatus` (design.md D5)
+- [x] 8c.4 `alarms.CountOptions` comma tags, `WithSourceChildren` and `WithSourceAdditions`; the drift test of Count and List tags for alarms, events, measurements and operations (design.md D6)
+- [x] 8c.5 Docs: `api.WithDryRun` (reference lookups are sent), the godoc of every `GetOrCreate` (lookup errors), `Devices.Create` (the marker), docs/TESTING.md (`IgnoreConflict` works on a faked `api.ErrConflict`)
+- [x] 8c.6 Offline tests for each scenario of the result-semantics (dry run, ignore helpers) and service-shape deltas
 - [ ] 8c.7 `TestCompiledFunctionBudget` does not rise
 
 ## 8c (CLI). Alarm count parity (CLI PR 8c, size S)

@@ -117,7 +117,9 @@ func (s *Service) listB(opt any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// CountOptions to use when counting the active alarms
+// CountOptions to use when counting the active alarms. A field which
+// ListOptions has too has the same tag, so a count sends the filter as a list
+// does: several severities, statuses or types are one comma separated value.
 type CountOptions struct {
 	// Start date or date and time of the alarm occurrence
 	DateFrom time.Time `url:"dateFrom,omitempty,omitzero"`
@@ -130,7 +132,7 @@ type CountOptions struct {
 	Resolved bool `url:"resolved,omitempty"`
 
 	// The severity of the alarm to search for
-	Severity []types.AlarmSeverity `url:"severity,omitempty"`
+	Severity []types.AlarmSeverity `url:"severity,comma,omitempty"`
 
 	// Source device to filter alarms by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
@@ -138,10 +140,15 @@ type CountOptions struct {
 	Source string `url:"source,omitempty"`
 
 	// The status of the alarm to search for. Should not be used when resolved parameter is provided
-	Status []types.AlarmStatus `url:"status,omitempty"`
+	Status []types.AlarmStatus `url:"status,comma,omitempty"`
 
 	// The types of alarm to search for
-	Type []string `url:"type,omitempty"`
+	Type []string `url:"type,comma,omitempty"`
+
+	// When set to true, alarms for related source assets, devices and additions
+	// will also be included. When this parameter is provided a source must be
+	// specified.
+	WithSourceChildren bool `url:"withSourceChildren,omitempty"`
 
 	// When set to true also alarms for related source assets will be included.
 	// When this parameter is provided a source must be specified
@@ -150,6 +157,10 @@ type CountOptions struct {
 	// When set to true also alarms for related source devices will be included.
 	// When this parameter is provided a source must be specified
 	WithSourceDevices bool `url:"withSourceDevices,omitempty"`
+
+	// When set to true also alarms for related source additions will be
+	// included. When this parameter is provided a source must be specified.
+	WithSourceAdditions bool `url:"withSourceAdditions,omitempty"`
 }
 
 // GetOptions are the options to get an alarm. It has no fields yet.

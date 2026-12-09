@@ -507,6 +507,11 @@ func (s *Service) find(ref string) repoitem.Find[jsonmodels.SoftwareVersion] {
 // or ByVersionAndName(version, name). opt is what CreateVersion would send
 // (it names the software item, the version and the binary). The result has
 // Meta["found"] set.
+//
+// Only a not found result creates: any other lookup error (401, 500, a timeout)
+// ends the call with that error, and nothing is created. In a dry run the lookup
+// and the read of the found object are sent for real; only the create is a
+// dry-run request.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion] {
 	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.SoftwareVersion] {
 		return s.CreateVersion(ctx, opt)

@@ -282,7 +282,9 @@ func (r Result[T]) IgnoreNotFound() Result[T] {
 	return r
 }
 
-// IgnoreConflict clears the error if the request got a 409 Conflict.
+// IgnoreConflict clears the error if the request got a 409 Conflict: the
+// HTTPStatus is 409 or the error carries the status 409 (a result which a test
+// fake built with op.Failed(api.ErrConflict, false) has no HTTPStatus).
 // This is the opt-in for idempotent create, assign and subscribe calls where a
 // 409 means the resource already exists (desired state achieved). A service
 // method never does this on its own (rule R10).
@@ -299,7 +301,7 @@ func (r Result[T]) IgnoreNotFound() Result[T] {
 //
 //go:noinline
 func (r Result[T]) IgnoreConflict() Result[T] {
-	if r.HTTPStatus == 409 {
+	if r.HTTPStatus == 409 || core.ErrHasStatus(r.Err, 409) {
 		r.Err = nil
 		r.Status = StatusDuplicate
 		r.Idempotent = true
@@ -312,10 +314,12 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 // Status becomes StatusDuplicate for 409 and StatusSkipped for any other code,
 // and Idempotent is set, like IgnoreNotFound and IgnoreConflict do.
 //
-// It reads HTTPStatus only. A call which failed before it sent a request has
-// HTTPStatus 0, for example a name, an external id or a query which matched no
-// resource, so 404 does not match it: IgnoreNotFound also clears that error
-// (core.IsNotFound is true for it).
+// It matches HTTPStatus and the status the error carries (core.ErrHasStatus),
+// so a result which a test fake built with op.Failed and an error of that
+// status matches too. A call which failed before it sent a request has
+// HTTPStatus 0 and an error without a status, for example a name, an external
+// id or a query which matched no resource: 404 does not match that, but
+// IgnoreNotFound clears it (core.IsNotFound is true for it).
 //
 //	result := op.IgnoreStatusCodes(client.Events.Update(ctx, id, events.UpdateOptions{Body: data}), 404, 409)
 //
@@ -326,7 +330,7 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 //go:noinline
 func IgnoreStatusCodes[T any](r Result[T], codes ...int) Result[T] {
 	for _, code := range codes {
-		if r.HTTPStatus == code {
+		if r.HTTPStatus == code || core.ErrHasStatus(r.Err, code) {
 			r.Err = nil
 			r.Status = StatusSkipped
 			if code == http.StatusConflict {

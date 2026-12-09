@@ -74,6 +74,8 @@
 - `IgnoreConflict` clears the result when `HTTPStatus == 409` or `api.StatusCode(r.Err) == 409` (api/helpers.go:118), as `IgnoreNotFound` does with `core.IsNotFound`. `IgnoreStatusCodes` does the same for each code. The status of the result becomes `StatusDuplicate` for 409 and `StatusSkipped` otherwise, as today.
 - The op package must not import api (import cycle). The check uses `core.ErrHasStatus` (core is already imported by op).
 
+Implementation note (8c): `IgnoreStatusCodes(r, 404)` now also clears the failed lookup of a name, external id or query (HTTPStatus 0, the error is a 404). `TestLookupFailureHasNoHTTPStatus` asserted the opposite; it now asserts the match. This follows from the rule above, so `IgnoreNotFound` and `IgnoreStatusCodes(404)` agree.
+
 ### D6 Count filters encode as List
 
 - `alarms.CountOptions` gets `url:"severity,comma,omitempty"`, `url:"status,comma,omitempty"` and `url:"type,comma,omitempty"`, the tags of `ListOptions`. It also gets `WithSourceChildren` and `WithSourceAdditions`, which the count endpoint takes (docs/c8y-oas.yml, `getNumberOfAlarms`) and `ListOptions` has (alarms/api.go:478, :490). A drift test compares the URL tags of the shared fields of every `CountOptions` and `ListOptions` pair (alarms, events, measurements, operations), so the two cannot drift again.

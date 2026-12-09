@@ -20,6 +20,26 @@ Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round
 | Fake server listed every entity newest first, oldest first with `revert=true` (also without a range, and for alarms) | The order of the platform per entity (see above) |
 | `events.ListAll` with `Revert: true` and no dates walked forward, then back (platform) | Newest first, every item once (the platform ignores `revert` without a range) |
 
+### Composites, ignore helpers and filters
+
+Part 8c of the change `openspec/changes/paging-and-composite-correctness` (round 8).
+
+* **Breaking (behavior):** every get-or-create (`managedobjects`, `devices`, the four inventory families and the repository services) creates only when the lookup result is a not found. `managedobjects.GetOrCreate` with `name:` or `query:` created a second object after a failed lookup (401, 500, a timeout); with `ext:` it created after any identity error. Now the call ends with the error, and its text names the reference (`getOrCreate "ext:c8y_Serial:SN-1": ...`).
+* **Breaking (behavior):** in a dry run the lookup and the read of the found object of a get-or-create are real GET requests. The result of an existing object has its data and `Meta["found"] == true`; before, the read of the found object was a dry-run request with empty data. A missing object returns the dry-run create (`Skipped`, `DryRun`, `Request`). `api.WithDryRun` says so.
+* **Breaking (behavior):** `devices.Service.Create` adds `c8y_IsDevice: {}` to a map body and to the typed fields when they do not set it. A raw body (`json.RawMessage`, `[]byte`, `string`, `io.Reader`) is sent unchanged. The map of the caller is not modified.
+* **Breaking (behavior):** `Result.IgnoreConflict` and `op.IgnoreStatusCodes` also match an error which carries the status (`core.ErrHasStatus`), so they work on a result built by a test fake with `op.Failed`. This includes a failed name, external id or query lookup: `op.IgnoreStatusCodes(r, 404)` now clears it, as `IgnoreNotFound` does.
+* **Breaking (behavior):** `alarms.CountOptions` encodes `Severity`, `Status` and `Type` as one comma separated value, as `alarms.ListOptions` does. A count with two statuses sent two `status` parameters before.
+* Added: `alarms.CountOptions.WithSourceChildren` and `WithSourceAdditions`.
+* Tests: dry-run get-or-create of an existing and a missing device and an existing group, a failing lookup for four get-or-create forms, `Devices.Create` bodies, the ignore helpers on faked errors, the alarm count query, and a drift test of the url tags of the count and list options of alarms, events, measurements and operations.
+
+| Before | After |
+|---|---|
+| `ManagedObjects.GetOrCreate(ctx, "name:x", ...)` created after a 500 of the lookup | It returns the error and creates nothing |
+| Dry-run `GetOrCreate` of an existing device was `Skipped` with empty data | The found device, `Meta["found"] == true`; the lookup and the read are sent |
+| `Devices.Create(ctx, devices.CreateOptions{Name: "d"})` had no `c8y_IsDevice` | The body has `c8y_IsDevice: {}` |
+| `op.Failed(api.ErrConflict, false).IgnoreConflict()` kept the error | `Err` is nil, `Status == op.StatusDuplicate` |
+| `alarms.CountOptions{Status: {"ACTIVE", "CLEARED"}}` sent `status=ACTIVE&status=CLEARED` | `status=ACTIVE,CLEARED` |
+
 ### Streams and microservice
 
 Part 8f of the change `openspec/changes/streams-and-microservice` (round 8).

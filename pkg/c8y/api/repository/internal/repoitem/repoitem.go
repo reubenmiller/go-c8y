@@ -64,13 +64,14 @@ func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context,
 		if strings.TrimSpace(ref) == "" {
 			return op.Result[T]{}, false, core.EmptyReference("reference of the item to look up")
 		}
-		id, err := resolve(ctxhelpers.ResolutionContext(ctx), ref, nil)
+		lookupCtx := ctxhelpers.ResolutionContext(ctx)
+		id, err := resolve(lookupCtx, ref, nil)
 		if err != nil {
-			return op.Result[T]{}, false, ignoreNotFound(err)
+			return op.Result[T]{}, false, lookupError(ref, err)
 		}
-		found := get(ctx, id)
+		found := get(lookupCtx, id)
 		if found.Err != nil {
-			return op.Result[T]{}, false, ignoreNotFound(found.Err)
+			return op.Result[T]{}, false, lookupError(ref, found.Err)
 		}
 		method := "id"
 		if scheme, _, ok := strings.Cut(ref, ":"); ok {
@@ -82,6 +83,15 @@ func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context,
 		found.Meta["lookupMethod"] = method
 		return found, true, nil
 	}
+}
+
+// lookupError turns a not found error into nil and names the reference in any
+// other error.
+func lookupError(ref string, err error) error {
+	if core.IsNotFound(err) {
+		return nil
+	}
+	return fmt.Errorf("lookup %q: %w", ref, err)
 }
 
 // ignoreNotFound turns a not found error into nil.

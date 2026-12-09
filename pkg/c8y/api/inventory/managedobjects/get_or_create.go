@@ -3,12 +3,14 @@ package managedobjects
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -40,6 +42,15 @@ const defaultExternalIDType = "c8y_Serial"
 //
 // opt is what Create would send.
 //
+// Only a not found result creates: a reference which matches nothing, or an
+// identity or managed object which answers 404. Any other lookup error (401,
+// 500, a refused connection, a timeout) ends the call with that error, which
+// names the reference, and nothing is created.
+//
+// In a dry run ([api.WithDryRun]) the lookup and the read of the found object
+// are sent for real, so the result says what a real run would do; only the
+// create is a dry-run request.
+//
 //	result := client.ManagedObjects.GetOrCreate(ctx,
 //	    managedobjects.ByName("dev01"),
 //	    managedobjects.CreateOptions{Name: "dev01", Type: "c8y_Device"})
@@ -66,68 +77,67 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 			}
 			return s.executeGetOrCreateByExternalID(execCtx, externalIDType, externalID, body)
 		case "name":
-			return s.getOrCreateWithQuery(execCtx, body, model.NewInventoryQuery().
+			return s.getOrCreateWithQuery(execCtx, ref, body, model.NewInventoryQuery().
 				AddFilterEqStr("name", value).
 				AddFilterEqStr("type", opt.Type).
 				Build())
 		case "query":
-			return s.getOrCreateWithQuery(execCtx, body, model.NewInventoryQuery().AddFilterPart(value).Build())
+			return s.getOrCreateWithQuery(execCtx, ref, body, model.NewInventoryQuery().AddFilterPart(value).Build())
 		}
 		return s.getOrCreateByRef(execCtx, ref, body)
 	}), "operation", "getOrCreate"))
 }
 
+// lookupFailed names the reference in the error of a failed lookup. The result
+// keeps its status, request and the cause (errors.Is and errors.As still
+// match it).
+func lookupFailed[T any](ref string, r op.Result[T]) op.Result[T] {
+	r.Err = fmt.Errorf("getOrCreate %q: %w", ref, r.Err)
+	return r
+}
+
 // getOrCreateWithQuery returns the first managed object matching query and
-// creates one from body when there is none.
-func (s *Service) getOrCreateWithQuery(ctx context.Context, body any, query string) op.Result[jsonmodels.ManagedObject] {
-	finder := func(ctx context.Context) (op.Result[jsonmodels.ManagedObject], bool) {
-		searchOpts := ListOptions{}
-		searchOpts.PageSize = 1
-		searchOpts.Query = query
+// creates one from body when there is none. The search is sent in a dry run,
+// the create is not.
+func (s *Service) getOrCreateWithQuery(ctx context.Context, ref string, body any, query string) op.Result[jsonmodels.ManagedObject] {
+	searchOpts := ListOptions{}
+	searchOpts.PageSize = 1
+	searchOpts.Query = query
 
-		listResult := s.List(ctx, searchOpts)
-		if listResult.Err != nil {
-			return listResult, false
-		}
-
-		// Check if any items were found
-		for item := range listResult.Data.Iter() {
-			found := jsonmodels.NewManagedObject(item.Bytes())
-			result := op.OK(found)
-			result.HTTPStatus = listResult.HTTPStatus
-			result.RequestID = listResult.RequestID
-			result.Meta["query"] = query
-			return result, true
-		}
-
-		return op.Result[jsonmodels.ManagedObject]{}, false
+	listResult := s.List(ctxhelpers.ResolutionContext(ctx), searchOpts)
+	if listResult.Err != nil {
+		return lookupFailed(ref, listResult)
+	}
+	for item := range listResult.Data.Iter() {
+		result := op.OK(jsonmodels.NewManagedObject(item.Bytes()))
+		result.HTTPStatus = listResult.HTTPStatus
+		result.RequestID = listResult.RequestID
+		result.Meta["query"] = query
+		result.Meta["found"] = true
+		return result
 	}
 
-	creator := func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
-		createResult := s.Create(ctx, CreateOptions{Body: body})
-		// Preserve the original result (including Failed status if creation failed)
-		if createResult.Meta == nil {
-			createResult.Meta = map[string]any{}
-		}
-		createResult.Meta["query"] = query
-		return createResult
+	created := s.Create(ctx, CreateOptions{Body: body})
+	if created.Meta == nil {
+		created.Meta = map[string]any{}
 	}
-
-	// Execute get-or-create pattern (automatically sets Meta["found"])
-	return op.GetOrCreateR(ctx, finder, creator)
+	created.Meta["query"] = query
+	created.Meta["found"] = false
+	return created
 }
 
 // getOrCreateByRef resolves ref (an id or a registered resolver) and reads the
 // managed object; a reference which matches nothing creates it from body. Any
-// other failure is returned as it is.
+// other failure is returned as it is, with the reference in its text. The
+// lookup and the read are sent in a dry run.
 func (s *Service) getOrCreateByRef(ctx context.Context, ref string, body any) op.Result[jsonmodels.ManagedObject] {
-	got := s.Get(ctx, ref, GetOptions{})
+	got := s.Get(ctxhelpers.ResolutionContext(ctx), ref, GetOptions{})
 	if got.Err == nil {
 		got.Meta["found"] = true
 		return got
 	}
 	if !core.IsNotFound(got.Err) {
-		return got
+		return lookupFailed(ref, got)
 	}
 	created := s.Create(ctx, CreateOptions{Body: body})
 	if created.Meta == nil {
@@ -135,6 +145,16 @@ func (s *Service) getOrCreateByRef(ctx context.Context, ref string, body any) op
 	}
 	created.Meta["found"] = false
 	return created
+}
+
+// withFound sets Meta["found"] on a copy of meta (which may be nil).
+func withFound(meta map[string]any, found bool) map[string]any {
+	out := maps.Clone(meta)
+	if out == nil {
+		out = map[string]any{}
+	}
+	out["found"] = found
+	return out
 }
 
 // externalIDState tracks the workflow state for GetOrCreateByExternalID
@@ -157,6 +177,9 @@ type externalIDState struct {
 	// orphanDeleted is true when the fallback path deleted a managed object it
 	// created because another client bound the external ID first.
 	orphanDeleted bool
+
+	// dryRun is the dry-run result of the create: the call reports it as it is.
+	dryRun *op.Result[jsonmodels.ManagedObject]
 
 	// Error tracking
 	err        error
@@ -197,18 +220,27 @@ func (s *Service) executeGetOrCreateByExternalID(
 			return st, st.err
 		}
 
-		identResult := st.service.identityService.Get(ctx, st.externalIDType, st.externalID, identity.GetOptions{})
+		// The lookup and the read are sent in a dry run: only the create is not.
+		lookupCtx := ctxhelpers.ResolutionContext(ctx)
+		ref := "ext:" + st.externalIDType + ":" + st.externalID
+		identResult := st.service.identityService.Get(lookupCtx, st.externalIDType, st.externalID, identity.GetOptions{})
 
 		if identResult.Err != nil {
-			// Identity not found - need to create
-			return st, nil //nolint:nilerr // a failed lookup means there is no identity yet: the next step creates it
+			if core.IsNotFound(identResult.Err) {
+				// No identity yet: the next step creates it
+				return st, nil
+			}
+			// Any other error ends the call: nothing is created
+			st.err = lookupFailed(ref, identResult).Err
+			st.httpStatus = identResult.HTTPStatus
+			return st, st.err
 		}
 
 		// Identity exists, get the managed object
 		moID := identResult.Data.ManagedObjectID()
-		getResult := st.service.Get(ctx, moID, GetOptions{})
+		getResult := st.service.Get(lookupCtx, moID, GetOptions{})
 		if getResult.Err != nil {
-			st.err = getResult.Err
+			st.err = lookupFailed(ref, getResult).Err
 			st.httpStatus = getResult.HTTPStatus
 			return st, getResult.Err
 		}
@@ -230,6 +262,12 @@ func (s *Service) executeGetOrCreateByExternalID(
 			Type:       st.externalIDType,
 			ExternalID: st.externalID,
 		})})
+		if createResult.Err == nil && createResult.DryRun {
+			// Nothing was created, so there is no identity to assign.
+			createResult.Meta = withFound(createResult.Meta, false)
+			st.dryRun = &createResult
+			return st, nil
+		}
 		if createResult.Err == nil {
 			st.managedObject = createResult.Data
 			st.created = true
@@ -263,7 +301,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 
 	// Step 3: Assign external identity
 	assignIdentity := func(ctx context.Context, st *externalIDState) (*externalIDState, error) {
-		if st.err != nil || st.found || st.duplicate || st.identityAssigned {
+		if st.err != nil || st.found || st.duplicate || st.identityAssigned || st.dryRun != nil {
 			return st, st.err
 		}
 
@@ -327,6 +365,10 @@ func (s *Service) executeGetOrCreateByExternalID(
 	// Convert state to Result
 	if finalState.err != nil {
 		return op.WithMeta(op.WithMeta(op.WithHTTPStatus(httpcore.FailedBefore[jsonmodels.ManagedObject](finalState.err), finalState.httpStatus), "externalID", finalState.externalID), "externalIDType", finalState.externalIDType)
+	}
+
+	if finalState.dryRun != nil {
+		return *finalState.dryRun
 	}
 
 	if finalState.duplicate {

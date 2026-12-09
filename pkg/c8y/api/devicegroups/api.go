@@ -150,6 +150,11 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // An "ext:" reference is not supported, as for [Service.Get]. The lookup and the
 // create are two requests, so two callers which use the same name at the same
 // time can both create one.
+//
+// Only a not found result creates: any other lookup error (401, 500, a timeout)
+// ends the call with that error, and nothing is created. In a dry run the lookup
+// and the read of the found object are sent for real; only the create is a
+// dry-run request.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.groups().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }

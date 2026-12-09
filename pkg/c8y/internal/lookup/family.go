@@ -2,9 +2,11 @@ package lookup
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -75,12 +77,15 @@ func (f Family) Create(ctx context.Context, opt managedobjects.CreateOptions, de
 // same name at the same time can both create one.
 func (f Family) GetOrCreate(ctx context.Context, ref string, opt managedobjects.CreateOptions, defaults func(map[string]any)) op.Result[jsonmodels.ManagedObject] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
-		found := f.Get(execCtx, ref, managedobjects.GetOptions{})
+		// The lookup and the read of the found object are sent in a dry run:
+		// only the create is not.
+		found := f.Get(contexthelpers.ResolutionContext(execCtx), ref, managedobjects.GetOptions{})
 		if found.Err == nil {
 			found.Meta = withFound(found.Meta, true)
 			return found
 		}
 		if !core.IsNotFound(found.Err) {
+			found.Err = fmt.Errorf("getOrCreate %q: %w", ref, found.Err)
 			return found
 		}
 		created := f.Create(execCtx, opt, defaults)
