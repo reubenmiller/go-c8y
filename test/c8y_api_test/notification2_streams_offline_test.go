@@ -79,9 +79,8 @@ func recordedOptions(rec *stateRecorder, name string) notif.ClientOptions {
 func TestNotification2Offline_ErrorsReachableFromServicePackage(t *testing.T) {
 	assert.Same(t, notification2.ErrSubscriptionRejected, notif.ErrSubscriptionRejected)
 	assert.Same(t, notification2.ErrClientClosed, notif.ErrClientClosed)
-	c := (*notification2.Client)(nil)
-	var _ *notif.Client = c
-	assert.Nil(t, c)
+	var c *notif.Client
+	assert.IsType(t, (*notification2.Client)(nil), c)
 }
 
 // The state is connected, reconnecting (with the cause), connected after a
