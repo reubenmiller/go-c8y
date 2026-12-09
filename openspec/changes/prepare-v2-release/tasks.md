@@ -26,3 +26,15 @@
   - Round 4 (client-lifecycle, realtime-streams, honest-results, shape-residue-and-docs) is merged; round 5 (compile-cost, followup-fixes) must merge first; order in openspec/config.yaml.
   - Round 7 (result-semantics, names-types-and-surface, operations-and-streams, docs-testing-and-auth) must merge first, in that order; rounds 5 and 6 are merged. The maintainer answers Q1 to Q4 of the round 7 proposals before the PRs start; with Q4 (c) the additive items of round 7 move to docs/ROADMAP_AFTER_V2.md. Order in openspec/config.yaml.
   - Round 8 (fake-server-fidelity, paging-and-composite-correctness, streams-and-microservice, names-types-and-docs) must merge first, in that order, from the usability test of 2026-12-09 (scores: agent average 7.2, adjusted 6.0). The maintainer answered Q1 to Q5 of the round 8 proposals on 2026-12-09 with "Yes, use defaults" (Q1 (b), Q2 (a), Q3 (a), Q4 (a), Q5 (a)). Task 8z re-runs the five apps and records the new scores here. Order in openspec/config.yaml.
+  - Round 8 is merged and archived (2026-12-09). Task 8z re-ran the five apps of the usability test: each app was copied, pinned to `90dc0309` (head of `v2` after 8h), its workarounds for round 8 findings were replaced with the intended API, and it was run against the `c8y-fakeserver` binary of the same commit (one reviewer, same rubric; the per-app notes are RERUN.md next to each app in the scratchpad r8-8z-apps folder).
+
+    | App | Round 8 agent | Round 8 adjusted | Re-run | What changed |
+    |---|---|---|---|---|
+    | fleet-health | 7 | 6 | 8 | Devices found without the hand-added marker; group alarm count matches; child list items documented as references |
+    | firmware-rollout | 8 | 7 | 8 | Pipeline cancel contract and `OnSkipped`; realtime operations channel works against the binary |
+    | alarm-escalation | 7 | 6 | 8 | `SubscribeNotifications` with `Subscription`, `OnStateChange` and `AddHealthCheck`: the stream code went from 138 lines to 82; Notification 2.0 runs end to end |
+    | measurement-etl | 7 | 5 | 8 | Keyset export correct in both orders; typed `CreateManyOptions.Items`; throttled collections retried by the SDK |
+    | tenant-as-code | 7 | 6 | 8 | Dry-run `GetOrCreate` with `ext:`; distinct user package names; `IgnoreConflict` on faked errors |
+    | Average | 7.2 | 6.0 | 8.0 | |
+
+    Only tenant-as-code had a compile break (the four package moves, 12 import lines). Nothing new blocks v2.0.0, so there is no round 9. New, all additive or docs, on docs/ROADMAP_AFTER_V2.md: a ready signal for a realtime subscription (operations created before it is active reach no stream), the `State` values of Notification 2.0 re-exported from `api/notification2`, the scope of `bygroupid` in the child list recipe, `OnSkipped` and items never read, and the partial outcome of a measurement collection. Still open from round 8 by decision: typed identity bodies, `Upsert`, typed series reads, `CreateManyStream`, strict name lookups, a realtime state callback.

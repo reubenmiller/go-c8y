@@ -40,17 +40,25 @@ When `Applied` is `BatchAppliedPartial`, the result SHALL have `Status == op.Sta
 - **WHEN** a bulk create returns a partial-write error
 - **THEN** `result.Status == op.StatusPartial` and `result.Retryable == false`
 
-### Requirement: Batch requests are never retried automatically
-The SDK SHALL NOT automatically resend a bulk create request after a response with a `bulkRequest` error.
-
-#### Scenario: No automatic resend
-- **WHEN** a bulk create returns `500` with a `fragmentType`
-- **THEN** the fake server receives exactly one `POST /inventory/managedObjects` request
-
 ### Requirement: Shared recovery function shape
 Package `pipeline` SHALL define `BatchRecoverer[T any]` as `func(ctx context.Context, items []any, err *core.BatchError) ([]T, error)`. Every service method that recovers a partial batch SHALL match this shape.
 
 #### Scenario: Recoverer can be passed to a stream
 - **WHEN** `ManagedObjects.RecoverCreateBulk` is assigned to a variable of type `pipeline.BatchRecoverer[jsonmodels.ManagedObject]`
 - **THEN** the code compiles
+
+### Requirement: Batch requests are retried only when nothing was processed
+The SDK SHALL NOT automatically resend a request with several items after a response with a `bulkRequest` error, whatever the retry options say. It SHALL resend it after a 429 and after a 503 with a `Retry-After` header, and after the other retryable statuses only when `RetryOptions.RetryNonIdempotent` is true, as for any POST. `Result.Retryable` of a failed batch request SHALL be true only for 429 and for 503 with `Retry-After`.
+
+#### Scenario: No automatic resend
+- **WHEN** a bulk create returns `500` with a `fragmentType`
+- **THEN** the fake server receives exactly one `POST /inventory/managedObjects` request
+
+#### Scenario: Resend after a 429
+- **WHEN** `client.ManagedObjects.CreateBulk` gets 429 with `Retry-After: 0` and then 201
+- **THEN** the fake server receives two POSTs and the result is `Created`
+
+#### Scenario: Retryable of a throttled batch
+- **WHEN** `client.Measurements.CreateMany` with `RetryNone` gets 429
+- **THEN** the result has `Retryable == true`
 

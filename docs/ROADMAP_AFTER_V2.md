@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z".
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -29,6 +29,11 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **Opt-in strict name lookups for the inventory family** (round 8). `name:` returns the first match (documented in round 8); a strict option that fails with `*core.AmbiguousError` is additive.
 - **Realtime state callback** (round 8). The Notification 2.0 client gets `OnStateChange` in round 8; the realtime (CometD) client gets the same later, with the `OnReconnect` item above.
 - **Fake server speed and aggregates** (round 8). An index for large measurement lists and the aggregated series values of `/measurement/measurements/series`. Test infrastructure with no SDK bug behind it.
+- **A ready signal for a realtime subscription** (round 8, 8z). `SubscribeStream` of the realtime services returns before the subscription is active, and nothing tells the caller when it is. In the firmware-rollout re-run, operations created in that gap reached no stream, so the device simulator needs a catch-up list. A `Ready` channel on the stream, or a `SubscribeStream` that waits for the subscribe acknowledgement, is additive. It goes with the realtime state callback above.
+- **The Notification 2.0 `State` values in `api/notification2`** (round 8, 8z). `OnStateChange` takes a `notification2.State` from `pkg/c8y/notification2`, so a caller that reads the state needs that package next to `api/notification2`. Re-export `State` and its four values as aliases, as round 8 did for `ErrSubscriptionRejected`.
+- **The scope of `bygroupid` in the child list recipe** (round 8, 8z). The childassets package doc offers `bygroupid` to read the full objects of the assets of a group, but does not say whether it returns direct children or the whole subtree. The fake server returns the subtree (child assets, devices and additions at any depth). Check the platform with a live test, then align the doc and the fake.
+- **Docs: items `ForEach` never read, and the partial outcome of a measurement collection** (round 8, 8z). `OnSkipped` reports only items that were read; with `FromSlice` a caller still compares with the slice (firmware-rollout). The `CreateMany` doc covers `Applied` none and unknown, not partial.
+- **Small log fixes** (round 8, 8z). `SubscribeNotifications` logs `retryIn` as nanoseconds in a JSON log; the realtime client logs three Info lines on a normal close.
 
 ## Pulled into v2.0.0 by round 7 (done)
 
@@ -44,6 +49,19 @@ The maintainer answered Q4 of operations-and-streams with (a) on 2026-12-08, so 
 - [x] `TotalCount() (int64, bool)`, which is in round 7 whatever the answer, because it is breaking (PR 7a).
 
 With (c) they would have come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer.
+
+## Done in round 8 (before v2.0.0)
+
+Round 8 (2026-12-09) fixed these findings of the usability test; task 8z re-ran the five apps against them (scores in openspec prepare-v2-release task 4.4):
+
+- [x] Time keyset `ListAll` order of measurements, operations and events, with the fake server ordered as the platform (PR 8b).
+- [x] Get-or-create reads in a dry run and creates only on not found; `Devices.Create` adds `c8y_IsDevice` (Q2); `IgnoreConflict` on faked errors; alarm count filters as one list (PR 8c).
+- [x] The cause of a retry in a deadline error; bulk requests retried like a POST (PR 8d).
+- [x] The pipeline contract: the context error wins, no call after a cancel, `OnSkipped` and `Stats.Skipped` (Q4, PR 8e).
+- [x] Fake server fidelity: Notification 2.0 delivery, signed tokens, `withSourceAssets`, child reference names, stored memberships and roles, measurement validation (PR 8a).
+- [x] Notification 2.0 re-exports and `OnStateChange`; `SubscribeNotifications` creates the subscription and reports a rejection; `AddHealthCheck` (PR 8f).
+- [x] The user role and group packages moved (Q3); child list docs and recipe (Q1); `CreateManyOptions.Items`; ambiguity docs on `ByName`; the dry-run log (PR 8g).
+- [x] The doc gate on doc comments and Markdown; README install line and import table; TESTING.md fakes; the JSON keys of identity bodies (Q5) (PR 8h).
 
 ## Dropped
 
@@ -70,7 +88,7 @@ With (c) they would have come back to the list above, except docs/TESTING.md and
 - **Doc drift as separate work.** The `StatusNoMatch` example for `Get` and similar errors are fixed inside honest-results and shape-residue-and-docs.
 - **Renaming `ManagedObjects.CreateBulk` and `TrustedCertificates.CreateBulk` to `CreateMany`** (round 8). Round 7 decided that `*Bulk` names a platform bulk endpoint; the docs of `CreateMany` link the two.
 - **A list page size other than 2,000 by default** (round 8). The report said `ListAll` asked for 5 items per page; a probe sent `pageSize=2000`. The default is documented instead.
-- **A silent realtime operations channel on the fake server** (round 8). Not reproduced: an operation created after `SubscribeStream` arrives. The re-run of firmware-rollout (8z) checks it against the c8y-fakeserver binary.
+- **A silent realtime operations channel on the fake server** (round 8). Not reproduced: an operation created after `SubscribeStream` arrives. The re-run of firmware-rollout (8z) confirmed it against the c8y-fakeserver binary: the channel delivers once the subscription is active (see the ready signal item above).
 - **Retries logged at Info** (round 8, asked again). They stay at Debug (round 7); `OnRetry` above is the hook.
 - **Merging the two `StreamData` types** (round 8, asked again). Both already have `RealtimeAction` and `GetJSONDoc`; round 8 documents the shared interface.
 

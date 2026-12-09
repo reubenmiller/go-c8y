@@ -45,7 +45,7 @@ When a request's path needs `{tenantId}` and no tenant is set by the options, by
 - **THEN** all three return nil and the race detector reports nothing
 
 ### Requirement: Retry rule by method
-The client SHALL retry GET, HEAD, OPTIONS, PUT and DELETE requests on network errors other than TLS certificate errors, too many redirects and an invalid URL scheme or header, on 429, and on 5xx other than 501. It SHALL retry POST and PATCH requests only on 429 and on 503 with a `Retry-After` header, unless `RetryOptions.RetryNonIdempotent` is true, in which case POST and PATCH follow the rule of GET. Bulk requests SHALL NOT be retried. The number of retries SHALL be at most `RetryOptions.Count`.
+The client SHALL retry GET, HEAD, OPTIONS, PUT and DELETE requests on network errors other than TLS certificate errors, too many redirects and an invalid URL scheme or header, on 429, and on 5xx other than 501. It SHALL retry POST and PATCH requests only on 429 and on 503 with a `Retry-After` header, unless `RetryOptions.RetryNonIdempotent` is true, in which case POST and PATCH follow the rule of GET. A request with several items (a measurement collection, an inventory bulk create or update, a trusted certificate bulk create) SHALL follow the rule of a POST, except that a response whose body holds a `bulkRequest` object SHALL NOT be resent. A bulk device registration (a multipart request, which the HTTP client cannot rewind) SHALL be sent once. The number of retries SHALL be at most `RetryOptions.Count`.
 
 #### Scenario: POST after a gateway error
 - **WHEN** `client.Alarms.Create(ctx, alarms.CreateOptions{...})` gets 503 without `Retry-After` and `Retry.Count` is 2
@@ -67,9 +67,17 @@ The client SHALL retry GET, HEAD, OPTIONS, PUT and DELETE requests on network er
 - **WHEN** `RetryOptions{Count: 1, RetryNonIdempotent: true}` is set and a POST gets 502 and then 201
 - **THEN** the fake server receives two POSTs
 
-#### Scenario: Bulk create is never resent
+#### Scenario: Bulk create is never resent after a bulkRequest error
 - **WHEN** `RetryNonIdempotent` is true and a bulk create gets 500 with a `bulkRequest.fragmentType`
 - **THEN** the fake server receives exactly one `POST /inventory/managedObjects`
+
+#### Scenario: Measurement collection after a 429
+- **WHEN** `client.Measurements.CreateMany` with the default retry options gets 429 and then 201
+- **THEN** the fake server receives two `POST /measurement/measurements` and the result is `Created`
+
+#### Scenario: The CLI retries createBulk again
+- **WHEN** go-c8y-cli runs `c8y measurements createBulk --retries 1` and the server answers 500 and then 201
+- **THEN** the server receives two POSTs, as v2.59.0 sent; without `--retries` it receives one
 
 ### Requirement: Circuit breaker is opt-in and has an SDK error
 The circuit breaker SHALL be off unless `CircuitBreakerOptions.Enabled` is true. When it rejects a request, the error SHALL satisfy `errors.Is(err, api.ErrCircuitOpen)` and `api.IsTemporary(err)` SHALL be true.

@@ -53,4 +53,4 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## Close
 
-- [ ] 8e.7 All PRs above merged; archive this change; time-series-paging and pipeline-execution become main specs
+- [x] 8e.7 All PRs above merged; archive this change; time-series-paging and pipeline-execution become main specs
