@@ -262,6 +262,9 @@ func TestFakeFidelity_Notification2_SignedToken(t *testing.T) {
 	require.NotEqual(t, srv.URL(), otherSrv.URL())
 	wsURL := "ws" + strings.TrimPrefix(srv.URL(), "http") + "/notification2/consumer/?token="
 	conn, resp, err := websocket.DefaultDialer.Dial(wsURL+foreign.Data.Token(), nil)
+	if resp != nil {
+		resp.Body.Close()
+	}
 	if conn != nil {
 		conn.Close()
 	}
@@ -269,9 +272,12 @@ func TestFakeFidelity_Notification2_SignedToken(t *testing.T) {
 	require.NotNil(t, resp)
 	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 
-	conn, _, err = websocket.DefaultDialer.Dial(wsURL+token, nil)
+	conn, resp, err = websocket.DefaultDialer.Dial(wsURL+token, nil)
 	require.NoError(t, err)
 	conn.Close()
+	if resp != nil {
+		resp.Body.Close()
+	}
 }
 
 func TestFakeFidelity_SourceAssetsAndDevices(t *testing.T) {
@@ -367,9 +373,10 @@ func TestFakeFidelity_RolesOfOneUser(t *testing.T) {
 	assert.Equal(t, []string{"ROLE_ALARM_READ"}, roles("alice"))
 	assert.Empty(t, roles("bob"))
 
+	// The platform answers 201 to a role that is assigned already, and keeps one.
 	dup := client.UserRoles.Users.AssignRole(ctx, "alice", "ROLE_ALARM_READ", userrolesusers.AssignRoleOptions{})
-	require.Error(t, dup.Err)
-	assert.True(t, errors.Is(dup.Err, api.ErrConflict), "got %v", dup.Err)
+	require.NoError(t, dup.Err)
+	assert.Equal(t, http.StatusCreated, dup.HTTPStatus)
 	assert.Equal(t, []string{"ROLE_ALARM_READ"}, roles("alice"))
 
 	require.NoError(t, client.UserRoles.Users.UnassignRole(ctx, "alice", "ROLE_ALARM_READ", userrolesusers.UnassignRoleOptions{}).Err)

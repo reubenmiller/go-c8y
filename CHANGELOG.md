@@ -12,7 +12,7 @@ Part 8a of the change `openspec/changes/fake-server-fidelity` (round 8). It chan
 * Notification 2.0: tokens are signed (HS256, a key per server) and the consumer endpoint rejects a token of another server with 401. A second subscription with the same name, context and source answers 409.
 * Alarms and events: `withSourceAssets` and `withSourceDevices` include the items of the child assets and child devices of `source` (list and count).
 * Child references (`childAssets`, `childDevices`, `childAdditions`) carry the `name` of the child.
-* Users and groups: memberships and role assignments are stored. A duplicate assignment answers 409.
+* Users and groups: memberships and role assignments are stored. A role assigned twice answers 201 and is kept once; a user added twice to a group answers 409 (as the platform does).
 * Measurement collections: an item without `source.id`, `type` or `time` fails with 422 and `bulkRequest.failedIndex`, and nothing is written.
 
 | Before (fake server) | After |

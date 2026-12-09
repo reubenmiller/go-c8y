@@ -18,4 +18,4 @@ This change is first in round 8 (openspec/config.yaml). It has one SDK PR (8a) i
 
 ## Close
 
-- [ ] 8a.11 PR 8a merged (and 8a CLI if it was needed); archive this change; fake-server-fidelity becomes a main spec
+- [x] 8a.11 PR 8a merged (and 8a CLI if it was needed); archive this change; fake-server-fidelity becomes a main spec

@@ -23,10 +23,11 @@ func newMembershipState() *membershipState {
 	}
 }
 
-// duplicateAssignmentStatus is the status of an assignment that exists already
-// (a role of a user or a group, a user in a group). It is what the live test
-// TestLive_DuplicateAssignments records for the platform.
-const duplicateAssignmentStatus = http.StatusConflict
+// duplicateMemberStatus is the status of adding a user to a group that the user
+// is in already. The platform answers 409 (live test TestLive_DuplicateAssignments).
+// A role that is assigned already is answered with 201 and the existing
+// reference, and is not stored twice.
+const duplicateMemberStatus = http.StatusConflict
 
 // forgetUser drops the memberships and the role assignments of a deleted user.
 func (fs *FakeServer) forgetUser(userID string) {
@@ -97,12 +98,9 @@ func (fs *FakeServer) handleRoleReferences(w http.ResponseWriter, r *http.Reques
 		}
 		id := getJSONString(role, "id")
 		fs.memberships.mu.Lock()
-		if slices.Contains(roles[owner], id) {
-			fs.memberships.mu.Unlock()
-			writeError(w, duplicateAssignmentStatus, "user/Conflict", "Role "+id+" is already assigned")
-			return
+		if !slices.Contains(roles[owner], id) {
+			roles[owner] = append(roles[owner], id)
 		}
-		roles[owner] = append(roles[owner], id)
 		fs.memberships.mu.Unlock()
 		writeJSON(w, http.StatusCreated, marshalJSON(map[string]any{
 			"self": fs.URL() + r.URL.Path + "/" + id,

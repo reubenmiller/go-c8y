@@ -53,6 +53,13 @@
 - `POST /measurement/measurements` with the collection content type checks each item for `source.id`, `type` and `time`. The first item that lacks one fails the request with 422 and `{"error":"undefined/validationError","message":"...","bulkRequest":{"failedIndex":n}}`. Nothing is written.
 - `core.NewBatchError` maps a 422 to `BatchAppliedNone` (core/batch.go:129), which matches "nothing written". Single creates keep their current validation.
 
+## Implementation notes
+
+- D5: the live check (run 48227870098) showed that the platform answers 201 to a role that is assigned twice (the role is kept once), and 409 to a user added twice to a group. The fake does the same. D3: the platform counts all levels (the live test passed).
+- D2: the consumer endpoint accepts a token up to 5 seconds past its expiry, the leeway of the SDK, which reuses such a token. The old fake never verified tokens, so TestNotification2Offline_RejectedRenewalEndsStream relied on the invalid signature to force a renewal; it waits until the token expired now.
+- D1: an alarm upsert and the delete of a single item are delivered too. A bulk request (alarm bulk update or delete, measurement delete by filter) is not. The test hooks `Notification2.Pending` and `SigningKey` are new.
+- D5: the seeded admin has no groups either; two SDK tests that listed the groups of the current user add it to a group first (`ensureCurrentUserInGroup`).
+
 ## Risks / Trade-offs
 
 - [The fake encodes an assumption about the platform] -> D3 and D5 are checked by a live test in the same PR; D1 follows the documented frame format the SDK parses today.

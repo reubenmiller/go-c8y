@@ -429,7 +429,7 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 **Users, groups and roles**
 
 * Group memberships and the role assignments of users and groups are stored. The reference lists return only what is assigned, a removal deletes the reference (404 when it does not exist), and deleting a user or a group deletes its assignments. A user or a group which is created has no groups and no roles.
-* A duplicate assignment (a role of a user or a group, a user in a group) answers 409.
+* A role that is assigned already answers 201 with the existing reference and is kept once. Adding a user to a group that the user is in already answers 409 (both checked by a live test).
 
 **Measurements**
 

@@ -122,6 +122,6 @@ func TestLive_DuplicateAssignments(t *testing.T) {
 	testcore.StepSummary(t, "### Duplicate assignments\n\n| Assignment | Status of the second one |\n|---|---|\n"+
 		"| role of a user | "+roleStatus+" |\n| user in a group | "+memberStatus+" |\n\n")
 
-	assert.Equal(t, fmt.Sprint(http.StatusConflict), roleStatus, "the fake answers 409 to a role that is assigned already")
+	assert.Equal(t, fmt.Sprint(http.StatusCreated), roleStatus, "the fake answers 201 to a role that is assigned already")
 	assert.Equal(t, fmt.Sprint(http.StatusConflict), memberStatus, "the fake answers 409 to a user that is in the group already")
 }

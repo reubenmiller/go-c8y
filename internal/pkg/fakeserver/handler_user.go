@@ -510,7 +510,7 @@ func (fs *FakeServer) handleGroupUsers(w http.ResponseWriter, r *http.Request, g
 			fs.memberships.mu.Lock()
 			if slices.Contains(fs.GroupMembers[groupID], uid) {
 				fs.memberships.mu.Unlock()
-				writeError(w, duplicateAssignmentStatus, "user/Conflict", "User "+uid+" is already a member of the group")
+				writeError(w, duplicateMemberStatus, "user/Conflict", "User "+uid+" is already a member of the group")
 				return
 			}
 			fs.GroupMembers[groupID] = append(fs.GroupMembers[groupID], uid)
