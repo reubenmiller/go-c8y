@@ -96,6 +96,7 @@ The scenarios of the spec deltas are tested offline: the moved packages build an
 ## Implementation note (8h)
 
 - The gate wraps a statement block in a function and builds it with `-gcflags=-e`. It drops the messages "declared and not used", "is not used", "no new variables" and `undefined: <lower-case name>`. Without that, 114 of the first 136 findings were fragments which keep a result unused or use `opts` or `id` from the text around them. A block which starts with `type` or `var` and then has a statement at the left margin is a statement list (a local type or var, then code); before, it was read as file level and failed.
+- The tolerated `undefined: <lower-case name>` also hides an unknown package name: `c8ycontext.WithProcessingModeTransient` in docs/V2.md passed the gate (fixed in review to `api.WithProcessingModeTransient`). The compiler gives the same message for a package and a variable, so the gate cannot tell them apart; a typo in a package or variable name is left to review.
 - Blocks with their own `package` clause are skipped by the doc-snippet gate: `check-doc-examples.sh` builds them.
 - The fixture test (`internal/pkg/docgate`) runs the script with `DOC_SNIPPETS_FILES` set to fixture files. It is skipped with `-short`.
 - The gate found 63 real findings after the filter; 21 were JSON or pseudo-code samples (now `// not Go`), the rest were calls or fields which do not exist and fragments with `...`.
