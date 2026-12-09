@@ -4,7 +4,7 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 - [ ] 8b.1 measurements and operations `ListAll`: `Ascending = !opt.Revert`, seed `After`/`Before` by that, send `Revert` as the caller set it (design.md D1); events and alarms unchanged
 - [ ] 8b.2 Fake server: default order per entity, alarms ignore `revert` (filtering.go `OrderTimeItems` and its five callers)
-- [ ] 8b.3 Docs: `PageRequest.Ascending` names the table of D1; the `Revert` docs of measurements and operations say "false: oldest first" (fix the generated doc of measurements through the generator input, not by hand)
+- [ ] 8b.3 Docs: `PageRequest.Ascending` names the table of D1; the `Revert` doc of operations also says "false: oldest first", as the one of measurements does (change the generator input, not the generated file)
 - [ ] 8b.4 Offline tests: keyset against offset for 23 measurements, 12 operations, 23 events and 23 alarms at page size 5 with each `Revert` value; the first request of a dry-run walk is unchanged; the fake order tests
 - [ ] 8b.5 Live test `TestLive_TimeseriesKeysetOrder` (from closed PR #301), with and without dates; it runs in the PR's test-live job. If the case without dates differs, adjust D1 for it in this PR
 - [ ] 8b.6 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
@@ -16,10 +16,10 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8c. Composites, ignore helpers and filters (SDK PR 8c, size M)
 
-- [ ] 8c.1 `managedobjects.GetOrCreate`: lookup and read through `ResolutionContext`; create only on not found; the reference in the error text; drop the `nolint` at get_or_create.go:201. Same rule in the family `GetOrCreate` and `repoitem.GetOrCreate` (design.md D2, D3)
+- [ ] 8c.1 `managedobjects.GetOrCreate`: lookup and read through `ResolutionContext`; create only on not found; the reference in the error text; drop the `nolint` at get_or_create.go:201. The family `GetOrCreate` and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too (they already create only on not found) (design.md D2, D3)
 - [ ] 8c.2 (Q2) `Devices.Create` adds `c8y_IsDevice` to map and typed bodies through the defaults hook; raw bodies unchanged (design.md D4)
 - [ ] 8c.3 `IgnoreConflict` and `IgnoreStatusCodes` match `core.ErrHasStatus` (design.md D5)
-- [ ] 8c.4 `alarms.CountOptions` comma tags; the drift test of Count and List tags for alarms, events, measurements and operations (design.md D6)
+- [ ] 8c.4 `alarms.CountOptions` comma tags, `WithSourceChildren` and `WithSourceAdditions`; the drift test of Count and List tags for alarms, events, measurements and operations (design.md D6)
 - [ ] 8c.5 Docs: `api.WithDryRun` (reference lookups are sent), the godoc of every `GetOrCreate` (lookup errors), `Devices.Create` (the marker), docs/TESTING.md (`IgnoreConflict` works on a faked `api.ErrConflict`)
 - [ ] 8c.6 Offline tests for each scenario of the result-semantics (dry run, ignore helpers) and service-shape deltas
 - [ ] 8c.7 `TestCompiledFunctionBudget` does not rise

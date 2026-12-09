@@ -33,19 +33,19 @@
 
 - measurements and operations: `base.Ascending = !opt.Revert`; the seed is `After = opt.DateFrom` when ascending, `Before = opt.DateTo` otherwise; each page sends `o.Revert = opt.Revert` (the caller's value), not `req.Ascending`. The first request of a walk is the request of today, so `--dry` in the CLI does not change.
 - The keyset cursor is inclusive and drops the boundary items it already yielded (time_keyset.go), as today.
-- The doc of `PageRequest.Ascending` (strategy.go:47) says "oldest first in the server's order" and names the table above; the `Revert` field docs of measurements and operations say "false: oldest first" (the generated doc of measurements says the reverse today: zz_generated_options.go:30-34).
+- The doc of `PageRequest.Ascending` (strategy.go:47) says "oldest first in the server's order" and names the table above; today it says "oldest-first paging (Cumulocity revert=true)", which is right only for events. The `Revert` doc of measurements already says "false: oldest first" (zz_generated_options.go:30-34); the `Revert` doc of operations names only `revert=true` and gets the `false` case.
 - The fake server orders each entity as the table (filtering.go `OrderTimeItems` takes the default order per entity; alarms ignore `revert`). This lands in the same PR, so the SDK tests stay green.
 - A live test (`TestLive_TimeseriesKeysetOrder`, from the probe of PR #301) stays in test/c8y_api_test and runs in the PR's test-live job: for each entity and each `Revert`, the keyset walk at page size 5 yields the same ids in the same order as the offset walk. It also covers a measurement and an operation query with no `dateFrom` and no `dateTo`, which the probe did not check. If the platform orders those differently, the mapping of that case changes in the same PR.
 
 ### D2 Dry run reads references for real
 
-- A get-or-create reads for real in a dry run: the lookup (`ext:`, `name:`, `query:`, an id) and the read of the found object. Only the create is a dry-run request. This is what `ResolutionContext` already does for every resolver and for the family `GetOrCreate` (internal/lookup/family.go:78, through the resolver); `managedobjects.GetOrCreate` is brought in line (get_or_create.go:82-118 and :180-215 use `ResolutionContext` for the lookup and the read).
+- A get-or-create reads for real in a dry run: the lookup (`ext:`, `name:`, `query:`, an id) and the read of the found object. Only the create is a dry-run request. `ResolutionContext` already does this for every resolver, so the lookup of the family `GetOrCreate` (internal/lookup/family.go:78, through the resolver) and of `repoitem.GetOrCreate` is real today. Their read of the found object is not: it is a dry-run GET, so the result is `Skipped` with `Meta["found"] == true` and an empty `Data` (probe). `managedobjects.GetOrCreate` (get_or_create.go:82-118 and :180-215), the family and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too.
 - The result-semantics requirement "Dry run is pure" is restated: a dry run sends no request that changes data; it may send the GET requests of a reference lookup and of a get-or-create read, and reports them in the request log as sent.
 - `WithDryRun` (api/context_options.go) says the same.
 
 ### D3 Get-or-create creates only on not found
 
-- `managedobjects.GetOrCreate` (the `ext:` path at get_or_create.go:200-205), the family `GetOrCreate` and the repository `GetOrCreate` create only when the lookup result is a not-found (`core.IsNotFound(err)`, an empty `name:` or `query:` result). Any other lookup error (401, 500, a refused connection, a timeout) ends the call with that error, and `Meta["found"]` is not set.
+- `managedobjects.GetOrCreate` (the `ext:` path at get_or_create.go:200-205) creates only when the lookup result is a not-found (`core.IsNotFound(err)`, an empty `name:` or `query:` result). Any other lookup error (401, 500, a refused connection, a timeout) ends the call with that error, and `Meta["found"]` is not set. The family `GetOrCreate` (family.go:76-90) and `repoitem.GetOrCreate` (repoitem.go:95-115) already follow this rule; 8c adds tests for them.
 - The error text names the reference: `getOrCreate "ext:c8y_Serial:SN-1": <cause>`. No new error type.
 - The `nolint` comment at get_or_create.go:201 goes.
 
@@ -62,7 +62,7 @@
 
 ### D6 Count filters encode as List
 
-- `alarms.CountOptions` gets `url:"severity,comma,omitempty"`, `url:"status,comma,omitempty"` and `url:"type,comma,omitempty"`, the tags of `ListOptions`. A drift test compares the URL tags of the shared fields of every `CountOptions` and `ListOptions` pair (alarms, events, measurements, operations), so the two cannot drift again.
+- `alarms.CountOptions` gets `url:"severity,comma,omitempty"`, `url:"status,comma,omitempty"` and `url:"type,comma,omitempty"`, the tags of `ListOptions`. It also gets `WithSourceChildren` and `WithSourceAdditions`, which the count endpoint takes (docs/c8y-oas.yml, `getNumberOfAlarms`) and `ListOptions` has (alarms/api.go:478, :490). A drift test compares the URL tags of the shared fields of every `CountOptions` and `ListOptions` pair (alarms, events, measurements, operations), so the two cannot drift again.
 - go-c8y-cli `alarms count --status ACTIVE,CLEARED` sends `status=ACTIVE,CLEARED` again (v2.59.0 used `WithStringSliceCSV`).
 
 ### D7 A deadline during a retry keeps the cause
@@ -102,7 +102,7 @@
 
 ## Compile cost
 
-No new generic type or instantiation. D5 adds one call per helper, D9 a few lines in the generic `execute`, compiled only by callers of pipeline. `TestCompiledFunctionBudget` stays at or under 2,093 functions and 316,976 bytes; the PR body reports the numbers.
+No new generic type or instantiation. D5 adds one condition to `IgnoreConflict` and `IgnoreStatusCodes`, in the shape of `IgnoreNotFound`: no new function, and a few bytes of text per `Result` instantiation. D9 adds a few lines to the generic `execute`, compiled only by callers of pipeline. `TestCompiledFunctionBudget` stays at or under 2,093 functions and under the text budget of 330,000 bytes (arm64); the PR body reports both numbers.
 
 ## Test strategy
 

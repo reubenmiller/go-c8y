@@ -19,6 +19,10 @@
 - **WHEN** the identity GET of `client.Devices.GetOrCreate(ctx, "ext:c8y_Serial:SN-1", ...)` gets 500
 - **THEN** the result has the 500 error, its text contains `ext:c8y_Serial:SN-1`, and the fake server records no POST
 
+#### Scenario: Dry run of an existing group
+- **WHEN** the fake server has the group `Plant A` and a caller uses `client.DeviceGroups.GetOrCreate(api.WithDryRun(ctx, true), devicegroups.ByName("Plant A"), devicegroups.CreateOptions{Name: "Plant A"})`
+- **THEN** the fake server records the scoped lookup and the GET of the group and no POST, and the result has the group's id with `Meta["found"] == true`
+
 ## ADDED Requirements
 
 ### Requirement: Devices.Create marks a device
@@ -33,11 +37,15 @@
 - **THEN** the body is sent byte for byte
 
 ### Requirement: Count and List encode filters alike
-A field that `CountOptions` and `ListOptions` of the same package share SHALL have the same `url` tag, so a count sends the filter as the list does. A drift test SHALL compare the pairs of alarms, events, measurements and operations.
+A field that `CountOptions` and `ListOptions` of the same package share SHALL have the same `url` tag, so a count sends the filter as the list does. A drift test SHALL compare the pairs of alarms, events, measurements and operations. `alarms.CountOptions` SHALL have `WithSourceChildren` and `WithSourceAdditions`, which the count endpoint takes.
 
 #### Scenario: Alarm count with several statuses
 - **WHEN** a caller uses `client.Alarms.Count(dryCtx, alarms.CountOptions{Status: []types.AlarmStatus{"ACTIVE", "CLEARED"}, Severity: []types.AlarmSeverity{"MAJOR", "MINOR"}})`
 - **THEN** the query has `severity=MAJOR,MINOR` and `status=ACTIVE,CLEARED` once each (URL-encoded), as `client.Alarms.List` sends them
+
+#### Scenario: Alarm count with the child filters
+- **WHEN** a caller uses `client.Alarms.Count(dryCtx, alarms.CountOptions{Source: "1", WithSourceChildren: true, WithSourceAdditions: true})`
+- **THEN** the query has `withSourceChildren=true` and `withSourceAdditions=true`
 
 #### Scenario: The CLI count matches v2.59.0
 - **WHEN** go-c8y-cli runs `c8y alarms count --status ACTIVE,CLEARED --dry`

@@ -26,7 +26,7 @@
 | api/usergroups/users (`users`) | api/usergroups/groupusers (`groupusers`) |
 | api/userroles/inventory (`inventoryroles`) | api/userroles/inventoryroles (`inventoryroles`) |
 
-- A `git mv` and the package clause; the `Client` fields and method names stay. The public surface check (`task check-surface`) and the API drift files are updated in the same PR.
+- A `git mv` and the package clause; the `Client` fields and method names stay. The package docs of api/userroles and api/usergroups get a table of which service assigns what (roles to users, roles to groups, users to groups, inventory roles to users). The public surface check (`task check-surface`) and the API drift files are updated in the same PR.
 - `rolegroups` is shorter than the CLI's alias `roleusergroups` and says what it holds (the roles of groups). The CLI changes its alias in 8g CLI.
 - With answer (b), only the last row moves; with (c), README gets an import table with the aliases.
 
@@ -67,8 +67,8 @@ type CreateManyOptions struct {
 
 - check-doc-snippets.sh also reads the doc comments of exported functions, methods and types (the same tab-indented block rule), and the ```go blocks of README.md and docs/*.md that are not `package main` (a statement list or declarations, as for package docs). docs/API_DESIGN.md and docs/proposals are excluded (they show proposed code). A block that is not Go starts with `// not Go`.
 - Fixes found by the gate, at least: docs/V2.md:150 and :171 (`pipeline.FromSlice(names)`), the pipeline docs (`.Items()` instead of `.Seq()`, the `client.Bulk.CreateAlarms` line replaced by a call that exists (`client.Measurements.CreateMany`; alarms have no collection write), `Status: types.OperationStatusPending`).
-- README: install with `go get github.com/reubenmiller/go-c8y/v2/pkg/c8y/api@latest` and then `go mod tidy` after the first import; an import table with the package of each `Client` field that has a name clash; `RetryAfter` returns `(wait, ok)`; a `RetryNone` example; `IsLookupError` is true for any failure during a lookup (use `NameNotFound` for "no match").
-- Package docs of pagination: `ListAll` with no `PageSize` asks for 2,000 items per page. Date filters (`DateFrom`, `DateTo`) are inclusive on the platform; the keyset strategy relies on it.
+- README: install with `go get github.com/reubenmiller/go-c8y/v2/pkg/c8y/api@latest` and then `go mod tidy` after the first import; an import table of the supporting packages (pkg/c8y/op, jsonmodels, jsondoc and notification2; pkg/c8y/api/model, pagination, pipeline and notification2) and of the user, group and role packages; `RetryAfter` returns `(wait, ok)`; a `RetryNone` example; `IsLookupError` is true for any failure during a lookup (use `NameNotFound` for "no match").
+- Package docs of pagination: `ListAll` with no `PageSize` asks for 2,000 items per page. Date filters (`DateFrom`, `DateTo`) are inclusive on the platform, and are sent as RFC 3339 with the offset of the `time.Time` kept; the keyset strategy relies on the inclusive bounds.
 - docs/TESTING.md: a fake `ListAll` with `pagination.NewIterator`, fake errors with `op.FailedWithStatus` and `api.ErrConflict` (works with `IgnoreConflict` after 8c), and the stateful fake server of 8a.
 - The godoc of `Operations.Wait`: a recipe with `context.WithTimeout` per operation in a loop.
 - The godoc of user, group and role create and update (Q5 answer (a)): the JSON keys the platform takes (`userName`, `email`, `firstName`, `lastName`, `password`, `enabled`, `customProperties`; `name`, `description` for groups).

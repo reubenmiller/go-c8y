@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The keyset walk follows the platform order
-`ListAll` of measurements, operations, events and alarms with the time keyset strategy SHALL yield every item that the offset walk with the same options yields, once each and in the same order. The keyset SHALL map the options to the order the platform returns: measurements and operations oldest first for `Revert == false` and newest first for `Revert == true`; events newest first for `Revert == false` and oldest first for `Revert == true`; alarms newest first. Every page SHALL send `revert` as the caller set it, and the first request of a walk SHALL be the request that the same options sent before this change.
+`ListAll` of measurements, operations, events and alarms with the time keyset strategy SHALL yield every item that the offset walk with the same options yields, once each and in the same order. The keyset SHALL map the options to the order the platform returns: measurements and operations oldest first for `Revert == false` and newest first for `Revert == true`; events newest first for `Revert == false` and oldest first for `Revert == true`; alarms newest first. Every page SHALL carry the caller's `Revert` value (measurements always send `revert`; events and operations send it only when true), and the first request of a walk SHALL be the request that the same options sent before this change.
 
 #### Scenario: Measurements oldest first
 - **WHEN** the fake server has 23 measurements of device 12 at distinct times and a caller iterates `client.Measurements.ListAll(ctx, measurements.ListOptions{Source: "12", DateFrom: from, DateTo: to, PaginationOptions: pagination.PaginationOptions{PageSize: 5}})`

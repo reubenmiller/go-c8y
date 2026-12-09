@@ -50,7 +50,7 @@ The round 8 usability test (2026-12-09) found names, types and docs that sent ne
 
 ### Q1. What type should child lists return?
 
-- (a) A new `jsonmodels.ChildReference` type with `ID()`, `Name()`, `Self()` and `ManagedObject()`. Honest, but it costs about 25-40 of the 57 functions of compile headroom (one more `Result` and `Iterator` instantiation), and 8 CLI call sites change (devicegroups/listassets, devicegroups/children/childref, devices/listassets, devices/listchildren, devices/services/serviceref, devices/services/list).
+- (a) A new `jsonmodels.ChildReference` type with `ID()`, `Name()`, `Self()` and `ManagedObject()`. Honest, but it costs about 25-40 of the 57 functions of compile headroom (one more `Result` and `Iterator` instantiation), and 8 CLI call sites in 6 files change (devicegroups/listassets, devicegroups/children/childref, devices/listassets, devices/listchildren, devices/services/serviceref, devices/services/list).
 - (b) Recommended: keep `jsonmodels.ManagedObject`; document the set fields in the godoc and package docs; add a recipe that reads the full objects; the fake server returns the name (fake-server-fidelity D4); a live test checks the fields.
 - (c) Add a `Hydrate bool` option that reads the full objects. Hides an N+1 or a second query behind a flag.
 
