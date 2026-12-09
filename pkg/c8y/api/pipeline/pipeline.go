@@ -113,8 +113,9 @@ type Stats struct {
 // After the context ends, ForEach calls fn for no new item and reads no new
 // item from the source. Items already running finish, and their results go to
 // OnError and Stats. Items read but not started go to Options.OnSkipped and are
-// counted in Stats.Skipped. OnProgress is called once more after the last item
-// with the final Stats.
+// counted in Stats.Skipped; this includes an item that the source was already
+// producing when the context ended. OnProgress is called once more after the
+// last item with the final Stats.
 //
 // Use Stats.LastError in OnProgress callback to see individual errors as they occur.
 func ForEach[T any](
