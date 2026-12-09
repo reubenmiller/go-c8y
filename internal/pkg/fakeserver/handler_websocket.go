@@ -269,6 +269,12 @@ func (nc *Notification2Connection) PushMessage(identifier, description, action s
 	return nc.ws.WriteMessage(websocket.TextMessage, []byte(frame))
 }
 
+func (nc *Notification2Connection) isClosed() bool {
+	nc.mu.Lock()
+	defer nc.mu.Unlock()
+	return nc.closed
+}
+
 // Acks returns the message acknowledgements received from the client.
 func (nc *Notification2Connection) Acks() []string {
 	nc.acksMu.Lock()
@@ -309,6 +315,8 @@ type notification2State struct {
 	upgradeStatus, upgradeCount int
 	tokenStatus, tokenCount     int
 	tokenLifetime               time.Duration
+
+	delivery *notification2Delivery
 }
 
 // SetTokenLifetime sets how long the tokens of /notification2/token are valid
@@ -373,7 +381,8 @@ func (s *notification2State) nextTokenFault() int {
 
 func newNotification2State() *notification2State {
 	return &notification2State{
-		connect: make(chan *Notification2Connection, 16),
+		connect:  make(chan *Notification2Connection, 16),
+		delivery: newNotification2Delivery(),
 	}
 }
 
@@ -417,6 +426,11 @@ func (fs *FakeServer) handleNotification2Stream(w http.ResponseWriter, r *http.R
 		writeError(w, status, "general/internalError", "injected upgrade failure")
 		return
 	}
+	subscriber, subscription, err := fs.Notification2.parseToken(r.URL.Query().Get("token"))
+	if err != nil {
+		answerInvalidToken(w, err)
+		return
+	}
 	ws, err := wsUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
@@ -431,6 +445,12 @@ func (fs *FakeServer) handleNotification2Stream(w http.ResponseWriter, r *http.R
 	fs.Notification2.add(conn)
 
 	defer conn.Close()
+
+	// Send the messages the subscriber has not acknowledged yet, and the new
+	// ones as they are created.
+	queue := fs.Notification2.delivery.queue(subscription, subscriber)
+	queue.attach(conn)
+	defer queue.detach(conn)
 
 	for {
 		_, raw, err := ws.ReadMessage()
@@ -450,6 +470,7 @@ func (fs *FakeServer) handleNotification2Stream(w http.ResponseWriter, r *http.R
 		conn.acksMu.Lock()
 		conn.acks = append(conn.acks, text)
 		conn.acksMu.Unlock()
+		queue.ack(text)
 	}
 }
 

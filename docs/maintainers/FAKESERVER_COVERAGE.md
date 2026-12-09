@@ -402,6 +402,45 @@ for a new SDK endpoint that is neither handled nor listed.
 | users/devicepermissions | GET | `/user/{tenantId}/users/{userId}/roles/inventory/{id}` | yes |
 | users/devicepermissions | PUT | `/user/{tenantId}/users/{userId}/roles/inventory/{id}` | yes |
 
+## Behavior
+
+What the fake server does like the platform, so that offline tests of the SDK, the CLI and your own apps see the platform's behavior.
+
+**Notification 2.0**
+
+* A created, updated or deleted alarm, event, measurement, operation or managed object (through REST) is sent to every connected consumer whose subscription matches. A subscription of the `tenant` context matches when its API filter holds the API or `*`. A subscription of the `mo` context matches the source of the item (the device of an operation, the id of a managed object) when its API filter holds the API (an empty filter matches every API). The frame is `<identifier>
+/<tenant>/<api>/<source id>
+<action>
+
+<payload>`.
+* A message is kept for the subscriber (the subscriber of the token) until it is acknowledged, also while no consumer is connected, and is sent again when the subscriber connects again. `Notification2.Pending` says how many wait.
+* Tokens are signed with HS256 and a key per server (`Notification2.SigningKey`). The consumer endpoint answers 401 to a token of another server or an expired one (5 seconds of leeway, as the SDK has).
+* A second subscription with the same name, context and source answers 409. One name may have a subscription per source; a token of that name gets the messages of all of them.
+* The test hooks stay: `PushMessage`, `FailUpgrades`, `FailTokens`, `SetTokenLifetime`.
+
+**Alarms and events**
+
+* `withSourceAssets=true` includes the items of the child assets of `source`, and `withSourceDevices=true` those of its child devices, through all levels. They apply to the alarm list, count, update and delete and to the event list and delete. Without `source` they are ignored.
+
+**Inventory**
+
+* The reference lists of `childAssets`, `childDevices` and `childAdditions` return `{"managedObject":{"id","name","self"},"self"}` (the name when the child has one). They are references, not the full objects.
+
+**Users, groups and roles**
+
+* Group memberships and the role assignments of users and groups are stored. The reference lists return only what is assigned, a removal deletes the reference (404 when it does not exist), and deleting a user or a group deletes its assignments. A user or a group which is created has no groups and no roles.
+* A role that is assigned already answers 201 with the existing reference and is kept once. Adding a user to a group that the user is in already answers 409 (both checked by a live test).
+
+**Measurements**
+
+* A measurement collection with an item without `source.id`, `type` or `time` fails with 422 and `bulkRequest.failedIndex` (the position of the first such item), and writes nothing.
+
+**What the fake server does not do yet**
+
+* Notification 2.0: `typeFilter`, `fragmentsToCopy`, shared subscriptions (every subscriber gets every message), and a message for an item changed by a bulk request (alarm bulk update or delete, measurement delete by filter).
+* The values of aggregated series (`/measurement/measurements/series`).
+* `withSourceChildren` and `withSourceAdditions`.
+
 ## Known gaps
 
 | Endpoint | Reason |

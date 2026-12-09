@@ -46,7 +46,7 @@ func (c *captureWriter) Write(b []byte) (int, error) {
 // subscriptions that match its channel ("/events/<sourceId>", "/events/*"),
 // like Cumulocity does. Deletes are not published.
 func (fs *FakeServer) withRealtimePublish(w http.ResponseWriter, r *http.Request, next func(http.ResponseWriter, *http.Request)) {
-	if r.Method != http.MethodPost && r.Method != http.MethodPut {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodDelete {
 		next(w, r)
 		return
 	}
@@ -65,9 +65,26 @@ func (fs *FakeServer) withRealtimePublish(w http.ResponseWriter, r *http.Request
 		next(w, r) // not a realtime resource (or an inventory sub-resource)
 		return
 	}
+	var deleted map[string]any
+	if r.Method == http.MethodDelete {
+		// A delete reaches Notification 2.0 consumers (not the realtime
+		// subscriptions): keep the item, it is gone afterwards.
+		deleted = fs.itemOfPath(r.URL.Path, src.path)
+		if deleted == nil {
+			next(w, r)
+			return
+		}
+	}
 	cw := &captureWriter{ResponseWriter: w}
 	next(cw, r)
 	if cw.status < 200 || cw.status >= 300 {
+		return
+	}
+	api := notification2APIs[src.path]
+	if deleted != nil {
+		if id := lookupString(deleted, src.idPath); id != "" {
+			fs.publishNotification2(api, id, "DELETE", deleted)
+		}
 		return
 	}
 	action := "CREATE"
@@ -77,7 +94,17 @@ func (fs *FakeServer) withRealtimePublish(w http.ResponseWriter, r *http.Request
 	var docs []map[string]any
 	var one map[string]any
 	if err := json.Unmarshal(cw.body.Bytes(), &one); err == nil {
-		if list, ok := one["measurements"].([]any); ok {
+		if alarm, ok := one["alarm"].(map[string]any); ok {
+			// The answer of an alarm upsert: the alarm and its state before.
+			if one["previousState"] == nil {
+				action = "CREATE"
+			} else {
+				action = "UPDATE"
+			}
+			if id := lookupString(alarm, src.idPath); id != "" {
+				fs.publishNotification2(api, id, action, alarm)
+			}
+		} else if list, ok := one["measurements"].([]any); ok {
 			for _, item := range list {
 				if m, ok := item.(map[string]any); ok {
 					docs = append(docs, m)
@@ -92,6 +119,7 @@ func (fs *FakeServer) withRealtimePublish(w http.ResponseWriter, r *http.Request
 		if id == "" {
 			continue
 		}
+		fs.publishNotification2(api, id, action, doc)
 		channel := src.channel + id
 		for _, conn := range fs.Realtime.Connections() {
 			for _, pattern := range conn.Subscriptions() {
@@ -115,4 +143,35 @@ func lookupString(doc map[string]any, path []string) string {
 	}
 	s, _ := cur.(string)
 	return s
+}
+
+// itemOfPath returns the stored item a DELETE of the path addresses, or nil
+// when the path is a collection or the item does not exist.
+func (fs *FakeServer) itemOfPath(path, base string) map[string]any {
+	id := extractID(path, base)
+	if id == "" || strings.Contains(id, "/") {
+		return nil
+	}
+	var store *Store
+	switch base {
+	case "/alarm/alarms":
+		store = fs.Alarms
+	case "/event/events":
+		store = fs.Events
+	case "/measurement/measurements":
+		store = fs.Measurements
+	case "/devicecontrol/operations":
+		store = fs.Operations
+	case "/inventory/managedObjects":
+		store = fs.ManagedObjects
+	}
+	doc, ok := store.Get(id)
+	if !ok {
+		return nil
+	}
+	var m map[string]any
+	if json.Unmarshal(doc, &m) != nil {
+		return nil
+	}
+	return m
 }

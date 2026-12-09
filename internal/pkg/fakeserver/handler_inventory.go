@@ -252,6 +252,22 @@ func (fs *FakeServer) cascadeDelete(id string) {
 	}
 }
 
+// childReferenceObject is the managedObject of a child reference in a list:
+// the id and self link, and the name when the child has one, as the platform
+// returns it. The reference is not the full object (no other fragment).
+func (fs *FakeServer) childReferenceObject(childID string) map[string]any {
+	ref := map[string]any{
+		"id":   childID,
+		"self": fs.URL() + "/inventory/managedObjects/" + childID,
+	}
+	if doc, ok := fs.ManagedObjects.Get(childID); ok {
+		if name := getJSONString(doc, "name"); name != "" {
+			ref["name"] = name
+		}
+	}
+	return ref
+}
+
 // handleChildRelationship handles child device/asset/addition endpoints.
 func (fs *FakeServer) handleChildRelationship(w http.ResponseWriter, r *http.Request, parentID, relType string, relMap map[string][]string) {
 	if _, ok := fs.ManagedObjects.Get(parentID); !ok {
@@ -310,11 +326,8 @@ func (fs *FakeServer) handleChildRelationship(w http.ResponseWriter, r *http.Req
 			}
 
 			ref := marshalJSON(map[string]any{
-				"managedObject": map[string]any{
-					"id":   childID,
-					"self": fs.URL() + "/inventory/managedObjects/" + childID,
-				},
-				"self": fs.URL() + "/inventory/managedObjects/" + parentID + "/" + relType + "/" + childID,
+				"managedObject": fs.childReferenceObject(childID),
+				"self":          fs.URL() + "/inventory/managedObjects/" + parentID + "/" + relType + "/" + childID,
 			})
 			refs = append(refs, ref)
 		}

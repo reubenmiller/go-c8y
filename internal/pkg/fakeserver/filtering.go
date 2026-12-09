@@ -3,6 +3,7 @@ package fakeserver
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,7 +14,11 @@ import (
 // Supported filters: source, type, status, severity, dateFrom, dateTo, fragmentType, text,
 // deviceId, agentId.
 func FilterItems(r *http.Request, items []json.RawMessage) []json.RawMessage {
-	q := r.URL.Query()
+	return filterItemsByQuery(r.URL.Query(), items)
+}
+
+// filterItemsByQuery is FilterItems for the given query parameters.
+func filterItemsByQuery(q url.Values, items []json.RawMessage) []json.RawMessage {
 	var filters []func(json.RawMessage) bool
 
 	if v := q.Get("source"); v != "" {

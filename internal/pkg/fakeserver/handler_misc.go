@@ -2,7 +2,6 @@ package fakeserver
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -11,14 +10,15 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
-// fakeNotification2Token returns a JWT-shaped token whose payload encodes the
-// subscriber, subscription and expiry derived from the inbound request body so
-// that the SDK's token-renewal path can parse it without panicking.  The
-// signature segment is a fixed dummy value because the SDK only does
-// ParseUnverified.
-func fakeNotification2Token(body json.RawMessage, lifetime time.Duration) string {
+// newToken returns a token signed with the key of the server (HS256), whose
+// claims hold the subscriber, the subscription and the expiry derived from the
+// inbound request body, as the SDK's token-renewal path expects. It also creates
+// the queue of the subscriber, so messages are kept while it is not connected.
+func (s *notification2State) newToken(body json.RawMessage, lifetime time.Duration) string {
 	var req struct {
 		Subscriber   string `json:"subscriber"`
 		Subscription string `json:"subscription"`
@@ -31,20 +31,19 @@ func fakeNotification2Token(body json.RawMessage, lifetime time.Duration) string
 	if req.Subscription == "" {
 		req.Subscription = "fake"
 	}
-	header := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`))
 	sharedStr := "false"
 	if req.Shared {
 		sharedStr = "true"
 	}
+	s.delivery.queue(req.Subscription, req.Subscriber)
 	now := time.Now().Unix()
-	payload, _ := json.Marshal(map[string]any{
+	return s.signToken(jwt.MapClaims{
 		"sub":    req.Subscriber,
-		"topic":  "t12345/" + req.Subscription,
+		"topic":  fakeTenant + "/" + req.Subscription,
 		"shared": sharedStr,
 		"iat":    now,
 		"exp":    now + int64(lifetime.Seconds()),
 	})
-	return header + "." + base64.RawURLEncoding.EncodeToString(payload) + ".dummy-sig"
 }
 
 // handleAuditRecords routes /audit/auditRecords requests.
@@ -229,7 +228,7 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 			}
 			body, _ := readBody(r)
 			resp := marshalJSON(map[string]any{
-				"token": fakeNotification2Token(body, fs.Notification2.lifetime()),
+				"token": fs.Notification2.newToken(body, fs.Notification2.lifetime()),
 			})
 			writeJSON(w, http.StatusOK, resp)
 		default:
@@ -282,6 +281,10 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 		body, err := readBody(r)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
+			return
+		}
+		if fs.notification2SubscriptionExists(body) {
+			writeError(w, http.StatusConflict, "notification2/conflict", "A subscription with the same name, context and source exists")
 			return
 		}
 		_, doc := fs.Notification2Subscriptions.Create(body, fs.URL()+"/notification2/subscriptions")
@@ -677,4 +680,21 @@ func (fs *FakeServer) handleRemoteAccessClient(w http.ResponseWriter, r *http.Re
 			return
 		}
 	}
+}
+
+// notification2SubscriptionExists reports whether a subscription with the name,
+// the context and the source of the body exists (the platform answers 409 to a
+// second one).
+func (fs *FakeServer) notification2SubscriptionExists(body json.RawMessage) bool {
+	name := getJSONString(body, "subscription")
+	ctx := getJSONString(body, "context")
+	source := getNestedString(body, "source", "id")
+	for _, doc := range fs.Notification2Subscriptions.List() {
+		if getJSONString(doc, "subscription") == name &&
+			getJSONString(doc, "context") == ctx &&
+			getNestedString(doc, "source", "id") == source {
+			return true
+		}
+	}
+	return false
 }

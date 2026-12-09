@@ -16,7 +16,7 @@ func (fs *FakeServer) handleAlarms(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
 			return
 		}
-		items := FilterItems(r, fs.Alarms.List())
+		items := fs.FilterSourceItems(r, fs.Alarms.List())
 		writeCount(w, len(items))
 		return
 	}
@@ -98,7 +98,7 @@ func (fs *FakeServer) handleAlarms(w http.ResponseWriter, r *http.Request) {
 	// /alarm/alarms (collection)
 	switch r.Method {
 	case http.MethodGet:
-		items := OrderTimeItems(r, FilterItems(r, fs.Alarms.List()))
+		items := OrderTimeItems(r, fs.FilterSourceItems(r, fs.Alarms.List()))
 		page := Paginate(r, items)
 		writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "alarms", page))
 
@@ -121,7 +121,7 @@ func (fs *FakeServer) handleAlarms(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
 			return
 		}
-		items := FilterItems(r, fs.Alarms.List())
+		items := fs.FilterSourceItems(r, fs.Alarms.List())
 		for _, item := range items {
 			id := getJSONString(item, "id")
 			if id != "" {
@@ -132,7 +132,7 @@ func (fs *FakeServer) handleAlarms(w http.ResponseWriter, r *http.Request) {
 
 	case http.MethodDelete:
 		// Delete matching alarms
-		items := FilterItems(r, fs.Alarms.List())
+		items := fs.FilterSourceItems(r, fs.Alarms.List())
 		for _, item := range items {
 			id := getJSONString(item, "id")
 			if id != "" {

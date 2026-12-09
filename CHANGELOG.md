@@ -4,6 +4,24 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Fake server fidelity
+
+Part 8a of the change `openspec/changes/fake-server-fidelity` (round 8). It changes the in-memory fake server (`internal/pkg/fakeserver`, binary `c8y-fakeserver`) only. No exported Go API of the SDK changes and no request changes. The fake server behaves more like the platform now, so an offline test that relied on one of the old gaps changes its expectation (the table below). `docs/maintainers/FAKESERVER_COVERAGE.md` lists each behavior and what is still missing.
+
+* Notification 2.0: a REST write of an alarm, event, measurement, operation or managed object (create, update, delete) is sent to every connected consumer whose subscription matches. A message is kept until it is acknowledged and is sent again on the next connect.
+* Notification 2.0: tokens are signed (HS256, a key per server) and the consumer endpoint rejects a token of another server with 401. A second subscription with the same name, context and source answers 409.
+* Alarms and events: `withSourceAssets` and `withSourceDevices` include the items of the child assets and child devices of `source` (list and count).
+* Child references (`childAssets`, `childDevices`, `childAdditions`) carry the `name` of the child.
+* Users and groups: memberships and role assignments are stored. A role assigned twice answers 201 and is kept once; a user added twice to a group answers 409 (as the platform does).
+* Measurement collections: an item without `source.id`, `type` or `time` fails with 422 and `bulkRequest.failedIndex`, and nothing is written.
+
+| Before (fake server) | After |
+|---|---|
+| Every user had every role and every group | A user or a group has what was assigned to it |
+| A token of the fake never expired as far as the server knew, and the SDK always renewed it (its signature was `dummy-sig`) | The token is valid until it expires; the SDK renews it only after that |
+| A second subscription with the same name answered 201 | 409 |
+| A measurement collection was accepted whatever its items | 422 with `bulkRequest.failedIndex` for an item without `source.id`, `type` or `time` |
+
 ### Fixed
 
 * Fixed: `notification2.Service.RenewToken` took the lifetime of the old token in seconds as minutes, so a renewed token lived 60 times longer (a token of one hour became one of 60 hours) when `Options.ExpiresIn` was not set and the claims matched. It keeps the lifetime of the old token now. This changes the lifetime of renewed tokens; the platform takes whole minutes, so the value is rounded up and is one minute at the least. go-c8y-cli v3 always sets `ExpiresIn` (default 1440 minutes), so the CLI is not affected.

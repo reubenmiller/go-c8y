@@ -11,6 +11,11 @@
 // interrupted. Credentials: any non-empty basic auth is accepted for normal
 // endpoints; the seeded admin user is "admin"/"admin-pass" on the credential
 // endpoint.
+//
+// Notification 2.0 is live: a REST write of an alarm, event, measurement,
+// operation or managed object is sent to the connected consumers whose
+// subscription matches, and a message which was not acknowledged is sent again
+// on the next connect. See docs/maintainers/FAKESERVER_COVERAGE.md.
 package main
 
 import (
