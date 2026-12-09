@@ -74,10 +74,10 @@ func TestNotification2Offline_SubscribeNotificationsPerTenant(t *testing.T) {
 	var got []string
 	done := make(chan error, 1)
 	go func() {
-		done <- ms.SubscribeNotifications(ctx, "t12345", notif.ClientOptions{
+		done <- ms.SubscribeNotifications(ctx, "t12345", microservice.NotificationOptions{ClientOptions: notif.ClientOptions{
 			Consumer: "tenantConsumer",
 			Options:  notif.CreateTokenOptions{Subscription: "tenantSub"},
-		}, func(ctx context.Context, msg microservice.NotificationMessage) error {
+		}}, func(ctx context.Context, msg microservice.NotificationMessage) error {
 			mu.Lock()
 			got = append(got, msg.Data.Get("id").String())
 			mu.Unlock()

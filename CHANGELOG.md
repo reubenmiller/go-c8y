@@ -20,6 +20,24 @@ Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round
 | Fake server listed every entity newest first, oldest first with `revert=true` (also without a range, and for alarms) | The order of the platform per entity (see above) |
 | `events.ListAll` with `Revert: true` and no dates walked forward, then back (platform) | Newest first, every item once (the platform ignores `revert` without a range) |
 
+### Streams and microservice
+
+Part 8f of the change `openspec/changes/streams-and-microservice` (round 8).
+
+* **Breaking**: `Microservice.SubscribeNotifications` takes `microservice.NotificationOptions` instead of `notification2.ClientOptions`. The options embed the old value, so a call site wraps it. The helper creates the subscription when `NotificationOptions.Subscription` is set (before the first connect and again after a rejection; a 409 is not an error), logs every stream error with the tenant, and returns an error that wraps `ErrSubscriptionRejected` when the subscription is rejected and `Subscription` is nil. It returned nil in every case and never ended on a rejection before. It returns nil only when its context ends.
+* Added: `NotificationOptions.OnStateChange(tenant, state, err)` and `notification2.ConnectionOptions.OnStateChange(state, err)` with the states `StateConnected`, `StateReconnecting`, `StateRejected` and `StateClosed` (`State.String`). The calls are serialized and in order. `StateRejected` is delivered before the client stops, so a stream on the client ends after the callback ran.
+* Added: `api/notification2` exports `ErrSubscriptionRejected`, `ErrClientClosed` (the same values as the ones of `pkg/c8y/notification2`, so `errors.Is` matches either name) and `Client` (an alias). One import is enough to consume a stream.
+* Added: `Microservice.AddHealthCheck(name, check)`. `HealthHandler` answers 503 with `{"status":"DOWN","details":{name: error}}` when a check fails, and 200 `{"status":"UP"}` otherwise (as before when no check is added). The platform restarts a service whose liveness probe fails; the docs say how to use a check safely.
+* Docs: the package docs of `api/notification2` and `api/realtime` show that both stream message types share `RealtimeAction() string` and `GetJSONDoc() jsondoc.JSONDoc`, with one handler for both. `docs/MICROSERVICE_TENANT_CONTEXT.md` shows a health check fed by `OnStateChange`.
+
+| Before | After |
+|---|---|
+| `ms.SubscribeNotifications(ctx, tenant, opts, handler)` with `opts` a `notification2.ClientOptions` | `ms.SubscribeNotifications(ctx, tenant, microservice.NotificationOptions{ClientOptions: opts}, handler)` |
+| The helper never created the subscription | `NotificationOptions.Subscription: &notification2.CreateOptions{...}` |
+| The helper retried a deleted subscription forever and returned nil | It returns an error for which `errors.Is(err, notification2.ErrSubscriptionRejected)` is true (or recreates the subscription when `Subscription` is set) |
+| `notification2.ErrSubscriptionRejected` from `pkg/c8y/notification2` (and an import alias) | `notification2.ErrSubscriptionRejected` from `pkg/c8y/api/notification2` (the old name stays) |
+| `/health` always answered `{"status":"UP"}` | Same, unless a check from `AddHealthCheck` fails: 503 with `details` |
+
 ### Pipeline contract
 
 Part 8e of the change `openspec/changes/paging-and-composite-correctness` (round 8). It changes `pkg/c8y/api/pipeline`. go-c8y-cli v3 does not import the package.

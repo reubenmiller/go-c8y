@@ -18,6 +18,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	api_notification2 "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/microservice"
 )
 
@@ -38,13 +39,25 @@ func main() {
 	if subscriber == "" {
 		subscriber = "myevent-worker"
 	}
-	options := api_notification2.ClientOptions{
-		Consumer: ms.Client.Notification2.NormalizedConsumer("c1"),
-		Options: api_notification2.CreateTokenOptions{
-			ExpiresIn:         24 * time.Hour,
-			Subscriber:        ms.Client.Notification2.NormalizedConsumer(subscriber),
-			DefaultSubscriber: subscriber,
-			Subscription:      "CustomEvents",
+	options := microservice.NotificationOptions{
+		ClientOptions: api_notification2.ClientOptions{
+			Consumer: ms.Client.Notification2.NormalizedConsumer("c1"),
+			Options: api_notification2.CreateTokenOptions{
+				ExpiresIn:         24 * time.Hour,
+				Subscriber:        ms.Client.Notification2.NormalizedConsumer(subscriber),
+				DefaultSubscriber: subscriber,
+				Subscription:      "CustomEvents",
+			},
+		},
+		// Create the subscription (as the tenant's service user) when it is
+		// missing, and again when the platform rejects it.
+		Subscription: &api_notification2.CreateOptions{
+			Context:            "tenant",
+			Subscription:       "CustomEvents",
+			SubscriptionFilter: api_notification2.SubscriptionFilter{APIs: []string{"events"}},
+		},
+		OnStateChange: func(tenant string, state notification2.State, err error) {
+			slog.Info("Notification connection", "tenant", tenant, "state", state.String(), "err", err)
 		},
 	}
 
