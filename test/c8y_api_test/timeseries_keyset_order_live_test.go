@@ -28,7 +28,7 @@ func TestLive_TimeseriesKeysetOrder(t *testing.T) {
 	testcore.SkipOffline(t, "the order of the platform needs a live tenant")
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
-	dev := testcore.CreateDevice(t, client)
+	dev := testcore.CreateDeviceAgent(t, client)
 	id := dev.Data.ID()
 
 	base := time.Now().UTC().Truncate(time.Second).Add(-2 * time.Hour)
