@@ -23,7 +23,7 @@ context: |
   - Offline integration tests against the fake server: TEST_MODE=offline go test ./test/c8y_api_test/...
   - API drift gate: task lint-api (go run ./tools/c8ygen lint --strict in CI).
 
-  Source of these changes: docs/maintainers/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), and for round 7 the round 7 assessment (2026-12-08) summarized in each proposal.
+  Source of these changes: docs/maintainers/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), for round 7 the round 7 assessment (2026-12-08), and for round 8 the usability test of 2026-12-09 (five apps built by new users against the fake server), each summarized in its proposals.
 
   Earlier roadmap (done and archived; rounds 2 and 3 were one-crud-shape, archived 2026-12-04):
   1. decouple-http-client-contracts
@@ -48,7 +48,14 @@ context: |
   3. operations-and-streams (additive): Operations.Wait, Count, GetOrCreate for four inventory services, the Notification 2.0 terminal error and StreamClient. PRs 7e (SDK) and 7f (SDK + CLI).
   4. docs-testing-and-auth (additive, landed last): auth constructors, TESTING.md, the request template, godoc rules, Examples, docs/maintainers. PRs 7g and 7h (SDK only).
   Open questions Q1 to Q4 were answered on 2026-12-08 ("Yes, use defaults"); the answers are in docs/ROADMAP_AFTER_V2.md.
-  Remaining before v2.0.0: prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
+
+  Round 8 (usability test findings, 2026-12-09), in this order:
+  1. fake-server-fidelity (test infrastructure, no public API): Notification 2.0 delivery, signed tokens, withSourceAssets, child reference names, stored memberships and roles, measurement batch errors. PR 8a (SDK; CLI test PR only if needed).
+  2. paging-and-composite-correctness (breaking behavior): the time keyset order of measurements and operations (live probe), get-or-create reads in a dry run and creates only on not found, Devices.Create marker (Q2), IgnoreConflict, alarm count filters, retry cause, batch retries, pipeline contract (Q4). PRs 8b, 8c, 8d (SDK + CLI) and 8e (SDK only).
+  3. streams-and-microservice (breaking for SubscribeNotifications): Notification 2.0 re-exports and state callback, subscription creation and rejection in the microservice helper, health checks. PR 8f (SDK, CLI check only).
+  4. names-types-and-docs (breaking import paths, lands last): package moves (Q3), child list docs (Q1), typed measurement collections, ambiguity docs, the dry-run log, the wider doc gate (Q5 for typed user bodies). PRs 8g (SDK + CLI) and 8h (SDK only), then 8z: re-run the five usability apps.
+  Open questions Q1 to Q5 are in the proposals; tasks that depend on one are marked.
+  Remaining before v2.0.0: round 8, then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:

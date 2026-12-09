@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -21,6 +21,14 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **`core.Error` helpers.** `RequestID()` and `Temporary()` methods, so the `X-Request-ID` of a failed call is not lost in the `x, err := ...Unwrap()` form.
 - **Realtime back-off settings.** The package variables `MinimumRetryInterval`, `MaximumRetryInterval` and `RetryBackoffFactor` of notification2 and realtime as fields of `ConnectionOptions`.
 - **Partitioned keyset pagination** (already deferred in docs/proposals/PAGINATION_STRATEGIES.md).
+- **Typed bodies for users, user groups and roles** (round 8, Q5 of names-types-and-docs). Additive typed fields next to `Body`. Before v2.0.0 the godoc lists the JSON keys; tenant-as-code worked with maps once it had them.
+- **Upsert for users and user groups** (round 8), with the same rule as the inventory family above: tenant-as-code wrote get, compare and update by hand. Waits for the same reason (the `GetOrCreate` rule of round 8 lands first).
+- **Typed series reads** (round 8): `Measurement.Values()` that yields fragment, series, value and unit. measurement-etl walked the JSON. The generated accessors above come first.
+- **A create-if-none-open recipe for operations** (round 8): firmware-rollout needed "create an operation unless one is pending or executing". A recipe with `Operations.Count` and `op.GetOrCreateR` first; a method only if more users ask.
+- **`measurements.CreateManyStream`** (round 8), for inputs larger than one request, with the batch rules of round 8. Part of the bulk streams item above.
+- **Opt-in strict name lookups for the inventory family** (round 8). `name:` returns the first match (documented in round 8); a strict option that fails with `*core.AmbiguousError` is additive.
+- **Realtime state callback** (round 8). The Notification 2.0 client gets `OnStateChange` in round 8; the realtime (CometD) client gets the same later, with the `OnReconnect` item above.
+- **Fake server speed and aggregates** (round 8). An index for large measurement lists and the aggregated series values of `/measurement/measurements/series`. Test infrastructure with no SDK bug behind it.
 
 ## Pulled into v2.0.0 by round 7 (done)
 
@@ -56,10 +64,15 @@ With (c) they would have come back to the list above, except docs/TESTING.md and
 - **Removing `api.ErrHasStatus`** (round 7). Two CLI uses and little gain; `StatusCode` is documented as the preferred form.
 - **Moving the get-or-create, upsert and desired-state helpers off the `op` package page** (round 7). Same family as the dropped move of the `op` constructors, with no new evidence.
 - **Renaming `realtime.StreamData` or `notification2.StreamData`** and unifying their `NewStream` signatures (round 7). Churn with no gain for users.
-- **Failing fast on "connection refused"** (round 7). A refused connection is temporary during restarts; README and TESTING.md document the retry defaults and how to turn them off.
+- **Failing fast on "connection refused"** (round 7). A refused connection is temporary during restarts; README and TESTING.md document the retry defaults and how to turn them off. Asked again in round 8; round 8 instead keeps the cause in the error when a timeout ends a retry wait.
 - **A typed `Cascade` for managed objects** (round 7). `cascade` and `forceCascade` are two platform parameters; the godoc says so.
 - **Single-consumer enforcement on streams** and a typed one-value severity filter shortcut (round 7). The godoc says a stream has one reader; `[]types.AlarmSeverity{...}` stays the one filter form.
 - **Doc drift as separate work.** The `StatusNoMatch` example for `Get` and similar errors are fixed inside honest-results and shape-residue-and-docs.
+- **Renaming `ManagedObjects.CreateBulk` and `TrustedCertificates.CreateBulk` to `CreateMany`** (round 8). Round 7 decided that `*Bulk` names a platform bulk endpoint; the docs of `CreateMany` link the two.
+- **A list page size other than 2,000 by default** (round 8). The report said `ListAll` asked for 5 items per page; a probe sent `pageSize=2000`. The default is documented instead.
+- **A silent realtime operations channel on the fake server** (round 8). Not reproduced: an operation created after `SubscribeStream` arrives. The re-run of firmware-rollout (8z) checks it against the c8y-fakeserver binary.
+- **Retries logged at Info** (round 8, asked again). They stay at Debug (round 7); `OnRetry` above is the hook.
+- **Merging the two `StreamData` types** (round 8, asked again). Both already have `RealtimeAction` and `GetJSONDoc`; round 8 documents the shared interface.
 
 ## Open questions
 
@@ -82,3 +95,11 @@ It also left these points for the maintainer, with these answers:
 - **`alarms.ListOptions.Resolved bool`** (and the other `bool` filters with `omitempty`) cannot send `false`, while the platform treats `false` as a filter. A `*bool` would freeze better, but the CLI sets `Resolved: in.Bool("resolved")` and must keep the v2.59.0 request; this needs a v2.59.0 parity check before v2.0.0. Answer (2026-12-08): it stays as it is (no type change).
 - **The return type of `alarms.UpdateList`** (`UpdateMany` after round 7) stays `op.Result[jsonmodels.Alarm]`. The round 7 check did not confirm whether `PUT /alarm/alarms` answers with a body; if it does not, `core.NoContent` is the honest type and the change is breaking. Answer (2026-12-08): 7c checks the return type against the OAS and the fake server, and keeps it unless it is clearly wrong.
 - Not taken in round 7, and not planned: sentinels for 408, 410 and 504 (`IsTimeout` covers 408 and 504), a new signature of `core.ErrTokenRevoked`, enums for `logintokens` `GrantType` and datahub `JobType` (their OAS values were not checked), and renaming the options of `managedobjects.Count` to `CountOptions`.
+
+Round 8 (2026-12-09) asks five questions in its proposals; the dependent tasks are marked in each tasks.md:
+
+- Q1 the type of child list items (names-types-and-docs; recommended (b): docs, a recipe and a live check, no new type).
+- Q2 whether `Devices.Create` adds `c8y_IsDevice` (paging-and-composite-correctness; recommended (a): yes, for map and typed bodies).
+- Q3 the names of the user role and group packages (names-types-and-docs; recommended (a): the CLI aliases).
+- Q4 the pipeline error and cancel contract (paging-and-composite-correctness; recommended (a): the context error wins, skipped items reported).
+- Q5 typed bodies for users, groups and roles (names-types-and-docs; recommended (a): after v2.0.0, JSON keys in the godoc now).
