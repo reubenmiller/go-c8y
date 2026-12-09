@@ -271,7 +271,7 @@ type CreateOptions struct {
 //
 // A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
 //
-//	result := client.Measurements.Create(ctx, measurements.CreateOptions{Body: map[string]any{...}})
+//	result := client.Measurements.Create(ctx, measurements.CreateOptions{Body: map[string]any{"type": "c8y_TestMeasurement"}})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Measurement] {
 	if opt.Body != nil {
 		return s.createFromBody(ctx, opt)

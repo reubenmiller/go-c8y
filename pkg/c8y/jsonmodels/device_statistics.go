@@ -9,6 +9,7 @@ import "github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 //
 // Example shape:
 //
+//	// not Go
 //	{
 //	  "count": 42,
 //	  "deviceId": "12345",

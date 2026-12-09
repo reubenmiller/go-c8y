@@ -2,7 +2,7 @@
 
 This page shows how to test your own code that calls the SDK, with no tenant and without the SDK's fake server. To test the SDK itself, see [OFFLINE_TESTING.md](./OFFLINE_TESTING.md).
 
-There are four ways. Pick the first one that fits:
+There are four ways. Pick the first one that fits (the first one also shows how to fake a `ListAll` and a failed call):
 
 1. Fake the SDK behind an interface that you define.
 2. Run the real client against an `httptest` server.
@@ -60,6 +60,62 @@ func main() {
 ```
 
 A failing call is `op.Failed[jsonmodels.Alarm](err, false)`. The second argument says whether a resend may succeed (`Result.Retryable`).
+
+### Fake a `ListAll` and a failed call
+
+`ListAll` returns a `*pagination.Iterator[T]`. A fake builds one from a sequence with `pagination.NewIterator`, so your code uses `Items()`, `Seq()` and `Collect()` as it does on a real one. For a failed call that carries an HTTP status, use `op.FailedWithStatus`. `IgnoreConflict` and `IgnoreNotFound` work on such a result, so a test can check the code that treats a 409 as "already there".
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+)
+
+// alarmService is what the code under test needs: *alarms.Service satisfies it.
+type alarmService interface {
+	ListAll(ctx context.Context, opt alarms.ListOptions) *pagination.Iterator[jsonmodels.Alarm]
+	Create(ctx context.Context, opt alarms.CreateOptions) op.Result[jsonmodels.Alarm]
+}
+
+type fakeAlarms struct{}
+
+// ListAll yields two alarms. A fake can also yield an error as the second
+// value, to test the handling of a failed page.
+func (fakeAlarms) ListAll(context.Context, alarms.ListOptions) *pagination.Iterator[jsonmodels.Alarm] {
+	return pagination.NewIterator(func(yield func(jsonmodels.Alarm, error) bool) {
+		for _, text := range []string{"hot", "cold"} {
+			if !yield(jsonmodels.NewAlarm([]byte(`{"text":"`+text+`"}`)), nil) {
+				return
+			}
+		}
+	})
+}
+
+// Create fails with a 409, as the platform does for a duplicate.
+func (fakeAlarms) Create(context.Context, alarms.CreateOptions) op.Result[jsonmodels.Alarm] {
+	return op.FailedWithStatus[jsonmodels.Alarm](api.ErrConflict, http.StatusConflict, false)
+}
+
+func main() {
+	var svc alarmService = fakeAlarms{}
+	ctx := context.Background()
+
+	items, err := svc.ListAll(ctx, alarms.ListOptions{}).Collect()
+	fmt.Println(len(items), err)
+
+	created := svc.Create(ctx, alarms.CreateOptions{}).IgnoreConflict()
+	fmt.Println(created.Err == nil, created.Status == op.StatusDuplicate)
+}
+```
 
 ## 2. An httptest server
 
@@ -220,5 +276,5 @@ A dry-run test pins the method, the URL and the body that your code builds, and 
 
 ## What is not public
 
-- **The fake server.** The stateful in-memory server of the SDK's own tests is in `internal/pkg/fakeserver`. Code outside this module cannot import it.
+- **The fake server.** The stateful in-memory server of the SDK's own tests is in `internal/pkg/fakeserver`. It keeps what you create, so a test can create an object and read it back, and it lists and pages. Code outside this module cannot import it; [OFFLINE_TESTING.md](./OFFLINE_TESTING.md) describes it.
 - **A public test package.** A package for the tests of SDK users (`pkg/c8y/c8ytest`) is planned for after v2.0.0, see [ROADMAP_AFTER_V2.md](./ROADMAP_AFTER_V2.md). Until then, use the four ways above.

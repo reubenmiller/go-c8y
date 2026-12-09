@@ -41,7 +41,7 @@ if prepared.Request != nil {
 // 3. Get user confirmation
 if !confirmPrompt("Delete this device?") {
     fmt.Println("Operation cancelled")
-    return // Don't execute
+    return nil // Don't execute
 }
 
 // 4. Execute the operation

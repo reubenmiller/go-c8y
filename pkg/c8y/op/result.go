@@ -292,7 +292,7 @@ func (r Result[T]) IgnoreNotFound() Result[T] {
 //
 // Example:
 //
-//	subscribeResult := client.Subscribe(ctx, tenantID, selfURL).IgnoreConflict()
+//	subscribeResult := client.Notification2.Create(ctx, notification2.CreateOptions{}).IgnoreConflict()
 //	if subscribeResult.Err != nil {
 //	    // Only real errors, not 409s
 //	}
@@ -402,7 +402,7 @@ func (r Result[T]) First() (T, error) {
 // This is designed to work directly with range loops without needing to import
 // additional packages. For the first item only, use [Result.First]:
 //
-//	for item, err := range collection.Items() { ... }
+//	for item, err := range collection.Items() { fmt.Println(item, err) }
 //
 // Not inlined, see pkg/c8y/internal/compilecost.
 //

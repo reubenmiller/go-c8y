@@ -66,8 +66,8 @@ func WithMeta[T any](r Result[T], key string, value any) Result[T] {
 // ExecuteOrDefer runs r immediately unless deferred execution is enabled in
 // the context, in which case r is returned with its executor for later:
 //
-//	return op.ExecuteOrDefer(ctx, op.WithExecutor(op.Result[T]{}, func(ctx context.Context) op.Result[T] {
-//	    // implementation
+//	result := op.ExecuteOrDefer(ctx, op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(ctx context.Context) op.Result[jsonmodels.ManagedObject] {
+//	    return doTheRequest(ctx)
 //	}))
 func ExecuteOrDefer[T any](ctx context.Context, r Result[T]) Result[T] {
 	if ctxhelpers.IsDeferredExecution(ctx) {

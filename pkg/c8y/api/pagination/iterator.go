@@ -46,7 +46,7 @@ type Iterator[T any] struct {
 // encountered while fetching that page. Always check the error value:
 //
 //	for item, err := range it.Items() {
-//		if err != nil { ... }
+//		if err != nil { return err }
 //	}
 func (it *Iterator[T]) Items() iter.Seq2[T, error] {
 	return it.items
@@ -117,7 +117,7 @@ func (it *Iterator[T]) Collect() ([]T, error) {
 // always check the error value:
 //
 //	for doc, err := range it.Pages() {
-//		if err != nil { ... }
+//		if err != nil { return err }
 //	}
 //
 // Pages and Items are independent views over the same query — range over one

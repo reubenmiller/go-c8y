@@ -110,7 +110,22 @@ type CreateOptions struct {
 // Create submits a new inventory role. The body must contain at minimum a
 // name. An optional description and permissions array may also be supplied.
 //
-// Any serialisable value (struct, map[string]any, etc.) is accepted.
+// Any serialisable value (struct, map[string]any, etc.) is accepted. A typed
+// body is planned for after v2.0.0, so for now write the keys the platform
+// takes: name (required), description and permissions. Each permission has
+// type (a fragment name such as "c8y_Restart", or "*"), permission (ADMIN, READ
+// or "*") and scope (ALARM, AUDIT, EVENT, MANAGED_OBJECT, MEASUREMENT,
+// OPERATION or "*"). For example:
+//
+//	result := client.UserRoles.Inventory.Create(ctx, inventoryroles.CreateOptions{
+//		Body: map[string]any{
+//			"name":        "Operations: Restart Device",
+//			"description": "Can restart devices.",
+//			"permissions": []map[string]any{
+//				{"type": "c8y_Restart", "permission": "ADMIN", "scope": "OPERATION"},
+//			},
+//		},
+//	})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.InventoryRole] {
 	return httpcore.Execute(ctx, s.createB(opt.Body), jsonmodels.NewInventoryRole)
 }
@@ -132,7 +147,7 @@ type UpdateOptions struct {
 }
 
 // Update modifies an existing inventory role. Updatable fields include
-// name, description and permissions.
+// name, description and permissions: the keys of [Service.Create].
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.InventoryRole] {
 	return httpcore.Execute(ctx, s.updateB(id, opt.Body), jsonmodels.NewInventoryRole)
 }

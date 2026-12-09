@@ -8,6 +8,7 @@ import (
 // user/group role endpoints (and by a single role assignment): a reference with
 // its own self link wrapping the referenced role:
 //
+//	// not Go
 //	{ "self": ".../roles/ROLE_X", "role": { "self": ..., "id": "ROLE_X", "name": "ROLE_X" } }
 //
 // ID and Name delegate to the embedded role (a role's id equals its name in

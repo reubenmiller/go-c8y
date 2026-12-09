@@ -71,7 +71,7 @@ same behaviour as the Java SDK). The client can optionally exchange them for
 OAI-Secure bearer tokens, cached per tenant/user:
 
 ```go
-client, err := api.NewClient(api.ClientOptions{..., ContextTokenExchange: true})
+client, err := api.NewClient(api.ClientOptions{ContextTokenExchange: true})
 // or at runtime:
 client.SetContextTokenExchange(true)
 ```
@@ -108,7 +108,7 @@ requireTenant := ms.TenantContext() // func(http.Handler) http.Handler
 mux.Handle("GET /devices", requireTenant(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     // Executes as the *caller's* tenant — no tenant plumbing in handler code
     result := ms.Client.Devices.List(r.Context(), devices.ListOptions{})
-    ...
+    _ = result
 })))
 ```
 

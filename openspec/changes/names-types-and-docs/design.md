@@ -92,3 +92,11 @@ The scenarios of the spec deltas are tested offline: the moved packages build an
 - The Debug line of D5 is `DRY RUN headers` (method, URL and the redacted headers). It is built only when the logger is enabled at Debug.
 - D2 said that the other fragments are not set. The first live run of `TestLive_ChildReferenceFields` showed that the platform returns the stored fragments of the child (`c8y_Hardware`) in the reference. The docs now say that `ID()`, `Name()` and `Self()` are always set and that other fragments are not guaranteed (`c8y_Availability` was missing in the usability test); the recipe to read the full objects stays. The requirement and the live scenario in specs/public-surface/spec.md say the same (review of PR 8g).
 - An item of `CreateManyOptions.Items` with only a raw `Body` (`[]byte` or `string`, no typed field) is sent as that JSON. `bodydoc.Apply` returns such a body as it is, and `json.Marshal` would have sent a `[]byte` as a base64 string (review of PR 8g).
+
+## Implementation note (8h)
+
+- The gate wraps a statement block in a function and builds it with `-gcflags=-e`. It drops the messages "declared and not used", "is not used", "no new variables" and `undefined: <lower-case name>`. Without that, 114 of the first 136 findings were fragments which keep a result unused or use `opts` or `id` from the text around them. A block which starts with `type` or `var` and then has a statement at the left margin is a statement list (a local type or var, then code); before, it was read as file level and failed.
+- Blocks with their own `package` clause are skipped by the doc-snippet gate: `check-doc-examples.sh` builds them.
+- The fixture test (`internal/pkg/docgate`) runs the script with `DOC_SNIPPETS_FILES` set to fixture files. It is skipped with `-short`.
+- The gate found 63 real findings after the filter; 21 were JSON or pseudo-code samples (now `// not Go`), the rest were calls or fields which do not exist and fragments with `...`.
+- Inventory roles stand for "role" in 8h.6: the global roles are read-only.

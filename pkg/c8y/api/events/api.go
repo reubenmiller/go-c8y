@@ -183,7 +183,7 @@ type CreateOptions struct {
 //
 // A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
 //
-//	result := client.Events.Create(ctx, events.CreateOptions{Body: map[string]any{...}})
+//	result := client.Events.Create(ctx, events.CreateOptions{Body: map[string]any{"type": "c8y_TestEvent"}})
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Event] {
 	if opt.Body != nil {
 		return s.createFromBody(ctx, opt)

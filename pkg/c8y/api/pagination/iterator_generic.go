@@ -12,7 +12,7 @@ var ErrNotJSON = errors.New("pagination: item has no JSON document")
 // Map iterates all pages, converting each item with fn. It stops at the first
 // page error, which it yields.
 //
-//	for name, err := range client.ManagedObjects.ListAll(ctx, opts).Map(nameOf) { ... }
+//	for name, err := range client.ManagedObjects.ListAll(ctx, opts).Map(nameOf) { fmt.Println(name, err) }
 func (it *Iterator[T]) Map[R any](fn func(T) R) iter.Seq2[R, error] {
 	return func(yield func(R, error) bool) {
 		for item, err := range it.Items() {

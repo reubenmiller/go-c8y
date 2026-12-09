@@ -79,7 +79,23 @@ func (e *WaitError) Is(target error) bool {
 //
 //	created := client.Operations.Create(ctx, opt)
 //	done := client.Operations.Wait(ctx, created.Data.ID(), operations.WaitOptions{})
-//	if errors.Is(done.Err, operations.ErrFailed) { ... }
+//	if errors.Is(done.Err, operations.ErrFailed) { log.Println("the operation failed") }
+//
+// There is no timeout option, so give each operation its own deadline with
+// context.WithTimeout. To wait for several operations, one after the other,
+// with five minutes for each:
+//
+//	for _, id := range ids {
+//		waitCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+//		done := client.Operations.Wait(waitCtx, id, operations.WaitOptions{})
+//		cancel()
+//		switch {
+//		case errors.Is(done.Err, context.DeadlineExceeded):
+//			log.Printf("operation %s: still %s after 5 minutes", id, done.Data.Status())
+//		case done.Err != nil:
+//			log.Printf("operation %s: %v", id, done.Err)
+//		}
+//	}
 func (s *Service) Wait(ctx context.Context, id string, opt WaitOptions) op.Result[jsonmodels.Operation] {
 	if ctxhelpers.IsDeferredExecution(ctx) {
 		// The prepared first Get shows the request; Execute runs the whole wait.

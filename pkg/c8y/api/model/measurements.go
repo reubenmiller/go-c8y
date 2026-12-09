@@ -56,6 +56,7 @@ type MeasurementAggregateValue struct {
 
 // UnmarshalJSON converts the Cumulocity measurement Series response to a format which is easier to parse.
 //
+//	// not Go
 //	{
 //	    "series": [ "c8y_Temperature.A", "c8y_Temperature.B" ],
 //	    "unit": [ "degC", "degC" ],

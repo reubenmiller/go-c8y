@@ -15,14 +15,14 @@ This change is last in round 8 (openspec/config.yaml). It has two SDK PRs into `
 
 ## 8h. Docs and the doc gate (SDK PR 8h, size M, lands last)
 
-- [ ] 8h.1 Extend check-doc-snippets.sh to exported doc comments and Markdown Go blocks (design.md D6), with a fixture test that a bad block fails
-- [ ] 8h.2 Fix what the gate finds, at least docs/V2.md:150 and :171 and the pipeline docs
-- [ ] 8h.3 README: install line, import table, `RetryAfter`, `RetryNone` example, `IsLookupError`
-- [ ] 8h.4 Pagination package doc (2,000 default page size, inclusive dates sent with their offset); `Operations.Wait` recipe
-- [ ] 8h.5 docs/TESTING.md: `pagination.NewIterator`, `op.FailedWithStatus`, `api.ErrConflict` with `IgnoreConflict`, the stateful fake server
-- [ ] 8h.6 (Q5) The JSON keys in the godoc of user, group and role create and update (with answer (b): typed fields instead, as a separate PR before 8h)
-- [ ] 8h.7 docs/OBSERVABILITY.md: retries at Debug and how to see them
-- [ ] 8h.8 No CLI PR: docs only
+- [x] 8h.1 Extend check-doc-snippets.sh to exported doc comments and Markdown Go blocks (design.md D6), with a fixture test that a bad block fails
+- [x] 8h.2 Fix what the gate finds, at least docs/V2.md:150 and :171 and the pipeline docs
+- [x] 8h.3 README: install line, import table, `RetryAfter`, `RetryNone` example, `IsLookupError`
+- [x] 8h.4 Pagination package doc (2,000 default page size, inclusive dates sent with their offset); `Operations.Wait` recipe
+- [x] 8h.5 docs/TESTING.md: `pagination.NewIterator`, `op.FailedWithStatus`, `api.ErrConflict` with `IgnoreConflict`, the stateful fake server
+- [x] 8h.6 (Q5) The JSON keys in the godoc of user, group and role create and update (with answer (b): typed fields instead, as a separate PR before 8h)
+- [x] 8h.7 docs/OBSERVABILITY.md: retries at Debug and how to see them
+- [x] 8h.8 No CLI PR: docs only
 
 ## 8z. Re-run the usability apps and close the round
 

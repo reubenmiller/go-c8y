@@ -228,6 +228,7 @@ func NewError(err any) *Error {
 
 // Error returns the text of the error, for people (do not match it):
 //
+//	// not Go
 //	GET /inventory/managedObjects: [400] inventory/badRequest: Invalid query
 //
 // The request (method and path) is only part of it for the error response of a

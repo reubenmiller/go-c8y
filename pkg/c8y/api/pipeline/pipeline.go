@@ -137,14 +137,15 @@ func ForEach[T any](
 //
 // Errors from the input sequence are yielded immediately without batching.
 //
-// Example — bulk-create alarms in batches of 100:
+// Example: create measurements in requests of 100 (readings is an
+// iter.Seq2[measurements.CreateOptions, error]):
 //
-//	for batch, err := range pipeline.Batch(alarms, 100) {
+//	for batch, err := range pipeline.Batch(readings, 100) {
 //	    if err != nil {
 //	        log.Printf("error: %v", err)
 //	        continue
 //	    }
-//	    client.Bulk.CreateAlarms(ctx, batch)
+//	    client.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Items: batch})
 //	}
 func Batch[T any](items iter.Seq2[T, error], size int) iter.Seq2[[]T, error] {
 	if size <= 0 {
@@ -219,8 +220,8 @@ func Throttle[T any](items iter.Seq2[T, error], interval time.Duration) iter.Seq
 //
 // Use Concat when you want deterministic ordering by source:
 //
-//	ops1 := client.Operations.ListAll(ctx, operations.ListOptions{Status: "PENDING"}).Seq()
-//	ops2 := client.Operations.ListAll(ctx, operations.ListOptions{Status: "EXECUTING"}).Seq()
+//	ops1 := client.Operations.ListAll(ctx, operations.ListOptions{Status: types.OperationStatusPending}).Items()
+//	ops2 := client.Operations.ListAll(ctx, operations.ListOptions{Status: types.OperationStatusExecuting}).Items()
 //	allOps := pipeline.Concat(ops1, ops2)  // All PENDING first, then all EXECUTING
 //	err := pipeline.ForEach(ctx, allOps, pipeline.Options{}, updateFn)
 //
@@ -243,8 +244,8 @@ func Concat[T any](sequences ...iter.Seq2[T, error]) iter.Seq2[T, error] {
 //
 // This gives you interleaved, non-deterministic ordering based on API response times:
 //
-//	ops1 := client.Operations.ListAll(ctx, operations.ListOptions{Status: "PENDING"}).Seq()
-//	ops2 := client.Operations.ListAll(ctx, operations.ListOptions{Status: "EXECUTING"}).Seq()
+//	ops1 := client.Operations.ListAll(ctx, operations.ListOptions{Status: types.OperationStatusPending}).Items()
+//	ops2 := client.Operations.ListAll(ctx, operations.ListOptions{Status: types.OperationStatusExecuting}).Items()
 //	allOps := pipeline.Merge(ops1, ops2)  // Items interleaved as they arrive
 //	err := pipeline.ForEach(ctx, allOps, pipeline.Options{}, updateFn)
 //
@@ -319,8 +320,8 @@ func Merge[T any](sequences ...iter.Seq2[T, error]) iter.Seq2[T, error] {
 //	throttled := pipeline.Throttle(devices, 500 * time.Millisecond)
 //	pendingOps := pipeline.Expand(throttled, func(d jsonmodels.ManagedObject) iter.Seq2[jsonmodels.Operation, error] {
 //	    return client.Operations.ListAll(ctx, operations.ListOptions{
-//	        DeviceID: d.ID(), Status: "PENDING",
-//	    }).Seq()
+//	        DeviceID: d.ID(), Status: types.OperationStatusPending,
+//	    }).Items()
 //	})
 //	err := pipeline.ForEach(ctx, pendingOps, pipeline.Options{Workers: 5}, updateFn)
 func Expand[T, U any](items iter.Seq2[T, error], fn func(T) iter.Seq2[U, error]) iter.Seq2[U, error] {
@@ -347,11 +348,11 @@ func Expand[T, U any](items iter.Seq2[T, error], fn func(T) iter.Seq2[U, error])
 // Useful for conditional logic in Expand when you want to skip an item.
 // Note: Requires explicit type parameter. Use EmptyOf for type inference.
 //
-//	result := pipeline.Expand(ops, func(op jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
-//	    if op.Status() == "SUCCESSFUL" {
+//	result := pipeline.Expand(ops, func(o jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
+//	    if o.Status() == "SUCCESSFUL" {
 //	        return pipeline.Empty[jsonmodels.Operation]()  // Skip successful operations
 //	    }
-//	    return op.Single(client.Operations.Update(ctx, op.ID(), operations.UpdateOptions{Body: body}))
+//	    return op.Single(client.Operations.Update(ctx, o.ID(), operations.UpdateOptions{Body: body}))
 //	})
 func Empty[T any]() iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {}
@@ -361,11 +362,11 @@ func Empty[T any]() iter.Seq2[T, error] {
 // The type is inferred from the dummy parameter, avoiding explicit type parameters.
 // Useful for conditional logic in Expand when you want to skip an item:
 //
-//	result := pipeline.Expand(ops, func(op jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
-//	    if op.Status() == "SUCCESSFUL" {
-//	        return pipeline.EmptyOf(op)  // Skip - type inferred from op
+//	result := pipeline.Expand(ops, func(o jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
+//	    if o.Status() == "SUCCESSFUL" {
+//	        return pipeline.EmptyOf(o)  // Skip - type inferred from o
 //	    }
-//	    return op.Single(client.Operations.Update(ctx, op.ID(), operations.UpdateOptions{Body: body}))
+//	    return op.Single(client.Operations.Update(ctx, o.ID(), operations.UpdateOptions{Body: body}))
 //	})
 func EmptyOf[T any](_ T) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {}
@@ -374,11 +375,11 @@ func EmptyOf[T any](_ T) iter.Seq2[T, error] {
 // Single returns a sequence that yields exactly one item without error.
 // Useful for conditional logic in Expand when you want to pass through unchanged:
 //
-//	result := pipeline.Expand(ops, func(op jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
-//	    if op.Status() == "SUCCESSFUL" {
-//	        return pipeline.Single(op)  // Pass through unchanged
+//	result := pipeline.Expand(ops, func(o jsonmodels.Operation) iter.Seq2[jsonmodels.Operation, error] {
+//	    if o.Status() == "SUCCESSFUL" {
+//	        return pipeline.Single(o)  // Pass through unchanged
 //	    }
-//	    return op.Single(client.Operations.Update(ctx, op.ID(), operations.UpdateOptions{Body: body}))
+//	    return op.Single(client.Operations.Update(ctx, o.ID(), operations.UpdateOptions{Body: body}))
 //	})
 func Single[T any](item T) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
