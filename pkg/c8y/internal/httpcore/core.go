@@ -67,6 +67,22 @@ type TryRequest struct {
 	// retries) and the X-Request-ID header of the last response.
 	attempts  int
 	requestID string
+
+	// upload is set when the request is sent, see PrepareUpload
+	upload *UploadState
+}
+
+// prepareUpload makes the multipart parts of the request safe to send again on
+// a retry, once. It is a no-op for a request without multipart parts.
+func (r *TryRequest) prepareUpload() {
+	if r.upload == nil {
+		r.upload = PrepareUpload(r.Request)
+	}
+}
+
+// closeUpload closes the upload readers the request opened or was given.
+func (r *TryRequest) closeUpload() {
+	r.upload.Close()
 }
 
 func NewTryRequest(client *resty.Client, req *resty.Request, prop ...string) *TryRequest {
@@ -263,6 +279,8 @@ func closeq(v any) {
 func silently(_ ...any) {}
 
 func (r *TryRequest) Send() (*Response, error) {
+	r.prepareUpload()
+	defer r.closeUpload()
 	resp, err := r.Request.Send()
 
 	// close body quietly to cleanup results

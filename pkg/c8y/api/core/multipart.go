@@ -10,7 +10,14 @@ import (
 // methods. The content is read from FilePath or Reader; a call which sets
 // neither fails with [ErrNoUploadSource] and sends no request.
 type UploadFileOptions struct {
-	FilePath    string
+	// FilePath is the file to upload. It is opened again for each attempt, so
+	// the upload is sent again when it is retried.
+	FilePath string
+	// Reader is the content to upload. A reader which can seek (an io.ReadSeeker
+	// such as *os.File or *bytes.Reader) is rewound for a retry. A reader which
+	// cannot seek is read once: the upload is sent once, is not retried, and its
+	// result is not Retryable. The SDK closes a Reader which is an io.Closer
+	// when the request is done.
 	Reader      io.Reader
 	Name        string
 	ContentType string
