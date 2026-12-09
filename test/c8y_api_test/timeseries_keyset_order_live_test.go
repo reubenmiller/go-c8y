@@ -24,7 +24,7 @@ func TestLive_TimeseriesKeysetOrder(t *testing.T) {
 	testcore.SkipOffline(t, "the order of the time series collections is a platform behavior")
 	client := testcore.CreateTestClient(t)
 	ctx := context.Background()
-	device := testcore.CreateDevice(t, client)
+	device := testcore.CreateDeviceAgent(t, client) // an operation needs an agent
 	devID := device.Data.ID()
 
 	const n = 12
