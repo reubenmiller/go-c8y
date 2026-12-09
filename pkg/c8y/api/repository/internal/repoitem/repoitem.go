@@ -94,14 +94,6 @@ func lookupError(ref string, err error) error {
 	return fmt.Errorf("lookup %q: %w", ref, err)
 }
 
-// ignoreNotFound turns a not found error into nil.
-func ignoreNotFound(err error) error {
-	if core.IsNotFound(err) {
-		return nil
-	}
-	return err
-}
-
 // GetOrCreate returns the item find finds and runs create when there is none.
 // A failed lookup fails the operation (nothing is created). The whole flow is
 // one deferred operation, so confirmation and dry run apply to it.
