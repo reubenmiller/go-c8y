@@ -100,6 +100,12 @@ Implementation note (8c): `IgnoreStatusCodes(r, 404)` now also clears the failed
 - go-c8y-cli sets `RetryNonIdempotent` when `--retries` is above 0 (clientv2.go:146-150), so `measurements createBulk --retries 2` retries a 500 again, as v2.59.0 did through go-retryablehttp. Without `--retries`, `RetryNone` sends one request.
 - Confirmed by the maintainer (2026-12-09): retrying measurement collections on a plain 500 with `RetryNonIdempotent` may write duplicates, as v2.59.0 did.
 
+**Implementation note (8d).**
+- D7: resty passes a nil error to its retry hooks (it overwrites the variable before it calls them), so the last attempt is recorded by the retry condition (`shouldRetry`, which gets the real error) in a holder on the request context (internal/contexthelpers/last_attempt.go). `ExecuteResponseOnly` and `Client.Request` wrap the error. The `(last attempt: ...)` suffix is also added when the context ends during an attempt after a retry, not only during the wait; the first attempt keeps today's error.
+- D8: `ManagedObjects.UpdateBulk` is a PUT. It follows the rule of a POST as the spec says (`retryrule.BulkUpdate`: a PUT of a managed object collection), so a 5xx is retried only with `RetryNonIdempotent`, and its `Result.Idempotent` is false.
+- D8: the two bulk registration builders keep `SetRetryCount(0)`. They send multipart requests, which resty cannot send again: it closes the file of `FilePath` after the first attempt (`seek ...: file already closed`) and cannot rewind a form field (`Register`) or a reader without `Seek` (`reader is not seekable`), so a retry would replace the error of the response. A 429 or a 503 with `Retry-After` still gives `Retryable == true`.
+- D8: `Resendable` stays false for any `core.BatchError`, so a 429 with a `bulkRequest` body is not `Retryable`, which matches that it is never resent.
+
 ### D9 Pipeline contract (Q4)
 
 - Return value of `ForEach` and `Collect`:

@@ -281,7 +281,6 @@ func (s *Service) createBulkB(managedObjects []any) *httpcore.TryRequest {
 		SetBody(body).
 		SetHeader("Content-Type", types.MimeTypeManagedObjectCollection).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetRetryCount(0). // a bulk request is never sent again
 		SetURL(apiManagedObjects)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
@@ -317,7 +316,6 @@ func (s *Service) updateBulkB(managedObjects []any) *httpcore.TryRequest {
 		SetBody(body).
 		SetHeader("Content-Type", types.MimeTypeManagedObjectCollection).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
-		SetRetryCount(0). // a bulk request is never sent again
 		SetURL(apiManagedObjects)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }

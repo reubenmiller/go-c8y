@@ -151,13 +151,15 @@ func idempotentMethod(method string) bool {
 //   - Attempts: the number of times the request was sent, the first attempt
 //     included (so 3 after two retries); 0 when it was not sent (dry run)
 //   - Idempotent: the HTTP method is idempotent (GET, PUT, DELETE, ...), or the
-//     operation made it so (IgnoreNotFound, get-or-create)
+//     operation made it so (IgnoreNotFound, get-or-create); not for the bulk
+//     update of managed objects, which follows the rule of a POST
+//     (retryrule.BulkUpdate)
 //   - RequestID: the X-Request-ID header of the response, when the server sent one
 //   - Retryable: for a failed result, sending the request again is safe and
 //     may succeed (see retryrule.Resendable): a temporary error of an
 //     idempotent request, or of a request the server did not process (429,
-//     503 with Retry-After, open circuit, refused connection); never for the
-//     error of a batch request
+//     503 with Retry-After, open circuit, refused connection); never for an
+//     error response with a "bulkRequest" object (core.BatchError)
 func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *TryRequest) op.Result[T] {
 	if req == nil || req.Request == nil {
 		return result
@@ -170,7 +172,7 @@ func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *T
 	if result.Attempts == 0 {
 		result.Attempts = req.attempts
 	}
-	if idempotentMethod(req.Request.Method) {
+	if idempotentMethod(req.Request.Method) && !retryrule.BulkUpdate(req.Request.Method, req.Request.Header.Get("Content-Type")) {
 		result.Idempotent = true
 	}
 	if result.RequestID == "" {
