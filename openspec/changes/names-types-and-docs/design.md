@@ -83,3 +83,10 @@ type CreateManyOptions struct {
 ## Test strategy
 
 The scenarios of the spec deltas are tested offline: the moved packages build and `client.UserRoles.Users` has the type of `roleusers.Service`; `CreateMany` with `Items` sends the same body as `Body` with the same maps, both set fails before a request; a collection with a missing `type` gives a `*core.BatchError` with `Applied` none (fake of 8a); the dry-run log at Info has no `headers` attribute; the snippet gate fails on a planted `slices.Values` block in a test fixture. `TestLive_ChildReferenceFields` runs in the PR's test-live job.
+
+## Implementation note (8g)
+
+- The "which service assigns what" table of D1 is a bullet list in the package docs, not a table: a tab-indented block in a package doc is a code block for the snippet check (and for gofmt).
+- `Items` is tagged `url:"-"` like `Body`, so `TestServiceShape` gets one exemption for `measurements.CreateManyOptions.Items` (a body value, not an identity).
+- `CreateMany` builds each item with `bodydoc.Apply` and leaves `source.id` as given; the existing `resolveListSources` then resolves each distinct reference once, for `Items` and `Body` alike.
+- The Debug line of D5 is `DRY RUN headers` (method, URL and the redacted headers). It is built only when the logger is enabled at Debug.

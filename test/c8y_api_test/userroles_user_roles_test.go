@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -17,7 +17,7 @@ func Test_UserRoles_Users_List_DryRun(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithMockResponses(api.WithDryRun(context.Background(), true), true)
 
-	result := client.UserRoles.Users.List(ctx, "user1", users.ListOptions{
+	result := client.UserRoles.Users.List(ctx, "user1", roleusers.ListOptions{
 		Tenant: "t12345",
 	})
 
@@ -29,7 +29,7 @@ func Test_UserRoles_Users_List_RequestInspection(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
-	result := client.UserRoles.Users.List(ctx, "myuser", users.ListOptions{
+	result := client.UserRoles.Users.List(ctx, "myuser", roleusers.ListOptions{
 		Tenant: "t99999",
 	})
 
@@ -43,7 +43,7 @@ func Test_UserRoles_Users_List_Pagination(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := api.WithDeferredExecution(context.Background(), true)
 
-	opts := users.ListOptions{
+	opts := roleusers.ListOptions{
 		Tenant: "t12345",
 	}
 	opts.PageSize = 5

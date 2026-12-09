@@ -1,4 +1,4 @@
-package usergroups
+package rolegroups
 
 import (
 	"context"

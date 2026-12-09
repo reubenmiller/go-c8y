@@ -11,17 +11,17 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
-	ugusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
-	urgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
-	urusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
+	ugusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
+	urgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
+	urusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	usersapi "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/devicepermissions"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// The membership services (usergroups/users, userroles/users and
-// userroles/usergroups) take the outer resource and the member as positional
+// The membership services (usergroups/groupusers, userroles/roleusers and
+// userroles/rolegroups) take the outer resource and the member as positional
 // references, resolve them and build the reference body (openspec/changes/shape-residue-and-docs,
 // design D1). The tests send each call in a dry run, so what the platform
 // would receive is what the test reads, and record the requests which really

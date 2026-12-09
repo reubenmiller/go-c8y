@@ -60,6 +60,10 @@ func newService(s *httpcore.Service) *Service {
 func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by agent name (wildcards allowed).
+//
+// The name is not unique on the platform. A reference by name resolves to the
+// first agent the platform returns, with no error when two share the name. To
+// check for duplicates, list the matches with ListAll and count them.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters agents. The Query field is the fully-built inventory

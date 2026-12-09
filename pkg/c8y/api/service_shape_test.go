@@ -183,6 +183,10 @@ func shapeOptionFieldOK(last reflect.Type, f reflect.StructField) bool {
 		// managedobjects.UpdateOptions.Name sets the "name" of the managed object
 		return true
 	}
+	if f.Name == "Items" && last.PkgPath() == apiModulePath+"/measurements" {
+		// measurements.CreateManyOptions.Items are the measurements of the body, typed
+		return true
+	}
 	if f.Name == "Name" && last.ConvertibleTo(reflect.TypeOf(core.UploadFileOptions{})) {
 		// the options of the binaries are an upload: Name is the file name of the multipart body
 		return true

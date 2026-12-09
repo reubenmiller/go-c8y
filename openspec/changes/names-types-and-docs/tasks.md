@@ -2,12 +2,12 @@ This change is last in round 8 (openspec/config.yaml). It has two SDK PRs into `
 
 ## 8g. Names and types (SDK PR 8g, size M)
 
-- [ ] 8g.1 (Q3) Move the four user role and group packages (design.md D1); update the API drift files and the public surface list; the "which service assigns what" table in the package docs of api/userroles and api/usergroups
-- [ ] 8g.2 (Q1) Child list docs and recipe (design.md D2); live test `TestLive_ChildReferenceFields`, in the PR's test-live job
-- [ ] 8g.3 `CreateManyOptions.Items`, the both-set error, the batch error doc and Example; remove the `todo` line and document `ListSeriesOptions` (design.md D3)
-- [ ] 8g.4 Ambiguity godoc on every `ByName` of the inventory family (design.md D4)
-- [ ] 8g.5 Dry-run log at Info with method and URL, headers at Debug (design.md D5)
-- [ ] 8g.6 Offline tests for each scenario of the public-surface and service-shape deltas (except the doc gate, in 8h); `TestCompiledFunctionBudget` does not rise
+- [x] 8g.1 (Q3) Move the four user role and group packages (design.md D1); update the API drift files and the public surface list; the "which service assigns what" table in the package docs of api/userroles and api/usergroups
+- [x] 8g.2 (Q1) Child list docs and recipe (design.md D2); live test `TestLive_ChildReferenceFields`, in the PR's test-live job
+- [x] 8g.3 `CreateManyOptions.Items`, the both-set error, the batch error doc and Example; remove the `todo` line and document `ListSeriesOptions` (design.md D3)
+- [x] 8g.4 Ambiguity godoc on every `ByName` of the inventory family (design.md D4)
+- [x] 8g.5 Dry-run log at Info with method and URL, headers at Debug (design.md D5)
+- [x] 8g.6 Offline tests for each scenario of the public-surface and service-shape deltas (except the doc gate, in 8h); `TestCompiledFunctionBudget` does not rise
 
 ## 8g (CLI). Import paths (CLI PR 8g, size S)
 

@@ -5,6 +5,22 @@
 // Data.ID() is empty. Read the page with Items() or Collect(), and use ListAll
 // to read every page.
 //
+// Items are references, not full managed objects. Each item has ID(), Name()
+// and Self() set; the other fragments (c8y_Availability, c8y_Hardware and so
+// on) are not set. To read the full objects of the assets of a group, list them
+// with the inventory query bygroupid, which returns the whole managed objects
+// in one request:
+//
+//	for mo, err := range client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: "bygroupid(12345)"}).Items() {
+//		if err != nil {
+//			break
+//		}
+//		fmt.Println(mo.ID(), mo.Name())
+//	}
+//
+// For any other list of children, collect the IDs and list them with the IDs
+// option of managedobjects.ListOptions.
+//
 // Reach it from a client with client.ManagedObjects.ChildAssets.
 //
 // Example, with a client and ctx in scope:

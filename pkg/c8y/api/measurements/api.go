@@ -3,6 +3,7 @@ package measurements
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -378,24 +379,98 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// CreateManyOptions are the options of [Service.CreateMany].
+// CreateManyOptions are the options of [Service.CreateMany]. Set Items to
+// build the collection from typed measurements, or Body to send a raw
+// collection. Setting both fails before the request.
 type CreateManyOptions struct {
-	// Body is the request body, sent as it is: a measurement collection,
-	// {"measurements": [...]} (a map, a json.RawMessage or any value which
-	// marshals to it).
+	// Items are the measurements, each built as [Service.Create] builds its
+	// body: Source sets "source.id", Type and Time their keys, each of the
+	// Fragments is deep-merged under its key, and a Body of an item is the base
+	// the typed fields go over. A Source which is not an id (a name:, ext: or
+	// query: reference) is resolved once per distinct reference.
+	Items []CreateOptions `url:"-"`
+
+	// Body is the raw collection, {"measurements": [...]}, sent as it is (a
+	// map, a json.RawMessage or any value which marshals to it). The device
+	// references at "source.id" of its measurements are resolved as for Items.
 	Body any `url:"-"`
 }
 
-// CreateMany creates multiple measurements in one request. The body
-// (opt.Body) is a measurement collection, {"measurements": [...]}. As in
-// Create, a device reference at "source.id" of a measurement that is not an id
-// is resolved to the device id first (each reference once).
+// CreateMany creates multiple measurements in one request. The collection is
+// built from opt.Items, or it is the raw opt.Body, {"measurements": [...]}.
+// As in Create, a device reference at "source.id" of a measurement that is not
+// an id is resolved to the device id first (each reference once). Setting both
+// Items and Body is an error and nothing is sent.
+//
+// Example, with a client and ctx in scope, one request for many readings:
+//
+//	var items []measurements.CreateOptions
+//	for i, value := range []float64{21.5, 22.0, 22.4} {
+//		items = append(items, measurements.CreateOptions{
+//			Source: "name:myDevice",
+//			Type:   "c8y_Temperature",
+//			Time:   time.Now().Add(time.Duration(i) * time.Second),
+//			Fragments: []model.Fragment{
+//				model.MeasurementValue("c8y_Temperature", "T", value, "C"),
+//			},
+//		})
+//	}
+//	result := client.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Items: items})
+//
+// A failed request carries a [*core.BatchError] (use errors.As). Its Applied
+// field says what was written. [core.BatchAppliedNone] (a 422 from the
+// validation) means nothing was written: fix the item at Index and send all of
+// them again. [core.BatchAppliedUnknown] (a 5xx) means some may have been
+// written: read the measurements back before you send the rest, or you may
+// create duplicates.
+//
+// The name differs from [managedobjects.Service.CreateBulk] on purpose:
+// CreateMany writes a collection through the collection endpoint of the
+// measurements, and a Bulk method uses a platform bulk endpoint (the bulk
+// content type of the managed objects).
 func (s *Service) CreateMany(ctx context.Context, opt CreateManyOptions) op.Result[jsonmodels.Measurement] {
-	body, err := s.resolveListSources(ctx, opt.Body)
+	body := opt.Body
+	if len(opt.Items) > 0 {
+		if opt.Body != nil {
+			return httpcore.FailedBefore[jsonmodels.Measurement](errors.New("measurements.CreateMany: set either Items or Body, not both"))
+		}
+		var err error
+		if body, err = itemsBody(opt.Items); err != nil {
+			return httpcore.FailedBefore[jsonmodels.Measurement](err)
+		}
+	}
+	body, err := s.resolveListSources(ctx, body)
 	if err != nil {
 		return httpcore.FailedBefore[jsonmodels.Measurement](err)
 	}
 	return httpcore.ExecuteCollection(ctx, s.createListB(body), resultProperty, "", jsonmodels.NewMeasurement)
+}
+
+// itemsBody builds the measurement collection of the items. The device
+// references stay as given; CreateMany resolves them once per reference.
+func itemsBody(items []CreateOptions) (any, error) {
+	list := make([]json.RawMessage, len(items))
+	for i, item := range items {
+		doc, err := bodydoc.Apply(item.Body, []bodydoc.Value{
+			{Path: "source.id", Value: item.Source},
+			{Path: "type", Value: item.Type},
+			{Path: "time", Value: item.Time},
+		}, item.Fragments)
+		if err != nil {
+			return nil, fmt.Errorf("measurements.CreateMany: item %d: %w", i, err)
+		}
+		switch d := doc.(type) {
+		case nil:
+			list[i] = json.RawMessage("{}")
+		case json.RawMessage:
+			list[i] = d
+		default:
+			if list[i], err = json.Marshal(d); err != nil {
+				return nil, fmt.Errorf("measurements.CreateMany: item %d: %w", i, err)
+			}
+		}
+	}
+	return map[string]any{resultProperty: list}, nil
 }
 
 // resolveListSources resolves the device references of the measurements in a
@@ -446,25 +521,34 @@ func (s *Service) createListB(body any) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }
 
-// ListSeriesOptions todo
+// ListSeriesOptions are the options of [Service.ListSeries]. The filters and
+// the aggregation parameters are sent as the query of the series request.
 type ListSeriesOptions struct {
 	// Source device to filter measurements by.
 	// Use the helpers managedobjects.ByName, ByExternalID, ByQuery and ByID, or pass
 	// an id or a resolver form (name:, ext:, query:).
 	Source string `url:"source,omitempty"`
 
+	// DateFrom and DateTo bound the time range (inclusive).
 	DateFrom time.Time `url:"dateFrom,omitzero"`
 
 	DateTo time.Time `url:"dateTo,omitzero"`
 
+	// AggregationFunction are the functions to compute for each series, for
+	// example min, max and avg.
 	AggregationFunction []types.MeasurementAggregationFunction `url:"aggregationFunction,omitempty"`
 
+	// AggregationInterval is the size of the time buckets, for example "MINUTELY".
 	AggregationInterval string `url:"aggregationInterval,omitempty"`
 
+	// AggregationType is the kind of aggregation the platform applies.
 	AggregationType types.MeasurementAggregationType `url:"aggregationType,omitempty"`
 
+	// Series are the series to return, as "fragment.series" (for example
+	// "c8y_Temperature.T").
 	Series []string `url:"series,omitempty"`
 
+	// Revert returns the newest values first when true.
 	Revert bool `url:"revert,omitempty"`
 }
 

@@ -115,6 +115,26 @@ Part 8a of the change `openspec/changes/fake-server-fidelity` (round 8). It chan
 | A second subscription with the same name answered 201 | 409 |
 | A measurement collection was accepted whatever its items | 422 with `bulkRequest.failedIndex` for an item without `source.id`, `type` or `time` |
 
+### Names and types
+
+Part 8g of the change `openspec/changes/names-types-and-docs` (round 8).
+
+* **Breaking (import paths):** the four user role and group packages move, so that no two packages of the user tree have the same name. The `Client` fields and the method names do not change (`client.UserRoles.Users`, `client.UserGroups.Users`). The package docs of `userroles` and `usergroups` list which service assigns what.
+* Child lists (`childassets`, `childdevices`, `childadditions`): the godoc and the package docs say that each item is a reference with `ID()`, `Name()` and `Self()` set and no other fragments, and show how to read the full objects (`ManagedObjects.ListAll` with `Query: "bygroupid(<id>)"` or `IDs`). No type change. The live test `TestLive_ChildReferenceFields` checks the fields on the platform.
+* Added: `measurements.CreateManyOptions.Items`. Each item is built as `Measurements.Create` builds its body, and each distinct `Source` reference is resolved once. Setting `Items` and `Body` together fails before the request. The godoc of `CreateMany` says what a `*core.BatchError` means for a collection (`Applied` none: nothing written; unknown: read before you resend) and links `ManagedObjects.CreateBulk`. `ListSeriesOptions` has its doc.
+* The godoc of `ByName` of managed objects, agents, device groups, device profiles and smart groups says that a name resolves to the first match the platform returns, and how to check for duplicates. An opt-in strict lookup is on `docs/ROADMAP_AFTER_V2.md`.
+* **Breaking (log):** a dry run without a dry-run handler logs `DRY RUN` with `method` and `url` at Info. The redacted headers moved to a second line, `DRY RUN headers`, at Debug. The same applies to the dry-run report of a websocket connection. A client with a handler (go-c8y-cli) is not affected.
+* Tests: `client.UserRoles.Users` and the other fields have the types of the moved packages (one file imports them all without aliases); `Items` and `Body` send the same request; the source of two items is resolved once; both set fails without a request; an item without a type is a `*core.BatchError` with `Applied` none; two devices with one name resolve to the first; the dry-run log line at Info and Debug.
+
+| Before | After |
+|---|---|
+| `api/userroles/users` (`package users`) | `api/userroles/roleusers` (`package roleusers`) |
+| `api/userroles/usergroups` (`package usergroups`) | `api/userroles/rolegroups` (`package rolegroups`) |
+| `api/usergroups/users` (`package users`) | `api/usergroups/groupusers` (`package groupusers`) |
+| `api/userroles/inventory` (`package inventoryroles`) | `api/userroles/inventoryroles` (`package inventoryroles`) |
+| `CreateManyOptions{Body: map[string]any{"measurements": ...}}` built by hand | `CreateManyOptions{Items: []measurements.CreateOptions{...}}` (`Body` still works) |
+| Info log of a dry run without a handler had a `headers` attribute | Info has `method` and `url`; Debug has the `DRY RUN headers` line |
+
 ### Fixed
 
 * Fixed: `notification2.Service.RenewToken` took the lifetime of the old token in seconds as minutes, so a renewed token lived 60 times longer (a token of one hour became one of 60 hours) when `Options.ExpiresIn` was not set and the claims matched. It keeps the lifetime of the old token now. This changes the lifetime of renewed tokens; the platform takes whole minutes, so the value is rounded up and is one minute at the least. go-c8y-cli v3 always sets `ExpiresIn` (default 1440 minutes), so the CLI is not affected.

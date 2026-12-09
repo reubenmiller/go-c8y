@@ -1,8 +1,8 @@
-// Package users manages the users that belong to a user group: the member
+// Package groupusers manages the users that belong to a user group: the member
 // collection hanging off a group (/user/{tenant}/groups/{group}/users). It is
 // the group-side counterpart of the role reference services (UserRoles.Groups /
 // UserRoles.Users) and is wired on the client as UserGroups.Users.
-package users
+package groupusers
 
 import (
 	"context"

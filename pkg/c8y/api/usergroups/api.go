@@ -10,7 +10,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/membership"
@@ -37,7 +37,7 @@ func newService(s *httpcore.Service, r membership.Resolvers) *Service {
 	r.Group = func(ctx context.Context, tenant, ref string) (string, error) {
 		return svc.resolveID(ctx, tenant, ref, nil)
 	}
-	svc.Users = servicefactory.New1[*users.Service](s, r)
+	svc.Users = servicefactory.New1[*groupusers.Service](s, r)
 	return svc
 }
 
@@ -46,7 +46,7 @@ type Service struct {
 	svc       httpcore.Service
 	resolvers membership.Resolvers
 	// Users manages the users that belong to a group (group membership).
-	Users *users.Service
+	Users *groupusers.Service
 }
 
 // ListOptions to filter the groups by

@@ -78,11 +78,11 @@ github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificaterev
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/applicationplugins 83
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/ui/plugins 45
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups 63
-github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users 69
+github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers 69
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles 11
-github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventory 78
-github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups 69
-github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users 69
+github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles 78
+github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups 69
+github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers 69
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users 28
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser 61
 github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users/currentuser/totp 74
