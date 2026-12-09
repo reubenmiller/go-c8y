@@ -22,9 +22,9 @@ func ByID(id string) string { return id }
 // ByName returns a reference resolved by managed-object name.
 // Supports wildcard patterns using "*".
 //
-// The name is not unique on the platform. A reference by name resolves to the
-// first managed object the platform returns, with no error when two share the name. To
-// check for duplicates, list the matches with ListAll and count them.
+// Names are not unique in the inventory. A reference by name takes the first
+// managed object the platform returns, even if several match. To check, list
+// the matches with ListAll and count them.
 func ByName(name string) string { return "name:" + name }
 
 // ByExternalID returns a reference resolved by external ID.

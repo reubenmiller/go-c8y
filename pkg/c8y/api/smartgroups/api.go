@@ -61,9 +61,9 @@ func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by smart-group name (wildcards allowed).
 //
-// The name is not unique on the platform. A reference by name resolves to the
-// first smart group the platform returns, with no error when two share the name. To
-// check for duplicates, list the matches with ListAll and count them.
+// Smart groups can have equal names. The reference takes the first smart
+// group the platform returns and does not fail. To find duplicates, run
+// ListAll for the name and count.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters smart groups. The Query field is the fully-built inventory
