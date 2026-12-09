@@ -1,7 +1,7 @@
 # fake-server-fidelity Specification
 
 ## Purpose
-TBD - created by archiving change fake-server-fidelity. Update Purpose after archive.
+What the in-memory fake server (`internal/pkg/fakeserver`, binary `c8y-fakeserver`) does like the platform, so that offline tests and new users see platform behavior: Notification 2.0 delivery, group sources, child reference names, stored memberships and roles, and collection validation. Applied by the archived change fake-server-fidelity (round 8, PR 8a).
 ## Requirements
 ### Requirement: Notification 2.0 messages are delivered
 The fake server SHALL send a Notification 2.0 frame to every connected consumer whose subscription matches a created, updated or deleted alarm, event, measurement, operation or managed object: a subscription in the `tenant` context whose API filter holds the API or `*`, or a subscription in the `mo` context for the source of the item whose API filter matches. A message SHALL stay queued for the subscriber until it is acknowledged, and SHALL be sent again when the consumer connects again. Tokens SHALL be signed, and a second subscription with the same name, context and source SHALL fail with 409.

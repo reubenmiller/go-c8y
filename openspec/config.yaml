@@ -49,13 +49,14 @@ context: |
   4. docs-testing-and-auth (additive, landed last): auth constructors, TESTING.md, the request template, godoc rules, Examples, docs/maintainers. PRs 7g and 7h (SDK only).
   Open questions Q1 to Q4 were answered on 2026-12-08 ("Yes, use defaults"); the answers are in docs/ROADMAP_AFTER_V2.md.
 
-  Round 8 (usability test findings, 2026-12-09), in this order:
+  Round 8 (usability test findings, 2026-12-09; done and archived 2026-12-09), in this order:
   1. fake-server-fidelity (test infrastructure, no public API): Notification 2.0 delivery, signed tokens, withSourceAssets, child reference names, stored memberships and roles, measurement batch errors. PR 8a (SDK; CLI test PR only if needed).
   2. paging-and-composite-correctness (breaking behavior): the time keyset order of measurements and operations (live probe), get-or-create reads in a dry run and creates only on not found, Devices.Create marker (Q2), IgnoreConflict, alarm count filters, retry cause, batch retries, pipeline contract (Q4). PRs 8b, 8c, 8d (SDK + CLI) and 8e (SDK only).
   3. streams-and-microservice (breaking for SubscribeNotifications): Notification 2.0 re-exports and state callback, subscription creation and rejection in the microservice helper, health checks. PR 8f (SDK, CLI check only).
   4. names-types-and-docs (breaking import paths, lands last): package moves (Q3), child list docs (Q1), typed measurement collections, ambiguity docs, the dry-run log, the wider doc gate (Q5 for typed user bodies). PRs 8g (SDK + CLI) and 8h (SDK only), then 8z: re-run the five usability apps.
-  Open questions Q1 to Q5 are in the proposals; tasks that depend on one are marked.
-  Remaining before v2.0.0: round 8, then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
+  Open questions Q1 to Q5 were answered on 2026-12-09 ("Yes, use defaults": Q1 (b), Q2 (a), Q3 (a), Q4 (a), Q5 (a)); the answers are in docs/ROADMAP_AFTER_V2.md.
+  Task 8z re-ran the five apps (scores 8, 8, 8, 8, 8 against the adjusted 6, 7, 6, 5, 6 of round 8; see prepare-v2-release task 4.4). Nothing new blocks v2.0.0, so there is no round 9; the new items are on docs/ROADMAP_AFTER_V2.md.
+  Remaining before v2.0.0: prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:
