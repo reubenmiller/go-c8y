@@ -16,11 +16,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/trustedcertificates/certificaterevocationlist"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -176,6 +179,12 @@ func TestUploadRetry_OtherUploads(t *testing.T) {
 		"microservice binary": func(c *Client, path string) error {
 			return c.Microservices.Upload(context.Background(), "1", microservices.UploadOptions{FilePath: path}).Err
 		},
+		"application binary": func(c *Client, path string) error {
+			return c.Applications.Upload(context.Background(), "1", applications.UploadOptions{FilePath: path}).Err
+		},
+		"certificate revocation list": func(c *Client, path string) error {
+			return c.TrustedCertificates.RevocationList.AddFile(context.Background(), certificaterevocationlist.AddFileOptions{FilePath: path}).Err
+		},
 		"application version": func(c *Client, path string) error {
 			return c.Applications.Versions.Create(context.Background(), "1", versions.CreateOptions{
 				File: core.UploadFileOptions{FilePath: path},
@@ -190,6 +199,17 @@ func TestUploadRetry_OtherUploads(t *testing.T) {
 			assertSameParts(t, srv.sent(), bigContent)
 		})
 	}
+}
+
+// The certificate chain of a verification is sent again.
+func TestUploadRetry_VerifyChain(t *testing.T) {
+	srv := newUploadServer(t)
+	client := uploadClient(t, srv, false)
+	result := client.TrustedCertificates.VerifyChain(context.Background(), trustedcertificates.VerifyChainOptions{
+		Chain: []byte(bigContent), Tenant: "t1",
+	})
+	require.NoError(t, result.Err)
+	assertSameParts(t, srv.sent(), bigContent)
 }
 
 // A raw request with form data is sent again, and a form reader which cannot
@@ -224,17 +244,34 @@ func TestUploadRetry_RawRequestFormData(t *testing.T) {
 	})
 }
 
-// The new content of a binary (a PUT with the file as the body) is sent again
-// after a 429, also when progress is reported.
+// The new content of a binary or of an event binary (a PUT with the file as
+// the body) is sent again after a 429, also when progress is reported. A
+// *bytes.Reader body keeps its Content-Length on both attempts.
 func TestUploadRetry_BinariesUpdate(t *testing.T) {
-	for name, withProgress := range map[string]bool{"file path": false, "file path and progress": true} {
+	updates := map[string]func(c *Client, path string) error{
+		"file path": func(c *Client, path string) error {
+			return c.Binaries.Update(context.Background(), "1", binaries.UpdateOptions{FilePath: path}).Err
+		},
+		"file path and progress": func(c *Client, path string) error {
+			return c.Binaries.Update(context.Background(), "1", binaries.UpdateOptions{FilePath: path, Progress: func(int64, int64) {}}).Err
+		},
+		"bytes reader": func(c *Client, _ string) error {
+			return c.Binaries.Update(context.Background(), "1", binaries.UpdateOptions{Reader: bytes.NewReader([]byte(bigContent))}).Err
+		},
+		"event binary file path": func(c *Client, path string) error {
+			return c.Events.Binaries.Update(context.Background(), "1", eventbinaries.UpdateOptions{FilePath: path}).Err
+		},
+	}
+	for name, update := range updates {
 		t.Run(name, func(t *testing.T) {
 			var mu sync.Mutex
 			var bodies []string
+			var lengths []int64
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				b, _ := io.ReadAll(r.Body)
 				mu.Lock()
 				bodies = append(bodies, string(b))
+				lengths = append(lengths, r.ContentLength)
 				n := len(bodies)
 				mu.Unlock()
 				w.Header().Set("Content-Type", "application/json")
@@ -248,15 +285,14 @@ func TestUploadRetry_BinariesUpdate(t *testing.T) {
 			}))
 			t.Cleanup(srv.Close)
 			client := batchTestClient(srv.URL, &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: time.Millisecond})
-			opt := binaries.UpdateOptions{FilePath: writeUploadFile(t)}
-			if withProgress {
-				opt.Progress = func(int64, int64) {}
-			}
-			result := client.Binaries.Update(context.Background(), "1", opt)
-			require.NoError(t, result.Err)
+			require.NoError(t, update(client, writeUploadFile(t)))
 			require.Len(t, bodies, 2)
 			assert.Equal(t, bigContent, bodies[0])
 			assert.Equal(t, bigContent, bodies[1])
+			if name == "bytes reader" {
+				// The HTTP client sets the length of a *bytes.Reader body
+				assert.Equal(t, []int64{int64(len(bigContent)), int64(len(bigContent))}, lengths)
+			}
 		})
 	}
 }

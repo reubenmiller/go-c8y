@@ -57,6 +57,8 @@ func (u *UploadState) Close() {
 //   - a reader with Seek is not closed by the HTTP client between the attempts
 //     (Close of the state closes it), and its content type is detected once,
 //     not on every attempt
+//   - a file path of a pipe or a device cannot be read again: the request is
+//     sent once, as for a reader without Seek
 //   - a reader as the request body (the new content of a binary) is handled
 //     the same way
 //   - a plain form field gets an empty reader, which the HTTP client wants to
@@ -78,8 +80,13 @@ func PrepareUpload(req *resty.Request) *UploadState {
 			}
 		case mf.Reader == nil && mf.FilePath != "":
 			st, err := os.Stat(mf.FilePath)
-			if err != nil || !st.Mode().IsRegular() {
+			if err != nil {
 				// The HTTP client reports the file when the request is sent
+				continue
+			}
+			if !st.Mode().IsRegular() {
+				// A pipe or a device (such as /dev/stdin) cannot be read again
+				state.OneShot = true
 				continue
 			}
 			rf := &reopenFile{path: mf.FilePath}
@@ -100,10 +107,7 @@ func PrepareUpload(req *resty.Request) *UploadState {
 					mf.FileSize = n
 				}
 			}
-			if c, ok := mf.Reader.(io.Closer); ok {
-				state.closers = append(state.closers, c)
-			}
-			mf.Reader = seekOnly{rs}
+			mf.Reader = state.keepOpen(rs)
 		default:
 			continue
 		}
@@ -120,10 +124,7 @@ func PrepareUpload(req *resty.Request) *UploadState {
 	if body, ok := req.Body.(io.Reader); ok {
 		if _, isBuffer := body.(*bytes.Buffer); !isBuffer {
 			if rs, ok := body.(io.ReadSeeker); ok {
-				if c, ok := body.(io.Closer); ok {
-					state.closers = append(state.closers, c)
-				}
-				req.Body = seekOnly{rs}
+				req.Body = state.keepOpen(rs)
 			} else {
 				state.OneShot = true
 			}
@@ -133,6 +134,20 @@ func PrepareUpload(req *resty.Request) *UploadState {
 		req.SetRetryCount(0)
 	}
 	return state
+}
+
+// keepOpen returns a reader which the HTTP client does not close after an
+// attempt, as the next one must read it again. A reader with Close is wrapped
+// to hide it and is closed by Close of the state. Any other reader is returned
+// as it is, so the HTTP client still sees its type (the Content-Length of a
+// *bytes.Reader or *strings.Reader body is set from it).
+func (u *UploadState) keepOpen(rs io.ReadSeeker) io.ReadSeeker {
+	c, ok := rs.(io.Closer)
+	if !ok {
+		return rs
+	}
+	u.closers = append(u.closers, c)
+	return seekOnly{rs}
 }
 
 // seekOnly hides the Close method of a reader, so the HTTP client does not
