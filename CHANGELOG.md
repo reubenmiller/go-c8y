@@ -4,6 +4,23 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Pipeline contract
+
+Part 8e of the change `openspec/changes/paging-and-composite-correctness` (round 8). It changes `pkg/c8y/api/pipeline`. go-c8y-cli v3 does not import the package.
+
+* **Breaking** (changed behavior): `ForEach` and `Collect` return nil only when every item succeeded. A cancelled run returned the context error or nil before, whatever failed. The migration table below shows what to check.
+* After the context ends, the pipeline starts no new `fn` call and reads no new item from the source. Items that were running finish, and their results reach `OnError` and the `Stats` (they were dropped before).
+* Added `Options.OnSkipped(item any)` and `Stats.Skipped` for the items that were read but not started. `Stats.Total` includes them.
+* `OnProgress` is called once more after the last item with the final `Stats`.
+
+| Before | After |
+|---|---|
+| A run cancelled after some failures returned `context.Canceled` and hid the failures, or nil when the cancel came late | `errors.Join(ctx.Err(), *PipelineError)`: `errors.Is(err, context.Canceled)` and `errors.As(err, &pe)` both match |
+| `err == nil` could be true after a cancel | `err == nil` only when every item succeeded |
+| Results of items running at cancel were dropped | They go to `OnError` and `Stats` |
+| `OnProgress` was called once per item | Once per item and once more with the final `Stats` |
+| No way to see the items not started | `Options.OnSkipped` and `Stats.Skipped` |
+
 ### Fake server fidelity
 
 Part 8a of the change `openspec/changes/fake-server-fidelity` (round 8). It changes the in-memory fake server (`internal/pkg/fakeserver`, binary `c8y-fakeserver`) only. No exported Go API of the SDK changes and no request changes. The fake server behaves more like the platform now, so an offline test that relied on one of the old gaps changes its expectation (the table below). `docs/maintainers/FAKESERVER_COVERAGE.md` lists each behavior and what is still missing.
