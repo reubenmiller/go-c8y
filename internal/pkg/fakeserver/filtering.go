@@ -202,12 +202,12 @@ func docTime(doc json.RawMessage) (time.Time, bool) {
 type TimeOrder int
 
 const (
-	// OrderNewestFirst: newest first, revert=true gives oldest first (events).
+	// OrderNewestFirst is newest first, revert=true gives oldest first (events).
 	OrderNewestFirst TimeOrder = iota
-	// OrderOldestFirst: oldest first, revert=true gives newest first
+	// OrderOldestFirst is oldest first, revert=true gives newest first
 	// (measurements, operations).
 	OrderOldestFirst
-	// OrderNewestOnly: always newest first, revert is ignored (alarms).
+	// OrderNewestOnly is always newest first, revert is ignored (alarms).
 	OrderNewestOnly
 )
 
