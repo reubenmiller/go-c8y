@@ -25,11 +25,11 @@ No two public packages under pkg/c8y/api that a user of one service tree imports
 - **THEN** it compiles
 
 ### Requirement: Child lists say what their items hold
-The godoc of `List` and `ListAll` of `childassets`, `childdevices` and `childadditions` SHALL say that each item is a reference whose `ID()`, `Name()` and `Self()` are set and whose other fragments are not, and SHALL show how to read the full objects.
+The godoc of `List` and `ListAll` of `childassets`, `childdevices` and `childadditions` SHALL say that each item is a reference whose `ID()`, `Name()` and `Self()` are always set and whose other fragments are not guaranteed, and SHALL show how to read the full objects.
 
 #### Scenario: Live fields
 - **WHEN** the live test `TestLive_ChildReferenceFields` assigns a device with the fragment `c8y_Hardware` to a group and lists the child assets of the group
-- **THEN** the item has `ID()` and `Name()` of the device and no `c8y_Hardware` fragment
+- **THEN** the item has `ID()`, `Name()` and `Self()` of the device, the stored `c8y_Hardware` fragment is in the reference (the platform fills it), and the documented `bygroupid` query returns the full object
 
 ### Requirement: Measurement collections have typed items
 `measurements.CreateManyOptions` SHALL have `Items []CreateOptions`, each built as `Create` builds its body, next to `Body`. Setting both SHALL fail before the request. The godoc SHALL say what a `*core.BatchError` with each `Applied` value means for a collection.

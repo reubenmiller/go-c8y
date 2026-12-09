@@ -1,4 +1,4 @@
-// Package users lets you assign and unassign global roles of a user.
+// Package roleusers lets you assign and unassign global roles of a user.
 //
 // List returns one page: the Data of its result is the page as a JSON array, so
 // Data.ID() is empty. Read the page with Items() or Collect(), and use ListAll
@@ -8,10 +8,10 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.UserRoles.Users.List(ctx, "peterpi@example.com", users.ListOptions{})
+//	result := client.UserRoles.Users.List(ctx, "peterpi@example.com", roleusers.ListOptions{})
 //	fmt.Println(result.Err)
 //
 //	// the SDK sends {"role":{"self":"<self link of the role>"}}
-//	added := client.UserRoles.Users.AssignRole(ctx, "peterpi@example.com", "ROLE_ALARM_READ", users.AssignRoleOptions{})
+//	added := client.UserRoles.Users.AssignRole(ctx, "peterpi@example.com", "ROLE_ALARM_READ", roleusers.AssignRoleOptions{})
 //	fmt.Println(added.Err)
-package users
+package roleusers

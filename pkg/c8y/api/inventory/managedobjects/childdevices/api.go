@@ -50,11 +50,19 @@ type UnassignOptions = child.UnassignOptions
 type UnassignManyOptions = child.UnassignManyOptions
 
 // List the child devices of a parent.
+//
+// Each item is a reference: ID(), Name() and Self() are always set, and other
+// fragments are not guaranteed. See the package doc for how to read the full
+// objects.
 func (s *Service) List(ctx context.Context, parentID string, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.devices.List(ctx, parentID, child.ListOptions(opt))
 }
 
 // ListAll returns an iterator for all child devices of a parent.
+//
+// Each item is a reference: ID(), Name() and Self() are always set, and other
+// fragments are not guaranteed. See the package doc for how to read the full
+// objects.
 func (s *Service) ListAll(ctx context.Context, parentID string, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
 	return s.devices.ListAll(ctx, parentID, child.ListOptions(opt))
 }

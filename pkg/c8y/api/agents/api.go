@@ -60,6 +60,7 @@ func newService(s *httpcore.Service) *Service {
 func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by agent name (wildcards allowed).
+// With several matches the first agent the platform lists wins; count them with ListAll.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters agents. The Query field is the fully-built inventory

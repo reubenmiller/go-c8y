@@ -1,6 +1,6 @@
 // Package membership holds what the membership services share: the user group
-// members (usergroups/users) and the roles of users and groups
-// (userroles/users, userroles/usergroups). The services take the outer
+// members (usergroups/groupusers) and the roles of users and groups
+// (userroles/roleusers, userroles/rolegroups). The services take the outer
 // resource and the member as positional references, resolve them and build the
 // reference body, so that the callers do not have to.
 package membership

@@ -64,6 +64,7 @@ func newService(s *httpcore.Service) *Service {
 func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by group name (wildcards allowed).
+// With several matches the first group the platform lists wins; count them with ListAll.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters device groups. The Query field is the fully-built q

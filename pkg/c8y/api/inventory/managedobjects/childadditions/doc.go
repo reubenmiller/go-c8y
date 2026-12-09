@@ -5,6 +5,23 @@
 // Data.ID() is empty. Read the page with Items() or Collect(), and use ListAll
 // to read every page.
 //
+// Items are references, not full managed objects. ID(), Name() and Self() are
+// always set. The platform also puts the stored fragments of the child into
+// the reference (a live test finds c8y_Hardware there), but a reference can
+// hold less than the object: c8y_Availability was missing in a usability test.
+// Rely on no other fragment. To read the full objects, collect the IDs of the
+// references and list them with the IDs option of managedobjects.ListOptions:
+//
+//	ids := []string{}
+//	for ref, err := range client.ManagedObjects.ChildAdditions.ListAll(ctx, "12345", childadditions.ListOptions{}).Items() {
+//		if err != nil {
+//			break
+//		}
+//		ids = append(ids, ref.ID())
+//	}
+//	objects := client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{IDs: ids})
+//	_ = objects
+//
 // Reach it from a client with client.ManagedObjects.ChildAdditions.
 //
 // Example, with a client and ctx in scope:

@@ -1,4 +1,4 @@
-package users
+package groupusers
 
 import (
 	"context"

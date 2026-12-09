@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -223,8 +224,9 @@ func (c *Client) websocketHeader(ctx context.Context, opts WebsocketOptions) (ht
 //
 // Dry run: when [IsDryRun] is true for ctx nothing is connected. The upgrade
 // request is handed to the dry-run handler ([WithDryRunHandler]) or logged by
-// slog ("DRY RUN"), exactly like an HTTP request, with Authorization redacted
-// in the log, and a *[wsdial.DryRunError] is returned (errors.Is(err,
+// slog ("DRY RUN" at Info with the method and URL; the headers follow in a
+// Debug line), exactly like an HTTP request, with Authorization redacted in
+// the log, and a *[wsdial.DryRunError] is returned (errors.Is(err,
 // wsdial.ErrDryRun)) carrying that request. A "token" query parameter of the URL
 // (notification2) is redacted unless redaction is disabled.
 //
@@ -517,15 +519,22 @@ func (c *Client) reportWebsocketDryRun(ctx context.Context, req *http.Request) e
 	if handler := ctxhelpers.DryRunHandler(ctx); handler != nil {
 		handler(report)
 	} else {
-		headers := report.Header
-		if redact {
-			headers = redactSensitiveHeaders(report.Header)
-		}
-		c.Logger().Info("DRY RUN",
+		log := c.Logger()
+		log.Info("DRY RUN",
 			"method", report.Method,
 			"url", report.URL.String(),
-			"headers", headers,
 		)
+		if log.Enabled(ctx, slog.LevelDebug) {
+			headers := report.Header
+			if redact {
+				headers = redactSensitiveHeaders(report.Header)
+			}
+			log.Debug("DRY RUN headers",
+				"method", report.Method,
+				"url", report.URL.String(),
+				"headers", headers,
+			)
+		}
 	}
 	return &wsdial.DryRunError{Request: report}
 }

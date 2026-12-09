@@ -12,9 +12,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
-	inventoryroles "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventory"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/inventoryroles"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -34,8 +34,8 @@ const resultProperty = "roles"
 func newService(s *httpcore.Service, r membership.Resolvers) *Service {
 	svc := &Service{svc: *s}
 	r.Role = membership.FromResolveID(svc.ResolveID)
-	svc.Groups = servicefactory.New1[*usergroups.Service](s, r)
-	svc.Users = servicefactory.New1[*users.Service](s, r)
+	svc.Groups = servicefactory.New1[*rolegroups.Service](s, r)
+	svc.Users = servicefactory.New1[*roleusers.Service](s, r)
 	svc.Inventory = servicefactory.New[*inventoryroles.Service](s)
 	return svc
 }
@@ -43,8 +43,8 @@ func newService(s *httpcore.Service, r membership.Resolvers) *Service {
 // Service provides api to manage user roles
 type Service struct {
 	svc    httpcore.Service
-	Groups *usergroups.Service
-	Users  *users.Service
+	Groups *rolegroups.Service
+	Users  *roleusers.Service
 
 	// Inventory is the inventory roles sub-resource.
 	Inventory *inventoryroles.Service

@@ -55,7 +55,8 @@ type DryRunTransport struct {
 	Transport http.RoundTripper
 
 	// Logger receives the "DRY RUN" line of a request without a dry-run
-	// handler. nil uses slog.Default().
+	// handler: Info with the method and URL, and a Debug line with the
+	// (redacted) headers. nil uses slog.Default().
 	Logger *slog.Logger
 }
 
@@ -157,15 +158,22 @@ func (t *DryRunTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			// The handler may have read the body; rewind it for later inspection.
 			setRequestBody(req, reqBody)
 		} else {
-			headers := req.Header
-			if ctxhelpers.IsRedactHeaders(ctx) {
-				headers = redactSensitiveHeaders(req.Header)
-			}
-			t.logger().Info("DRY RUN",
+			log := t.logger()
+			log.Info("DRY RUN",
 				"method", req.Method,
 				"url", req.URL.String(),
-				"headers", headers,
 			)
+			if log.Enabled(ctx, slog.LevelDebug) {
+				headers := req.Header
+				if ctxhelpers.IsRedactHeaders(ctx) {
+					headers = redactSensitiveHeaders(req.Header)
+				}
+				log.Debug("DRY RUN headers",
+					"method", req.Method,
+					"url", req.URL.String(),
+					"headers", headers,
+				)
+			}
 		}
 	}
 

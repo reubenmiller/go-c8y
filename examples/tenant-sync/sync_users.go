@@ -8,9 +8,9 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
-	groupusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/users"
+	groupusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles"
-	rolegroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/usergroups"
+	rolegroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/rolegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"

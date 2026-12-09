@@ -62,6 +62,7 @@ func newService(s *httpcore.Service) *Service {
 func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by device-profile name (wildcards allowed).
+// With several matches the first profile the platform lists wins; count them with ListAll.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters device profiles. The Query field is the fully-built q

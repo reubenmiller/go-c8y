@@ -1,4 +1,4 @@
-package users
+package roleusers
 
 import (
 	"context"

@@ -233,10 +233,10 @@ func TestRemoteAccessDryRun(t *testing.T) {
 	assert.Len(t, handled, 3)
 	assert.Zero(t, srv.hits.Load(), "nothing is connected")
 
-	t.Run("without a handler the request is logged with redacted headers", func(t *testing.T) {
+	t.Run("without a handler the Debug line has redacted headers", func(t *testing.T) {
 		var logs bytes.Buffer
 		old := slog.Default()
-		slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+		slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 		defer slog.SetDefault(old)
 
 		ra := raClient(srv.URL, raBasicAuth(), false)

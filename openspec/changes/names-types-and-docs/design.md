@@ -83,3 +83,12 @@ type CreateManyOptions struct {
 ## Test strategy
 
 The scenarios of the spec deltas are tested offline: the moved packages build and `client.UserRoles.Users` has the type of `roleusers.Service`; `CreateMany` with `Items` sends the same body as `Body` with the same maps, both set fails before a request; a collection with a missing `type` gives a `*core.BatchError` with `Applied` none (fake of 8a); the dry-run log at Info has no `headers` attribute; the snippet gate fails on a planted `slices.Values` block in a test fixture. `TestLive_ChildReferenceFields` runs in the PR's test-live job.
+
+## Implementation note (8g)
+
+- The "which service assigns what" table of D1 is a bullet list in the package docs, not a table: a tab-indented block in a package doc is a code block for the snippet check (and for gofmt).
+- `Items` is tagged `url:"-"` like `Body`, so `TestServiceShape` gets one exemption for `measurements.CreateManyOptions.Items` (a body value, not an identity).
+- `CreateMany` builds each item with `bodydoc.Apply` and leaves `source.id` as given; the existing `resolveListSources` then resolves each distinct reference once, for `Items` and `Body` alike.
+- The Debug line of D5 is `DRY RUN headers` (method, URL and the redacted headers). It is built only when the logger is enabled at Debug.
+- D2 said that the other fragments are not set. The first live run of `TestLive_ChildReferenceFields` showed that the platform returns the stored fragments of the child (`c8y_Hardware`) in the reference. The docs now say that `ID()`, `Name()` and `Self()` are always set and that other fragments are not guaranteed (`c8y_Availability` was missing in the usability test); the recipe to read the full objects stays. The requirement and the live scenario in specs/public-surface/spec.md say the same (review of PR 8g).
+- An item of `CreateManyOptions.Items` with only a raw `Body` (`[]byte` or `string`, no typed field) is sent as that JSON. `bodydoc.Apply` returns such a body as it is, and `json.Marshal` would have sent a `[]byte` as a base64 string (review of PR 8g).

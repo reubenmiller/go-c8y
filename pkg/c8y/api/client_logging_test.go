@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/stretchr/testify/assert"
@@ -89,4 +90,34 @@ func TestClientDryRunLogsThroughOptionsLogger(t *testing.T) {
 	require.NoError(t, result.Err)
 	assert.Contains(t, own.String(), "DRY RUN")
 	assert.Empty(t, global.String())
+}
+
+// The DRY RUN line of a request without a handler is short: method and URL at
+// Info. The redacted headers are a separate Debug line.
+func TestDryRunLogLineHasNoHeadersAtInfo(t *testing.T) {
+	newClient := func(level slog.Level) (*Client, *bytes.Buffer) {
+		var buf bytes.Buffer
+		return mustNewClient(ClientOptions{
+			BaseURL: "https://example.invalid",
+			Auth:    authentication.AuthOptions{Username: "u", Password: "secret", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
+			Logger:  slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: level})),
+		}), &buf
+	}
+	ctx := WithDryRun(context.Background(), true)
+	body := alarms.CreateOptions{Body: map[string]any{"type": "t", "text": "x", "severity": "MINOR", "source": map[string]any{"id": "1"}, "time": "2024-01-01T00:00:00Z"}}
+
+	client, buf := newClient(slog.LevelInfo)
+	require.NoError(t, client.Alarms.Create(ctx, body).Err)
+	out := buf.String()
+	assert.Equal(t, 1, strings.Count(out, "DRY RUN"), "log: %s", out)
+	assert.Contains(t, out, "method=POST")
+	assert.Contains(t, out, "url=")
+	assert.NotContains(t, out, "headers")
+
+	client, buf = newClient(slog.LevelDebug)
+	require.NoError(t, client.Alarms.Create(ctx, body).Err)
+	out = buf.String()
+	assert.Contains(t, out, "DRY RUN headers")
+	assert.Contains(t, out, "headers")
+	assert.Contains(t, out, "REDACTED")
 }

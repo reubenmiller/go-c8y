@@ -470,10 +470,28 @@ func TestWebsocketDryRun(t *testing.T) {
 		assert.Zero(t, srv.hits.Load(), "nothing is connected")
 	})
 
-	t.Run("without a handler the request is logged with redacted headers", func(t *testing.T) {
+	t.Run("without a handler the Info line has no headers", func(t *testing.T) {
 		var buf bytes.Buffer
 		old := slog.Default()
 		slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+		defer slog.SetDefault(old)
+
+		_, resp, err := client.DialWebsocket(WithDryRun(context.Background(), true), srv.URL+"/service/remoteaccess/x", nil)
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		require.True(t, errors.Is(err, wsdial.ErrDryRun))
+		out := buf.String()
+		assert.Contains(t, out, "DRY RUN")
+		assert.Contains(t, out, "method=GET")
+		assert.NotContains(t, out, "headers")
+		assert.Zero(t, srv.hits.Load())
+	})
+
+	t.Run("without a handler the Debug line has the redacted headers", func(t *testing.T) {
+		var buf bytes.Buffer
+		old := slog.Default()
+		slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
 		defer slog.SetDefault(old)
 
 		_, _, err := client.DialWebsocket(WithDryRun(context.Background(), true), srv.URL+"/service/remoteaccess/x", nil)
