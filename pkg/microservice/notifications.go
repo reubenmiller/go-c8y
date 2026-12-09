@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sync/atomic"
+	"sync"
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -83,21 +83,32 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 	if client.Options.Subscription == "" && opts.Subscription != nil {
 		client.Options.Subscription = opts.Subscription.Subscription
 	}
-	// rejectedReported tells whether the client reported StateRejected for the
-	// connection of this round; the helper reports it itself when the failure
-	// came before a client existed.
-	var rejectedReported atomic.Bool
-	userCallback := client.ConnectionOptions.OnStateChange
-	client.ConnectionOptions.OnStateChange = func(state notification2.State, err error) {
+	// report delivers a state to opts.OnStateChange. The client and the helper
+	// both report, so the calls are serialized with stateMu, and
+	// rejectedReported (guarded by stateMu) keeps StateRejected to one call per
+	// round: the helper reports it itself when the failure came before a client
+	// existed.
+	var stateMu sync.Mutex
+	rejectedReported := false
+	report := func(state notification2.State, err error) {
+		stateMu.Lock()
+		defer stateMu.Unlock()
 		if state == notification2.StateRejected {
-			rejectedReported.Store(true)
-		}
-		if userCallback != nil {
-			userCallback(state, err)
+			if rejectedReported {
+				return
+			}
+			rejectedReported = true
 		}
 		if opts.OnStateChange != nil {
 			opts.OnStateChange(tenant, state, err)
 		}
+	}
+	userCallback := client.ConnectionOptions.OnStateChange
+	client.ConnectionOptions.OnStateChange = func(state notification2.State, err error) {
+		if userCallback != nil {
+			userCallback(state, err)
+		}
+		report(state, err)
 	}
 
 	createSubscription := opts.Subscription != nil
@@ -113,7 +124,9 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 			createSubscription = false
 		}
 
-		rejectedReported.Store(false)
+		stateMu.Lock()
+		rejectedReported = false
+		stateMu.Unlock()
 		var rejection error
 		res := m.Client.Notification2.SubscribeStream(tenantCtx, notification2api.SubscribeStreamOptions{ClientOptions: client})
 		if res.Err != nil {
@@ -157,9 +170,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 		}
 
 		if rejection != nil {
-			if !rejectedReported.Load() && opts.OnStateChange != nil {
-				opts.OnStateChange(tenant, notification2.StateRejected, rejection)
-			}
+			report(notification2.StateRejected, rejection)
 			if opts.Subscription == nil {
 				return fmt.Errorf("notification subscription of tenant %s: %w", tenant, rejection)
 			}

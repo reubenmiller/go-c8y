@@ -73,6 +73,7 @@ type NotificationOptions struct {
 - The fake server does not refuse a token or an upgrade for a deleted subscription. The tests delete the subscription through the REST API and refuse the consumer with `FailUpgrades` (403) or `FailTokens` (404), which is what the platform answers.
 - The helper reports `StateRejected` itself when the failure came before a client existed (a token request refused with 404, or a first upgrade refused); when the client reported it, the helper does not report it twice.
 - After a rejection with `Subscription` set, the helper waits its reconnect back-off before creating the subscription again, so a platform that keeps refusing is not hit in a tight loop.
+- Review fix: the client reports `StateRejected` before it closes itself, not after. Before, the stream (and the helper) could end before the callback ran, so the helper reported `StateRejected` a second time, at the same time as the client, or returned before the callback had run (D3 says it gets the state before the call returns). The helper now sends its own report and the reports of the client through one mutex, which also keeps `StateRejected` to one call per round. The offline tests use a slow callback and fail without the fix.
 
 ## Test strategy
 

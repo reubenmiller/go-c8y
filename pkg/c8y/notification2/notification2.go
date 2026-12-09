@@ -58,7 +58,9 @@ type ConnectionOptions struct {
 	// [StateReconnecting] with the cause when the connection dropped and the
 	// client will try again, [StateRejected] with the error that wraps
 	// [ErrSubscriptionRejected] when the platform rejected the subscription, and
-	// [StateClosed] after Close.
+	// [StateClosed] after Close. StateRejected is reported before the client
+	// stops, so it has been delivered when Done is closed (unless another
+	// callback was still running then).
 	//
 	// The calls are serialized and in order, but may come from different
 	// goroutines (the reader of the websocket, the reconnect loop, the goroutine
@@ -597,10 +599,12 @@ func (c *Client) reconnect(cause error) error {
 					c.rejected = err
 				}
 				c.mtx.Unlock()
-				_ = c.Close()
 				if rejected {
+					// Report before Close, so the callback has run when Done
+					// is closed and a stream on the client ends.
 					c.emit(StateRejected, err)
 				}
+				_ = c.Close()
 				return err
 			}
 			c.log().Warn("Failed to connect", "err", err)

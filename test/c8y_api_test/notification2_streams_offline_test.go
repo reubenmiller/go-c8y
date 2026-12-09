@@ -107,7 +107,8 @@ func TestNotification2Offline_StateDropAndReconnect(t *testing.T) {
 }
 
 // A rejected subscription reports reconnecting and then rejected, and the
-// stream ends with an error that matches both names.
+// stream ends with an error that matches both names. StateRejected is
+// delivered before the stream ends, even with a slow callback.
 func TestNotification2Offline_StateRejected(t *testing.T) {
 	if !testcore.IsOffline() {
 		t.Skip("offline-only test")
@@ -117,7 +118,14 @@ func TestNotification2Offline_StateRejected(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 	defer cancel()
 
-	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: recordedOptions(rec, "stateRejected")})
+	opts := recordedOptions(rec, "stateRejected")
+	opts.ConnectionOptions.OnStateChange = func(state notification2.State, err error) {
+		if state == notification2.StateRejected {
+			time.Sleep(200 * time.Millisecond)
+		}
+		rec.record(state, err)
+	}
+	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: opts})
 	require.NoError(t, res.Err)
 	defer res.Data.Close()
 	conn := srv.Notification2.WaitForConnection(3 * time.Second)
@@ -130,7 +138,7 @@ func TestNotification2Offline_StateRejected(t *testing.T) {
 	assert.ErrorIs(t, errs[0], notif.ErrSubscriptionRejected)
 	assert.ErrorIs(t, errs[0], notification2.ErrSubscriptionRejected)
 
-	require.Eventually(t, rec.has(notification2.StateConnected, notification2.StateReconnecting, notification2.StateRejected), time.Second, 10*time.Millisecond)
+	assert.True(t, rec.has(notification2.StateConnected, notification2.StateReconnecting, notification2.StateRejected)(), "reported before the stream ended, got %v", rec.snapshot())
 	assert.ErrorIs(t, rec.errOf(notification2.StateRejected), notif.ErrSubscriptionRejected)
 }
 
@@ -279,6 +287,9 @@ func TestNotification2Offline_HelperRejectedWithoutSubscription(t *testing.T) {
 		ClientOptions: notif.ClientOptions{Consumer: "rejConsumer", Options: notif.CreateTokenOptions{Subscription: "rejSub"}},
 		OnStateChange: func(tenant string, state notification2.State, _ error) {
 			assert.Equal(t, "t12345", tenant)
+			if state == notification2.StateRejected {
+				time.Sleep(200 * time.Millisecond) // a slow callback is still called once
+			}
 			mu.Lock()
 			states = append(states, state)
 			mu.Unlock()
