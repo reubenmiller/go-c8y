@@ -52,10 +52,13 @@ func orderIDs(oldestFirst []string, ascending bool) []string {
 }
 
 // TestTimeKeyset_OrderPerEntity checks D1 of paging-and-composite-correctness:
-// for each entity and each Revert value, the keyset walk at page size 5 yields
-// every id once, in the same order as the offset walk, and in the order of the
-// server (measurements and operations: revert=false is oldest first; events:
-// revert=false is newest first; alarms: always newest first).
+// for each entity, each Revert value, with and without dates, the keyset walk
+// at page size 5 yields every id once, in the same order as the offset walk,
+// and in the order of the platform. The platform honors revert only for a range
+// query (dateFrom or dateTo set). In a range query, measurements and operations
+// are oldest first with revert=false and events newest first; without a range
+// the default order applies (measurements and events newest first, operations
+// oldest first) and revert has no effect. Alarms are always newest first.
 func TestTimeKeyset_OrderPerEntity(t *testing.T) {
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	requireOffline(t, srv)
@@ -71,48 +74,70 @@ func TestTimeKeyset_OrderPerEntity(t *testing.T) {
 
 	keyset := pagination.PaginationOptions{PageSize: 5}
 	offset := pagination.PaginationOptions{PageSize: 2000, Strategy: pagination.StrategyOffset}
+	from, to := base.Add(-time.Hour), base.Add(time.Hour)
 
-	for _, revert := range []bool{false, true} {
-		t.Run(fmt.Sprintf("measurements revert=%v", revert), func(t *testing.T) {
-			got := measIDs(t, client.Measurements.ListAll(ctx, measurements.ListOptions{Source: "ko_meas", Revert: revert, PaginationOptions: keyset}))
-			ref := measIDs(t, client.Measurements.ListAll(ctx, measurements.ListOptions{Source: "ko_meas", Revert: revert, PaginationOptions: offset}))
-			require.NoError(t, checkComplete(got, measWant))
+	for _, dates := range []bool{false, true} {
+		var dFrom, dTo time.Time
+		if dates {
+			dFrom, dTo = from, to
+		}
+		for _, revert := range []bool{false, true} {
+			name := fmt.Sprintf("dates=%v revert=%v", dates, revert)
+			t.Run("measurements "+name, func(t *testing.T) {
+				opt := func(p pagination.PaginationOptions) measurements.ListOptions {
+					return measurements.ListOptions{Source: "ko_meas", Revert: revert, DateFrom: dFrom, DateTo: dTo, PaginationOptions: p}
+				}
+				got := measIDs(t, client.Measurements.ListAll(ctx, opt(keyset)))
+				ref := measIDs(t, client.Measurements.ListAll(ctx, opt(offset)))
+				require.NoError(t, checkComplete(got, measWant))
+				require.Len(t, got, 23)
+				require.Equal(t, ref, got)
+				require.Equal(t, orderIDs(measWant, dates && !revert), got)
+			})
+			t.Run("operations "+name, func(t *testing.T) {
+				idOf := func(o jsonmodels.Operation) string { return o.ID() }
+				opt := func(p pagination.PaginationOptions) operations.ListOptions {
+					return operations.ListOptions{Revert: revert, DateFrom: dFrom, DateTo: dTo, PaginationOptions: p}
+				}
+				got := collectIDs(t, client.Operations.ListAll(ctx, opt(keyset)), idOf)
+				ref := collectIDs(t, client.Operations.ListAll(ctx, opt(offset)), idOf)
+				require.NoError(t, checkComplete(got, opWant))
+				require.Len(t, got, 12)
+				require.Equal(t, ref, got)
+				require.Equal(t, orderIDs(opWant, !(dates && revert)), got)
+			})
+			t.Run("events "+name, func(t *testing.T) {
+				idOf := func(e jsonmodels.Event) string { return e.ID() }
+				opt := func(p pagination.PaginationOptions) events.ListOptions {
+					return events.ListOptions{Source: "ko_ev", Revert: revert, DateFrom: dFrom, DateTo: dTo, PaginationOptions: p}
+				}
+				got := collectIDs(t, client.Events.ListAll(ctx, opt(keyset)), idOf)
+				ref := collectIDs(t, client.Events.ListAll(ctx, opt(offset)), idOf)
+				require.NoError(t, checkComplete(got, evWant))
+				require.Len(t, got, 23)
+				require.Equal(t, ref, got)
+				require.Equal(t, orderIDs(evWant, dates && revert), got)
+			})
+		}
+		t.Run(fmt.Sprintf("alarms dates=%v", dates), func(t *testing.T) {
+			idOf := func(a jsonmodels.Alarm) string { return a.ID() }
+			opt := func(p pagination.PaginationOptions) alarms.ListOptions {
+				return alarms.ListOptions{Source: "ko_al", DateFrom: dFrom, DateTo: dTo, PaginationOptions: p}
+			}
+			got := collectIDs(t, client.Alarms.ListAll(ctx, opt(keyset)), idOf)
+			ref := collectIDs(t, client.Alarms.ListAll(ctx, opt(offset)), idOf)
+			require.NoError(t, checkComplete(got, alWant))
 			require.Len(t, got, 23)
 			require.Equal(t, ref, got)
-			require.Equal(t, orderIDs(measWant, !revert), got)
-		})
-		t.Run(fmt.Sprintf("operations revert=%v", revert), func(t *testing.T) {
-			idOf := func(o jsonmodels.Operation) string { return o.ID() }
-			got := collectIDs(t, client.Operations.ListAll(ctx, operations.ListOptions{Revert: revert, PaginationOptions: keyset}), idOf)
-			ref := collectIDs(t, client.Operations.ListAll(ctx, operations.ListOptions{Revert: revert, PaginationOptions: offset}), idOf)
-			require.NoError(t, checkComplete(got, opWant))
-			require.Len(t, got, 12)
-			require.Equal(t, ref, got)
-			require.Equal(t, orderIDs(opWant, !revert), got)
-		})
-		t.Run(fmt.Sprintf("events revert=%v", revert), func(t *testing.T) {
-			idOf := func(e jsonmodels.Event) string { return e.ID() }
-			got := collectIDs(t, client.Events.ListAll(ctx, events.ListOptions{Source: "ko_ev", Revert: revert, PaginationOptions: keyset}), idOf)
-			ref := collectIDs(t, client.Events.ListAll(ctx, events.ListOptions{Source: "ko_ev", Revert: revert, PaginationOptions: offset}), idOf)
-			require.NoError(t, checkComplete(got, evWant))
-			require.Len(t, got, 23)
-			require.Equal(t, ref, got)
-			require.Equal(t, orderIDs(evWant, revert), got)
+			require.Equal(t, orderIDs(alWant, false), got)
 		})
 	}
-	t.Run("alarms", func(t *testing.T) {
-		idOf := func(a jsonmodels.Alarm) string { return a.ID() }
-		got := collectIDs(t, client.Alarms.ListAll(ctx, alarms.ListOptions{Source: "ko_al", PaginationOptions: keyset}), idOf)
-		ref := collectIDs(t, client.Alarms.ListAll(ctx, alarms.ListOptions{Source: "ko_al", PaginationOptions: offset}), idOf)
-		require.NoError(t, checkComplete(got, alWant))
-		require.Len(t, got, 23)
-		require.Equal(t, ref, got)
-		require.Equal(t, orderIDs(alWant, false), got)
-	})
 }
 
 // TestTimeKeyset_FirstRequestUnchanged: the first request of a walk sends the
-// caller's revert value and no date bounds, as before the order fix.
+// caller's revert value and no date bounds. The next pages carry a date bound,
+// so the platform honors revert there; they send the value that keeps the
+// order of the first page (without a range, measurements come newest first).
 func TestTimeKeyset_FirstRequestUnchanged(t *testing.T) {
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	requireOffline(t, srv)
@@ -123,16 +148,19 @@ func TestTimeKeyset_FirstRequestUnchanged(t *testing.T) {
 		_ = measIDs(t, client.Measurements.ListAll(context.Background(), measurements.ListOptions{
 			Source: "ko_first", Revert: revert, PaginationOptions: pagination.PaginationOptions{PageSize: 3},
 		}))
-		var first url.Values
+		var queries []url.Values
 		for _, r := range srv.Requests() {
 			if r.Method == "GET" && r.Path == "/measurement/measurements" {
-				first, _ = url.ParseQuery(r.RawQuery)
-				break
+				q, _ := url.ParseQuery(r.RawQuery)
+				queries = append(queries, q)
 			}
 		}
-		require.NotNil(t, first)
+		require.GreaterOrEqual(t, len(queries), 2)
+		first, second := queries[0], queries[1]
 		require.Equal(t, strconv.FormatBool(revert), first.Get("revert"))
 		require.Empty(t, first.Get("dateFrom"))
 		require.Empty(t, first.Get("dateTo"))
+		require.NotEmpty(t, second.Get("dateTo"), "newest first: the cursor is dateTo")
+		require.Equal(t, "true", second.Get("revert"), "a range query is newest first with revert=true")
 	}
 }

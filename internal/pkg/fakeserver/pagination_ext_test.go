@@ -114,7 +114,7 @@ func TestOrderTimeItems_DefaultNewestFirstWithIDTiebreak(t *testing.T) {
 		map[string]any{"id": "4", "time": "2024-01-01T10:00:01Z"}, // dup of id 3
 	)
 	r := httptest.NewRequest("GET", "/x", nil)
-	got := ids(OrderTimeItems(r, items, OrderNewestFirst))
+	got := ids(OrderTimeItems(r, items, OrderEvent))
 	// time desc: 10:00:02 (id2), then 10:00:01 cluster newest-id-first (id4, id3), then 10:00:00 (id1)
 	want := []string{"2", "4", "3", "1"}
 	if !equalStrings(got, want) {
@@ -129,8 +129,8 @@ func TestOrderTimeItems_RevertOldestFirst(t *testing.T) {
 		map[string]any{"id": "3", "time": "2024-01-01T10:00:01Z"}, // dup
 		map[string]any{"id": "2", "time": "2024-01-01T10:00:02Z"},
 	)
-	r := httptest.NewRequest("GET", "/x?revert=true", nil)
-	got := ids(OrderTimeItems(r, items, OrderNewestFirst))
+	r := httptest.NewRequest("GET", "/x?revert=true&dateFrom=2000-01-01T00:00:00Z", nil)
+	got := ids(OrderTimeItems(r, items, OrderEvent))
 	// ascending: 10:00:00 (id1), 10:00:01 cluster oldest-id-first (id3, id4), 10:00:02 (id2)
 	want := []string{"1", "3", "4", "2"}
 	if !equalStrings(got, want) {
@@ -197,4 +197,50 @@ func equalStrings(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+// TestOrderTimeItems_PerEntity is the table of D1 of the change
+// paging-and-composite-correctness: the platform honors revert only for a range
+// query; alarms ignore it.
+func TestOrderTimeItems_PerEntity(t *testing.T) {
+	const asc, desc = "asc", "desc"
+	tests := []struct {
+		name  string
+		order TimeOrder
+		query string
+		want  string
+	}{
+		{"measurement no range", OrderMeasurement, "", desc},
+		{"measurement no range revert", OrderMeasurement, "revert=true", desc},
+		{"measurement range", OrderMeasurement, "dateTo=2100-01-01T00:00:00Z", asc},
+		{"measurement range revert", OrderMeasurement, "dateFrom=2000-01-01T00:00:00Z&revert=true", desc},
+		{"operation no range", OrderOperation, "", asc},
+		{"operation no range revert", OrderOperation, "revert=true", asc},
+		{"operation range", OrderOperation, "dateTo=2100-01-01T00:00:00Z", asc},
+		{"operation range revert", OrderOperation, "dateFrom=2000-01-01T00:00:00Z&revert=true", desc},
+		{"event no range", OrderEvent, "", desc},
+		{"event no range revert", OrderEvent, "revert=true", desc},
+		{"event range", OrderEvent, "dateTo=2100-01-01T00:00:00Z", desc},
+		{"event range revert", OrderEvent, "dateFrom=2000-01-01T00:00:00Z&revert=true", asc},
+		{"alarm", OrderAlarm, "", desc},
+		{"alarm range revert", OrderAlarm, "dateFrom=2000-01-01T00:00:00Z&revert=true", desc},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			items := docs(t,
+				map[string]any{"id": "2", "time": "2024-01-01T10:00:01Z"},
+				map[string]any{"id": "1", "time": "2024-01-01T10:00:00Z"},
+				map[string]any{"id": "3", "time": "2024-01-01T10:00:02Z"},
+			)
+			r := httptest.NewRequest("GET", "/x?"+tc.query, nil)
+			got := ids(OrderTimeItems(r, items, tc.order))
+			want := []string{"1", "2", "3"}
+			if tc.want == desc {
+				want = []string{"3", "2", "1"}
+			}
+			if !equalStrings(got, want) {
+				t.Fatalf("order = %v, want %v", got, want)
+			}
+		})
+	}
 }

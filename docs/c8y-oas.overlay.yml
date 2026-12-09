@@ -110,8 +110,8 @@ resources:
             doc: |-
               Revert sets the order of the results of a range query (with DateFrom or
               DateTo): true gives the newest measurements first, false the oldest first.
-              The parameter is always sent, also when false, so the default is the oldest
-              first (v1 behavior).
+              The parameter is always sent, also when false. Without DateFrom and DateTo
+              the platform ignores it and returns the newest measurements first.
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions
@@ -152,7 +152,7 @@ resources:
             type: string # ids are strings everywhere in the SDK
           revert:
             doc: |-
-              If you are using a range query (that is, at least one of the `dateFrom` or `dateTo` parameters is included in the request), then setting `revert=true` will sort the results by the newest operations first. With `revert=false` (the default) the oldest operations come first.
+              If you are using a range query (that is, at least one of the `dateFrom` or `dateTo` parameters is included in the request), then setting `revert=true` will sort the results by the newest operations first. With `revert=false` the oldest operations come first. Without a range query the platform ignores `revert` and returns the oldest first.
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions

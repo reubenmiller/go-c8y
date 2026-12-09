@@ -59,7 +59,7 @@ func (fs *FakeServer) handleEvents(w http.ResponseWriter, r *http.Request) {
 	// /event/events (collection)
 	switch r.Method {
 	case http.MethodGet:
-		items := OrderTimeItems(r, fs.FilterSourceItems(r, fs.Events.List()), OrderNewestFirst)
+		items := OrderTimeItems(r, fs.FilterSourceItems(r, fs.Events.List()), OrderEvent)
 		page := Paginate(r, items)
 		writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "events", page))
 

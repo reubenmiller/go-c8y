@@ -45,7 +45,7 @@ type ListOptions struct {
 	// The type of fragment that must be part of the operation.
 	FragmentType string `url:"fragmentType,omitempty"`
 
-	// If you are using a range query (that is, at least one of the `dateFrom` or `dateTo` parameters is included in the request), then setting `revert=true` will sort the results by the newest operations first. With `revert=false` (the default) the oldest operations come first.
+	// If you are using a range query (that is, at least one of the `dateFrom` or `dateTo` parameters is included in the request), then setting `revert=true` will sort the results by the newest operations first. With `revert=false` the oldest operations come first. Without a range query the platform ignores `revert` and returns the oldest first.
 	Revert bool `url:"revert,omitempty"`
 
 	// Status of the operation.

@@ -37,6 +37,17 @@
 - The fake server orders each entity as the table (filtering.go `OrderTimeItems` takes the default order per entity; alarms ignore `revert`). This lands in the same PR, so the SDK tests stay green.
 - A live test (`TestLive_TimeseriesKeysetOrder`, from the probe of PR #301) stays in test/c8y_api_test and runs in the PR's test-live job: for each entity and each `Revert`, the keyset walk at page size 5 yields the same ids in the same order as the offset walk. It also covers a measurement and an operation query with no `dateFrom` and no `dateTo`, which the probe did not check. If the platform orders those differently, the mapping of that case changes in the same PR.
 
+**Implementation note (8b, live test of PR #305).** The live test without dates showed that the platform honors `revert` only for a range query (`dateFrom` or `dateTo` set), as its doc says. Without a range, a collection comes in its default order and `revert` has no effect: measurements and events newest first, operations oldest first (in a range query the table above holds). So the mapping depends on the range:
+
+| Entity | No range: order | Range: `revert=false` | Range: `revert=true` | Keyset `Ascending` |
+|---|---|---|---|---|
+| measurements | newest first | oldest first | newest first | range: `!Revert`, no range: `false` |
+| operations | oldest first | oldest first | newest first | range: `!Revert`, no range: `true` |
+| events | newest first | newest first | oldest first | range: `Revert`, no range: `false` |
+| alarms | newest first | newest first | not supported | `false` |
+
+`pagination.NewTimeRequest` seeds the walk with this order, and `pagination.PageRevert` sends the caller's `Revert` on the first page (the request of today) and, on the pages after it (they carry a date bound, so `revert` is honored), the value that keeps the order of the first page. Events change too: a walk of events with `Revert: true` and no dates was wrong before. The fake server follows the same rules (`OrderTimeItems`, per entity, ranged or not).
+
 ### D2 Dry run reads references for real
 
 - A get-or-create reads for real in a dry run: the lookup (`ext:`, `name:`, `query:`, an id) and the read of the found object. Only the create is a dry-run request. `ResolutionContext` already does this for every resolver, so the lookup of the family `GetOrCreate` (internal/lookup/family.go:78, through the resolver) and of `repoitem.GetOrCreate` is real today. Their read of the found object is not: it is a dry-run GET, so the result is `Skipped` with `Meta["found"] == true` and an empty `Data` (probe). `managedobjects.GetOrCreate` (get_or_create.go:82-118 and :180-215), the family and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too.

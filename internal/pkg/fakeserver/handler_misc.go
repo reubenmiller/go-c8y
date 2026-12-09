@@ -67,7 +67,7 @@ func (fs *FakeServer) handleAuditRecords(w http.ResponseWriter, r *http.Request)
 
 	switch r.Method {
 	case http.MethodGet:
-		items := OrderTimeItems(r, FilterItems(r, fs.AuditRecords.List()), OrderNewestFirst)
+		items := OrderTimeItems(r, FilterItems(r, fs.AuditRecords.List()), OrderAlarm)
 		page := Paginate(r, items)
 		writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "auditRecords", page))
 

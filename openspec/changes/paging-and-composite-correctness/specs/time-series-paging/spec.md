@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The keyset walk follows the platform order
-`ListAll` of measurements, operations, events and alarms with the time keyset strategy SHALL yield every item that the offset walk with the same options yields, once each and in the same order. The keyset SHALL map the options to the order the platform returns: measurements and operations oldest first for `Revert == false` and newest first for `Revert == true`; events newest first for `Revert == false` and oldest first for `Revert == true`; alarms newest first. Every page SHALL carry the caller's `Revert` value (measurements always send `revert`; events and operations send it only when true), and the first request of a walk SHALL be the request that the same options sent before this change.
+`ListAll` of measurements, operations, events and alarms with the time keyset strategy SHALL yield every item that the offset walk with the same options yields, once each and in the same order. The platform honors `revert` only for a range query (`DateFrom` or `DateTo` set). The keyset SHALL map the options to the order the platform returns. In a range query: measurements and operations oldest first for `Revert == false` and newest first for `Revert == true`; events newest first for `Revert == false` and oldest first for `Revert == true`. Without a range: measurements and events newest first, operations oldest first, whatever `Revert` says. Alarms are always newest first. The first request of a walk SHALL be the request that the same options sent before this change (the caller's `Revert`); the pages after it carry a date bound, so they send the `revert` value that keeps the order of the first page.
 
 #### Scenario: Measurements oldest first
 - **WHEN** the fake server has 23 measurements of device 12 at distinct times and a caller iterates `client.Measurements.ListAll(ctx, measurements.ListOptions{Source: "12", DateFrom: from, DateTo: to, PaginationOptions: pagination.PaginationOptions{PageSize: 5}})`
@@ -10,6 +10,10 @@
 #### Scenario: Measurements newest first
 - **WHEN** the same walk sets `Revert: true`
 - **THEN** it yields the 23 measurements newest first, each id once, and every request has `revert=true`
+
+#### Scenario: Without dates
+- **WHEN** a caller iterates `client.Measurements.ListAll` without dates and `Revert: false`, page size 5
+- **THEN** it yields every measurement once, newest first (the platform ignores `revert` without a range); the first request has `revert=false` and no date, the next ones a `dateTo` and `revert=true`
 
 #### Scenario: Operations
 - **WHEN** the fake server has 12 operations of device 12 and a caller iterates `client.Operations.ListAll` with `DeviceID: "12"`, page size 5 and each `Revert` value
@@ -28,11 +32,11 @@
 - **THEN** for each entity and each `Revert` value the keyset walk and the offset walk yield the same ids in the same order
 
 ### Requirement: The fake server orders time series as the platform
-The fake server SHALL return measurements and operations oldest first unless `revert=true`, events newest first unless `revert=true`, and alarms newest first whatever `revert` says.
+The fake server SHALL honor `revert` only when the request has `dateFrom` or `dateTo`. In a range query it SHALL return measurements and operations oldest first unless `revert=true`, and events newest first unless `revert=true`. Without a range it SHALL return measurements and events newest first and operations oldest first. Alarms are newest first whatever `revert` says.
 
-#### Scenario: Default order of measurements
-- **WHEN** a test lists the measurements of device 12 with `pageSize=5` and no `revert`
-- **THEN** the fake server returns the five oldest measurements, oldest first
+#### Scenario: Order of measurements
+- **WHEN** a test lists the measurements of device 12 with `pageSize=5` and no `revert`, once with `dateTo` and once without
+- **THEN** the fake server returns the five oldest measurements, oldest first, with `dateTo`, and the five newest, newest first, without
 
 #### Scenario: Alarms ignore revert
 - **WHEN** a test lists alarms with `revert=true`
