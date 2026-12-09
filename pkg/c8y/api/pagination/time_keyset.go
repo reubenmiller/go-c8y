@@ -136,3 +136,39 @@ func docTimestamp(doc jsondoc.JSONDoc) time.Time {
 	}
 	return time.Time{}
 }
+
+// NewTimeRequest returns the seed request of a time keyset walk of an entity
+// whose list takes dateFrom, dateTo and revert.
+//
+// The platform honors revert only for a range query (dateFrom or dateTo set);
+// without a range, a collection comes in its default order. revertAscending is
+// the revert value that gives oldest first in a range query (false for
+// measurements and operations, true for events). defaultAscending is the order
+// without a range (false for measurements and events, true for operations).
+// The walk goes in the order the first page comes in, and its cursor sets the
+// date bound on the next pages.
+func NewTimeRequest(p PaginationOptions, from, to time.Time, revert, revertAscending, defaultAscending bool) PageRequest {
+	ascending := defaultAscending
+	if !from.IsZero() || !to.IsZero() {
+		ascending = revert == revertAscending
+	}
+	base := PageRequest{PaginationOptions: p, Ascending: ascending}
+	if ascending {
+		base.After = from
+	} else {
+		base.Before = to
+	}
+	return base
+}
+
+// PageRevert returns the revert value to send for a page of a time keyset
+// walk: the caller's value on the first page, so its request is the request
+// of the caller, and on the next pages (they carry a date bound, so revert is
+// honored) the value that keeps the walk's order. See [NewTimeRequest] for
+// revertAscending.
+func PageRevert(req PageRequest, caller, revertAscending bool) bool {
+	if req.After.IsZero() && req.Before.IsZero() {
+		return caller
+	}
+	return req.Ascending == revertAscending
+}

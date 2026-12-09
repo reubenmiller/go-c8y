@@ -197,14 +197,45 @@ func docTime(doc json.RawMessage) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// OrderTimeItems sorts time-series items the way Cumulocity does: newest first by
-// default, oldest first when revert=true. Items sharing a timestamp are ordered
-// by numeric id in the same direction, giving a stable, deterministic order at
-// page boundaries (real Cumulocity tie-breaks on id; the old reverse-insertion
-// behaviour was non-deterministic for duplicate timestamps). Sorts in place; the
-// caller passes a freshly built slice.
-func OrderTimeItems(r *http.Request, items []json.RawMessage) []json.RawMessage {
-	ascending := queryBool(r, "revert")
+// TimeOrder names the order rules of a time-series entity, as measured on the
+// platform (change paging-and-composite-correctness, D1). The platform honors
+// revert only for a range query (dateFrom or dateTo set). Without a range, the
+// collection comes in its default order and revert has no effect.
+type TimeOrder int
+
+const (
+	// OrderMeasurement is newest first without a range; in a range query oldest
+	// first, and newest first with revert=true.
+	OrderMeasurement TimeOrder = iota
+	// OrderOperation is oldest first without a range; in a range query oldest
+	// first, and newest first with revert=true.
+	OrderOperation
+	// OrderEvent is newest first without a range; in a range query newest first,
+	// and oldest first with revert=true. Audit records use it too: they take
+	// revert in a range query.
+	OrderEvent
+	// OrderAlarm is always newest first (there is no revert option).
+	OrderAlarm
+)
+
+// OrderTimeItems sorts time-series items the way Cumulocity does for the entity
+// (see TimeOrder). Items sharing a timestamp are ordered by numeric id in the
+// same direction, giving a stable, deterministic order at page boundaries (real
+// Cumulocity tie-breaks on id). Sorts in place; the caller passes a freshly
+// built slice.
+func OrderTimeItems(r *http.Request, items []json.RawMessage, order TimeOrder) []json.RawMessage {
+	q := r.URL.Query()
+	ranged := q.Get("dateFrom") != "" || q.Get("dateTo") != ""
+	revert := q.Get("revert") == "true"
+	var ascending bool
+	switch order {
+	case OrderMeasurement:
+		ascending = ranged && !revert
+	case OrderOperation:
+		ascending = !ranged || !revert
+	case OrderEvent:
+		ascending = ranged && revert
+	}
 	sort.SliceStable(items, func(i, j int) bool {
 		ti, _ := docTime(items[i])
 		tj, _ := docTime(items[j])
@@ -222,11 +253,6 @@ func OrderTimeItems(r *http.Request, items []json.RawMessage) []json.RawMessage 
 		return ii > ij
 	})
 	return items
-}
-
-// queryBool reads a boolean query parameter (true only for the literal "true").
-func queryBool(r *http.Request, key string) bool {
-	return r.URL.Query().Get(key) == "true"
 }
 
 // itemIDNum returns the document's numeric id, or 0 when absent/non-numeric.

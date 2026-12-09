@@ -4,6 +4,22 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Time series keyset order
+
+Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round 8). It fixes `ListAll` of measurements and operations with the default (keyset) strategy, which returned too few distinct items (5 of 23 measurements and 5 of 12 operations at page size 5 on the platform). The platform honors `revert` only for a range query (`dateFrom` or `dateTo` set). In a range query it sorts measurements and operations oldest first with `revert=false` and newest first with `revert=true`, events the other way round. Without a range, a collection comes in its default order (measurements and events newest first, operations oldest first) whatever `revert` says. Alarms are always newest first. `ListAll` assumed the events order for all of them.
+
+* **Breaking (behavior):** `measurements.Service.ListAll` and `operations.Service.ListAll` walk the pages in the order of the server (see above). A walk now returns every item once. `events.Service.ListAll` with `Revert: true` and no dates is fixed the same way. The first request of a walk is unchanged; the next pages send the `revert` value that keeps the order of the first page.
+* New: `pagination.NewTimeRequest` and `pagination.PageRevert`, the helpers of the three `ListAll` functions.
+* `pagination.PageRequest.Ascending` documents which `revert` value gives it for each entity. The `Revert` doc of operations says what `false` does.
+* Fake server: it orders each entity as the platform. It honors `revert` only with `dateFrom` or `dateTo`. In a range query measurements and operations are oldest first, events and audit records newest first, and `revert=true` turns that round. Without a range measurements, events and audit records are newest first and operations oldest first. Alarms are always newest first. An offline test that read operations newest first without `Revert`, or measurements newest first in a range query, changes its expectation.
+* Tests: a keyset walk against an offset walk for 23 measurements, 12 operations, 23 events and 23 alarms at page size 5 with each `Revert` value, and the live test `TestLive_TimeseriesKeysetOrder`, with and without dates.
+
+| Before | After |
+|---|---|
+| `measurements.ListAll` and `operations.ListAll` returned 5 distinct items of 23 or 12 (platform) | Every item once |
+| Fake server listed every entity newest first, oldest first with `revert=true` (also without a range, and for alarms) | The order of the platform per entity (see above) |
+| `events.ListAll` with `Revert: true` and no dates walked forward, then back (platform) | Newest first, every item once (the platform ignores `revert` without a range) |
+
 ### Streams and microservice
 
 Part 8f of the change `openspec/changes/streams-and-microservice` (round 8).

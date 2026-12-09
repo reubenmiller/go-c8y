@@ -29,8 +29,8 @@ type ListOptions struct {
 
 	// Revert sets the order of the results of a range query (with DateFrom or
 	// DateTo): true gives the newest measurements first, false the oldest first.
-	// The parameter is always sent, also when false, so the default is the oldest
-	// first (v1 behavior).
+	// The parameter is always sent, also when false. Without DateFrom and DateTo
+	// the platform ignores it and returns the newest measurements first.
 	Revert bool `url:"revert"`
 
 	// Source device to filter measurements by.
