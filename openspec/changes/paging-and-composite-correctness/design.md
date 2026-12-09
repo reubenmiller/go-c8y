@@ -48,6 +48,8 @@
 
 `pagination.NewTimeRequest` seeds the walk with this order, and `pagination.PageRevert` sends the caller's `Revert` on the first page (the request of today) and, on the pages after it (they carry a date bound, so `revert` is honored), the value that keeps the order of the first page. Events change too: a walk of events with `Revert: true` and no dates was wrong before. The fake server follows the same rules (`OrderTimeItems`, per entity, ranged or not).
 
+**Implementation note (8b review).** The fake server lists audit records in the order of events (`OrderEvent`): newest first, oldest first with `revert=true` in a range query. The platform takes `revert` for audit records in a range query (the `Revert` doc of `auditrecords.ListOptions`), so they do not use the alarm order, which ignores `revert`. Audit records have no keyset walk, so the SDK does not change.
+
 ### D2 Dry run reads references for real
 
 - A get-or-create reads for real in a dry run: the lookup (`ext:`, `name:`, `query:`, an id) and the read of the found object. Only the create is a dry-run request. `ResolutionContext` already does this for every resolver, so the lookup of the family `GetOrCreate` (internal/lookup/family.go:78, through the resolver) and of `repoitem.GetOrCreate` is real today. Their read of the found object is not: it is a dry-run GET, so the result is `Skipped` with `Meta["found"] == true` and an empty `Data` (probe). `managedobjects.GetOrCreate` (get_or_create.go:82-118 and :180-215), the family and `repoitem.GetOrCreate` read the found object through `ResolutionContext` too.

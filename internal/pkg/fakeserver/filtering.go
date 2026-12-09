@@ -211,7 +211,8 @@ const (
 	// first, and newest first with revert=true.
 	OrderOperation
 	// OrderEvent is newest first without a range; in a range query newest first,
-	// and oldest first with revert=true.
+	// and oldest first with revert=true. Audit records use it too: they take
+	// revert in a range query.
 	OrderEvent
 	// OrderAlarm is always newest first (there is no revert option).
 	OrderAlarm

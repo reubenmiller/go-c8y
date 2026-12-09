@@ -11,8 +11,8 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8b (CLI). Keyset parity (CLI PR 8b, size S)
 
-- [ ] 8b.7 Pin go-c8y to the 8b head; offline tests: `c8y measurements list --includeAll` and `c8y operations list --includeAll` over more than one page print every item once in the v2.59.0 order (oldest first, and newest first with `--revert`), and `--dry` shows the same first request as before; update expectations that encoded the old fake order
-- [ ] 8b.8 No entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md: the output matches v2.59.0 again. The PR body says so
+- [x] 8b.7 Pin go-c8y to the 8b head; offline tests: `c8y measurements list --includeAll` and `c8y operations list --includeAll` over more than one page print every item once in the v2.59.0 order (oldest first, and newest first with `--revert`), and `--dry` shows the same first request as before; update expectations that encoded the old fake order
+- [x] 8b.8 No entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md: the output matches v2.59.0 again. The PR body says so
 
 ## 8c. Composites, ignore helpers and filters (SDK PR 8c, size M)
 

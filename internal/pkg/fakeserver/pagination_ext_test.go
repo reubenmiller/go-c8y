@@ -2,6 +2,7 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 )
@@ -242,5 +243,54 @@ func TestOrderTimeItems_PerEntity(t *testing.T) {
 				t.Fatalf("order = %v, want %v", got, want)
 			}
 		})
+	}
+}
+
+// TestAuditRecords_RevertInRange: the platform takes revert for audit records
+// in a range query, so the fake lists them in the order of events (newest
+// first, oldest first with revert=true and a date bound), not in the alarm
+// order, which ignores revert.
+func TestAuditRecords_RevertInRange(t *testing.T) {
+	fs := New(t)
+	for _, d := range []map[string]any{
+		{"id": "2", "time": "2024-01-01T10:00:01Z", "type": "x"},
+		{"id": "1", "time": "2024-01-01T10:00:00Z", "type": "x"},
+		{"id": "3", "time": "2024-01-01T10:00:02Z", "type": "x"},
+	} {
+		b, err := json.Marshal(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fs.AuditRecords.CreateWithID(d["id"].(string), b)
+	}
+	tests := []struct {
+		query string
+		want  []string
+	}{
+		{"", []string{"3", "2", "1"}},
+		{"revert=true", []string{"3", "2", "1"}},
+		{"dateFrom=2000-01-01T00:00:00Z", []string{"3", "2", "1"}},
+		{"dateFrom=2000-01-01T00:00:00Z&revert=true", []string{"1", "2", "3"}},
+	}
+	for _, tc := range tests {
+		status, body := doRequest(t, fs, http.MethodGet, "/audit/auditRecords?pageSize=10&"+tc.query, "", jsonAccept)
+		if status != http.StatusOK {
+			t.Fatalf("%s: status=%d body=%s", tc.query, status, body)
+		}
+		var col struct {
+			AuditRecords []struct {
+				ID string `json:"id"`
+			} `json:"auditRecords"`
+		}
+		if err := json.Unmarshal([]byte(body), &col); err != nil {
+			t.Fatal(err)
+		}
+		got := make([]string, 0, len(col.AuditRecords))
+		for _, a := range col.AuditRecords {
+			got = append(got, a.ID)
+		}
+		if !equalStrings(got, tc.want) {
+			t.Errorf("%q: order = %v, want %v", tc.query, got, tc.want)
+		}
 	}
 }
