@@ -418,10 +418,12 @@ const defaultRetryAfterMax = 2 * time.Minute
 //   - POST and PATCH are retried only on 429 and on 503 with a Retry-After
 //     header, which say that the server did not process the request. With
 //     RetryNonIdempotent they follow the rule of GET.
-//   - Bulk requests (managed object bulk create and update, bulk registration,
-//     trusted certificates in bulk, measurements created as a list) follow the
-//     rule of a POST. A request whose error response names a batch item (see
-//     [core.BatchError]) is never retried, because some items may be written.
+//   - Bulk requests (managed object bulk create and update, trusted
+//     certificates in bulk, measurements created as a list) follow the rule of
+//     a POST, also the bulk update, which is a PUT. A request whose error
+//     response names a batch item (see [core.BatchError]) is never retried,
+//     because some items may be written. A bulk registration is a multipart
+//     request, which the client cannot send again: it is sent once.
 //   - 4xx responses other than 429 are never retried. A 401 renews an expired
 //     or revoked token and sends GET, HEAD, OPTIONS, PUT and DELETE requests
 //     again once; POST and PATCH are not sent again after a 401.

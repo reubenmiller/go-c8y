@@ -13,6 +13,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/retryrule"
 	resty "resty.dev/v3"
 )
 
@@ -46,7 +47,8 @@ var idempotentMethods = map[string]struct{}{
 //     header, unless nonIdempotent is true: they then follow the rule above.
 //   - A request whose error response carries a "bulkRequest" object (a batch
 //     request, see core.BatchError) is never retried: some items may be
-//     written. Other batch requests follow the rule of their method.
+//     written. Other batch requests follow the rule of a POST, also the bulk
+//     update of managed objects, which is a PUT (retryrule.BulkUpdate).
 //   - A 429 or 503 whose Retry-After is longer than retryAfterMax (when it is
 //     not negative) is not retried: the response is the result.
 func shouldRetry(res *resty.Response, err error, nonIdempotent bool, retryAfterMax time.Duration) bool {
@@ -68,6 +70,7 @@ func retryRule(res *resty.Response, err error, nonIdempotent bool, retryAfterMax
 		return false
 	}
 	_, idempotent := idempotentMethods[res.Request.Method]
+	idempotent = idempotent && !retryrule.BulkUpdate(res.Request.Method, res.Request.Header.Get("Content-Type"))
 	idempotent = idempotent || nonIdempotent
 
 	// No response: the request failed on the network.

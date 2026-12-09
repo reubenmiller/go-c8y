@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"runtime"
 	"sync/atomic"
 	"syscall"
@@ -12,6 +14,8 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/registration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/stretchr/testify/assert"
@@ -49,6 +53,81 @@ func TestBatchRetry_MeasurementCollectionAfter429(t *testing.T) {
 	require.NoError(t, result.Err)
 	assert.Equal(t, int32(2), hits.Load())
 	assert.Equal(t, 2, result.Attempts)
+}
+
+// throttleOnceServer answers the first request with 429 and Retry-After: 0,
+// and every other request with status. It counts the requests.
+func throttleOnceServer(t *testing.T, status int) (*httptest.Server, *atomic.Int32) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if hits.Add(1) == 1 {
+			w.Header().Set("Retry-After", "0")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = w.Write([]byte(`{"error":"general/tooManyRequests","message":"slow down"}`))
+			return
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &hits
+}
+
+// A bulk create and a bulk update are sent again after a 429.
+func TestBatchRetry_BulkAfter429(t *testing.T) {
+	srv, hits := throttleOnceServer(t, http.StatusOK)
+	client := batchTestClient(srv.URL, &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: time.Millisecond})
+
+	created := client.ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: []any{map[string]any{"name": "a"}}})
+	require.NoError(t, created.Err)
+	assert.Equal(t, int32(2), hits.Load())
+
+	hits.Store(0)
+	updated := client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
+	require.NoError(t, updated.Err)
+	assert.Equal(t, int32(2), hits.Load())
+}
+
+// The bulk update is a PUT, but it follows the rule of a POST: a plain 502 is
+// sent once without RetryNonIdempotent, and the result is not Retryable.
+func TestBatchRetry_BulkUpdateFollowsPostRule(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	t.Cleanup(srv.Close)
+	client := batchTestClient(srv.URL, &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: time.Millisecond})
+
+	result := client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
+	require.Error(t, result.Err)
+	assert.Equal(t, int32(1), hits.Load())
+	assert.False(t, result.Retryable)
+	assert.False(t, result.Idempotent)
+
+	// a PUT of one managed object keeps the rule of a PUT
+	hits.Store(0)
+	single := client.ManagedObjects.Update(context.Background(), "1", managedobjects.UpdateOptions{Body: map[string]any{"name": "a"}})
+	require.Error(t, single.Err)
+	assert.Equal(t, int32(3), hits.Load())
+}
+
+// A bulk registration is a multipart request, which the HTTP client cannot
+// send again: it is sent once and keeps the error of the response.
+func TestBatchRetry_BulkRegistrationSentOnce(t *testing.T) {
+	csv := filepath.Join(t.TempDir(), "devices.csv")
+	require.NoError(t, os.WriteFile(csv, []byte("ID;CREDENTIALS\n1;abcdefgh12\n"), 0o600))
+	srv, hits := throttleOnceServer(t, http.StatusCreated)
+	client := batchTestClient(srv.URL, &RetryOptions{Count: 2, WaitMin: time.Millisecond, WaitMax: time.Millisecond, RetryNonIdempotent: true})
+
+	result := client.Devices.Registration.CreateBulk(context.Background(), registration.CreateBulkOptions{FilePath: csv})
+	require.Error(t, result.Err)
+	assert.Equal(t, int32(1), hits.Load())
+	var apiErr core.Error
+	require.True(t, errors.As(result.Err, &apiErr), "%v", result.Err)
+	assert.Equal(t, http.StatusTooManyRequests, apiErr.StatusCode())
+	assert.True(t, result.Retryable)
 }
 
 // A bulk create answered with a bulkRequest error is never sent again, also

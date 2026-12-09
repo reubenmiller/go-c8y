@@ -329,6 +329,13 @@ func (s *Service) CreateBulk(ctx context.Context, opt CreateBulkOptions) op.Resu
 	return httpcore.Execute(ctx, s.createBulkB(core.UploadFileOptions(opt)), jsonmodels.NewBulkNewDeviceRequests)
 }
 
+// createBulkB builds the request of CreateBulk. A bulk registration is a
+// multipart request, which the HTTP client cannot send again. It closes the file of FilePath after the first
+// attempt and cannot rewind a form field or a reader without Seek, so a retry
+// would fail with a seek error instead of the error of the response. The two
+// builders below send the request once; a 429 or a 503 with Retry-After still
+// gives a Retryable result (design.md D8 of paging-and-composite-correctness,
+// implementation note).
 func (s *Service) createBulkB(opt core.UploadFileOptions) *httpcore.TryRequest {
 	// The endpoint takes only the file, without the "object" metadata part
 	// that binary uploads carry.
@@ -337,6 +344,7 @@ func (s *Service) createBulkB(opt core.UploadFileOptions) *httpcore.TryRequest {
 		SetMethod(resty.MethodPost).
 		SetMultipartFields(file).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
+		SetRetryCount(0). // a multipart request is sent once, see createBulkB
 		SetURL(apiBulkDeviceRequests)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
@@ -349,6 +357,7 @@ func (s *Service) createBulkFieldB(csv []byte) *httpcore.TryRequest {
 		SetMethod(resty.MethodPost).
 		SetMultipartFields(&resty.MultipartField{Name: "file", Values: []string{string(csv)}}).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
+		SetRetryCount(0). // a multipart request is sent once, see createBulkB
 		SetURL(apiBulkDeviceRequests)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

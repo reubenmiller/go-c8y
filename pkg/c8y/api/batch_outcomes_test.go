@@ -474,8 +474,8 @@ func Test_GetOrCreateByExternalID_FallbackOnOlderPlatform(t *testing.T) {
 
 // RetryNonIdempotent gives POST the rule of GET. A bulk request with a
 // bulkRequest error (some items may be written) is still sent once. One with a
-// plain gateway error follows the rule of its method: a POST is sent again with
-// RetryNonIdempotent (4 sends), a PUT always (design D8).
+// plain gateway error follows the rule of a POST, the bulk update (a PUT) too,
+// so it is sent again with RetryNonIdempotent (4 sends, design D8).
 func Test_BatchError_BulkNeverResentWithRetryNonIdempotent(t *testing.T) {
 	type outcome struct {
 		handler    func(r recorded, n int) (int, string)
