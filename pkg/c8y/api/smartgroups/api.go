@@ -60,10 +60,7 @@ func newService(s *httpcore.Service) *Service {
 func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by smart-group name (wildcards allowed).
-//
-// Smart groups can have equal names. The reference takes the first smart
-// group the platform returns and does not fail. To find duplicates, run
-// ListAll for the name and count.
+// With several matches the first smart group the platform lists wins; count them with ListAll.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters smart groups. The Query field is the fully-built inventory
