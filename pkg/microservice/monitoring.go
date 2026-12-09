@@ -1,6 +1,7 @@
 package microservice
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -37,8 +39,65 @@ func (m *Microservice) PrometheusHandler() http.Handler {
 	return promhttp.Handler()
 }
 
-// HealthHandler returns the health endpoint
-func (m *Microservice) HealthHandler(w http.ResponseWriter, _ *http.Request) {
+// healthCheckTimeout is how long one health check may run.
+const healthCheckTimeout = 5 * time.Second
+
+type healthCheck struct {
+	name  string
+	check func(context.Context) error
+}
+
+// AddHealthCheck registers a check which [Microservice.HealthHandler] runs on
+// every request, in the order the checks were added, each with the request
+// context and a timeout of 5 seconds. A check returns nil when the service is
+// healthy.
+//
+// Warning: the platform restarts a microservice whose liveness probe on
+// /health fails. A check which fails while the platform is unreachable can
+// make the platform restart a service which only needed to wait. Add a check
+// only for a state which a restart fixes, such as a lost Notification 2.0
+// subscription: feed it from the OnStateChange of [NotificationOptions] and
+// fail on notification2.StateRejected only.
+//
+//	var rejected atomic.Bool
+//	m.AddHealthCheck("notifications", func(context.Context) error {
+//		if rejected.Load() {
+//			return errors.New("subscription rejected")
+//		}
+//		return nil
+//	})
+func (m *Microservice) AddHealthCheck(name string, check func(ctx context.Context) error) {
+	m.healthMu.Lock()
+	m.healthChecks = append(m.healthChecks, healthCheck{name: name, check: check})
+	m.healthMu.Unlock()
+}
+
+// HealthHandler returns the health endpoint. It answers 200 with
+// {"status":"UP"} when every check added with [Microservice.AddHealthCheck]
+// passes (and when there is none), and 503 with {"status":"DOWN","details":
+// {"<name>":"<error text>"}} when a check fails. Beware that the platform
+// restarts a service whose /health is DOWN.
+func (m *Microservice) HealthHandler(w http.ResponseWriter, r *http.Request) {
+	m.healthMu.Lock()
+	checks := append([]healthCheck(nil), m.healthChecks...)
+	m.healthMu.Unlock()
+
+	details := map[string]any{}
+	for _, c := range checks {
+		ctx, cancel := context.WithTimeout(r.Context(), healthCheckTimeout)
+		err := c.check(ctx)
+		cancel()
+		if err != nil {
+			details[c.name] = err.Error()
+		}
+	}
+	if len(details) > 0 {
+		writeJSON(m.Client.Logger(), w, http.StatusServiceUnavailable, map[string]any{
+			"status":  "DOWN",
+			"details": details,
+		})
+		return
+	}
 	writeJSON(m.Client.Logger(), w, http.StatusOK, map[string]any{
 		"status": "UP",
 	})

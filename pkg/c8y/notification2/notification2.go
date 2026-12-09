@@ -52,6 +52,60 @@ type ConnectionOptions struct {
 	// dialer and without a connector): a connection made through a connector
 	// follows the connector, see api.WebsocketOptions.
 	InsecureSkipVerify bool
+
+	// OnStateChange, when set, is called at each change of the state of the
+	// connection: [StateConnected] after each successful upgrade,
+	// [StateReconnecting] with the cause when the connection dropped and the
+	// client will try again, [StateRejected] with the error that wraps
+	// [ErrSubscriptionRejected] when the platform rejected the subscription, and
+	// [StateClosed] after Close. StateRejected is reported before the client
+	// stops, so it has been delivered when Done is closed (unless another
+	// callback was still running then).
+	//
+	// The calls are serialized and in order, but may come from different
+	// goroutines (the reader of the websocket, the reconnect loop, the goroutine
+	// which calls Close). A callback which calls a method of the client, Close
+	// included, does not deadlock: the call it triggers runs after the callback
+	// returns. Return quickly. A slow callback delays the reconnect and the
+	// following callbacks, not the messages which the client already read.
+	OnStateChange func(state State, err error)
+}
+
+// State is the state of the connection of a notification client, see
+// [ConnectionOptions.OnStateChange].
+type State int
+
+const (
+	// StateConnected means the websocket is open (the first connect and each reconnect).
+	StateConnected State = iota + 1
+	// StateReconnecting means the connection dropped and the client will try again.
+	// The error of the callback is the cause.
+	StateReconnecting
+	// StateRejected means the platform rejected the subscription and the client
+	// stopped. The error wraps [ErrSubscriptionRejected].
+	StateRejected
+	// StateClosed means the caller closed the client.
+	StateClosed
+)
+
+// String returns the name of the state without the prefix, in lower case.
+func (s State) String() string {
+	switch s {
+	case StateConnected:
+		return "connected"
+	case StateReconnecting:
+		return "reconnecting"
+	case StateRejected:
+		return "rejected"
+	case StateClosed:
+		return "closed"
+	}
+	return fmt.Sprintf("State(%d)", int(s))
+}
+
+type stateEvent struct {
+	state State
+	err   error
 }
 
 // GetWriteDuration returns WriteWait, or 60 seconds when it is not set.
@@ -111,6 +165,37 @@ type Client struct {
 
 	// rejected is the error which stopped the client (see Err), guarded by mtx.
 	rejected error
+
+	// stateMu guards pending and emitting, see emit.
+	stateMu  sync.Mutex
+	pending  []stateEvent
+	emitting bool
+}
+
+// emit reports a state change to ConnectionOptions.OnStateChange. Events are
+// queued, and the goroutine which finds no emitter running delivers them in
+// order, so the callback never runs concurrently with itself and a callback
+// may call back into the client.
+func (c *Client) emit(state State, err error) {
+	if c.ConnectionOptions.OnStateChange == nil {
+		return
+	}
+	c.stateMu.Lock()
+	c.pending = append(c.pending, stateEvent{state, err})
+	if c.emitting {
+		c.stateMu.Unlock()
+		return
+	}
+	c.emitting = true
+	for len(c.pending) > 0 {
+		ev := c.pending[0]
+		c.pending = c.pending[1:]
+		c.stateMu.Unlock()
+		c.ConnectionOptions.OnStateChange(ev.state, ev.err)
+		c.stateMu.Lock()
+	}
+	c.emitting = false
+	c.stateMu.Unlock()
 }
 
 // ErrMissingDialer is returned by Connect when the client has no websocket dialer.
@@ -322,10 +407,16 @@ func (c *Client) IsConnected() bool {
 // Close closes the connection and stops all of the client's goroutines,
 // including reconnect attempts. It is safe to call more than once.
 func (c *Client) Close() error {
+	first := false
 	c.closeOnce.Do(func() {
+		first = true
 		close(c.done)
 	})
 	c.stopWorker()
+	if first && c.Err() == nil {
+		// not after a rejection, which reported StateRejected
+		c.emit(StateClosed, nil)
+	}
 	return nil
 }
 
@@ -474,8 +565,13 @@ func rejectedUpgrade(resp *http.Response, err error) error {
 	return err
 }
 
-func (c *Client) reconnect() error {
+// reconnect connects again until it succeeds, the client is closed or the
+// platform rejects the subscription. cause is why the connection dropped.
+func (c *Client) reconnect(cause error) error {
 	c.stopWorker()
+	if !c.isClosed() {
+		c.emit(StateReconnecting, cause)
+	}
 
 	connected := false
 	interval := MinimumRetryInterval
@@ -498,10 +594,16 @@ func (c *Client) reconnect() error {
 				}
 				c.log().Warn("Subscription rejected, giving up", "err", err)
 				c.mtx.Lock()
-				if !c.isClosed() {
+				rejected := !c.isClosed()
+				if rejected {
 					c.rejected = err
 				}
 				c.mtx.Unlock()
+				if rejected {
+					// Report before Close, so the callback has run when Done
+					// is closed and a stream on the client ends.
+					c.emit(StateRejected, err)
+				}
 				_ = c.Close()
 				return err
 			}
@@ -539,8 +641,6 @@ func (c *Client) connect(ctx context.Context) error {
 	}
 
 	c.mtx.Lock()
-	defer c.mtx.Unlock()
-
 	c.ws = ws
 	if c.ctx == nil {
 		c.ctx, c.cancel = context.WithCancel(context.Background())
@@ -548,7 +648,9 @@ func (c *Client) connect(ctx context.Context) error {
 		go c.worker()
 	}
 	c.connected = true
+	c.mtx.Unlock()
 
+	c.emit(StateConnected, nil)
 	return nil
 }
 
@@ -632,7 +734,7 @@ func (c *Client) writeHandler() {
 				c.writeMu.Unlock()
 				if err != nil {
 					c.log().Warn("Failed to send ping message to server", "err", err)
-					// go c.reconnect()
+					// go c.reconnect(err)
 					continue
 				}
 				c.log().Debug("Sent ping successfully")
@@ -694,7 +796,7 @@ func (c *Client) worker() {
 					c.log().Info("websocket error", "err", err)
 				}
 				if !c.isClosed() {
-					go c.reconnect()
+					go c.reconnect(err)
 				}
 				break
 			}

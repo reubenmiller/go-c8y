@@ -18,4 +18,41 @@
 //		SubscriptionFilter: notification2.SubscriptionFilter{APIs: []string{"alarms"}},
 //	})
 //	fmt.Println(created.Err)
+//
+// A stream whose subscription the platform rejected ends with an error for
+// which errors.Is(err, [ErrSubscriptionRejected]) is true, and a call on a
+// closed client returns [ErrClientClosed]. Both names and [Client] are the
+// ones of package pkg/c8y/notification2, so this package is the only import a
+// caller needs. To see the state of the connection (connected, reconnecting,
+// rejected, closed), set ConnectionOptions.OnStateChange in [ClientOptions].
+//
+// # One handler for both streams
+//
+// The messages of this package and of package api/realtime have the same two
+// methods, RealtimeAction and GetJSONDoc, so one handler takes a message of
+// either stream through a local interface:
+//
+//	type message interface {
+//		RealtimeAction() string
+//		GetJSONDoc() jsondoc.JSONDoc
+//	}
+//
+//	func handle(m message) {
+//		fmt.Println(m.RealtimeAction(), m.GetJSONDoc().Get("id"))
+//	}
+//
+//	func run(n *notification2.MessageStream, r *stream.Stream[realtime.StreamData[jsondoc.JSONDoc]]) {
+//		for m, err := range n.Items() {
+//			if err != nil {
+//				return
+//			}
+//			handle(m)
+//		}
+//		for m, err := range r.Items() {
+//			if err != nil {
+//				return
+//			}
+//			handle(m)
+//		}
+//	}
 package notification2
