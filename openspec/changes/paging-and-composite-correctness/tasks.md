@@ -32,10 +32,10 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8d. Retry cause and batch retries (SDK PR 8d, size S-M)
 
-- [ ] 8d.1 Keep the last attempt's error in the retry hook; when the context ends during a wait, return `fmt.Errorf("%w (last attempt: %w)", ctx.Err(), lastErr)` (design.md D7)
-- [ ] 8d.2 Drop `SetRetryCount(0)` from the five builders; a response with a `bulkRequest` body is never resent; `Retryable` of a batch is true only for 429 and 503 with `Retry-After` (design.md D8)
-- [ ] 8d.3 Offline tests: the closed-port timeout (both `errors.Is`), a measurement collection with 429 then 201, a bulk create with a `bulkRequest` 500 and `RetryNonIdempotent`, `Retryable` of a throttled batch
-- [ ] 8d.4 Docs: README retry table (batches follow the POST rule), docs/OBSERVABILITY.md (the error text after a timeout)
+- [x] 8d.1 Keep the last attempt's error in the retry hook; when the context ends during a wait, return `fmt.Errorf("%w (last attempt: %w)", ctx.Err(), lastErr)` (design.md D7)
+- [x] 8d.2 Drop `SetRetryCount(0)` from the five builders; a response with a `bulkRequest` body is never resent; `Retryable` of a batch is true only for 429 and 503 with `Retry-After` (design.md D8)
+- [x] 8d.3 Offline tests: the closed-port timeout (both `errors.Is`), a measurement collection with 429 then 201, a bulk create with a `bulkRequest` 500 and `RetryNonIdempotent`, `Retryable` of a throttled batch
+- [x] 8d.4 Docs: README retry table (batches follow the POST rule), docs/OBSERVABILITY.md (the error text after a timeout)
 
 ## 8d (CLI). createBulk retries and timeout (CLI PR 8d, size S)
 

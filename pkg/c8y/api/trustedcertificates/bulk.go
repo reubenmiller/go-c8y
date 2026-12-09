@@ -37,7 +37,6 @@ func (s *Service) createBulkB(opt CreateBulkOptions) *httpcore.TryRequest {
 		SetHeader("Content-Type", types.MimeTypeApplicationJSON).
 		SetBody(opt.Body).
 		SetPathParam(core.PathParamTenantID, opt.Tenant).
-		SetRetryCount(0). // a bulk request is never sent again
 		SetURL(apiTrustedCertificatesBulk)
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }

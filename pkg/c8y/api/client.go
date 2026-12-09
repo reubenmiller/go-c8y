@@ -419,9 +419,9 @@ const defaultRetryAfterMax = 2 * time.Minute
 //     header, which say that the server did not process the request. With
 //     RetryNonIdempotent they follow the rule of GET.
 //   - Bulk requests (managed object bulk create and update, bulk registration,
-//     trusted certificates in bulk, measurements created as a list) and any
-//     request whose error response names a batch item (see [core.BatchError])
-//     are never retried.
+//     trusted certificates in bulk, measurements created as a list) follow the
+//     rule of a POST. A request whose error response names a batch item (see
+//     [core.BatchError]) is never retried, because some items may be written.
 //   - 4xx responses other than 429 are never retried. A 401 renews an expired
 //     or revoked token and sends GET, HEAD, OPTIONS, PUT and DELETE requests
 //     again once; POST and PATCH are not sent again after a 401.
@@ -458,8 +458,10 @@ type RetryOptions struct {
 
 	// RetryNonIdempotent retries POST and PATCH requests like GET: on network
 	// errors, 429 and 5xx except 501. Set it only when a request which was sent
-	// twice does no harm, or when the caller can tell. Bulk requests are still
-	// never retried.
+	// twice does no harm, or when the caller can tell. Bulk requests follow the
+	// same rule, except that a response with a bulkRequest error is never
+	// retried. A measurement collection retried on a plain 500 may write
+	// duplicates.
 	RetryNonIdempotent bool
 
 	// CircuitBreaker configures the circuit breaker of the client. nil keeps it

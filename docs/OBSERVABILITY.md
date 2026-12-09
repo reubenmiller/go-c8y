@@ -81,6 +81,8 @@ With `ClientOptions.Debug` set, the client logs three records through its `Logge
 
 Headers with credentials are redacted unless you ask for them, see [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md).
 
+When the context of a call ends while the client waits before a retry (a deadline on a server which is down), the error keeps the failure which caused the retry: `context deadline exceeded (last attempt: dial tcp 127.0.0.1:8080: connect: connection refused)`. `errors.Is` matches `context.DeadlineExceeded` and the cause, so a log line can tell a slow server from a dead one.
+
 ## Pass a trace header
 
 To send a trace header on a call, set it in a request hook of the context. The hook runs just before each attempt, so a retry carries the header too.

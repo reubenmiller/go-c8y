@@ -472,15 +472,22 @@ func Test_GetOrCreateByExternalID_FallbackOnOlderPlatform(t *testing.T) {
 	assert.Len(t, ss.matching(http.MethodPost, "/identity/globalIds/42/externalIds"), 1)
 }
 
-// RetryNonIdempotent gives POST the rule of GET, but a bulk request is still
-// sent once: with the marker of a partial write, and with a plain gateway error.
+// RetryNonIdempotent gives POST the rule of GET. A bulk request with a
+// bulkRequest error (some items may be written) is still sent once. One with a
+// plain gateway error follows the rule of its method: a POST is sent again with
+// RetryNonIdempotent (4 sends), a PUT always (design D8).
 func Test_BatchError_BulkNeverResentWithRetryNonIdempotent(t *testing.T) {
-	for name, handler := range map[string]func(r recorded, n int) (int, string){
-		"bulkRequest error": func(r recorded, n int) (int, string) {
+	type outcome struct {
+		handler    func(r recorded, n int) (int, string)
+		post, puts int
+	}
+	for name, tc := range map[string]outcome{
+		"bulkRequest error": {func(r recorded, n int) (int, string) {
 			return 500, bulkErr("inventory/Internal Server Error", 1, "c8y_BatchId_abc")
-		},
-		"gateway error": func(r recorded, n int) (int, string) { return 502, `{}` },
+		}, 1, 1},
+		"gateway error": {func(r recorded, n int) (int, string) { return 502, `{}` }, 4, 4},
 	} {
+		handler := tc.handler
 		t.Run(name, func(t *testing.T) {
 			ss := newScriptServer(t, handler)
 			retry := fastRetry(3)
@@ -488,12 +495,12 @@ func Test_BatchError_BulkNeverResentWithRetryNonIdempotent(t *testing.T) {
 			client := newScriptClientRetry(ss, retry)
 			result := client.ManagedObjects.CreateBulk(context.Background(), managedobjects.CreateBulkOptions{Items: items(3)})
 			require.Error(t, result.Err)
-			assert.Len(t, ss.matching(http.MethodPost, moPath), 1)
-			assert.Equal(t, 1, result.Attempts)
+			assert.Len(t, ss.matching(http.MethodPost, moPath), tc.post)
+			assert.Equal(t, tc.post, result.Attempts)
 
 			result = client.ManagedObjects.UpdateBulk(context.Background(), managedobjects.UpdateBulkOptions{Items: []any{map[string]any{"id": "1"}}})
 			require.Error(t, result.Err)
-			assert.Len(t, ss.matching(http.MethodPut, moPath), 1)
+			assert.Len(t, ss.matching(http.MethodPut, moPath), tc.puts)
 		})
 	}
 }

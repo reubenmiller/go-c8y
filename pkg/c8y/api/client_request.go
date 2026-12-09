@@ -252,6 +252,8 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 	}
 
 	// Send request (use full URL if host override was set)
+	ctxRequest, lastAttempt := ctxhelpers.WithLastAttempt(ctxRequest)
+	req.SetContext(ctxRequest)
 	var resp *resty.Response
 	var err error
 	if fullURL != "" {
@@ -260,6 +262,7 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 	} else {
 		resp, err = req.Send()
 	}
+	err = lastAttempt.Wrap(ctxRequest, err)
 
 	result := &rawResponse{err: core.WrapCircuitOpen(err), request: capture.Request()}
 	if !ctxhelpers.IsDryRun(ctxRequest) {

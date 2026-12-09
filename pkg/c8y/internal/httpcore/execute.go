@@ -45,9 +45,11 @@ func ExecuteResponseOnly(ctx context.Context, req *TryRequest) (*resty.Response,
 	// path still holds its placeholders here.
 	ctx = ctxhelpers.WithRequestTemplate(ctx, req.Request.Method, req.templatePath())
 
+	ctx, lastAttempt := ctxhelpers.WithLastAttempt(ctx)
 	sent, sendErr := req.Request.
 		SetContext(ctx).
 		Send()
+	sendErr = lastAttempt.Wrap(ctx, sendErr)
 	req.recordSent(ctx, sent)
 	resp, err := coupleAPIErrors(sent, sendErr)
 
