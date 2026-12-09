@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -128,7 +129,10 @@ func TestRetryCause_ClosedPortDeadline(t *testing.T) {
 	result := client.Request(ctx, RequestOptions{Method: http.MethodGet, Path: "/inventory/managedObjects"})
 	require.Error(t, result.Err)
 	assert.True(t, errors.Is(result.Err, context.DeadlineExceeded), "%v", result.Err)
-	assert.True(t, errors.Is(result.Err, syscall.ECONNREFUSED), "%v", result.Err)
+	if runtime.GOOS != "windows" { // Windows reports WSAECONNREFUSED, which is not syscall.ECONNREFUSED
+		assert.True(t, errors.Is(result.Err, syscall.ECONNREFUSED), "%v", result.Err)
+	}
+	assert.Contains(t, result.Err.Error(), "refused")
 	assert.Contains(t, result.Err.Error(), "(last attempt: ")
 }
 
