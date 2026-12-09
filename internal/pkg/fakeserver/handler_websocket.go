@@ -269,6 +269,12 @@ func (nc *Notification2Connection) PushMessage(identifier, description, action s
 	return nc.ws.WriteMessage(websocket.TextMessage, []byte(frame))
 }
 
+func (nc *Notification2Connection) isClosed() bool {
+	nc.mu.Lock()
+	defer nc.mu.Unlock()
+	return nc.closed
+}
+
 // Acks returns the message acknowledgements received from the client.
 func (nc *Notification2Connection) Acks() []string {
 	nc.acksMu.Lock()

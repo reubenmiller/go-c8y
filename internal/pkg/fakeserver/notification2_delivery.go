@@ -95,17 +95,31 @@ func (q *n2Queue) push(m n2Message) {
 	}
 }
 
+// attachDelay is how long the fake waits after a consumer connected before it
+// sends the unacknowledged messages. The SDK registers the listener of a stream
+// after the websocket is open, so a message written at once could reach no one.
+const attachDelay = 200 * time.Millisecond
+
 // attach connects the consumer to the queue (a connection which was attached
-// before is replaced) and sends it the unacknowledged messages in order.
+// before is replaced) and, shortly after, sends it the unacknowledged messages
+// in order. New messages wait in the queue until then.
 func (q *n2Queue) attach(conn *Notification2Connection) {
 	q.mu.Lock()
-	defer q.mu.Unlock()
-	q.conn = conn
-	for _, m := range q.pending {
-		if conn.PushMessage(m.identifier, m.description, m.action, m.payload) != nil {
+	q.conn = nil
+	q.mu.Unlock()
+	time.AfterFunc(attachDelay, func() {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		if conn.isClosed() {
 			return
 		}
-	}
+		q.conn = conn
+		for _, m := range q.pending {
+			if conn.PushMessage(m.identifier, m.description, m.action, m.payload) != nil {
+				return
+			}
+		}
+	})
 }
 
 // detach forgets the connection when it is still the current one.
