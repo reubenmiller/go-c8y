@@ -316,10 +316,9 @@ func (r Result[T]) IgnoreConflict() Result[T] {
 //
 // It matches HTTPStatus and the status the error carries (core.ErrHasStatus),
 // so a result which a test fake built with op.Failed and an error of that
-// status matches too. A call which failed before it sent a request has
-// HTTPStatus 0 and an error without a status, for example a name, an external
-// id or a query which matched no resource: 404 does not match that, but
-// IgnoreNotFound clears it (core.IsNotFound is true for it).
+// status matches too. A name, an external id or a query which matched no
+// resource fails before a request is sent (HTTPStatus 0), but its error has the
+// status 404, so 404 matches it, as IgnoreNotFound does.
 //
 //	result := op.IgnoreStatusCodes(client.Events.Update(ctx, id, events.UpdateOptions{Body: data}), 404, 409)
 //

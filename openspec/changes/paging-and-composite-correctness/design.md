@@ -63,11 +63,15 @@
 - The error text names the reference: `getOrCreate "ext:c8y_Serial:SN-1": <cause>`. No new error type.
 - The `nolint` comment at get_or_create.go:201 goes.
 
+Implementation note (8c review): the repository services share `repoitem.FindByRef` between `GetOrCreate` and `Upsert`. A failed lookup of either names the operation and the reference (`getOrCreate "name:tedge:apt": <cause>`, `upsert "name:tedge:apt": <cause>`) and leaves `Meta["found"]` unset, as `managedobjects.GetOrCreate` does. Because the find is shared, `Upsert` also reads the found item for real in a dry run; only its update or create is a dry-run request. go-c8y-cli does not call these methods.
+
 ### D4 Devices.Create marks a device (Q2)
 
 - `Devices.Create` sets `c8y_IsDevice: {}` on a map body and on the typed fields (as a fragment) when they do not set it, through the defaults hook that `DeviceGroups.Create` and `Agents.Create` already use (internal/lookup/family.go:57-67). A raw body (`json.RawMessage`, `[]byte`, `string`) is sent unchanged.
 - go-c8y-cli `devices create` sends raw JSON that already holds the marker (create_create.go:101-102, :122), so its request does not change.
 - If Q2 is answered (b), this decision is replaced by a doc on `Devices.Create` in names-types-and-docs.
+
+Implementation note (8c review): `Devices.Create` uses `lookup.Family.Create` with a defaults hook that sets `c8y_IsDevice`, so it shares the code of the other families. `Family.Create` now adds the defaults to a copy of a map body (before, it changed the map of the caller) and also to an empty document (options with no body and no typed fields), for every family. go-c8y-cli sends raw bodies, so its requests do not change.
 
 ### D5 Ignore helpers match the error
 

@@ -3,6 +3,7 @@ package lookup
 import (
 	"context"
 	"fmt"
+	"maps"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -52,16 +53,23 @@ func (f Family) Delete(ctx context.Context, ref string, opt managedobjects.Delet
 }
 
 // Create creates a managed object from opt (see managedobjects.CreateOptions).
-// When the document is a map, defaults adds the keys of the kind of resource
-// which the document does not set; a document of another kind (for example a
-// json.RawMessage built by a template) is sent as it is, so the caller is
-// responsible for including them.
+// When the document is a map or empty, defaults adds the keys of the kind of
+// resource which the document does not set, on a copy: the map of the caller
+// is not modified. A document of another kind (for example a json.RawMessage
+// built by a template) is sent as it is, so the caller is responsible for
+// including them.
 func (f Family) Create(ctx context.Context, opt managedobjects.CreateOptions, defaults func(map[string]any)) op.Result[jsonmodels.ManagedObject] {
 	body, err := opt.Document()
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](err, false)
 	}
-	if m, ok := body.(map[string]any); ok {
+	switch b := body.(type) {
+	case nil:
+		m := map[string]any{}
+		defaults(m)
+		body = m
+	case map[string]any:
+		m := maps.Clone(b)
 		defaults(m)
 		body = m
 	}

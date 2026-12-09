@@ -2,7 +2,6 @@ package devices
 
 import (
 	"context"
-	"maps"
 	"slices"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -217,19 +216,13 @@ type DeleteOptions = managedobjects.DeleteOptions
 // sent unchanged, so the caller adds the marker. The map of the caller is not
 // modified.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
-	body, err := opt.Document()
-	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](err, false)
-	}
-	switch b := body.(type) {
-	case nil:
-		body = map[string]any{FragmentIsDevice: map[string]any{}}
-	case map[string]any:
-		m := maps.Clone(b)
-		lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
-		body = m
-	}
-	return s.managedObjects.Create(ctx, CreateOptions{Body: body})
+	return lookup.Family{MO: s.managedObjects}.Create(ctx, opt, createDefaults)
+}
+
+// createDefaults adds the keys of a device which a created document does not
+// set.
+func createDefaults(m map[string]any) {
+	lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
 }
 
 // Get retrieves a device by reference (an id, or a resolver form such as

@@ -122,8 +122,9 @@ func TestCRUDShape_BodyOnlyRequestsUnchanged(t *testing.T) {
 		})
 	}
 
-	// A map body: the request is what encoding/json writes for the map (with
-	// the fragments of the kind added, as before).
+	// A map body: the request is what encoding/json writes for the map with
+	// the fragments of the kind added. They are added to a copy: the map of the
+	// caller is not modified.
 	t.Run("map body", func(t *testing.T) {
 		before := ss.total()
 		m := map[string]any{"name": "g", "c8y_Extra": map[string]any{"b": 1}}
@@ -132,8 +133,12 @@ func TestCRUDShape_BodyOnlyRequestsUnchanged(t *testing.T) {
 		sent := ss.requests[before:]
 		ss.mu.Unlock()
 		require.Len(t, sent, 1)
-		want, err := json.Marshal(m)
+		want, err := json.Marshal(map[string]any{
+			"name": "g", "c8y_Extra": map[string]any{"b": 1},
+			"c8y_IsDeviceGroup": map[string]any{}, "type": "c8y_DeviceGroup",
+		})
 		require.NoError(t, err)
 		assert.Equal(t, string(want)+"\n", sent[0].Body)
+		assert.Equal(t, map[string]any{"name": "g", "c8y_Extra": map[string]any{"b": 1}}, m)
 	})
 }

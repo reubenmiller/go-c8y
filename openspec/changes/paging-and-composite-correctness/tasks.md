@@ -22,13 +22,13 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 - [x] 8c.4 `alarms.CountOptions` comma tags, `WithSourceChildren` and `WithSourceAdditions`; the drift test of Count and List tags for alarms, events, measurements and operations (design.md D6)
 - [x] 8c.5 Docs: `api.WithDryRun` (reference lookups are sent), the godoc of every `GetOrCreate` (lookup errors), `Devices.Create` (the marker), docs/TESTING.md (`IgnoreConflict` works on a faked `api.ErrConflict`)
 - [x] 8c.6 Offline tests for each scenario of the result-semantics (dry run, ignore helpers) and service-shape deltas
-- [ ] 8c.7 `TestCompiledFunctionBudget` does not rise
+- [x] 8c.7 `TestCompiledFunctionBudget` does not rise
 
 ## 8c (CLI). Alarm count parity (CLI PR 8c, size S)
 
-- [ ] 8c.8 Pin go-c8y to the 8c head; offline test: `c8y alarms count --status ACTIVE,CLEARED --severity MAJOR,MINOR --dry` sends one `status` and one `severity` parameter, as v2.59.0 (tests/auto/alarms has the list case at alarms_list.yaml:30)
-- [ ] 8c.9 Check that `c8y devices create --dry` sends the same body as before (raw template with `c8y_IsDevice`), and that `microservices serviceuser create` still ignores a real 409
-- [ ] 8c.10 No entry in BREAKING_CHANGE_CANDIDATES.md; the PR body lists the restored `alarms count` request
+- [x] 8c.8 Pin go-c8y to the 8c head; offline test: `c8y alarms count --status ACTIVE,CLEARED --severity MAJOR,MINOR --dry` sends one `status` and one `severity` parameter, as v2.59.0 (tests/auto/alarms has the list case at alarms_list.yaml:30)
+- [x] 8c.9 Check that `c8y devices create --dry` sends the same body as before (raw template with `c8y_IsDevice`), and that `microservices serviceuser create` still ignores a real 409
+- [x] 8c.10 No entry in BREAKING_CHANGE_CANDIDATES.md; the PR body lists the restored `alarms count` request
 
 ## 8d. Retry cause and batch retries (SDK PR 8d, size S-M)
 

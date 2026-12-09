@@ -14,6 +14,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
@@ -23,6 +24,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -162,6 +164,25 @@ func TestGetOrCreate_DryRunReadsExistingGroup(t *testing.T) {
 	assert.NotZero(t, countMethod(dataRequests(srv), http.MethodGet))
 }
 
+func TestGetOrCreate_DryRunReadsExistingSoftware(t *testing.T) {
+	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	requireOffline(t, srv)
+	ctx := t.Context()
+	opt := softwareitems.CreateOptions{Body: map[string]any{"type": "c8y_Software", "name": "tedge", "softwareType": "apt"}}
+
+	created := client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByName("tedge", "apt"), opt)
+	require.NoError(t, created.Err)
+	srv.ResetRequests()
+
+	r := client.Repository.Software.Items.GetOrCreate(api.WithDryRun(ctx, true), softwareitems.ByName("tedge", "apt"), opt)
+	require.NoError(t, r.Err)
+	assert.Equal(t, created.Data.ID(), r.Data.ID())
+	assert.Equal(t, true, r.Meta["found"])
+	reqs := dataRequests(srv)
+	assert.Zero(t, countMethod(reqs, http.MethodPost), "%v", reqs)
+	assert.Equal(t, "/inventory/managedObjects/"+created.Data.ID(), reqs[len(reqs)-1].Path, "the found item is read")
+}
+
 // A lookup which fails creates nothing and names the reference.
 func TestGetOrCreate_LookupErrorDoesNotCreate(t *testing.T) {
 	_, srv := testcore.CreateTestClientWithFakeServer(t)
@@ -185,6 +206,10 @@ func TestGetOrCreate_LookupErrorDoesNotCreate(t *testing.T) {
 		{"device groups name", "/inventory/managedObjects", devicegroups.ByName("G1"), func(c *api.Client, ref string) op.Result[jsonmodels.ManagedObject] {
 			return c.DeviceGroups.GetOrCreate(t.Context(), ref, devicegroups.CreateOptions{Name: "G1"})
 		}},
+		{"software items name", "/inventory/managedObjects", softwareitems.ByName("tedge", "apt"), func(c *api.Client, ref string) op.Result[jsonmodels.ManagedObject] {
+			r := c.Repository.Software.Items.GetOrCreate(t.Context(), ref, softwareitems.CreateOptions{Body: map[string]any{"name": "tedge"}})
+			return op.Result[jsonmodels.ManagedObject]{Err: r.Err, Meta: r.Meta}
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -192,7 +217,7 @@ func TestGetOrCreate_LookupErrorDoesNotCreate(t *testing.T) {
 			srv.ResetRequests()
 			r := tt.run(client, tt.ref)
 			require.Error(t, r.Err)
-			assert.Contains(t, r.Err.Error(), tt.ref)
+			assert.Contains(t, r.Err.Error(), "getOrCreate \""+tt.ref+"\": ")
 			assert.True(t, core500(r.Err), "the cause is kept: %v", r.Err)
 			assert.NotContains(t, r.Meta, "found")
 			assert.Zero(t, countMethod(dataRequests(srv), http.MethodPost))
@@ -224,6 +249,9 @@ func TestDevicesCreate_MarksTheDevice(t *testing.T) {
 		got := body(devices.CreateOptions{Fragments: []model.Fragment{model.Frag("c8y_Hardware", map[string]any{"model": "m"})}})
 		assert.JSONEq(t, `{"c8y_IsDevice":{},"c8y_Hardware":{"model":"m"}}`, got)
 	})
+	t.Run("no body", func(t *testing.T) {
+		assert.JSONEq(t, `{"c8y_IsDevice":{}}`, body(devices.CreateOptions{}))
+	})
 	t.Run("map body is not modified", func(t *testing.T) {
 		m := map[string]any{"name": "d1"}
 		assert.JSONEq(t, `{"c8y_IsDevice":{},"name":"d1"}`, body(devices.CreateOptions{Body: m}))
@@ -238,6 +266,20 @@ func TestDevicesCreate_MarksTheDevice(t *testing.T) {
 		assert.Equal(t, raw, body(devices.CreateOptions{Body: []byte(raw)}))
 		assert.Equal(t, raw, body(devices.CreateOptions{Body: raw}))
 	})
+}
+
+// The family Create (agents, groups, smart groups, device profiles) adds its
+// defaults to a copy of the map of the caller.
+func TestFamilyCreate_DoesNotModifyTheMap(t *testing.T) {
+	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	requireOffline(t, srv)
+	var got []*http.Request
+	m := map[string]any{"name": "a1"}
+	r := client.Agents.Create(dryBodyContext(t.Context(), &got), agents.CreateOptions{Body: m})
+	require.NoError(t, r.Err)
+	require.Len(t, got, 1)
+	assert.JSONEq(t, `{"c8y_IsDevice":{},"com_cumulocity_model_Agent":{},"name":"a1"}`, requestBody(t, got[0]))
+	assert.Equal(t, map[string]any{"name": "a1"}, m)
 }
 
 func TestIgnoreHelpers_MatchTheError(t *testing.T) {
