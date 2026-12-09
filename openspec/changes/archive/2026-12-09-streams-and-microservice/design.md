@@ -65,6 +65,15 @@ type NotificationOptions struct {
 - [A health check makes the platform restart the service] -> the doc says when to use it; no check is added by default.
 - [Callback on the client goroutine] -> documented; the test checks that a slow callback does not lose messages.
 
+## Implementation note (PR 8f)
+
+- The callback of the client is serialized with a queue (`Client.emit`): the goroutine that finds no emitter running delivers the events in order. Callbacks never run at the same time, and a callback may call `Close` without a deadlock. The test strategy asked for no more; this is the smallest way to keep the order when the reader, the reconnect loop and `Close` all report.
+- `StateClosed` is not reported after a rejection (the client closes itself then and has reported `StateRejected`), only after a `Close` by the caller.
+- `NotificationOptions.Options.Subscription` defaults to `Subscription.Subscription`, so one name is enough when the helper creates the subscription.
+- The fake server does not refuse a token or an upgrade for a deleted subscription. The tests delete the subscription through the REST API and refuse the consumer with `FailUpgrades` (403) or `FailTokens` (404), which is what the platform answers.
+- The helper reports `StateRejected` itself when the failure came before a client existed (a token request refused with 404, or a first upgrade refused); when the client reported it, the helper does not report it twice.
+- After a rejection with `Subscription` set, the helper waits its reconnect back-off before creating the subscription again, so a platform that keeps refusing is not hit in a tight loop.
+
 ## Test strategy
 
 Offline against the fake server of PR 8a: `errors.Is` with both names; the state sequence connected, reconnecting, connected after a dropped websocket, and rejected after the subscription is deleted; `SubscribeNotifications` with `Subscription` creates it once (409 ignored on the second run), delivers a message from a created alarm, recreates it after a delete; without `Subscription` it returns an error that wraps `ErrSubscriptionRejected`; a cancel returns nil with no goroutine left; `HealthHandler` with a failing check gives 503 and the details. `Close` during a reconnect under `go test -race`.

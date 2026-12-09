@@ -182,6 +182,10 @@ type Microservice struct {
 	// nil when the Client was set by hand.
 	transport http.RoundTripper
 
+	// healthChecks are the checks of HealthHandler, see AddHealthCheck.
+	healthMu     sync.Mutex
+	healthChecks []healthCheck
+
 	// Client is the single shared API client authenticated with the bootstrap
 	// credentials. Pass a context from ServiceUserContext() to make calls on
 	// behalf of a specific tenant's service user.

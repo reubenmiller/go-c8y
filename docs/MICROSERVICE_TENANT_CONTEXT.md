@@ -191,7 +191,7 @@ middleware uses `ValidateNone`.
 | `MicroserviceSubscriptionAddedEvent` / `RemovedEvent` | `ms.WatchSubscriptions(ctx, WatchOptions{OnTenantAdded, OnTenantRemoved, OnCredentialsChanged})` |
 | `runForEachTenant` | `ms.ForEachTenant(ctx, fn)`; pass `pipeline.Options{Workers: n}` to run tenants concurrently |
 | `MicroserviceSettingsService.get` (10 min cache) | `ms.Settings(ctx)`, cached per tenant for `ms.SettingsTTL` (default 10 minutes) |
-| Notification 2.0 per tenant | `ms.SubscribeNotifications(ctx, tenant, opts, handler)` |
+| Notification 2.0 per tenant | `ms.SubscribeNotifications(ctx, tenant, microservice.NotificationOptions{...}, handler)` |
 
 `WatchSubscriptions` polls `/application/currentApplication/subscriptions`
 (default every 30 seconds) until its context is cancelled. On the first poll it
@@ -200,12 +200,49 @@ while it runs, `GetServiceUser` no longer refreshes on a cache miss, so an
 unsubscribed tenant stays unknown. Callbacks run one at a time in tenant order:
 start goroutines for long work. Each replica watches independently.
 
-`SubscribeNotifications` creates the subscription and token as the tenant's
-service user, acknowledges each message after the handler returns `nil`,
-reconnects with a fresh token after a connection loss, and stops all of its
-goroutines when the context is cancelled. Start it in `OnTenantAdded` with a
-per-tenant context and cancel that context in `OnTenantRemoved` (see
-`examples/microservice/notification2-microservice`).
+`SubscribeNotifications` creates the token as the tenant's service user and,
+when `NotificationOptions.Subscription` is set, the subscription too: before the
+first connect and again after the platform rejected it (a 409 is not an error).
+It acknowledges each message after the handler returns `nil`, logs every stream
+error with the tenant, reconnects with a fresh token after a connection loss,
+and stops all of its goroutines when the context is cancelled. Start it in
+`OnTenantAdded` with a per-tenant context and cancel that context in
+`OnTenantRemoved` (see `examples/microservice/notification2-microservice`).
+
+It returns `nil` only when the context ends. Without `Subscription`, a rejected
+subscription (for example one that was deleted) ends the call with an error for
+which `errors.Is(err, notification2.ErrSubscriptionRejected)` is true; the
+package `pkg/c8y/api/notification2` exports that error, so one import is enough.
+
+### Report the connection on /health
+
+`NotificationOptions.OnStateChange(tenant, state, err)` reports the state of the
+connection of a tenant: `StateConnected`, `StateReconnecting` (with the cause),
+`StateRejected` and `StateClosed`. `AddHealthCheck` makes `/health` answer 503
+with the failing checks:
+
+```go
+var rejected atomic.Bool
+ms.AddHealthCheck("notifications", func(context.Context) error {
+	if rejected.Load() {
+		return errors.New("notification subscription rejected")
+	}
+	return nil
+})
+opts := microservice.NotificationOptions{
+	ClientOptions: clientOptions,
+	OnStateChange: func(tenant string, state notification2.State, err error) {
+		rejected.Store(state == notification2.StateRejected)
+	},
+}
+```
+
+`/health` then answers `503` with `{"status":"DOWN","details":{"notifications":"..."}}`
+while a check fails, and `200` with `{"status":"UP"}` otherwise. Warning: the
+platform restarts a microservice whose liveness probe fails. A check that
+fails while the platform is down can restart a service that only had to wait,
+so fail only on a state that a restart fixes, such as `StateRejected`, not on
+`StateReconnecting`.
 
 Isolation and headers:
 

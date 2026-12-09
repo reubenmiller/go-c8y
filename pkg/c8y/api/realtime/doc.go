@@ -31,4 +31,11 @@
 // handler (or is logged), and the subscribe methods return a skipped result
 // with the channels in Meta[DryRunMetaChannels] and a stream which ends
 // immediately. See docs/API_DESIGN.md, "Dry run and websockets".
+//
+// # One handler for both streams
+//
+// A message of a stream of this package and a message of a Notification 2.0
+// stream (package api/notification2) have the same two methods, RealtimeAction
+// and GetJSONDoc, so one handler can take both through a local interface. The
+// example is in the package doc of api/notification2.
 package realtime
