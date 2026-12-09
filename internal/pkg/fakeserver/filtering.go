@@ -204,16 +204,16 @@ func docTime(doc json.RawMessage) (time.Time, bool) {
 type TimeOrder int
 
 const (
-	// OrderMeasurement: newest first without a range; in a range query oldest
+	// OrderMeasurement is newest first without a range; in a range query oldest
 	// first, and newest first with revert=true.
 	OrderMeasurement TimeOrder = iota
-	// OrderOperation: oldest first without a range; in a range query oldest
+	// OrderOperation is oldest first without a range; in a range query oldest
 	// first, and newest first with revert=true.
 	OrderOperation
-	// OrderEvent: newest first without a range; in a range query newest first,
+	// OrderEvent is newest first without a range; in a range query newest first,
 	// and oldest first with revert=true.
 	OrderEvent
-	// OrderAlarm: always newest first (there is no revert option).
+	// OrderAlarm is always newest first (there is no revert option).
 	OrderAlarm
 )
 
@@ -231,7 +231,7 @@ func OrderTimeItems(r *http.Request, items []json.RawMessage, order TimeOrder) [
 	case OrderMeasurement:
 		ascending = ranged && !revert
 	case OrderOperation:
-		ascending = !(ranged && revert)
+		ascending = !ranged || !revert
 	case OrderEvent:
 		ascending = ranged && revert
 	}

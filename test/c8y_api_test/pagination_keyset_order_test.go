@@ -104,7 +104,7 @@ func TestTimeKeyset_OrderPerEntity(t *testing.T) {
 				require.NoError(t, checkComplete(got, opWant))
 				require.Len(t, got, 12)
 				require.Equal(t, ref, got)
-				require.Equal(t, orderIDs(opWant, !(dates && revert)), got)
+				require.Equal(t, orderIDs(opWant, !dates || !revert), got)
 			})
 			t.Run("events "+name, func(t *testing.T) {
 				idOf := func(e jsonmodels.Event) string { return e.ID() }
