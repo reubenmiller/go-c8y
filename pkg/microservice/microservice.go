@@ -340,7 +340,10 @@ func (m *Microservice) SetServiceUsers(users []model.ServiceUser) {
 //
 // Without opts it runs one tenant at a time and returns the first error from
 // fn. Pass pipeline.Options to run tenants concurrently (Workers) and control
-// error handling (MaxErrors, ErrorThreshold, OnError).
+// error handling (MaxErrors, ErrorThreshold, OnError). With opts it returns
+// what pipeline.ForEach returns: nil only when every tenant succeeded, else a
+// *pipeline.PipelineError, a *pipeline.AbortError, or the context error joined
+// with the failures.
 //
 // Example – periodically count devices per tenant:
 //

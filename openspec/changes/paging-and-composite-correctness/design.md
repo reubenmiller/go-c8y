@@ -92,6 +92,7 @@
 - Items read from the source but not started are passed to `Options.OnSkipped(item any)` and counted in `Stats.Skipped`. `any` is used because `Options` is not generic; the doc shows the type assertion.
 - `OnProgress` is called once more after the last item with the final `Stats`.
 - The doc of `ForEach` (pipeline.go:85-89) and the package doc state the contract.
+- Implementation note (8e): the context error is joined only when the run was cut short (an item was skipped or the source was stopped early). A caller that cancels after the last item finished gets the normal result, not `context.Canceled`. An error element which the source yields after the context ended (like `FromChannel` does) is not counted as a failure. `Stats.Total` is Completed + InFlight + Skipped.
 - If Q4 is answered (b), only the docs change; with (c), `OnSkipped` and `Stats.Skipped` are left out.
 
 ## Risks / Trade-offs
