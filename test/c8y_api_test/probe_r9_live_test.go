@@ -418,6 +418,36 @@ func TestLive_ProbeR9_ByGroupID(t *testing.T) {
 	run("query=bygroupid(S)", map[string][]string{"query": {"bygroupid(" + sID + ")"}, "pageSize": {"100"}})
 	run("query=bygroupid(d1)", map[string][]string{"query": {"bygroupid(" + d1 + ")"}, "pageSize": {"100"}})
 
+	sdkRun := func(name string, opt managedobjects.ListOptions) {
+		var out []string
+		var err error
+		for end := time.Now().Add(30 * time.Second); ; {
+			out = nil
+			items, e := client.ManagedObjects.ListAll(ctx, opt).Collect()
+			err = e
+			for _, mo := range items {
+				if l, ok := label[mo.ID()]; ok {
+					out = append(out, l)
+				} else {
+					out = append(out, "other("+mo.Name()+")")
+				}
+			}
+			if len(out) > 0 || time.Now().After(end) {
+				break
+			}
+			time.Sleep(3 * time.Second)
+		}
+		probeRow(t, "[bygroupid] SDK %s -> %s err=%v", name, names(out), err)
+	}
+	sdkRun("Query=bygroupid(G)", managedobjects.ListOptions{Query: "bygroupid(" + gID + ")"})
+	sdkRun("Query=$filter=bygroupid(G)", managedobjects.ListOptions{Query: "$filter=bygroupid(" + gID + ")"})
+	sdkRun("DeviceQuery=bygroupid(G)", managedobjects.ListOptions{DeviceQuery: "bygroupid(" + gID + ")"})
+	sdkRun("DeviceQuery=$filter=bygroupid(G)", managedobjects.ListOptions{DeviceQuery: "$filter=bygroupid(" + gID + ")"})
+	sdkRun("Query=bygroupid(S)", managedobjects.ListOptions{Query: "bygroupid(" + sID + ")"})
+	sdkRun("Query=bygroupid(d1)", managedobjects.ListOptions{Query: "bygroupid(" + d1 + ")"})
+	sdkRun("Query=$filter=bygroupid(G) and has(c8y_IsDevice)", managedobjects.ListOptions{Query: "$filter=bygroupid(" + gID + ") and has(c8y_IsDevice)"})
+	sdkRun("Query=bygroupid(G) and has(c8y_IsDevice)", managedobjects.ListOptions{Query: "bygroupid(" + gID + ") and has(c8y_IsDevice)"})
+
 	// the SDK recipe of the childassets doc
 	items, err := client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: "bygroupid(" + gID + ")"}).Collect()
 	var sdk []string
