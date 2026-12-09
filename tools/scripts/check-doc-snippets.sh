@@ -58,45 +58,48 @@ AWK
 
 seq=0
 
+# the awk programs are files: a here-document inside $( ) does not parse in the
+# bash 3.2 of macOS
+cat >"$work/go.awk" <<'AWK'
+		function reset() { n = 0; block = ""; pending = "" }
+		function endblock() {
+			if (block != "") { n++; body[n] = block; at[n] = start }
+			block = ""; pending = ""
+		}
+		function emit(    i) {
+			for (i = 1; i <= n; i++) emitblock(body[i], src, at[i], path, name)
+			reset()
+		}
+		# the name a declaration line introduces, "" for an unexported one
+		function declname(l,    r) {
+			if (l ~ /^func \(/) { sub(/^func \([^)]*\) */, "", l) } else { sub(/^[a-z]+ +/, "", l) }
+			if (l ~ /^\(/) return ""
+			r = l; sub(/[^A-Za-z0-9_].*/, "", r)
+			return (r ~ /^[A-Z]/) ? r : ""
+		}
+		/^\/\/\t/ { if (block == "") start = NR; block = block pending substr($0, 4) "\n"; pending = ""; next }
+		/^\/\/[ \t]*$/ { if (block != "") pending = pending "\n"; next }
+		/^\/\// { endblock(); next }
+		/^package / { endblock(); emit(); next }
+		/^(func|type|var|const) / { endblock(); if (declname($0) != "") emit(); reset(); next }
+		{ reset() }
+		END { print seq }
+AWK
+cat >"$work/md.awk" <<'AWK'
+	/^```go[ \t]*$/ { infence = 1; block = ""; start = NR + 1; next }
+	infence && /^```/ { infence = 0; emitblock(block, src, start, "", ""); next }
+	infence { block = block $0 "\n"; next }
+	END { print seq }
+AWK
+
 # scan_go FILE IMPORTPATH NAME: the blocks of the doc comments of one Go file
 scan_go() {
-	seq=$(awk -v out="$work" -v seq="$seq" -v src="${1#"$PWD"/}" -v path="$2" -v name="$3" -f "$work/emit.awk" -f /dev/stdin "$1" <<'AWK'
-			function reset() { n = 0; block = ""; pending = "" }
-			function endblock() {
-				if (block != "") { n++; body[n] = block; at[n] = start }
-				block = ""; pending = ""
-			}
-			function emit(    i) {
-				for (i = 1; i <= n; i++) emitblock(body[i], src, at[i], path, name)
-				reset()
-			}
-			# the name a declaration line introduces, "" for an unexported one
-			function declname(l,    r) {
-				if (l ~ /^func \(/) { sub(/^func \([^)]*\) */, "", l) } else { sub(/^[a-z]+ +/, "", l) }
-				if (l ~ /^\(/) return ""
-				r = l; sub(/[^A-Za-z0-9_].*/, "", r)
-				return (r ~ /^[A-Z]/) ? r : ""
-			}
-			/^\/\/\t/ { if (block == "") start = NR; block = block pending substr($0, 4) "\n"; pending = ""; next }
-			/^\/\/[ \t]*$/ { if (block != "") pending = pending "\n"; next }
-			/^\/\// { endblock(); next }
-			/^package / { endblock(); emit(); next }
-			/^(func|type|var|const) / { endblock(); if (declname($0) != "") emit(); reset(); next }
-			{ reset() }
-			END { print seq }
-AWK
-)
+	seq=$(awk -v out="$work" -v seq="$seq" -v src="${1#"$PWD"/}" -v path="$2" -v name="$3" -f "$work/emit.awk" -f "$work/go.awk" "$1")
 }
 
 # scan_md FILE: the go fences of one Markdown file
 scan_md() {
-	seq=$(awk -v out="$work" -v seq="$seq" -v src="$1" -f "$work/emit.awk" -f /dev/stdin "$1" <<'AWK'
-		/^```go[ \t]*$/ { infence = 1; block = ""; start = NR + 1; next }
-		infence && /^```/ { infence = 0; emitblock(block, src, start, "", ""); next }
-		infence { block = block $0 "\n"; next }
-		END { print seq }
-AWK
-)
+	seq=$(awk -v out="$work" -v seq="$seq" -v src="$1" -f "$work/emit.awk" -f "$work/md.awk" "$1")
 }
 
 if [ -n "${DOC_SNIPPETS_FILES:-}" ]; then
@@ -143,7 +146,7 @@ for d in $dirs; do
 	# messages are tolerated; an unknown function, method or field, a wrong
 	# type and a syntax error are not.
 	out=$(go build -gcflags=-e -o /dev/null "./${work#"$PWD"/}/$d" 2>&1 || true)
-	out=$(echo "$out" | grep -Ev '^#|declared and not used|is not used$|imported and not used|defined and not used|undefined: [a-z][A-Za-z0-9_]*$|no new variables on left side' || true)
+	out=$(echo "$out" | grep -Ev '^#|^go: downloading|declared and not used|is not used$|imported and not used|defined and not used|undefined: [a-z][A-Za-z0-9_]*$|no new variables on left side' || true)
 	if [ -n "$out" ]; then
 		echo "error: the doc code block at $(cat "$work/$d/SOURCE") does not compile:" >&2
 		echo "$out" | sed 's/^/    /' >&2

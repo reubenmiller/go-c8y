@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -30,6 +31,9 @@ func runGate(t *testing.T, files ...string) (string, error) {
 func TestDocGate(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the gate installs goimports and builds each block")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("the gate is a bash script for Linux and macOS (the docs job)")
 	}
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash is not available")
