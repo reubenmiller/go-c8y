@@ -442,7 +442,6 @@ func (s *Service) createListB(body any) *httpcore.TryRequest {
 		SetContentType(types.MimeTypeCumulocityMeasurementCollection).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetBody(body).
-		SetRetryCount(0). // a request with several items is never sent again
 		SetURL(apiMeasurements)
 	return httpcore.NewTryRequest(s.svc.Client, req, resultProperty)
 }

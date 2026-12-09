@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/retryrule"
 	resty "resty.dev/v3"
 )
 
@@ -44,10 +46,20 @@ var idempotentMethods = map[string]struct{}{
 //   - POST and PATCH are retried only on 429 and on 503 with a Retry-After
 //     header, unless nonIdempotent is true: they then follow the rule above.
 //   - A request whose error response carries a "bulkRequest" object (a batch
-//     request, see core.BatchError) is never retried.
+//     request, see core.BatchError) is never retried: some items may be
+//     written. Other batch requests follow the rule of a POST, also the bulk
+//     update of managed objects, which is a PUT (retryrule.BulkUpdate).
 //   - A 429 or 503 whose Retry-After is longer than retryAfterMax (when it is
 //     not negative) is not retried: the response is the result.
 func shouldRetry(res *resty.Response, err error, nonIdempotent bool, retryAfterMax time.Duration) bool {
+	retry := retryRule(res, err, nonIdempotent, retryAfterMax)
+	if retry {
+		recordLastAttempt(res, err)
+	}
+	return retry
+}
+
+func retryRule(res *resty.Response, err error, nonIdempotent bool, retryAfterMax time.Duration) bool {
 	if res == nil || res.Request == nil {
 		return false
 	}
@@ -58,6 +70,7 @@ func shouldRetry(res *resty.Response, err error, nonIdempotent bool, retryAfterM
 		return false
 	}
 	_, idempotent := idempotentMethods[res.Request.Method]
+	idempotent = idempotent && !retryrule.BulkUpdate(res.Request.Method, res.Request.Header.Get("Content-Type"))
 	idempotent = idempotent || nonIdempotent
 
 	// No response: the request failed on the network.
@@ -83,8 +96,8 @@ func shouldRetry(res *resty.Response, err error, nonIdempotent bool, retryAfterM
 
 // isBatchErrorResponse reports whether the error body of the response names a
 // batch item ("bulkRequest"): part of the request may have been written, so it
-// must not be sent again (requirement "Batch requests are never retried
-// automatically").
+// must not be sent again (requirement "Batch requests are retried only when
+// nothing was processed").
 func isBatchErrorResponse(res *resty.Response) bool {
 	apiErr, ok := res.ResultError().(*core.APIError)
 	return ok && apiErr != nil && apiErr.BulkRequest != nil
@@ -222,4 +235,19 @@ func (c *Client) registerRetryDelay() {
 			c.logRetry(res, wait)
 		}
 	})
+}
+
+// recordLastAttempt keeps the failure of an attempt which is about to be sent
+// again (a network error, or the error response; the retry hooks of resty do
+// not get the network error, the retry conditions do), so the error of a request
+// whose context ends during the wait names it, see
+// contexthelpers.LastAttempt.
+func recordLastAttempt(res *resty.Response, err error) {
+	if res == nil || res.Request == nil {
+		return
+	}
+	if err == nil && res.RawResponse != nil {
+		err = core.NewError(res)
+	}
+	ctxhelpers.RecordLastAttempt(res.Request.Context(), err)
 }

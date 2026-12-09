@@ -20,6 +20,24 @@ Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round
 | Fake server listed every entity newest first, oldest first with `revert=true` (also without a range, and for alarms) | The order of the platform per entity (see above) |
 | `events.ListAll` with `Revert: true` and no dates walked forward, then back (platform) | Newest first, every item once (the platform ignores `revert` without a range) |
 
+### Retry cause and batch retries
+
+Part 8d of the change `openspec/changes/paging-and-composite-correctness` (round 8).
+
+* **Breaking (behavior):** the bulk requests `ManagedObjects.CreateBulk` and `UpdateBulk`, `Measurements.CreateMany` and `TrustedCertificates.CreateBulk` no longer turn the retries off. They follow the rule of a POST, also `UpdateBulk`, which is a PUT: a 429, and a 503 with `Retry-After`, are sent again, and every retryable status with `RetryOptions.RetryNonIdempotent`. A response with a `bulkRequest` object is never sent again. A measurement collection retried on a plain 500 with `RetryNonIdempotent` may write duplicates (as with go-c8y-cli v2.59.0).
+* `Devices.Registration.CreateBulk` and `Register` are still sent once: the client cannot send a multipart request again.
+* `Result.Retryable` of a throttled batch request (429, or 503 with `Retry-After`) is true, as for any POST. `Result.Idempotent` of `ManagedObjects.UpdateBulk` is false.
+* When the context of a call ends while the client waits before a retry, the error is `context deadline exceeded (last attempt: <error>)` instead of only the context error. `errors.Is` matches the context error and the cause (for example `syscall.ECONNREFUSED`).
+* Tests: a closed port with a deadline, a measurement collection with 429 then 201, a bulk create with a `bulkRequest` 500 and `RetryNonIdempotent`, `Retryable` of a throttled batch.
+
+| Before | After |
+|---|---|
+| A 429 on `Measurements.CreateMany` or a bulk create was returned at once | Sent again like any POST |
+| A 429 on `ManagedObjects.UpdateBulk` was returned at once | Sent again; a 5xx only with `RetryNonIdempotent` (the rule of a POST) |
+| `Retryable` was false for a throttled batch | True for 429 and 503 with `Retry-After` |
+| `Result.Idempotent` of `ManagedObjects.UpdateBulk` was true | False: it follows the rule of a POST |
+| A deadline during a retry wait returned `context deadline exceeded` only | `context deadline exceeded (last attempt: ...)` |
+
 ### Streams and microservice
 
 Part 8f of the change `openspec/changes/streams-and-microservice` (round 8).

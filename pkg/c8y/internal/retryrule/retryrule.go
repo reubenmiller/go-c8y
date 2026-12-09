@@ -6,9 +6,20 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 )
+
+// BulkUpdate reports whether a request is the bulk update of managed objects
+// (a PUT of a managed object collection, ManagedObjects.UpdateBulk). Its method
+// is idempotent, but like every request with several items it follows the
+// retry rule of a POST.
+func BulkUpdate(method, contentType string) bool {
+	return method == http.MethodPut &&
+		strings.HasPrefix(strings.ToLower(contentType), types.MimeTypeManagedObjectCollection)
+}
 
 // Resendable reports whether sending the same request again is safe and may
 // succeed: err is temporary (see core.IsTemporary) and either the request is
