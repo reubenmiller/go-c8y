@@ -35,7 +35,8 @@ func (fs *FakeServer) FilterSourceItems(r *http.Request, items []json.RawMessage
 			inSet = append(inSet, item)
 		}
 	}
-	return FilterItems(withoutQueryParam(r, "source"), inSet)
+	q.Del("source")
+	return filterItemsByQuery(q, inSet)
 }
 
 // descendants returns the id and the ids of all objects below it in the given
@@ -58,15 +59,4 @@ func (fs *FakeServer) descendants(id string, relations []map[string][]string) ma
 		}
 	}
 	return members
-}
-
-// withoutQueryParam returns a shallow copy of r without the query parameter.
-func withoutQueryParam(r *http.Request, name string) *http.Request {
-	r2 := r.Clone(r.Context())
-	u := *r.URL
-	q := u.Query()
-	q.Del(name)
-	u.RawQuery = q.Encode()
-	r2.URL = &u
-	return r2
 }
