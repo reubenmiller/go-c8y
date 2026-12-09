@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"runtime"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -54,6 +55,47 @@ func TestNotification2Offline_SubscribeStreamDelivers(t *testing.T) {
 		assert.Equal(t, "1", msg.Data.Get("id").String())
 		break
 	}
+}
+
+// A message which the platform sends right at connect (a redelivery of the
+// unacknowledged messages) must reach the stream: the listener is registered
+// before the connection starts reading. The fake sends its queue at once.
+func TestNotification2Offline_SubscribeStreamKeepsMessagesAtConnect(t *testing.T) {
+	if !testcore.IsOffline() {
+		t.Skip("offline-only test")
+	}
+	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	const count = 20
+	for i := 0; i < count; i++ {
+		id := strconv.Itoa(i)
+		payload, _ := json.Marshal(map[string]any{"id": id})
+		srv.Notification2.Enqueue("connectSub", "connectConsumer", "queued-"+id, "/t12345/measurements/"+id, "CREATE", payload)
+	}
+
+	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
+		Consumer: "connectConsumer",
+		Options:  notif.CreateTokenOptions{Subscription: "connectSub"},
+	}})
+	require.NoError(t, res.Err)
+	st := res.Data
+	defer st.Close()
+
+	var got []string
+	for msg, err := range st.Items() {
+		require.NoError(t, err)
+		got = append(got, msg.Data.Get("id").String())
+		if len(got) == count {
+			break
+		}
+	}
+	want := make([]string, count)
+	for i := range want {
+		want[i] = strconv.Itoa(i)
+	}
+	assert.Equal(t, want, got, "every message queued before the connect is delivered, in order")
 }
 
 func TestNotification2Offline_SubscribeNotificationsPerTenant(t *testing.T) {

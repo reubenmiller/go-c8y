@@ -148,6 +148,7 @@ Part 8h of the change `openspec/changes/names-types-and-docs` (round 8). Docs on
 
 ### Fixed
 
+* Fixed: `notification2.Service.SubscribeStream` connected the client before it registered the listener of the stream, so a message which the platform sends right at connect (the redelivery of the unacknowledged messages) could be dropped. It registers the listener first now. `StreamClient` registers the listener too: call it before `client.Connect` for a client you connect yourself (a client connected earlier still works, but can miss messages sent at connect). The realtime streams are not affected: the platform sends nothing before the subscription. The fake server sends its queue at once on connect now (it waited 200 ms and hid the bug) and has `Notification2.Enqueue`.
 * Fixed: `notification2.Service.RenewToken` took the lifetime of the old token in seconds as minutes, so a renewed token lived 60 times longer (a token of one hour became one of 60 hours) when `Options.ExpiresIn` was not set and the claims matched. It keeps the lifetime of the old token now. This changes the lifetime of renewed tokens; the platform takes whole minutes, so the value is rounded up and is one minute at the least. go-c8y-cli v3 always sets `ExpiresIn` (default 1440 minutes), so the CLI is not affected.
 * Fixed: data race on the debug flags of `api.Client`. `SetDebug` and `SetDebugWithAuth` wrote the flags while the debug middleware, `HideSensitive` and the retry log read them without a lock. They are `atomic.Bool` now.
 

@@ -598,7 +598,13 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 		return op.Failed[*MessageStream](err, false)
 	}
 
+	// Register the listener before the connection starts reading: the platform
+	// can send messages right at connect (a redelivery of the messages which
+	// were not acknowledged), and a message without a listener is dropped.
+	st, stopForwarding := newMessageStream(ctx, client, opt.Options)
+
 	if err := client.ConnectContext(ctx); err != nil {
+		stopForwarding()
 		if dry, ok := notification2.DryRunStream[notification2.StreamData[jsondoc.JSONDoc]](ctx, client, err); ok {
 			return dry
 		}
@@ -606,12 +612,14 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 		return op.Failed[*MessageStream](err, false)
 	}
 
-	return op.OK(StreamClient(ctx, client, opt.Options))
+	return op.OK(st)
 }
 
 // StreamClient returns the stream of the messages of client, which the caller
-// created with [Service.CreateClient] (or [notification2.NewClient]) and
-// connected. It sends no request and has no dry-run logic: a caller which
+// created with [Service.CreateClient] (or [notification2.NewClient]). Call it
+// before client.Connect: it registers the listener of the stream, and a message
+// which the platform sends right at connect (a redelivery of the messages which
+// were not acknowledged) is dropped when no listener is registered yet. It sends no request and has no dry-run logic: a caller which
 // connects under a dry-run context gets a live stream.
 //
 // A failed unsubscribe is logged with the logger of the client (not when the
@@ -622,6 +630,13 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 // error once and the stream ends. Create the subscription again and call
 // CreateClient to go on.
 func StreamClient(ctx context.Context, client *notification2.Client, opt stream.Options) *MessageStream {
+	st, _ := newMessageStream(ctx, client, opt)
+	return st
+}
+
+// newMessageStream is StreamClient which also returns the function that stops
+// forwarding the messages, for a caller whose connect failed.
+func newMessageStream(ctx context.Context, client *notification2.Client, opt stream.Options) (*MessageStream, func()) {
 	// The client delivers messages to ch; forward them to the stream until
 	// the stream is closed, ctx is done or the client stops.
 	streamCtx, stopForwarding := context.WithCancel(ctx)
@@ -648,7 +663,7 @@ func StreamClient(ctx context.Context, client *notification2.Client, opt stream.
 		}
 	}()
 
-	return notification2.NewStream(streamCtx, client, messages, func(msg *notification2.Message) notification2.StreamData[jsondoc.JSONDoc] {
+	st := notification2.NewStream(streamCtx, client, messages, func(msg *notification2.Message) notification2.StreamData[jsondoc.JSONDoc] {
 		return notification2.StreamData[jsondoc.JSONDoc]{
 			Action:      msg.Action,
 			Identifier:  msg.Identifier,
@@ -664,6 +679,7 @@ func StreamClient(ctx context.Context, client *notification2.Client, opt stream.
 		}
 		_ = client.Close()
 	}, opt)
+	return st, stopForwarding
 }
 
 func init() { servicefactory.Register1(newService) }

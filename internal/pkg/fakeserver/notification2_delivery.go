@@ -96,31 +96,22 @@ func (q *n2Queue) push(m n2Message) {
 	}
 }
 
-// attachDelay is how long the fake waits after a consumer connected before it
-// sends the unacknowledged messages. The SDK registers the listener of a stream
-// after the websocket is open, so a message written at once could reach no one.
-const attachDelay = 200 * time.Millisecond
-
 // attach connects the consumer to the queue (a connection which was attached
-// before is replaced) and, shortly after, sends it the unacknowledged messages
-// in order. New messages wait in the queue until then.
+// before is replaced) and sends it the unacknowledged messages in order at
+// once, like the platform does at connect. New messages wait behind them.
 func (q *n2Queue) attach(conn *Notification2Connection) {
 	q.mu.Lock()
-	q.conn = nil
-	q.mu.Unlock()
-	time.AfterFunc(attachDelay, func() {
-		q.mu.Lock()
-		defer q.mu.Unlock()
-		if conn.isClosed() {
+	defer q.mu.Unlock()
+	if conn.isClosed() {
+		q.conn = nil
+		return
+	}
+	q.conn = conn
+	for _, m := range q.pending {
+		if conn.PushMessage(m.identifier, m.description, m.action, m.payload) != nil {
 			return
 		}
-		q.conn = conn
-		for _, m := range q.pending {
-			if conn.PushMessage(m.identifier, m.description, m.action, m.payload) != nil {
-				return
-			}
-		}
-	})
+	}
 }
 
 // detach forgets the connection when it is still the current one.
@@ -151,6 +142,19 @@ func (s *notification2State) Pending(subscription, subscriber string) int {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return len(q.pending)
+}
+
+// Enqueue adds an unacknowledged message to the queue of the subscriber of the
+// subscription (the queue is created when it does not exist). The fake sends it
+// as soon as the subscriber connects, like the platform does with a message
+// which was not acknowledged.
+func (s *notification2State) Enqueue(subscription, subscriber, identifier, description, action string, payload []byte) {
+	s.delivery.queue(subscription, subscriber).push(n2Message{
+		identifier:  identifier,
+		description: description,
+		action:      action,
+		payload:     payload,
+	})
 }
 
 // notification2APIs maps a REST collection to the API name of the
