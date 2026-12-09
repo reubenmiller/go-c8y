@@ -1,0 +1,36 @@
+## MODIFIED Requirements
+
+### Requirement: Retry rule by method
+The client SHALL retry GET, HEAD, OPTIONS, PUT and DELETE requests on network errors other than TLS certificate errors, too many redirects and an invalid URL scheme or header, on 429, and on 5xx other than 501. It SHALL retry POST and PATCH requests only on 429 and on 503 with a `Retry-After` header, unless `RetryOptions.RetryNonIdempotent` is true, in which case POST and PATCH follow the rule of GET. A request with several items (a measurement collection, an inventory bulk create or update, a trusted certificate bulk create, a bulk device registration) SHALL follow the rule of a POST, except that a response whose body holds a `bulkRequest` object SHALL NOT be resent. The number of retries SHALL be at most `RetryOptions.Count`.
+
+#### Scenario: POST after a gateway error
+- **WHEN** `client.Alarms.Create(ctx, alarms.CreateOptions{...})` gets 503 without `Retry-After` and `Retry.Count` is 2
+- **THEN** the fake server receives exactly one `POST /alarm/alarms` and the result has `Attempts == 1`
+
+#### Scenario: POST after Retry-After
+- **WHEN** the same create gets 503 with `Retry-After: 0` and then 201
+- **THEN** the fake server receives two `POST /alarm/alarms` and the result is `Created`
+
+#### Scenario: GET after a server error
+- **WHEN** `client.Alarms.Get` gets 502 twice and then 200 with `Retry.Count` 2
+- **THEN** the result is OK with `Attempts == 3`
+
+#### Scenario: Not implemented is final
+- **WHEN** a GET gets 501
+- **THEN** it is sent once
+
+#### Scenario: Opt in to retry POST
+- **WHEN** `RetryOptions{Count: 1, RetryNonIdempotent: true}` is set and a POST gets 502 and then 201
+- **THEN** the fake server receives two POSTs
+
+#### Scenario: Bulk create is never resent after a bulkRequest error
+- **WHEN** `RetryNonIdempotent` is true and a bulk create gets 500 with a `bulkRequest.fragmentType`
+- **THEN** the fake server receives exactly one `POST /inventory/managedObjects`
+
+#### Scenario: Measurement collection after a 429
+- **WHEN** `client.Measurements.CreateMany` with the default retry options gets 429 and then 201
+- **THEN** the fake server receives two `POST /measurement/measurements` and the result is `Created`
+
+#### Scenario: The CLI retries createBulk again
+- **WHEN** go-c8y-cli runs `c8y measurements createBulk --retries 1` and the server answers 500 and then 201
+- **THEN** the server receives two POSTs, as v2.59.0 sent; without `--retries` it receives one
