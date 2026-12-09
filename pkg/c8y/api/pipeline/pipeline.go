@@ -44,6 +44,21 @@ type Options struct {
 	//     }
 	// }
 	OnError func(item any, err error)
+
+	// OnSkipped is called for each item that was read from the source but
+	// not started, because the context ended or MaxErrors or ErrorThreshold
+	// stopped the run. It is called from an unspecified goroutine; the
+	// callback must be safe for concurrent use. The item is passed as any,
+	// as for OnError:
+	//
+	//	OnSkipped: func(item any) {
+	//	    if op, ok := item.(jsonmodels.Operation); ok {
+	//	        log.Printf("not started: %s", op.ID())
+	//	    }
+	//	}
+	//
+	// Items that were not read from the source are not reported.
+	OnSkipped func(item any)
 }
 
 func (o Options) workers() int {
@@ -61,8 +76,13 @@ type Stats struct {
 	// Failed is the number of items that returned a non-nil error.
 	Failed int
 
-	// Total is the total number of items seen so far.
-	// For streaming sources this may equal Completed if the total is unknown.
+	// Skipped is the number of items read from the source but not started,
+	// because the context ended or an error limit stopped the run.
+	Skipped int
+
+	// Total is the total number of items seen so far (Completed, InFlight and
+	// Skipped). For streaming sources this may equal Completed if the total is
+	// unknown.
 	Total int
 
 	// InFlight is the number of items currently being processed by workers.
@@ -83,9 +103,18 @@ type Stats struct {
 //   - ErrorThreshold is exceeded (if > 0)
 //
 // ForEach returns:
-//   - nil if all items completed (even if some failed — use OnProgress to track those)
-//   - PipelineError if aborted due to MaxErrors/ErrorThreshold (includes sample errors)
-//   - context error if ctx was cancelled
+//   - nil only when every item succeeded
+//   - *AbortError when MaxErrors or ErrorThreshold stopped the run
+//   - *PipelineError when the run completed and some items failed
+//   - when the context ended before the run completed, errors.Join(ctx.Err(), pipelineErr),
+//     where pipelineErr is the *PipelineError of the failures so far (left out when
+//     there are none). errors.Is(err, context.Canceled) and errors.As(err, &pe) both work.
+//
+// After the context ends, ForEach calls fn for no new item and reads no new
+// item from the source. Items already running finish, and their results go to
+// OnError and Stats. Items read but not started go to Options.OnSkipped and are
+// counted in Stats.Skipped. OnProgress is called once more after the last item
+// with the final Stats.
 //
 // Use Stats.LastError in OnProgress callback to see individual errors as they occur.
 func ForEach[T any](
@@ -442,7 +471,9 @@ func Filter[T any](items iter.Seq2[T, error], predicate func(T) bool) iter.Seq2[
 //
 // Errors from the input sequence are counted toward error limits.
 // Results are returned in completion order (not input order) when Workers > 1.
-// Error handling follows the same rules as ForEach.
+// Error handling, the return value and the behavior after the context ends
+// follow the same contract as ForEach. The returned slice holds the results of
+// every successful call of fn, also when the error is not nil.
 func Collect[T, R any](
 	ctx context.Context,
 	items iter.Seq2[T, error],
@@ -454,13 +485,13 @@ func Collect[T, R any](
 
 // execute is the shared implementation for ForEach and Collect.
 func execute[T, R any](
-	ctx context.Context,
+	parent context.Context,
 	items iter.Seq2[T, error],
 	opts Options,
 	fn func(ctx context.Context, item T) (R, error),
 ) ([]R, error) {
 	numWorkers := opts.workers()
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 
 	// Channels
@@ -480,6 +511,9 @@ func execute[T, R any](
 	var completed atomic.Int64
 	var failed atomic.Int64
 	var inFlight atomic.Int64
+	var skipped atomic.Int64
+	// cut is set when the run stopped before the source was exhausted.
+	var cut atomic.Bool
 
 	// Error tracking
 	var errorsMu sync.Mutex
@@ -525,6 +559,31 @@ func execute[T, R any](
 		}
 	}
 
+	skip := func(item T) {
+		skipped.Add(1)
+		cut.Store(true)
+		if opts.OnSkipped != nil {
+			opts.OnSkipped(item)
+		}
+	}
+
+	snapshot := func() Stats {
+		c := int(completed.Load())
+		inf := int(inFlight.Load())
+		sk := int(skipped.Load())
+		errorsMu.Lock()
+		lastErr := lastError
+		errorsMu.Unlock()
+		return Stats{
+			Completed: c,
+			Failed:    int(failed.Load()),
+			Skipped:   sk,
+			Total:     c + inf + sk,
+			InFlight:  inf,
+			LastError: lastErr,
+		}
+	}
+
 	// Start workers
 	var wg sync.WaitGroup
 	for range numWorkers {
@@ -532,6 +591,12 @@ func execute[T, R any](
 		go func() {
 			defer wg.Done()
 			for wi := range work {
+				// No new fn call after the context ended; keep draining so
+				// every item read from the source is reported.
+				if ctx.Err() != nil {
+					skip(wi.item)
+					continue
+				}
 				inFlight.Add(1)
 				value, err := fn(ctx, wi.item)
 				inFlight.Add(-1)
@@ -541,21 +606,20 @@ func execute[T, R any](
 					failed.Add(1)
 				}
 
-				// Send result (include original item for error correlation)
-				select {
-				case results <- resultItem{item: wi.item, value: value, err: err}:
-				case <-ctx.Done():
-					return
-				}
+				// Send result (include original item for error correlation).
+				// The collector reads until all workers are done, so this
+				// never blocks for good and no finished result is dropped.
+				results <- resultItem{item: wi.item, value: value, err: err}
 
 				checkLimits()
 
 				// Apply per-worker delay
 				if opts.Delay > 0 {
+					t := time.NewTimer(opts.Delay)
 					select {
-					case <-time.After(opts.Delay):
+					case <-t.C:
 					case <-ctx.Done():
-						return
+						t.Stop()
 					}
 				}
 			}
@@ -572,15 +636,21 @@ func execute[T, R any](
 	go func() {
 		defer close(work)
 		for item, err := range items {
+			// The context ended while the source produced this element: stop.
+			if ctx.Err() != nil {
+				if err == nil {
+					skip(item)
+				} else {
+					cut.Store(true)
+				}
+				return
+			}
+
 			// If the sequence itself has an error, report it as a failure
 			if err != nil {
 				completed.Add(1)
 				failed.Add(1)
-				select {
-				case results <- resultItem{item: item, value: *new(R), err: err}:
-				case <-ctx.Done():
-					return
-				}
+				results <- resultItem{item: item, value: *new(R), err: err}
 				checkLimits()
 				continue
 			}
@@ -588,6 +658,7 @@ func execute[T, R any](
 			select {
 			case work <- workItem{item: item}:
 			case <-ctx.Done():
+				skip(item)
 				return
 			}
 		}
@@ -614,54 +685,44 @@ func execute[T, R any](
 		}
 
 		if opts.OnProgress != nil {
-			c := completed.Load()
-			f := failed.Load()
-			inf := inFlight.Load()
-			errorsMu.Lock()
-			lastErr := lastError
-			errorsMu.Unlock()
-			opts.OnProgress(Stats{
-				Completed: int(c),
-				Failed:    int(f),
-				Total:     int(c) + int(inf),
-				InFlight:  int(inf),
-				LastError: lastErr,
-			})
+			opts.OnProgress(snapshot())
 		}
 	}
 
-	if abortErr != nil {
-		// Wrap abort error with sample errors
-		errorsMu.Lock()
-		sampleErrs := make([]error, len(errors))
-		copy(sampleErrs, errors)
-		errorsMu.Unlock()
-
-		var ae *AbortError
-		if stderrors.As(abortErr, &ae) {
-			ae.SampleErrors = sampleErrs
-		}
-		return collected, abortErr
+	// Final report, after the last item.
+	if opts.OnProgress != nil {
+		opts.OnProgress(snapshot())
 	}
 
-	// If there were errors but we didn't abort, still return them
 	errorsMu.Lock()
-	hasErrors := len(errors) > 0
 	sampleErrs := make([]error, len(errors))
 	copy(sampleErrs, errors)
 	errorsMu.Unlock()
 
-	if hasErrors {
-		c := completed.Load()
-		f := failed.Load()
-		return collected, &PipelineError{
-			Completed:    int(c),
-			Failed:       int(f),
+	// runErr is the error of the run itself: the abort, or the failures.
+	var runErr error
+	var ae *AbortError
+	switch {
+	case abortErr != nil:
+		if stderrors.As(abortErr, &ae) {
+			ae.SampleErrors = sampleErrs
+		}
+		runErr = abortErr
+	case len(sampleErrs) > 0:
+		runErr = &PipelineError{
+			Completed:    int(completed.Load()),
+			Failed:       int(failed.Load()),
 			SampleErrors: sampleErrs,
 		}
 	}
 
-	return collected, ctx.Err()
+	// The caller's context ended before the run completed: its error wins.
+	if cut.Load() {
+		if ctxErr := parent.Err(); ctxErr != nil {
+			return collected, stderrors.Join(ctxErr, runErr)
+		}
+	}
+	return collected, runErr
 }
 
 // PipelineError is returned when the pipeline completes with errors

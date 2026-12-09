@@ -134,7 +134,7 @@ func TestForEachProgress(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	assert.Len(t, progressCalls, 5, "should call progress for each item")
+	assert.Len(t, progressCalls, 6, "should call progress for each item and once more at the end")
 
 	// Last call should show 5 completed
 	last := progressCalls[len(progressCalls)-1]
@@ -663,4 +663,172 @@ func TestThrottleAndBatchComposed(t *testing.T) {
 		batches = append(batches, b)
 	}
 	assert.Equal(t, [][]int{{1, 2}, {3, 4}, {5, 6}}, batches)
+}
+
+func TestForEachSomeFailedReturnsPipelineError(t *testing.T) {
+	items := FromSlice([]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
+	err := ForEach(context.Background(), items, Options{Workers: 2}, func(_ context.Context, item int) error {
+		if item == 4 {
+			return errors.New("four")
+		}
+		return nil
+	})
+	var pe *PipelineError
+	require.ErrorAs(t, err, &pe)
+	assert.Equal(t, 1, pe.Failed)
+	assert.Equal(t, 10, pe.Completed)
+}
+
+func TestForEachCancelAfterFailureJoinsBoth(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	items := FromSlice([]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
+
+	var calls atomic.Int64
+	var mu sync.Mutex
+	var skippedItems []int
+	var final Stats
+	err := ForEach(ctx, items, Options{
+		Workers:    1,
+		OnProgress: func(s Stats) { mu.Lock(); final = s; mu.Unlock() },
+		OnSkipped: func(item any) {
+			mu.Lock()
+			skippedItems = append(skippedItems, item.(int))
+			mu.Unlock()
+		},
+	}, func(_ context.Context, item int) error {
+		n := calls.Add(1)
+		if n == 3 {
+			cancel()
+		}
+		if item == 1 {
+			return errors.New("first")
+		}
+		return nil
+	})
+
+	require.ErrorIs(t, err, context.Canceled)
+	var pe *PipelineError
+	require.ErrorAs(t, err, &pe)
+	assert.Equal(t, 1, pe.Failed)
+	assert.Equal(t, int64(3), calls.Load(), "no fn call after the context ended")
+
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, 3, final.Completed)
+	assert.Equal(t, 1, final.Failed)
+	assert.Equal(t, len(skippedItems), final.Skipped)
+	assert.Equal(t, 3+final.Skipped, final.Total)
+	for _, it := range skippedItems {
+		assert.Greater(t, it, 3, "a started item is not reported as skipped")
+	}
+}
+
+func TestForEachCancelWithoutFailuresReturnsContextError(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	err := ForEach(ctx, FromSlice([]int{1, 2, 3, 4, 5}), Options{Workers: 1}, func(_ context.Context, item int) error {
+		if item == 2 {
+			cancel()
+		}
+		return nil
+	})
+	require.ErrorIs(t, err, context.Canceled)
+	var pe *PipelineError
+	assert.False(t, errors.As(err, &pe))
+}
+
+func TestForEachCancelAfterAllItemsSucceededIsNil(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	err := ForEach(ctx, FromSlice([]int{1, 2, 3}), Options{Workers: 1}, func(_ context.Context, item int) error {
+		if item == 3 {
+			cancel() // the last item: nothing is left to skip
+		}
+		return nil
+	})
+	assert.NoError(t, err)
+}
+
+func TestForEachEveryItemSucceededIsNil(t *testing.T) {
+	err := ForEach(context.Background(), FromSlice([]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}), Options{Workers: 3}, func(_ context.Context, _ int) error {
+		return nil
+	})
+	assert.NoError(t, err)
+}
+
+func TestForEachResultsOfRunningItemsAreNotDropped(t *testing.T) {
+	const workers = 4
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var started sync.WaitGroup
+	started.Add(workers)
+	var mu sync.Mutex
+	var failedItems []int
+	var final Stats
+	var calls atomic.Int64
+
+	go func() {
+		started.Wait()
+		cancel()
+	}()
+
+	err := ForEach(ctx, FromSlice([]int{1, 2, 3, 4, 5, 6, 7, 8}), Options{
+		Workers: workers,
+		OnError: func(item any, _ error) {
+			mu.Lock()
+			failedItems = append(failedItems, item.(int))
+			mu.Unlock()
+		},
+		OnProgress: func(s Stats) { mu.Lock(); final = s; mu.Unlock() },
+	}, func(ctx context.Context, _ int) error {
+		calls.Add(1)
+		started.Done()
+		<-ctx.Done()
+		return ctx.Err() // every running item fails after the cancel
+	})
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, int64(workers), calls.Load())
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Len(t, failedItems, workers, "OnError gets every running item")
+	assert.Equal(t, workers, final.Completed)
+	assert.Equal(t, workers, final.Failed)
+	assert.Equal(t, 0, final.InFlight)
+}
+
+func TestForEachAbortReportsSkipped(t *testing.T) {
+	var skipped atomic.Int64
+	var final Stats
+	var mu sync.Mutex
+	err := ForEach(context.Background(), FromSlice([]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}), Options{
+		Workers:    1,
+		MaxErrors:  2,
+		OnSkipped:  func(any) { skipped.Add(1) },
+		OnProgress: func(s Stats) { mu.Lock(); final = s; mu.Unlock() },
+	}, func(_ context.Context, _ int) error {
+		return errors.New("fail")
+	})
+	var ae *AbortError
+	require.ErrorAs(t, err, &ae)
+	assert.False(t, errors.Is(err, context.Canceled), "the internal stop is not a context error")
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, int(skipped.Load()), final.Skipped)
+	assert.Equal(t, 2, final.Completed)
+}
+
+func TestCollectCancelKeepsResults(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	results, err := Collect(ctx, FromSlice([]int{1, 2, 3, 4, 5}), Options{Workers: 1}, func(_ context.Context, item int) (int, error) {
+		if item == 2 {
+			cancel()
+		}
+		return item * 10, nil
+	})
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, []int{10, 20}, results)
 }
