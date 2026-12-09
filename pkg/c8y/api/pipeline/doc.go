@@ -5,6 +5,15 @@
 //
 // Use it with the iterators of the services.
 //
+// ForEach and Collect return nil only when every item succeeded, a
+// *AbortError when MaxErrors or ErrorThreshold stopped the run, and a
+// *PipelineError when the run completed and some items failed. When the
+// context ended first, the error is errors.Join(ctx.Err(), pipelineErr), so
+// errors.Is(err, context.Canceled) and errors.As(err, &pe) both work. After the
+// context ends, no new function call starts and no new item is read; items
+// already running finish and are reported, and items read but not started go to
+// Options.OnSkipped and Stats.Skipped.
+//
 // Example, with a client and ctx in scope:
 //
 //	items := client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{}).Items()

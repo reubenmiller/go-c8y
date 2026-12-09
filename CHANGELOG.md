@@ -11,14 +11,31 @@ Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round
 * **Breaking (behavior):** `measurements.Service.ListAll` and `operations.Service.ListAll` walk the pages in the order of the server (see above). A walk now returns every item once. `events.Service.ListAll` with `Revert: true` and no dates is fixed the same way. The first request of a walk is unchanged; the next pages send the `revert` value that keeps the order of the first page.
 * New: `pagination.NewTimeRequest` and `pagination.PageRevert`, the helpers of the three `ListAll` functions.
 * `pagination.PageRequest.Ascending` documents which `revert` value gives it for each entity. The `Revert` doc of operations says what `false` does.
-* Fake server: measurements and operations are oldest first by default, events newest first, alarms always newest first (`revert` is ignored for alarms). An offline test that read a measurement or operation list newest first without `Revert` changes its expectation.
+* Fake server: it orders each entity as the platform. It honors `revert` only with `dateFrom` or `dateTo`. In a range query measurements and operations are oldest first, events and audit records newest first, and `revert=true` turns that round. Without a range measurements, events and audit records are newest first and operations oldest first. Alarms are always newest first. An offline test that read operations newest first without `Revert`, or measurements newest first in a range query, changes its expectation.
 * Tests: a keyset walk against an offset walk for 23 measurements, 12 operations, 23 events and 23 alarms at page size 5 with each `Revert` value, and the live test `TestLive_TimeseriesKeysetOrder`, with and without dates.
 
 | Before | After |
 |---|---|
 | `measurements.ListAll` and `operations.ListAll` returned 5 distinct items of 23 or 12 (platform) | Every item once |
-| Fake server listed measurements and operations newest first by default | Oldest first by default, newest first with `revert=true` (as the platform) |
+| Fake server listed every entity newest first, oldest first with `revert=true` (also without a range, and for alarms) | The order of the platform per entity (see above) |
 | `events.ListAll` with `Revert: true` and no dates walked forward, then back (platform) | Newest first, every item once (the platform ignores `revert` without a range) |
+
+### Pipeline contract
+
+Part 8e of the change `openspec/changes/paging-and-composite-correctness` (round 8). It changes `pkg/c8y/api/pipeline`. go-c8y-cli v3 does not import the package.
+
+* **Breaking** (changed behavior): `ForEach` and `Collect` return nil only when every item succeeded. A cancelled run returned the context error or nil before, whatever failed. The migration table below shows what to check.
+* After the context ends, the pipeline starts no new `fn` call and reads no new item from the source. Items that were running finish, and their results reach `OnError` and the `Stats` (they were dropped before).
+* Added `Options.OnSkipped(item any)` and `Stats.Skipped` for the items that were read but not started. `Stats.Total` includes them.
+* `OnProgress` is called once more after the last item with the final `Stats`.
+
+| Before | After |
+|---|---|
+| A run cancelled after some failures returned `context.Canceled` and hid the failures, or nil when the cancel came late | `errors.Join(ctx.Err(), *PipelineError)`: `errors.Is(err, context.Canceled)` and `errors.As(err, &pe)` both match |
+| `err == nil` could be true after a cancel | `err == nil` only when every item succeeded |
+| Results of items running at cancel were dropped | They go to `OnError` and `Stats` |
+| `OnProgress` was called once per item | Once per item and once more with the final `Stats` |
+| No way to see the items not started | `Options.OnSkipped` and `Stats.Skipped` |
 
 ### Fake server fidelity
 

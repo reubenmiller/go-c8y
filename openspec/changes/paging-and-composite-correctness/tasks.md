@@ -44,12 +44,12 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8e. Pipeline contract (SDK PR 8e, size S-M, Q4)
 
-- [ ] 8e.1 (Q4) Return value: nil, `*AbortError`, `*PipelineError`, or `errors.Join(ctx.Err(), pipelineErr)` (design.md D9)
-- [ ] 8e.2 (Q4) No `fn` call and no source read after the context ends; deliver every finished result to `OnError` and `Stats`; a final `OnProgress`
-- [ ] 8e.3 (Q4) `Options.OnSkipped(item any)` and `Stats.Skipped` (not with answer (c))
-- [ ] 8e.4 Docs: `ForEach`, `Collect` and the package doc state the contract (with answer (b), this is the only task of 8e)
-- [ ] 8e.5 Offline tests for each scenario of the pipeline-execution spec, with `-race`
-- [ ] 8e.6 No CLI PR: go-c8y-cli does not import pipeline
+- [x] 8e.1 (Q4) Return value: nil, `*AbortError`, `*PipelineError`, or `errors.Join(ctx.Err(), pipelineErr)` (design.md D9)
+- [x] 8e.2 (Q4) No `fn` call and no source read after the context ends; deliver every finished result to `OnError` and `Stats`; a final `OnProgress`
+- [x] 8e.3 (Q4) `Options.OnSkipped(item any)` and `Stats.Skipped` (not with answer (c))
+- [x] 8e.4 Docs: `ForEach`, `Collect` and the package doc state the contract (with answer (b), this is the only task of 8e)
+- [x] 8e.5 Offline tests for each scenario of the pipeline-execution spec, with `-race`
+- [x] 8e.6 No CLI PR: go-c8y-cli does not import pipeline
 
 ## Close
 
