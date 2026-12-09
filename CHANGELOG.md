@@ -4,6 +4,21 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Time series keyset order
+
+Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round 8). It fixes `ListAll` of measurements and operations with the default (keyset) strategy, which returned too few distinct items (5 of 23 measurements and 5 of 12 operations at page size 5 on the platform). The platform sorts measurements and operations oldest first with `revert=false` and newest first with `revert=true`, events the other way round, and alarms always newest first. `ListAll` assumed the events order for all of them.
+
+* **Breaking (behavior):** `measurements.Service.ListAll` and `operations.Service.ListAll` walk the pages in the order of the server: oldest first with `Revert` false (the default), newest first with `Revert` true. A walk now returns every item once. The first request of a walk is unchanged; each page sends `Revert` as you set it.
+* `pagination.PageRequest.Ascending` documents which `revert` value gives it for each entity. The `Revert` doc of operations says what `false` does.
+* Fake server: measurements and operations are oldest first by default, events newest first, alarms always newest first (`revert` is ignored for alarms). An offline test that read a measurement or operation list newest first without `Revert` changes its expectation.
+* Tests: a keyset walk against an offset walk for 23 measurements, 12 operations, 23 events and 23 alarms at page size 5 with each `Revert` value, and the live test `TestLive_TimeseriesKeysetOrder`, with and without dates.
+
+| Before | After |
+|---|---|
+| `measurements.ListAll` and `operations.ListAll` returned 5 distinct items of 23 or 12 (platform) | Every item once |
+| Fake server listed measurements and operations newest first by default | Oldest first by default, newest first with `revert=true` (as the platform) |
+| `ListAll` with `Revert: true` seeded the cursor with `dateFrom` and sent `revert=true` | Same request; the pages follow the newest-first order of the platform |
+
 ### Fake server fidelity
 
 Part 8a of the change `openspec/changes/fake-server-fidelity` (round 8). It changes the in-memory fake server (`internal/pkg/fakeserver`, binary `c8y-fakeserver`) only. No exported Go API of the SDK changes and no request changes. The fake server behaves more like the platform now, so an offline test that relied on one of the old gaps changes its expectation (the table below). `docs/maintainers/FAKESERVER_COVERAGE.md` lists each behavior and what is still missing.

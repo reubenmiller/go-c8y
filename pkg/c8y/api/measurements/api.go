@@ -93,8 +93,9 @@ func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iter
 	if err != nil {
 		return pagination.NewErrorIterator[jsonmodels.Measurement](err)
 	}
-	base := pagination.PageRequest{PaginationOptions: opt.PaginationOptions, Ascending: opt.Revert}
-	if opt.Revert {
+	base := pagination.PageRequest{PaginationOptions: opt.PaginationOptions, Ascending: !opt.Revert}
+	// Server order: revert=false is oldest first (see pagination.PageRequest.Ascending).
+	if !opt.Revert {
 		base.After = opt.DateFrom
 	} else {
 		base.Before = opt.DateTo
@@ -106,7 +107,7 @@ func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iter
 		func(req pagination.PageRequest) op.Result[jsonmodels.Measurement] {
 			o := opt
 			o.PaginationOptions = req.PaginationOptions
-			o.Revert = req.Ascending
+			o.Revert = opt.Revert
 			if req.Ascending {
 				if !req.After.IsZero() {
 					o.DateFrom = req.After

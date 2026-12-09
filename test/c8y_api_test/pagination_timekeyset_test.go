@@ -99,7 +99,8 @@ func TestTimeKeyset_MeasurementsMatchOffset(t *testing.T) {
 }
 
 // TestTimeKeyset_RequestPattern proves the optimisation is engaged: the cursor
-// (dateTo) advances and is present on the follow-up requests.
+// advances and is present on the follow-up requests. Measurements are oldest
+// first by default (revert=false), so the cursor is dateFrom.
 func TestTimeKeyset_RequestPattern(t *testing.T) {
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	requireOffline(t, srv)
@@ -114,20 +115,20 @@ func TestTimeKeyset_RequestPattern(t *testing.T) {
 	})
 	_ = measIDs(t, it)
 
-	withDateTo := 0
+	withCursor := 0
 	for _, r := range srv.Requests() {
 		if r.Method != "GET" || r.Path != "/measurement/measurements" {
 			continue
 		}
 		vals, _ := url.ParseQuery(r.RawQuery)
-		if vals.Get("dateTo") != "" {
-			withDateTo++
+		if vals.Get("dateFrom") != "" {
+			withCursor++
 		}
 	}
-	require.GreaterOrEqual(t, withDateTo, 3, "follow-up pages must carry an advancing dateTo cursor")
+	require.GreaterOrEqual(t, withCursor, 3, "follow-up pages must carry an advancing dateFrom cursor")
 }
 
-// TestTimeKeyset_MaxItems caps the time keyset to the newest N items, matching
+// TestTimeKeyset_MaxItems caps the time keyset to the first N items, matching
 // the offset prefix.
 func TestTimeKeyset_MaxItems(t *testing.T) {
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
@@ -145,7 +146,7 @@ func TestTimeKeyset_MaxItems(t *testing.T) {
 		PaginationOptions: pagination.PaginationOptions{PageSize: 10, MaxItems: 35},
 	}))
 	require.Len(t, keyset, 35)
-	require.Equal(t, offset[:35], keyset, "MaxItems must return the newest 35 in order")
+	require.Equal(t, offset[:35], keyset, "MaxItems must return the first 35 in order")
 }
 
 // TestTimeKeyset_InapplicableErrors rejects the id keyset on a time-series list.

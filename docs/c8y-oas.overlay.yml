@@ -150,6 +150,9 @@ resources:
             type: types.OperationStatus
           bulkOperationId:
             type: string # ids are strings everywhere in the SDK
+          revert:
+            doc: |-
+              If you are using a range query (that is, at least one of the `dateFrom` or `dateTo` parameters is included in the request), then setting `revert=true` will sort the results by the newest operations first. With `revert=false` (the default) the oldest operations come first.
         embeds:
           - import: github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination
             type: pagination.PaginationOptions

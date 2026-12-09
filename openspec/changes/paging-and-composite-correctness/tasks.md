@@ -2,12 +2,12 @@ This change is second in round 8 (openspec/config.yaml), after fake-server-fidel
 
 ## 8b. Time keyset order (SDK PR 8b, size S)
 
-- [ ] 8b.1 measurements and operations `ListAll`: `Ascending = !opt.Revert`, seed `After`/`Before` by that, send `Revert` as the caller set it (design.md D1); events and alarms unchanged
-- [ ] 8b.2 Fake server: default order per entity, alarms ignore `revert` (filtering.go `OrderTimeItems` and its five callers)
-- [ ] 8b.3 Docs: `PageRequest.Ascending` names the table of D1; the `Revert` doc of operations also says "false: oldest first", as the one of measurements does (change the generator input, not the generated file)
-- [ ] 8b.4 Offline tests: keyset against offset for 23 measurements, 12 operations, 23 events and 23 alarms at page size 5 with each `Revert` value; the first request of a dry-run walk is unchanged; the fake order tests
-- [ ] 8b.5 Live test `TestLive_TimeseriesKeysetOrder` (from closed PR #301), with and without dates; it runs in the PR's test-live job. If the case without dates differs, adjust D1 for it in this PR
-- [ ] 8b.6 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
+- [x] 8b.1 measurements and operations `ListAll`: `Ascending = !opt.Revert`, seed `After`/`Before` by that, send `Revert` as the caller set it (design.md D1); events and alarms unchanged
+- [x] 8b.2 Fake server: default order per entity, alarms ignore `revert` (filtering.go `OrderTimeItems` and its five callers)
+- [x] 8b.3 Docs: `PageRequest.Ascending` names the table of D1; the `Revert` doc of operations also says "false: oldest first", as the one of measurements does (change the generator input, not the generated file)
+- [x] 8b.4 Offline tests: keyset against offset for 23 measurements, 12 operations, 23 events and 23 alarms at page size 5 with each `Revert` value; the first request of a dry-run walk is unchanged; the fake order tests
+- [x] 8b.5 Live test `TestLive_TimeseriesKeysetOrder` (from closed PR #301), with and without dates; it runs in the PR's test-live job. If the case without dates differs, adjust D1 for it in this PR
+- [x] 8b.6 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
 
 ## 8b (CLI). Keyset parity (CLI PR 8b, size S)
 

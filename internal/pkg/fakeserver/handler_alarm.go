@@ -98,7 +98,7 @@ func (fs *FakeServer) handleAlarms(w http.ResponseWriter, r *http.Request) {
 	// /alarm/alarms (collection)
 	switch r.Method {
 	case http.MethodGet:
-		items := OrderTimeItems(r, fs.FilterSourceItems(r, fs.Alarms.List()))
+		items := OrderTimeItems(r, fs.FilterSourceItems(r, fs.Alarms.List()), OrderNewestOnly)
 		page := Paginate(r, items)
 		writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "alarms", page))
 

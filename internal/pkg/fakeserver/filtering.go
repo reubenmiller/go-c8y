@@ -197,14 +197,33 @@ func docTime(doc json.RawMessage) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// OrderTimeItems sorts time-series items the way Cumulocity does: newest first by
-// default, oldest first when revert=true. Items sharing a timestamp are ordered
-// by numeric id in the same direction, giving a stable, deterministic order at
-// page boundaries (real Cumulocity tie-breaks on id; the old reverse-insertion
-// behaviour was non-deterministic for duplicate timestamps). Sorts in place; the
-// caller passes a freshly built slice.
-func OrderTimeItems(r *http.Request, items []json.RawMessage) []json.RawMessage {
-	ascending := queryBool(r, "revert")
+// TimeOrder is the default order of a time-series entity and how it reacts to
+// the revert query parameter.
+type TimeOrder int
+
+const (
+	// OrderNewestFirst: newest first, revert=true gives oldest first (events).
+	OrderNewestFirst TimeOrder = iota
+	// OrderOldestFirst: oldest first, revert=true gives newest first
+	// (measurements, operations).
+	OrderOldestFirst
+	// OrderNewestOnly: always newest first, revert is ignored (alarms).
+	OrderNewestOnly
+)
+
+// OrderTimeItems sorts time-series items the way Cumulocity does for the entity
+// (see TimeOrder). Items sharing a timestamp are ordered by numeric id in the
+// same direction, giving a stable, deterministic order at page boundaries (real
+// Cumulocity tie-breaks on id). Sorts in place; the caller passes a freshly
+// built slice.
+func OrderTimeItems(r *http.Request, items []json.RawMessage, order TimeOrder) []json.RawMessage {
+	var ascending bool
+	switch order {
+	case OrderOldestFirst:
+		ascending = !queryBool(r, "revert")
+	case OrderNewestFirst:
+		ascending = queryBool(r, "revert")
+	}
 	sort.SliceStable(items, func(i, j int) bool {
 		ti, _ := docTime(items[i])
 		tj, _ := docTime(items[j])

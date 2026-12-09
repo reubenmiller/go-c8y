@@ -114,7 +114,7 @@ func TestOrderTimeItems_DefaultNewestFirstWithIDTiebreak(t *testing.T) {
 		map[string]any{"id": "4", "time": "2024-01-01T10:00:01Z"}, // dup of id 3
 	)
 	r := httptest.NewRequest("GET", "/x", nil)
-	got := ids(OrderTimeItems(r, items))
+	got := ids(OrderTimeItems(r, items, OrderNewestFirst))
 	// time desc: 10:00:02 (id2), then 10:00:01 cluster newest-id-first (id4, id3), then 10:00:00 (id1)
 	want := []string{"2", "4", "3", "1"}
 	if !equalStrings(got, want) {
@@ -130,7 +130,7 @@ func TestOrderTimeItems_RevertOldestFirst(t *testing.T) {
 		map[string]any{"id": "2", "time": "2024-01-01T10:00:02Z"},
 	)
 	r := httptest.NewRequest("GET", "/x?revert=true", nil)
-	got := ids(OrderTimeItems(r, items))
+	got := ids(OrderTimeItems(r, items, OrderNewestFirst))
 	// ascending: 10:00:00 (id1), 10:00:01 cluster oldest-id-first (id3, id4), 10:00:02 (id2)
 	want := []string{"1", "3", "4", "2"}
 	if !equalStrings(got, want) {

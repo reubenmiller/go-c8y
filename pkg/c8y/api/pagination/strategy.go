@@ -44,8 +44,11 @@ type PageRequest struct {
 	Before time.Time
 	After  time.Time
 
-	// Ascending selects oldest-first paging (Cumulocity revert=true). Default is
-	// newest-first.
+	// Ascending selects oldest-first paging in the server's order. Which revert
+	// value gives it depends on the entity: measurements and operations are
+	// oldest first with revert=false (Ascending = !Revert), events are oldest
+	// first with revert=true (Ascending = Revert), and alarms are always
+	// newest first (no revert option, Ascending is false).
 	Ascending bool
 
 	// skipBoundary/skipIDs carry the time keyset's boundary-dedup state: items at
