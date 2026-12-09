@@ -240,6 +240,47 @@ func TestLive_ProbeR9_RealtimeSubscribeTiming(t *testing.T) {
 	}
 }
 
+func TestLive_ProbeR9_CreateRacesSubscribe(t *testing.T) {
+	testcore.SkipOffline(t, "needs the platform realtime API")
+	t.Cleanup(func() { testcore.StepSummary(t, probeSummary()) })
+	for _, lead := range []time.Duration{0, 100 * time.Millisecond} {
+		client := testcore.CreateTestClient(t)
+		device := testcore.CreateDeviceAgent(t, client)
+		devID := device.Data.ID()
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		require.NoError(t, client.Realtime().ConnectContext(ctx))
+		var mu sync.Mutex
+		got := map[string]bool{}
+		out := make(chan *realtime.Message, 100)
+		go func() {
+			for m := range out {
+				mu.Lock()
+				got[m.Payload.Data.Get("id").String()] = true
+				mu.Unlock()
+			}
+		}()
+		// the creates start `lead` before the Subscribe call
+		var ops []probeOp
+		done := make(chan struct{})
+		go func() { ops = probeCreateOps(t, client, devID, "C", 10); close(done) }()
+		time.Sleep(lead)
+		ack := client.Realtime().Subscribe(ctx, "/operations/"+devID, out)
+		<-ack
+		<-done
+		time.Sleep(10 * time.Second)
+		n := 0
+		mu.Lock()
+		for _, o := range ops {
+			if got[o.id] {
+				n++
+			}
+		}
+		mu.Unlock()
+		probeRow(t, "[race] 10 creates started %s before Subscribe: %d/10 reached the stream within 10 s of the ack", lead, n)
+		cancel()
+	}
+}
+
 func TestLive_ProbeR9_FailedSubscribe(t *testing.T) {
 	testcore.SkipOffline(t, "needs the platform realtime API")
 	t.Cleanup(func() { testcore.StepSummary(t, probeSummary()) })
@@ -345,23 +386,30 @@ func TestLive_ProbeR9_ByGroupID(t *testing.T) {
 
 	run := func(name string, params map[string][]string) {
 		var got []string
-		require.Eventually(t, func() bool {
+		var status string
+		// poll up to 30 s for a non-empty answer, then record whatever came back
+		for end := time.Now().Add(30 * time.Second); ; {
 			res := client.Request(ctx, api.RequestOptions{Method: "GET", Path: "/inventory/managedObjects", Query: params})
-			if res.Err != nil {
-				got = []string{"ERR " + res.Err.Error()}
-				return true
-			}
 			got = got[:0]
-			for _, mo := range res.Data.Get("managedObjects").Array() {
-				if l, ok := label[mo.Get("id").String()]; ok {
-					got = append(got, l)
+			status = "ok"
+			if res.Err != nil {
+				status = "ERR " + res.Err.Error()
+			} else {
+				for _, mo := range res.Data.Get("managedObjects").Array() {
+					if l, ok := label[mo.Get("id").String()]; ok {
+						got = append(got, l)
+					} else {
+						got = append(got, "other("+mo.Get("name").String()+")")
+					}
 				}
 			}
-			return len(got) >= 1
-		}, 60*time.Second, 2*time.Second, name)
-		probeRow(t, "[bygroupid] %s -> %s", name, names(got))
+			if len(got) > 0 || time.Now().After(end) {
+				break
+			}
+			time.Sleep(3 * time.Second)
+		}
+		probeRow(t, "[bygroupid] %s -> %s (%s)", name, names(got), status)
 	}
-	// give the index time, then read each recipe once more after a pause
 	run("query=bygroupid(G)", map[string][]string{"query": {"bygroupid(" + gID + ")"}, "pageSize": {"100"}})
 	time.Sleep(10 * time.Second)
 	run("query=bygroupid(G) (10 s later)", map[string][]string{"query": {"bygroupid(" + gID + ")"}, "pageSize": {"100"}})
