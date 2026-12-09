@@ -142,6 +142,23 @@ func TestFakeFidelity_Notification2_AnotherSourceGetsNothing(t *testing.T) {
 	expectNoNotification(t, msgs)
 }
 
+// One subscription name for two devices (two mo subscriptions): a consumer of
+// that name gets the alarms of both, as on the platform.
+func TestFakeFidelity_Notification2_OneNameForTwoSources(t *testing.T) {
+	testcore.SkipLive(t)
+	client, _ := testcore.CreateTestClientWithFakeServer(t)
+	device1 := fidelityDevice(t, client, "n2-dev-1")
+	device2 := fidelityDevice(t, client, "n2-dev-2")
+	createAlarmSubscription(t, client, "alarmsOfFleet", device1)
+	createAlarmSubscription(t, client, "alarmsOfFleet", device2)
+	_, msgs := subscribeAlarms(t, client, "alarmsOfFleet", "fleetConsumer")
+
+	first := createFidelityAlarm(t, client, device1, "first")
+	assert.Equal(t, first, expectNotification(t, msgs).id)
+	second := createFidelityAlarm(t, client, device2, "second")
+	assert.Equal(t, second, expectNotification(t, msgs).id)
+}
+
 func TestFakeFidelity_Notification2_UnacknowledgedMessageComesAgain(t *testing.T) {
 	testcore.SkipLive(t)
 	client, srv := testcore.CreateTestClientWithFakeServer(t)

@@ -14,7 +14,7 @@ This change is first in round 8 (openspec/config.yaml). It has one SDK PR (8a) i
 
 ## 8a (CLI). Offline suite against the new fake (CLI PR 8a, only if needed, size S)
 
-- [ ] 8a.10 Run the go-c8y-cli offline suite (tests/run-offline.sh) with `C8Y_FAKESERVER` built from the 8a head. If a test relied on a closed gap (every role for every user, a child reference without a name, 201 for a duplicate subscription), change its expectation in a test-only CLI PR pinned to the 8a head. No CLI code changes; no entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md (the CLI requests and output are unchanged)
+- [x] 8a.10 Run the go-c8y-cli offline suite (tests/run-offline.sh) with `C8Y_FAKESERVER` built from the 8a head. If a test relied on a closed gap (every role for every user, a child reference without a name, 201 for a duplicate subscription), change its expectation in a test-only CLI PR pinned to the 8a head. No CLI code changes; no entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md (the CLI requests and output are unchanged)
 
 ## Close
 

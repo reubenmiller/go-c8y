@@ -79,9 +79,9 @@ func TestLive_AlarmCountWithSourceAssets(t *testing.T) {
 }
 
 // Live check of D5 of the change fake-server-fidelity: the status of the
-// platform for an assignment that exists already. The fake answers 409; this
-// test fails when the platform answers otherwise, and then the fake answers what
-// the platform does (constant duplicateAssignmentStatus).
+// platform for an assignment that exists already: 201 for a role assigned twice,
+// 409 for a user added twice to a group. The fake answers the same (constant
+// duplicateMemberStatus); this test fails when the platform changes.
 func TestLive_DuplicateAssignments(t *testing.T) {
 	testcore.SkipOffline(t, "the answer to a duplicate assignment is a platform behavior")
 	client := testcore.CreateTestClient(t)

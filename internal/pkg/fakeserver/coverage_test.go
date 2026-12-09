@@ -679,7 +679,7 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 * A created, updated or deleted alarm, event, measurement, operation or managed object (through REST) is sent to every connected consumer whose subscription matches. A subscription of the ` + "`tenant`" + ` context matches when its API filter holds the API or ` + "`*`" + `. A subscription of the ` + "`mo`" + ` context matches the source of the item (the device of an operation, the id of a managed object) when its API filter holds the API (an empty filter matches every API). The frame is ` + "`<identifier>\n/<tenant>/<api>/<source id>\n<action>\n\n<payload>`" + `.
 * A message is kept for the subscriber (the subscriber of the token) until it is acknowledged, also while no consumer is connected, and is sent again when the subscriber connects again. ` + "`Notification2.Pending`" + ` says how many wait.
 * Tokens are signed with HS256 and a key per server (` + "`Notification2.SigningKey`" + `). The consumer endpoint answers 401 to a token of another server or an expired one (5 seconds of leeway, as the SDK has).
-* A second subscription with the same name, context and source answers 409.
+* A second subscription with the same name, context and source answers 409. One name may have a subscription per source; a token of that name gets the messages of all of them.
 * The test hooks stay: ` + "`PushMessage`" + `, ` + "`FailUpgrades`" + `, ` + "`FailTokens`" + `, ` + "`SetTokenLifetime`" + `.
 
 **Alarms and events**

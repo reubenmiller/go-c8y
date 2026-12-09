@@ -58,6 +58,7 @@
 - D5: the live check (run 48227870098) showed that the platform answers 201 to a role that is assigned twice (the role is kept once), and 409 to a user added twice to a group. The fake does the same. D3: the platform counts all levels (the live test passed).
 - D2: the consumer endpoint accepts a token up to 5 seconds past its expiry, the leeway of the SDK, which reuses such a token. The old fake never verified tokens, so TestNotification2Offline_RejectedRenewalEndsStream relied on the invalid signature to force a renewal; it waits until the token expired now.
 - D1: an alarm upsert and the delete of a single item are delivered too. A bulk request (alarm bulk update or delete, measurement delete by filter) is not. The test hooks `Notification2.Pending` and `SigningKey` are new.
+- D1: a subscription name can have one subscription per source (409 only for the same name, context and source), so a queue matches a message when any subscription of its name matches. Before, only the last subscription of a name counted (found in review; test `TestFakeFidelity_Notification2_OneNameForTwoSources`).
 - D5: the seeded admin has no groups either; two SDK tests that listed the groups of the current user add it to a group first (`ensureCurrentUserInGroup`).
 
 ## Risks / Trade-offs

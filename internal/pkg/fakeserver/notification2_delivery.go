@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -169,9 +170,12 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 	if len(queues) == 0 {
 		return
 	}
-	subs := map[string]json.RawMessage{}
+	// One name can have several subscriptions (one per source in the mo
+	// context): a token of that name consumes all of them.
+	subs := map[string][]json.RawMessage{}
 	for _, sub := range fs.Notification2Subscriptions.List() {
-		subs[getJSONString(sub, "subscription")] = sub
+		name := getJSONString(sub, "subscription")
+		subs[name] = append(subs[name], sub)
 	}
 	payload, err := json.Marshal(doc)
 	if err != nil {
@@ -179,13 +183,13 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 	}
 	description := "/" + fakeTenant + "/" + api + "/" + sourceID
 	for _, q := range queues {
-		sub, ok := subs[q.subscription]
+		named, ok := subs[q.subscription]
 		if !ok {
 			// The subscription was deleted: its queue goes with it.
 			fs.Notification2.delivery.drop(q)
 			continue
 		}
-		if !notification2Matches(sub, api, sourceID) {
+		if !slices.ContainsFunc(named, func(sub json.RawMessage) bool { return notification2Matches(sub, api, sourceID) }) {
 			continue
 		}
 		q.push(n2Message{
