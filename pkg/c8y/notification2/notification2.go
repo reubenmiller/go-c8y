@@ -74,15 +74,15 @@ type ConnectionOptions struct {
 type State int
 
 const (
-	// StateConnected: the websocket is open (the first connect and each reconnect).
+	// StateConnected means the websocket is open (the first connect and each reconnect).
 	StateConnected State = iota + 1
-	// StateReconnecting: the connection dropped and the client will try again.
+	// StateReconnecting means the connection dropped and the client will try again.
 	// The error of the callback is the cause.
 	StateReconnecting
-	// StateRejected: the platform rejected the subscription and the client
+	// StateRejected means the platform rejected the subscription and the client
 	// stopped. The error wraps [ErrSubscriptionRejected].
 	StateRejected
-	// StateClosed: the caller closed the client.
+	// StateClosed means the caller closed the client.
 	StateClosed
 )
 

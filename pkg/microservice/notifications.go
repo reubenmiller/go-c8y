@@ -46,10 +46,10 @@ type NotificationOptions struct {
 }
 
 // SubscribeNotifications receives Notification 2.0 messages for tenant until
-// ctx is cancelled. The token, and the subscription when opts.Subscription is
+// ctx is canceled. The token, and the subscription when opts.Subscription is
 // set, are created as the tenant's service user. After a connection loss it
 // reconnects with a fresh token, with backoff. Every stream error is logged
-// with the tenant. When ctx is cancelled it unsubscribes, stops the client, and
+// with the tenant. When ctx is canceled it unsubscribes, stops the client, and
 // returns nil. It returns nil only then.
 //
 // When the platform rejects the subscription (for example because it was
@@ -106,7 +106,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 		if createSubscription {
 			if res := m.Client.Notification2.Create(tenantCtx, *opts.Subscription).IgnoreConflict(); res.Err != nil {
 				if ctx.Err() != nil {
-					return nil
+					return nil //nolint:nilerr // a canceled ctx ends the call without an error
 				}
 				return fmt.Errorf("create the notification subscription of tenant %s: %w", tenant, res.Err)
 			}
@@ -118,7 +118,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 		res := m.Client.Notification2.SubscribeStream(tenantCtx, notification2api.SubscribeStreamOptions{ClientOptions: client})
 		if res.Err != nil {
 			if ctx.Err() != nil {
-				return nil
+				return nil //nolint:nilerr // a canceled ctx ends the call without an error
 			}
 			rejection = rejectedError(res.Err)
 			if rejection == nil {

@@ -79,7 +79,8 @@ func recordedOptions(rec *stateRecorder, name string) notif.ClientOptions {
 func TestNotification2Offline_ErrorsReachableFromServicePackage(t *testing.T) {
 	assert.Same(t, notification2.ErrSubscriptionRejected, notif.ErrSubscriptionRejected)
 	assert.Same(t, notification2.ErrClientClosed, notif.ErrClientClosed)
-	var c *notif.Client = (*notification2.Client)(nil)
+	c := (*notification2.Client)(nil)
+	var _ *notif.Client = c
 	assert.Nil(t, c)
 }
 
@@ -331,7 +332,9 @@ func TestNotification2Offline_HelperTokenNotFound(t *testing.T) {
 	var rejected bool
 	err := ms.SubscribeNotifications(context.Background(), "t12345", microservice.NotificationOptions{
 		ClientOptions: notif.ClientOptions{Options: notif.CreateTokenOptions{Subscription: "gone"}},
-		OnStateChange: func(_ string, state notification2.State, _ error) { rejected = rejected || state == notification2.StateRejected },
+		OnStateChange: func(_ string, state notification2.State, _ error) {
+			rejected = rejected || state == notification2.StateRejected
+		},
 	}, func(context.Context, microservice.NotificationMessage) error { return nil })
 	require.Error(t, err)
 	assert.ErrorIs(t, err, notif.ErrSubscriptionRejected)
