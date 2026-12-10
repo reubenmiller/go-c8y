@@ -22,8 +22,9 @@ type bayeuxClient struct {
 func dialBayeux(t *testing.T, fs *FakeServer) *bayeuxClient {
 	t.Helper()
 	url := "ws" + strings.TrimPrefix(fs.URL(), "http") + "/cep/realtime"
-	ws, _, err := websocket.DefaultDialer.Dial(url, nil)
+	ws, resp, err := websocket.DefaultDialer.Dial(url, nil)
 	require.NoError(t, err)
+	_ = resp.Body.Close()
 	t.Cleanup(func() { _ = ws.Close() })
 	c := &bayeuxClient{t: t, ws: ws}
 	c.send(map[string]any{"channel": "/meta/handshake", "version": "1.0", "supportedConnectionTypes": []string{"websocket"}})

@@ -30,8 +30,9 @@ func TestBinary_RealtimeSubscribeDelay(t *testing.T) {
 	require.NoError(t, err)
 	host := strings.TrimSpace(strings.TrimPrefix(line, "C8Y_HOST="))
 
-	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(host, "http")+"/cep/realtime", nil)
+	ws, resp, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(host, "http")+"/cep/realtime", nil)
 	require.NoError(t, err)
+	_ = resp.Body.Close()
 	defer ws.Close()
 	require.NoError(t, ws.WriteJSON([]any{map[string]any{"channel": "/meta/handshake", "version": "1.0"}}))
 	var reply []map[string]any
