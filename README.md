@@ -89,9 +89,9 @@ To send a measurement, build the value fragment with `model.MeasurementValue` (o
 
 ```go
 created := client.Measurements.Create(ctx, measurements.CreateOptions{
-	Source:    managedobjects.ByName("my-device"),
-	Type:      "c8y_TemperatureMeasurement",
-	Fragments: []model.Fragment{model.MeasurementValue("c8y_Temperature", "T", 21.5, "C")},
+	Source: managedobjects.ByName("my-device"),
+	Type:   "c8y_TemperatureMeasurement",
+	Values: []model.MeasurementFragment{model.MeasurementValue("c8y_Temperature", "T", 21.5, "C")},
 })
 ```
 
@@ -351,6 +351,7 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 - [API_DESIGN.md](./docs/API_DESIGN.md): API architecture and usage patterns
 - [V2.md](./docs/V2.md): feature overview
 - [MICROSERVICE_TENANT_CONTEXT.md](./docs/MICROSERVICE_TENANT_CONTEXT.md): multi-tenant microservices
+- [MICROSERVICE_LOCAL.md](./docs/MICROSERVICE_LOCAL.md): run a microservice on your machine, with the fake server or a real tenant
 - [DEFERRED_EXECUTION.md](./docs/DEFERRED_EXECUTION.md): confirmation prompts before a request runs
 - [DEVICE_RESOLVER_PATTERN.md](./docs/DEVICE_RESOLVER_PATTERN.md): device resolution
 - [REQUEST_INSPECTION.md](./docs/REQUEST_INSPECTION.md): request debugging and redaction

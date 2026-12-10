@@ -22,10 +22,16 @@
 //	objects := client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{IDs: ids})
 //	_ = objects
 //
+// The inventory query bygroupid(<id>) also returns full objects, in one request:
+// the direct children of <id>, which are its child assets, child additions and
+// child devices together, and not the children of those. Add has(c8y_IsDevice)
+// to keep the devices, or walk the tree level by level for a subtree. It is
+// not a list of the child devices alone.
+//
 // Reach it from a client with client.ManagedObjects.ChildDevices.
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.ManagedObjects.ChildDevices.Assign(ctx, "12345", childdevices.AssignOptions{Body: "67890"})
+//	result := client.ManagedObjects.ChildDevices.Assign(ctx, "12345", childdevices.AssignOptions{ChildID: "67890"})
 //	fmt.Println(result.Err)
 package childdevices

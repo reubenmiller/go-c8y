@@ -26,7 +26,7 @@ func Example() {
 	created := client.Measurements.Create(ctx, measurements.CreateOptions{
 		Source: source,
 		Type:   "c8y_TemperatureMeasurement",
-		Fragments: []model.Fragment{
+		Values: []model.MeasurementFragment{
 			model.MeasurementValue("c8y_Temperature", "T", 21.5, "C"),
 		},
 	})

@@ -39,7 +39,7 @@ type GetOptions = child.GetOptions
 type CreateOptions = child.CreateOptions
 
 // AssignOptions are the options to assign an existing managed object as one of the child devices.
-// The Body is the reference to it.
+// The ChildID is the ID of it.
 type AssignOptions = child.AssignOptions
 
 // UnassignOptions are the options to remove one of the child devices. There are none yet.
@@ -83,7 +83,7 @@ func (s *Service) Create(ctx context.Context, parentID string, opt CreateOptions
 // (already assigned) is an error; add .IgnoreConflict() to treat it as a
 // duplicate (StatusDuplicate, Idempotent: true).
 func (s *Service) Assign(ctx context.Context, parentID string, opt AssignOptions) op.Result[core.NoContent] {
-	return s.devices.Assign(ctx, parentID, opt.Body)
+	return s.devices.Assign(ctx, parentID, opt.ChildID)
 }
 
 // Unassign removes a single child device reference from the parent

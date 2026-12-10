@@ -2,19 +2,19 @@ This change is third and last in round 9 (openspec/config.yaml). PR 9f can run i
 
 ## 9f. Types, pipeline, bygroupid and recipes (SDK PR 9f, size M)
 
-- [ ] 9f.1 (Q3) `measurements.CreateOptions.Values`, merged after `Fragments`, for `Create` and the items of `CreateMany`; godoc examples, README and examples/create-measurement use it (design.md D1)
-- [ ] 9f.2 `pipeline.Options.ReportUnread`; the doc of `OnSkipped` and `ForEach` (design.md D2)
-- [ ] 9f.3 Fake server: `groupMembers` returns the direct children; `TestInventoryQuery_ByGroupIDAndNot` changed and extended (design.md D3)
-- [ ] 9f.4 Docs: the scope of `bygroupid` in the childassets, childdevices and childadditions package docs; the partial outcome of `CreateMany`; the chunking recipe; the create-unless-open recipe for operations (design.md D3, D4)
-- [ ] 9f.5 Offline tests for each scenario of the public-surface (values), pipeline-execution, fake-server-fidelity and batch-outcomes deltas; the live test `TestLive_ByGroupIDScope` in test/c8y_api_test, run in the PR's test-live job
-- [ ] 9f.8 (BREAKING) Assign-style child reference calls (`Assign` of childassets, childdevices and childadditions, and `childrefs.Service.Assign`) take a typed child id (`ChildID string` in the options, or a `ManagedObject` reference with `ID()`) instead of an untyped Body `childID` (design.md D7). CHANGELOG migration row; BREAKING_CHANGE_CANDIDATES.md entry only if the CLI changes. Offline test: Assign with the typed id sends `{"managedObject":{"id":"<id>"}}`; an empty id fails before the request
-- [ ] 9f.9 A dry-run create returns a value that makes the dry run obvious, not a zero value without an id (design.md D8). Offline test: a dry-run `Create` of a managed object, an alarm and a measurement has `Result.DryRun` true and a value with the documented placeholder id, and no request is sent
-- [ ] 9f.10 A documented recipe for running `pkg/microservice` locally with the fake server or with a real tenant (design.md D9): environment variables, bootstrap versus service user, a runnable example in examples/. Offline test: the recipe's example runs against the fake server in CI and handles one request
-- [ ] 9f.6 `TestCompiledFunctionBudget does not rise; the PR body gives the numbers
+- [x] 9f.1 (Q3) `measurements.CreateOptions.Values`, merged after `Fragments`, for `Create` and the items of `CreateMany`; godoc examples, README and examples/create-measurement use it (design.md D1)
+- [x] 9f.2 `pipeline.Options.ReportUnread`; the doc of `OnSkipped` and `ForEach` (design.md D2)
+- [x] 9f.3 Fake server: `groupMembers` returns the direct children; `TestInventoryQuery_ByGroupIDAndNot` changed and extended (design.md D3)
+- [x] 9f.4 Docs: the scope of `bygroupid` in the childassets, childdevices and childadditions package docs; the partial outcome of `CreateMany`; the chunking recipe; the create-unless-open recipe for operations (design.md D3, D4)
+- [x] 9f.5 Offline tests for each scenario of the public-surface (values), pipeline-execution, fake-server-fidelity and batch-outcomes deltas; the live test `TestLive_ByGroupIDScope` in test/c8y_api_test, run in the PR's test-live job
+- [x] 9f.8 (BREAKING) Assign-style child reference calls (`Assign` of childassets, childdevices and childadditions, and `childrefs.Service.Assign`) take a typed child id (`ChildID string` in the options, or a `ManagedObject` reference with `ID()`) instead of an untyped Body `childID` (design.md D7). CHANGELOG migration row; BREAKING_CHANGE_CANDIDATES.md entry only if the CLI changes. Offline test: Assign with the typed id sends `{"managedObject":{"id":"<id>"}}`; an empty id fails before the request
+- [x] 9f.9 A dry-run create returns a value that makes the dry run obvious, not a zero value without an id (design.md D8). Offline test: a dry-run `Create` of a managed object, an alarm and a measurement has `Result.DryRun` true and a value with the documented placeholder id, and no request is sent
+- [x] 9f.10 A documented recipe for running `pkg/microservice` locally with the fake server or with a real tenant (design.md D9): environment variables, bootstrap versus service user, a runnable example in examples/. Offline test: the recipe's example runs against the fake server in CI and handles one request
+- [x] 9f.6 `TestCompiledFunctionBudget does not rise; the PR body gives the numbers
 
 ## 9f (CLI). Check only
 
-- [ ] 9f.7 Pin go-c8y to the 9f head in a local CLI worktree, build c8y and the fake server, and run the offline suites (`task test-cli-offline`). The CLI does not use the changed APIs, and no test asserts the `bygroupid` subtree, so no CLI PR is expected; open a test-only PR if one breaks. No entry in BREAKING_CHANGE_CANDIDATES.md
+- [x] 9f.7 Pin go-c8y to the 9f head in a local CLI worktree, build c8y and the fake server, and run the offline suites (`task test-cli-offline`). The CLI does not use the changed APIs, and no test asserts the `bygroupid` subtree, so no CLI PR is expected; open a test-only PR if one breaks. No entry in BREAKING_CHANGE_CANDIDATES.md
 
 ## 9g. Log records (SDK PR 9g, size S-M, after 9c)
 

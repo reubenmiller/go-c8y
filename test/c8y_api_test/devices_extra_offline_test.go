@@ -88,7 +88,7 @@ func Test_ChildDevices_AssignUnassign(t *testing.T) {
 	parent := testcore.CreateManagedObject(t, client)
 	c1 := testcore.CreateManagedObject(t, client)
 
-	assignRes := client.Devices.ChildDevices.Assign(ctx, parent.Data.ID(), childdevices.AssignOptions{Body: c1.Data.ID()})
+	assignRes := client.Devices.ChildDevices.Assign(ctx, parent.Data.ID(), childdevices.AssignOptions{ChildID: c1.Data.ID()})
 	require.NoError(t, assignRes.Err)
 
 	listRes := client.Devices.ChildDevices.List(ctx, parent.Data.ID(), childdevices.ListOptions{})
@@ -117,7 +117,7 @@ func Test_ChildAssets_AssignUnassign(t *testing.T) {
 	parent := testcore.CreateManagedObject(t, client)
 	c1 := testcore.CreateManagedObject(t, client)
 
-	assignRes := client.Devices.ChildAssets.Assign(ctx, parent.Data.ID(), childassets.AssignOptions{Body: c1.Data.ID()})
+	assignRes := client.Devices.ChildAssets.Assign(ctx, parent.Data.ID(), childassets.AssignOptions{ChildID: c1.Data.ID()})
 	require.NoError(t, assignRes.Err)
 
 	listRes := client.Devices.ChildAssets.List(ctx, parent.Data.ID(), childassets.ListOptions{})
@@ -146,7 +146,7 @@ func Test_ChildAdditions_AssignUnassign(t *testing.T) {
 	parent := testcore.CreateManagedObject(t, client)
 	c1 := testcore.CreateManagedObject(t, client)
 
-	assignRes := client.Devices.ChildAdditions.Assign(ctx, parent.Data.ID(), childadditions.AssignOptions{Body: c1.Data.ID()})
+	assignRes := client.Devices.ChildAdditions.Assign(ctx, parent.Data.ID(), childadditions.AssignOptions{ChildID: c1.Data.ID()})
 	require.NoError(t, assignRes.Err)
 
 	listRes := client.Devices.ChildAdditions.List(ctx, parent.Data.ID(), childadditions.ListOptions{})

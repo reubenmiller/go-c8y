@@ -5,15 +5,6 @@ var round3bGolden = map[string][]string{
 	"childadditions.Assign id": {
 		"POST /inventory/managedObjects/7/childAdditions | ct=application/vnd.com.nsn.cumulocity.managedobjectreference+json | accept= | {\"managedObject\":{\"id\":\"8\"}}\n",
 	},
-	"childadditions.Assign ids": {
-		"POST /inventory/managedObjects/7/childAdditions | ct=application/vnd.com.nsn.cumulocity.managedobjectreferencecollection+json | accept= | {\"references\":[{\"managedObject\":{\"id\":\"8\"}},{\"managedObject\":{\"id\":\"9\"}}]}\n",
-	},
-	"childadditions.Assign map": {
-		"POST /inventory/managedObjects/7/childAdditions | ct=application/vnd.com.nsn.cumulocity.managedobject+json | accept= | {\"name\":\"n\",\"x\":1}\n",
-	},
-	"childadditions.Assign raw": {
-		"POST /inventory/managedObjects/7/childAdditions | ct=application/vnd.com.nsn.cumulocity.managedobject+json | accept= | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
-	},
 	"childadditions.Unassign": {
 		"DELETE /inventory/managedObjects/7/childAdditions/8 | ct= | accept= | ",
 	},
@@ -23,9 +14,6 @@ var round3bGolden = map[string][]string{
 	"childassets.Assign id": {
 		"POST /inventory/managedObjects/7/childAssets | ct=application/vnd.com.nsn.cumulocity.managedobjectreference+json | accept= | {\"managedObject\":{\"id\":\"8\"}}\n",
 	},
-	"childassets.Assign map": {
-		"POST /inventory/managedObjects/7/childAssets | ct=application/vnd.com.nsn.cumulocity.managedobject+json | accept= | {\"name\":\"n\",\"x\":1}\n",
-	},
 	"childassets.Unassign": {
 		"DELETE /inventory/managedObjects/7/childAssets/8 | ct= | accept= | ",
 	},
@@ -34,9 +22,6 @@ var round3bGolden = map[string][]string{
 	},
 	"childdevices.Assign id": {
 		"POST /inventory/managedObjects/7/childDevices | ct=application/vnd.com.nsn.cumulocity.managedobjectreference+json | accept= | {\"managedObject\":{\"id\":\"8\"}}\n",
-	},
-	"childdevices.Assign map": {
-		"POST /inventory/managedObjects/7/childDevices | ct=application/vnd.com.nsn.cumulocity.managedobject+json | accept= | {\"name\":\"n\",\"x\":1}\n",
 	},
 	"childdevices.Unassign": {
 		"DELETE /inventory/managedObjects/7/childDevices/8 | ct= | accept= | ",

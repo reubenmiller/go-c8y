@@ -39,4 +39,16 @@
 //
 // The program examples/microservice/helloworld-native shows the pieces
 // together.
+//
+// # Run it locally
+//
+// The microservice needs no container. Set C8Y_BASEURL and the three
+// C8Y_BOOTSTRAP_* variables, and start the program on your machine. Point them
+// at the fake server of the repository (go run ./cmd/c8y-fakeserver) or at a
+// development tenant: the bootstrap user reads the application and its
+// subscriptions, the service users of the subscribed tenants make the calls of
+// ForEachTenant and WithServiceUser, and the caller whose credentials you send
+// with curl -u makes the calls of a request behind TenantContext. The program
+// examples/microservice/local-run and docs/MICROSERVICE_LOCAL.md give the
+// steps; the test of the example runs the service against the fake server.
 package microservice

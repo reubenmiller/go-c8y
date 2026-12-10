@@ -55,7 +55,7 @@ func main() {
 		Source: *device,
 		Type:   "c8y_TemperatureMeasurement",
 		Time:   time.Now(),
-		Fragments: []model.Fragment{
+		Values: []model.MeasurementFragment{
 			model.MeasurementValue("c8y_Temperature", "T", *value, "C"),
 		},
 	})

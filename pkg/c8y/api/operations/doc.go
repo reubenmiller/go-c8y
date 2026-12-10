@@ -35,6 +35,37 @@
 // Count returns the number of operations which match a filter (it sends
 // pageSize=1 and withTotalPages=true, the platform has no count endpoint).
 //
+// # Create an operation unless one is open
+//
+// The platform has no conditional create. To send a command only when the
+// device has none open, list the operations of the device with the status
+// PENDING and then EXECUTING (the platform takes one status per request),
+// filter them by the fragment, and create the operation when none is found:
+//
+//	open := func(device, fragment string) (bool, error) {
+//		for _, status := range []types.OperationStatus{types.OperationStatusPending, types.OperationStatusExecuting} {
+//			list := client.Operations.ListAll(ctx, operations.ListOptions{
+//				DeviceID:     device,
+//				FragmentType: fragment,
+//				Status:       status,
+//			})
+//			for _, err := range list.Items() {
+//				return true, err
+//			}
+//		}
+//		return false, nil
+//	}
+//	found, err := open("12345", "c8y_Restart")
+//	if err == nil && !found {
+//		client.Operations.Create(ctx, operations.CreateOptions{
+//			DeviceID:  "12345",
+//			Fragments: []model.Fragment{model.Frag("c8y_Restart", map[string]any{})},
+//		})
+//	}
+//
+// Two callers can still race: both list nothing and both create. Serialize the
+// callers if that matters.
+//
 // # Device agent
 //
 // A program which plays the part of a device receives its operations and

@@ -123,23 +123,14 @@ func round3bCases(t *testing.T) []restCase {
 		{"managedobjects.ListSupportedSeries", func(c *Client) error {
 			return c.ManagedObjects.ListSupportedSeries(ctx, "7", managedobjects.ListSupportedSeriesOptions{}).Err
 		}},
-		{"childadditions.Assign map", func(c *Client) error {
-			return c.ManagedObjects.ChildAdditions.Assign(ctx, "7", childadditions.AssignOptions{Body: m}).Err
-		}},
-		{"childadditions.Assign raw", func(c *Client) error {
-			return c.ManagedObjects.ChildAdditions.Assign(ctx, "7", childadditions.AssignOptions{Body: raw}).Err
-		}},
 		{"childadditions.Assign id", func(c *Client) error {
-			return c.ManagedObjects.ChildAdditions.Assign(ctx, "7", childadditions.AssignOptions{Body: "8"}).Err
-		}},
-		{"childadditions.Assign ids", func(c *Client) error {
-			return c.ManagedObjects.ChildAdditions.Assign(ctx, "7", childadditions.AssignOptions{Body: []string{"8", "9"}}).Err
+			return c.ManagedObjects.ChildAdditions.Assign(ctx, "7", childadditions.AssignOptions{ChildID: "8"}).Err
 		}},
 		{"childdevices.Assign id", func(c *Client) error {
-			return c.ManagedObjects.ChildDevices.Assign(ctx, "7", childdevices.AssignOptions{Body: "8"}).Err
+			return c.ManagedObjects.ChildDevices.Assign(ctx, "7", childdevices.AssignOptions{ChildID: "8"}).Err
 		}},
 		{"childassets.Assign id", func(c *Client) error {
-			return c.ManagedObjects.ChildAssets.Assign(ctx, "7", childassets.AssignOptions{Body: "8"}).Err
+			return c.ManagedObjects.ChildAssets.Assign(ctx, "7", childassets.AssignOptions{ChildID: "8"}).Err
 		}},
 		{"childadditions.Unassign", func(c *Client) error {
 			return c.ManagedObjects.ChildAdditions.Unassign(ctx, "7", "8", childadditions.UnassignOptions{}).Err
@@ -147,17 +138,11 @@ func round3bCases(t *testing.T) []restCase {
 		{"childadditions.UnassignMany", func(c *Client) error {
 			return c.ManagedObjects.ChildAdditions.UnassignMany(ctx, "7", childadditions.UnassignManyOptions{ChildIDs: []string{"8", "9"}}).Err
 		}},
-		{"childassets.Assign map", func(c *Client) error {
-			return c.ManagedObjects.ChildAssets.Assign(ctx, "7", childassets.AssignOptions{Body: m}).Err
-		}},
 		{"childassets.Unassign", func(c *Client) error {
 			return c.ManagedObjects.ChildAssets.Unassign(ctx, "7", "8", childassets.UnassignOptions{}).Err
 		}},
 		{"childassets.UnassignMany", func(c *Client) error {
 			return c.ManagedObjects.ChildAssets.UnassignMany(ctx, "7", childassets.UnassignManyOptions{ChildIDs: []string{"8", "9"}}).Err
-		}},
-		{"childdevices.Assign map", func(c *Client) error {
-			return c.ManagedObjects.ChildDevices.Assign(ctx, "7", childdevices.AssignOptions{Body: m}).Err
 		}},
 		{"childdevices.Unassign", func(c *Client) error {
 			return c.ManagedObjects.ChildDevices.Unassign(ctx, "7", "8", childdevices.UnassignOptions{}).Err

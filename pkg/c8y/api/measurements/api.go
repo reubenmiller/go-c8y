@@ -256,6 +256,26 @@ type CreateOptions struct {
 	// deep-merged into the body; later entries win. Use a typed model.Fragment, or
 	// model.Frag("key", value) for ad-hoc fragments.
 	Fragments []model.Fragment
+
+	// Values are the measurement values, built with [model.MeasurementValue] or
+	// [model.Series]. A slice of values goes in as it is. They are merged after
+	// the Fragments, each under its key, so a value wins over a fragment with
+	// the same key.
+	Values []model.MeasurementFragment
+}
+
+// allFragments returns the Fragments followed by the Values, as the body
+// builders merge them: later entries win.
+func (o CreateOptions) allFragments() []model.Fragment {
+	if len(o.Values) == 0 {
+		return o.Fragments
+	}
+	all := make([]model.Fragment, 0, len(o.Fragments)+len(o.Values))
+	all = append(all, o.Fragments...)
+	for _, v := range o.Values {
+		all = append(all, v)
+	}
+	return all
 }
 
 // Create posts a new measurement from typed, resolver-aware options.
@@ -264,10 +284,13 @@ type CreateOptions struct {
 //	    Source: "name:myDevice",  // Resolver string
 //	    Type:   "c8y_Temperature",
 //	    Time:   time.Now(),
-//	    Fragments: []model.Fragment{
+//	    Values: []model.MeasurementFragment{
 //	        model.MeasurementValue("c8y_Temperature", "T", 23.5, "°C"),
 //	    },
 //	})
+//
+// A slice of values that you built earlier goes into Values as it is. Use
+// Fragments for other fragments, such as c8y_Position.
 //
 // A fully pre-built body (struct, map, json.RawMessage, ...) goes in Body:
 //
@@ -292,7 +315,7 @@ func (s *Service) createFromBody(ctx context.Context, opt CreateOptions) op.Resu
 			{Path: "type", Value: opt.Type},
 			{Path: "time", Value: opt.Time},
 		},
-		Fragments: opt.Fragments,
+		Fragments: opt.allFragments(),
 	}.Build(ctx)
 	if err != nil {
 		return op.Failed[jsonmodels.Measurement](err, retryable)
@@ -340,7 +363,7 @@ func (s *Service) createWithOptions(ctx context.Context, opts CreateOptions) op.
 	}
 
 	// Deep-merge each custom fragment under its key; later entries win.
-	finalJSON, err := model.MergeFragments(baseJSON, opts.Fragments)
+	finalJSON, err := model.MergeFragments(baseJSON, opts.allFragments())
 	if err != nil {
 		return op.Failed[jsonmodels.Measurement](err, false)
 	}
@@ -385,7 +408,7 @@ func (s *Service) createBWithJSON(bodyJSON []byte) *httpcore.TryRequest {
 type CreateManyOptions struct {
 	// Items are the measurements, each built as [Service.Create] builds its
 	// body: Source sets "source.id", Type and Time their keys, each of the
-	// Fragments is deep-merged under its key, and a Body of an item is the base
+	// Fragments and Values is deep-merged under its key, and a Body of an item is the base
 	// the typed fields go over. A Source which is not an id (a name:, ext: or
 	// query: reference) is resolved once per distinct reference.
 	Items []CreateOptions `url:"-"`
@@ -410,7 +433,7 @@ type CreateManyOptions struct {
 //			Source: "name:myDevice",
 //			Type:   "c8y_Temperature",
 //			Time:   time.Now().Add(time.Duration(i) * time.Second),
-//			Fragments: []model.Fragment{
+//			Values: []model.MeasurementFragment{
 //				model.MeasurementValue("c8y_Temperature", "T", value, "C"),
 //			},
 //		})
@@ -418,11 +441,21 @@ type CreateManyOptions struct {
 //	result := client.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Items: items})
 //
 // A failed request carries a [*core.BatchError] (use errors.As). Its Applied
-// field says what was written. [core.BatchAppliedNone] (a 422 from the
-// validation) means nothing was written: fix the item at Index and send all of
-// them again. [core.BatchAppliedUnknown] (a 5xx) means some may have been
-// written: read the measurements back before you send the rest, or you may
-// create duplicates.
+// field says what was written:
+//
+//   - [core.BatchAppliedNone] (a 422 from the validation) means nothing was
+//     written: fix the item at Index and send all of them again.
+//   - [core.BatchAppliedPartial] means some items were written. The error names
+//     a marker fragment in Marker: the items that carry it were written, so list
+//     them by that fragment and send only the others. The live tests did not see
+//     a partial measurement collection, so this says what to do if it comes, not
+//     that it does.
+//   - [core.BatchAppliedUnknown] (a 5xx) means some may have been written: read
+//     the measurements back before you send the rest, or you may create
+//     duplicates.
+//
+// For an input larger than one request, see the chunking recipe in the package
+// doc.
 //
 // The name differs from [managedobjects.Service.CreateBulk] on purpose:
 // CreateMany writes a collection through the collection endpoint of the
@@ -455,7 +488,7 @@ func itemsBody(items []CreateOptions) (any, error) {
 			{Path: "source.id", Value: item.Source},
 			{Path: "type", Value: item.Type},
 			{Path: "time", Value: item.Time},
-		}, item.Fragments)
+		}, item.allFragments())
 		if err != nil {
 			return nil, fmt.Errorf("measurements.CreateMany: item %d: %w", i, err)
 		}

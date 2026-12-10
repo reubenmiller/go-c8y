@@ -9,12 +9,16 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childdevices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	usersgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	userrolesusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -177,4 +181,70 @@ func TestLive_ChildReferenceFields(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, full)
+}
+
+// Live check of D3 of the change types-docs-and-logs: bygroupid(<id>) returns the
+// direct children of the object (child assets, child additions and child
+// devices), not the whole subtree. The docs of the child packages and the fake
+// server say so; this test fails when the platform does something else.
+//
+// Group G holds the subgroup S, the device d1 and the addition addG. S holds
+// the device d2 and the addition addS. d1 has the child device cd.
+func TestLive_ByGroupIDScope(t *testing.T) {
+	testcore.SkipOffline(t, "the scope of bygroupid is a platform behavior")
+	client := testcore.CreateTestClient(t)
+	ctx := context.Background()
+	suffix := testingutils.RandomString(10)
+
+	create := func(name string, fragments map[string]any) string {
+		t.Helper()
+		body := map[string]any{"name": name}
+		for k, v := range fragments {
+			body[k] = v
+		}
+		res := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: body})
+		require.NoError(t, res.Err)
+		id := res.Data.ID()
+		t.Cleanup(func() {
+			client.ManagedObjects.Delete(ctx, id, managedobjects.DeleteOptions{Cascade: true}).IgnoreNotFound()
+		})
+		return id
+	}
+	group := map[string]any{"c8y_IsDeviceGroup": map[string]any{}}
+	device := map[string]any{"c8y_IsDevice": map[string]any{}}
+	addition := map[string]any{"c8y_ByGroupIDAddition": map[string]any{}}
+
+	g := create("ci_bg_g_"+suffix, group)
+	s := create("ci_bg_s_"+suffix, group)
+	d1 := create("ci_bg_d1_"+suffix, device)
+	d2 := create("ci_bg_d2_"+suffix, device)
+	cd := create("ci_bg_cd_"+suffix, device)
+	addG := create("ci_bg_addg_"+suffix, addition)
+	addS := create("ci_bg_adds_"+suffix, addition)
+
+	for _, link := range []struct{ res op.Result[core.NoContent] }{
+		{client.ManagedObjects.ChildAssets.Assign(ctx, g, childassets.AssignOptions{ChildID: s})},
+		{client.ManagedObjects.ChildAssets.Assign(ctx, g, childassets.AssignOptions{ChildID: d1})},
+		{client.ManagedObjects.ChildAdditions.Assign(ctx, g, childadditions.AssignOptions{ChildID: addG})},
+		{client.ManagedObjects.ChildAssets.Assign(ctx, s, childassets.AssignOptions{ChildID: d2})},
+		{client.ManagedObjects.ChildAdditions.Assign(ctx, s, childadditions.AssignOptions{ChildID: addS})},
+		{client.ManagedObjects.ChildDevices.Assign(ctx, d1, childdevices.AssignOptions{ChildID: cd})},
+	} {
+		require.NoError(t, link.res.Err)
+	}
+	testcore.SleepIfLive(3 * time.Second)
+
+	list := func(query string) []string {
+		t.Helper()
+		var ids []string
+		for item, err := range client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: query}).Items() {
+			require.NoError(t, err)
+			ids = append(ids, item.ID())
+		}
+		return ids
+	}
+	assert.ElementsMatch(t, []string{s, d1, addG}, list("bygroupid("+g+")"))
+	assert.ElementsMatch(t, []string{d2, addS}, list("bygroupid("+s+")"))
+	assert.ElementsMatch(t, []string{cd}, list("bygroupid("+d1+")"))
+	assert.ElementsMatch(t, []string{d1}, list("bygroupid("+g+") and has(c8y_IsDevice)"))
 }

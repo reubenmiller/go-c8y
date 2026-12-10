@@ -86,7 +86,7 @@ func execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte)
 	}
 
 	if isPureDryRun(ctx) {
-		return dryRunResult(ctx, fromBytes(nil), resp, meta)
+		return dryRunResult(ctx, fromBytes(dryRunCreateBody(req)), resp, meta)
 	}
 
 	var result op.Result[T]

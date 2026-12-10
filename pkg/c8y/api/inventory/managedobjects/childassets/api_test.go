@@ -3,12 +3,15 @@ package childassets
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -114,7 +117,7 @@ func TestAssignPostsReference(t *testing.T) {
 	})
 	defer closeFn()
 
-	if res := svc.Assign(context.Background(), "100", AssignOptions{Body: "55"}); res.Err != nil {
+	if res := svc.Assign(context.Background(), "100", AssignOptions{ChildID: "55"}); res.Err != nil {
 		t.Fatalf("Assign: %v", res.Err)
 	}
 	if method != http.MethodPost || path != "/inventory/managedObjects/100/childAssets" {
@@ -146,5 +149,24 @@ func TestUnassignDeletesByPath(t *testing.T) {
 	}
 	if bodyLen != 0 {
 		t.Errorf("unassign sent a %d-byte body, want path-based delete with no body", bodyLen)
+	}
+}
+
+// TestAssignEmptyChildIDFailsBeforeRequest verifies that an empty ChildID is
+// an error and that nothing is sent.
+func TestAssignEmptyChildIDFailsBeforeRequest(t *testing.T) {
+	var requests atomic.Int64
+	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusCreated)
+	})
+	defer closeFn()
+
+	res := svc.Assign(context.Background(), "100", AssignOptions{})
+	if !errors.Is(res.Err, core.ErrEmptyID) {
+		t.Fatalf("Assign with an empty ChildID: err = %v, want core.ErrEmptyID", res.Err)
+	}
+	if n := requests.Load(); n != 0 {
+		t.Errorf("requests = %d, want 0", n)
 	}
 }

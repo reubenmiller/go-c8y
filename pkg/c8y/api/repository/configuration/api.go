@@ -706,7 +706,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					// URL format: https://.../inventory/binaries/{id}
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
-						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
+						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
 						if additionResult.Err != nil {
 							// Don't fail the update if child addition fails, just note in meta
 							updateBody["_childAdditionError"] = additionResult.Err.Error()

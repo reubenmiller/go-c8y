@@ -12,7 +12,8 @@
 // errors.Is(err, context.Canceled) and errors.As(err, &pe) both work. After the
 // context ends, no new function call starts and no new item is read; items
 // already running finish and are reported, and items read but not started go to
-// Options.OnSkipped and Stats.Skipped.
+// Options.OnSkipped and Stats.Skipped. Set Options.ReportUnread to read the rest
+// of a cheap source (a slice) and report those items as skipped too.
 //
 // Example, with a client and ctx in scope:
 //

@@ -409,3 +409,9 @@ func ErrTokenRevoked(err any) bool {
 	}
 	return false
 }
+
+// DryRunID is the id of the value that a create returns in a dry run. The
+// request is not sent, so no id was assigned: the value is built from the
+// request body with this placeholder id, and Result.DryRun is true. Do not use
+// it in a later call: it names no object on the platform.
+const DryRunID = "dry-run"

@@ -11,7 +11,10 @@
 // hold less than the object: c8y_Availability was missing in a usability test.
 // Rely on no other fragment. To read the full objects of the assets of a
 // group, list them with the inventory query bygroupid, which returns the whole
-// managed objects in one request:
+// managed objects in one request. The query lists the direct children of the
+// group, which are its child assets, child additions and child devices, and not
+// the children of those. Add has(c8y_IsDevice) to keep the devices, or walk the
+// tree level by level for a subtree:
 //
 //	for mo, err := range client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: "bygroupid(12345)"}).Items() {
 //		if err != nil {
@@ -27,6 +30,6 @@
 //
 // Example, with a client and ctx in scope:
 //
-//	result := client.ManagedObjects.ChildAssets.Assign(ctx, "12345", childassets.AssignOptions{Body: "67890"})
+//	result := client.ManagedObjects.ChildAssets.Assign(ctx, "12345", childassets.AssignOptions{ChildID: "67890"})
 //	fmt.Println(result.Err)
 package childassets

@@ -187,11 +187,15 @@ func TestInventoryQuery_ByGroupIDAndNot(t *testing.T) {
 		return true
 	}
 
-	if got := list("$filter=bygroupid(" + group + ")"); !sameSet(got, inGroup, nested, addition) {
-		t.Errorf("bygroupid(group) = %v, want %v", got, []string{inGroup, nested, addition})
+	// bygroupid lists the direct children only, as the platform does
+	if got := list("$filter=bygroupid(" + group + ")"); !sameSet(got, inGroup, addition) {
+		t.Errorf("bygroupid(group) = %v, want %v", got, []string{inGroup, addition})
 	}
-	if got := list("$filter=bygroupid(" + group + ") and has(c8y_IsDevice)"); !sameSet(got, inGroup, nested) {
-		t.Errorf("bygroupid and has = %v", got)
+	if got := list("$filter=bygroupid(" + inGroup + ")"); !sameSet(got, nested) {
+		t.Errorf("bygroupid(in-group) = %v, want [%s]", got, nested)
+	}
+	if got := list("$filter=bygroupid(" + group + ") and has(c8y_IsDevice)"); !sameSet(got, inGroup) {
+		t.Errorf("bygroupid and has = %v, want [%s]", got, inGroup)
 	}
 	if got := list("$filter=(bygroupid(" + group + ") and not(has(c8y_IsDevice)))"); !sameSet(got, addition) {
 		t.Errorf("bygroupid and not(has) = %v, want [%s]", got, addition)
@@ -205,6 +209,51 @@ func TestInventoryQuery_ByGroupIDAndNot(t *testing.T) {
 	}
 	if got := list("$filter=bygroupid(" + outside + ")"); len(got) != 0 {
 		t.Errorf("bygroupid of an object without children = %v, want none", got)
+	}
+}
+
+// The tree of the live probe (run 48430149920): group G holds the subgroup S,
+// the device d1 and the addition addG; S holds the device d2 and the addition
+// addS; d1 has the child device cd. bygroupid lists one level, as the platform.
+func TestInventoryQuery_ByGroupIDProbeTree(t *testing.T) {
+	fs := New(t)
+	mo := func(name, fragment string) string {
+		return postJSON(t, fs, "/inventory/managedObjects", `{"name":"`+name+`","`+fragment+`":{}}`)
+	}
+	g, s := mo("G", "c8y_IsDeviceGroup"), mo("S", "c8y_IsDeviceGroup")
+	d1, d2, cd := mo("d1", "c8y_IsDevice"), mo("d2", "c8y_IsDevice"), mo("cd", "c8y_IsDevice")
+	addG, addS := mo("addG", "c8y_Addition"), mo("addS", "c8y_Addition")
+	for _, link := range [][3]string{
+		{g, "childAssets", s}, {g, "childAssets", d1}, {g, "childAdditions", addG},
+		{s, "childAssets", d2}, {s, "childAdditions", addS}, {d1, "childDevices", cd},
+	} {
+		if status, out := doRequest(t, fs, http.MethodPost, "/inventory/managedObjects/"+link[0]+"/"+link[1], `{"managedObject":{"id":"`+link[2]+`"}}`, jsonAccept); status != http.StatusCreated {
+			t.Fatalf("link %v: status=%d body=%s", link, status, out)
+		}
+	}
+
+	for query, want := range map[string][]string{
+		"bygroupid(" + g + ")":                       {s, d1, addG},
+		"bygroupid(" + s + ")":                       {d2, addS},
+		"bygroupid(" + d1 + ")":                      {cd},
+		"bygroupid(" + g + ") and has(c8y_IsDevice)": {d1},
+	} {
+		status, out := doRequest(t, fs, http.MethodGet, "/inventory/managedObjects?pageSize=100&query="+urlQueryEscape(query), "", jsonAccept)
+		if status != http.StatusOK {
+			t.Fatalf("query %q: status=%d body=%s", query, status, out)
+		}
+		var res struct {
+			ManagedObjects []json.RawMessage `json:"managedObjects"`
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatal(err)
+		}
+		got := ids(res.ManagedObjects)
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("%s = %v, want %v", query, got, want)
+		}
 	}
 }
 
