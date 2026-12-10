@@ -45,7 +45,7 @@ Each item was checked on origin/v2 at 5fee4e23, and the `bygroupid` scope on a r
   - Logs: it writes the records of the websocket clients in the v2.59.0 format with its own handler, which maps SDK messages and attributes to the old texts (pkg/cmdutil/wslog.go:142-217) and logs the realtime Debug records at Info (`debugAsInfo`, wslog.go:33-36). The new constant messages need new mappings ("Retrying" with `retryIn` to `Retrying in 5s`, "Establishing connection" with `url`), and the notification2 records that move to Debug keep the v2.59.0 level through a level list in the handler ("Channel has been closed" was Info in v2.59.0). With these, `--verbose` and `--debug` print the v2.59.0 text (9g CLI). Its HTTP client logger keeps only Warn and above (pkg/cmdutil/clientv2.go:271) and its runner always sets a dry-run handler (pkg/c8ystream/runner.go:463), so the dry-run and debug-log changes are not visible.
   - No entry in docs/proposals/BREAKING_CHANGE_CANDIDATES.md.
 
-## Open questions for the maintainer
+## Decisions (answered 2026-12-10)
 
 ### Q3. How do measurement values go into the options?
 
@@ -53,4 +53,6 @@ Each item was checked on origin/v2 at 5fee4e23, and the `bygroupid` scope on a r
 - (b) A generic helper `model.FragmentsOf[T model.Fragment](items ...T) []model.Fragment`. It helps any typed fragment slice (also of managed objects), but the user must find it, and each type it is used with compiles its own copy.
 - (c) Both.
 
-Tasks marked (Q3) follow the answer. With (b), task 9f.1 adds the helper instead of the field; with (c), it adds both.
+Answer (2026-12-10): (a) Recommended.
+
+Tasks marked (Q3) follow answer (a); the options (b) and (c) are the alternatives that were not taken. With (b), task 9f.1 adds the helper instead of the field; with (c), it adds both.

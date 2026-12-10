@@ -25,7 +25,7 @@
 - `type NameLookup int` in package api, with `NameLookupStrict NameLookup = iota` (the zero value) and `NameLookupFirstMatch`. `ClientOptions.NameLookup` sets the mode of the client. `api.WithNameLookup(ctx, mode)` sets it for one call and wins over the client.
 - The client mode reaches the services through `httpcore.Service` (a new field, set by the client like `MTLSPort`); the context value is read through internal/contexthelpers. A resolver reads `contexthelpers.NameLookup(ctx, svc.NameLookup)`.
 - The mode applies to the `name:` and `query:` references of: managed objects and every service that resolves a device through `managedobjects.DeviceResolver` (devices, and the device references of alarms, events, measurements, operations and the other services that hold a `deviceResolver`), the scoped family (`lookup.Scoped`: agents, device groups, smart groups, device profiles), the repository items (software items and versions, firmware items, versions and patches, configuration), and the lookup of `managedobjects.GetOrCreate`, of the family `GetOrCreate` and of `repoitem.FindByRef`. `ext:` references are unique on the platform and are not affected.
-- If Q2 is answered (b), the zero value is `NameLookupFirstMatch` (`NameLookupFirstMatch NameLookup = iota`), strict is opt-in, and the CLI needs no change. With (c), D1 is replaced by `ByNameStrict` reference helpers and a `name!:` scheme, and no client option.
+- Alternative not taken (Q2 was answered (a) on 2026-12-10): with (b), the zero value is `NameLookupFirstMatch` (`NameLookupFirstMatch NameLookup = iota`), strict is opt-in, and the CLI needs no change. With (c), D1 is replaced by `ByNameStrict` reference helpers and a `name!:` scheme, and no client option.
 
 ### D2 Strict resolution
 
@@ -42,7 +42,7 @@
 - Other network errors (a dial timeout, a reset or closed connection, a TLS handshake timeout) keep the default retries: they can be a short outage of a running server.
 - `Result.Retryable` of such a failure stays true (nothing was sent, so a resend is safe; round 7 "Retryable = safe resend").
 - The doc of `RetryOptions.Count` and the README retry table say: the default does not retry a refused connection or an unknown host; set a count to retry them, for example while a local platform starts.
-- If Q4 is answered (b), D3 drops the explicit-count exception (the CLI with `--retries` then fails at once, a new BREAKING_CHANGE_CANDIDATES.md entry); with (c), a refused dial is retried with a fixed 250 ms wait, at most 3 times, whatever the count; with (d), only the docs change.
+- Alternative not taken (Q4 was answered (a) on 2026-12-10): with (b), D3 drops the explicit-count exception (the CLI with `--retries` then fails at once, a new BREAKING_CHANGE_CANDIDATES.md entry); with (c), a refused dial is retried with a fixed 250 ms wait, at most 3 times, whatever the count; with (d), only the docs change.
 
 ## Risks / Trade-offs
 

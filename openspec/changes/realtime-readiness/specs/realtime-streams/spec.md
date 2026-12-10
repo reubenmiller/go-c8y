@@ -15,6 +15,14 @@ Every realtime `SubscribeStream` (alarms, events, inventory, measurements, opera
 - **WHEN** the caller's context is canceled while the fake server holds the answer
 - **THEN** the call fails with `context.Canceled`, the fake server receives the unsubscribe of the channel and the goroutines of this module return to the baseline
 
+#### Scenario: No answer within the timeout
+- **WHEN** the fake server never answers the subscribe and the caller's context has no deadline
+- **THEN** the call fails after 10 s with an error that names the channel, `Retryable` is true, and the fake server receives the unsubscribe
+
+#### Scenario: Rejected channel is not retryable
+- **WHEN** a caller subscribes to an unknown device id
+- **THEN** `Retryable` is false
+
 #### Scenario: Dry run
 - **WHEN** a caller subscribes with `api.WithDryRun(ctx, true)`
 - **THEN** the result is the dry-run stream of today and no frame is sent
@@ -72,3 +80,10 @@ Package api/notification2 SHALL export `ErrSubscriptionRejected` and `ErrClientC
 #### Scenario: State without a second import
 - **WHEN** a microservice imports only pkg/c8y/api/notification2 and pkg/microservice and sets `NotificationOptions.OnStateChange` to a function that compares the state with `notification2api.StateConnected` and `notification2api.StateRejected`
 - **THEN** the code compiles and the comparisons see the states the helper reports
+
+### Requirement: A rejected reconnect names the platform reason
+When the platform rejects the websocket upgrade of a reconnect of the realtime client, the microservice notification client or the Notification 2.0 client, the error SHALL carry the HTTP status and the message of the response, and `errors.Is(err, realtime.ErrHandshakeFailed)` SHALL stay true.
+
+#### Scenario: 403 with a message on reconnect
+- **WHEN** the fake server drops the websocket and answers the next upgrade with 403 and the body `{"error":"general/internalError","message":"Access denied"}`
+- **THEN** the error text has `403` and `Access denied`, not only `websocket: bad handshake`, and the state is `StateRejected`

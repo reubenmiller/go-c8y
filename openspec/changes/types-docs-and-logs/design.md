@@ -26,7 +26,7 @@
 - `measurements.CreateOptions` gets `Values []model.MeasurementFragment`, documented as "the measurement values, built with `model.MeasurementValue` or `model.Series`". The body builder merges `Fragments` first and then `Values`, each under its key, so a value wins over a fragment with the same key.
 - `CreateManyOptions.Items` are `CreateOptions`, so each item takes `Values` too.
 - The godoc examples of `Create` and `CreateMany`, the README and examples/create-measurement use `Values`. `Fragments` stays for other fragments (`c8y_Position`, `model.Frag`).
-- If Q3 is answered (b), D1 is replaced by `model.FragmentsOf[T model.Fragment](items ...T) []model.Fragment` in package model and the docs show `Fragments: model.FragmentsOf(values...)`. With (c), both ship.
+- Alternative not taken (Q3 was answered (a) on 2026-12-10): with (b), D1 is replaced by `model.FragmentsOf[T model.Fragment](items ...T) []model.Fragment` in package model and the docs show `Fragments: model.FragmentsOf(values...)`. With (c), both ship.
 
 ### D2 Report the items never read
 
@@ -41,6 +41,18 @@
 - The fake server's `groupMembers` (handler_inventory.go:531-551) returns the direct children (the three relations of the id, one level). `descendants` (source_assets.go:42), which `withSourceAssets` of alarms uses for its subtree, is unchanged.
 - The fake test `TestInventoryQuery_ByGroupIDAndNot` (cli_gaps_test.go:143-209) is changed to expect {in-group, addition} for the group (not the nested child device of in-group), and gets a new check that `bygroupid(in-group)` gives {nested}.
 - The live test of the probe moves into test/c8y_api_test as `TestLive_ByGroupIDScope` and runs in the PR's test-live job.
+
+### D7 A typed child id (BREAKING, answered 2026-12-10)
+
+- The `Assign` calls of the child reference packages take the child id as a typed option (`ChildID string`), validated before the request, not as an untyped `Body` that holds a `childID`. The body sent to the platform is unchanged. It is a source break before v2.0.0 with no shim; the CHANGELOG lists the migration.
+
+### D8 A dry-run create is obvious (answered 2026-12-10)
+
+- Smallest sound design: `Result.DryRun` already says it; the value of a create in a dry run is no longer the zero value but a value whose id is the documented constant `core.DryRunID` (`"dry-run"`), with the fields of the request body copied in where the type has them. Nothing else changes: no new type, no extra field. The godoc of `WithDryRun` and the dry-run example say that the id is a placeholder and must not be used in a later call.
+
+### D9 Running a microservice locally (answered 2026-12-10)
+
+- A recipe in the pkg/microservice package doc and docs/: start the fake server, set the environment variables the package reads (platform URL, bootstrap or service credentials), run the service; or point the same variables at a real tenant, and say which calls need the bootstrap user. A runnable example in examples/ is the offline test.
 
 ### D4 Docs
 

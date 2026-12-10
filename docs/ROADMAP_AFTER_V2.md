@@ -44,7 +44,7 @@ With (c) they would have come back to the list above, except docs/TESTING.md and
 
 ## Pulled into v2.0.0 by round 9
 
-The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes these items of the list above (and of the round 8 re-run) into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q5 are in the round 9 proposals:
+The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes these items of the list above (and of the round 8 re-run) into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q5 (answered 2026-12-10, all (a)) are in the round 9 proposals:
 
 - [ ] A realtime `SubscribeStream` that returns when the subscription is active and fails when it is rejected; the resubscribe after a reconnect is checked (realtime-readiness, PRs 9a to 9c; was "a ready signal for a realtime subscription", round 8, 8z).
 - [ ] A connection state callback on the realtime client (Q1), and one `stream.State` type that `api/notification2` re-exports (realtime-readiness, PR 9b; was "realtime state callback", round 8, and "the Notification 2.0 `State` values in `api/notification2`", round 8, 8z).
@@ -131,10 +131,15 @@ Round 8 (2026-12-09) asked five questions in its proposals, answered by the main
 - Q5 typed bodies for users, groups and roles (names-types-and-docs; recommended (a): after v2.0.0, JSON keys in the godoc now).
   - Answer (2026-12-09): (a) typed bodies come after v2.0.0; the godoc lists the JSON keys now.
 
-Round 9 (2026-12-10) asks five questions in its proposals; the dependent tasks are marked in each tasks.md:
+Round 9 (2026-12-10) asked five questions in its proposals, answered by the maintainer on 2026-12-10 with "Yes, use defaults" (Q1 to Q5 all (a)); the dependent tasks are marked in each tasks.md:
 
 - Q1 how a caller learns that a realtime subscription is active (realtime-readiness; recommended (a): `SubscribeStream` waits for the acknowledgement, and the realtime client gets a state callback).
+  - Answer (2026-12-10): (a) Recommended. Extra: a subscribe with no platform answer within the timeout is `Retryable` true, a rejected channel `Retryable` false; a rejected reconnect names the platform status and message (task 9b.8).
 - Q2 strict name lookups by default or opt-in (lookups-and-fast-failure; recommended (a): strict by default, go-c8y-cli sets the first-match mode).
+  - Answer (2026-12-10): (a) Recommended.
 - Q3 how measurement values go into the create options (types-docs-and-logs; recommended (a): a `Values []model.MeasurementFragment` field).
+  - Answer (2026-12-10): (a) Recommended.
 - Q4 how fast a refused connection fails (lookups-and-fast-failure; recommended (a): no retry with the default count, as today with an explicit count).
+  - Answer (2026-12-10): (a) Recommended.
 - Q5 which after-v2 items get an openspec change now (typed-identity-bodies; recommended (a): identity bodies and `CreateManyStream` as changes, series reads and create-unless-open as roadmap entries).
+  - Answer (2026-12-10): (a) Recommended.

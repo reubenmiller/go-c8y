@@ -38,11 +38,16 @@
 ### D2 SubscribeStream returns when the stream is active (Q1)
 
 - `subscribePatterns` (the non-generic part of `NewPatternStream`) waits for the acknowledgement of every pattern before it returns: `joinAcks` (stream.go:155-178) is read once, with the caller's context. On an error it releases and unsubscribes the patterns that were acknowledged, stops the forwarders and returns the error.
-- `NewPatternStream` returns `(*stream.Stream[T], error)`. The six `SubscribeStream` methods return `op.Failed(err, false)` with that error. `Retryable` is false: a rejected channel will be rejected again, and a context error is the caller's.
+- `NewPatternStream` returns `(*stream.Stream[T], error)`. The six `SubscribeStream` methods return `op.Failed(err, retryable)` with that error (see below). `Retryable` follows the cause. A rejected channel (`*SubscribeError`) is `Retryable` false: it will be rejected again. A subscribe that gets no platform answer within the timeout is `Retryable` true: the subscription was not made, so a resend is safe (Round 7 Q1: `Retryable` means a safe resend). A context error is the caller's and is `Retryable` false.
 - The stream gets no `Ack` any more (`stream.Config.Ack` stays for `NewStream`, which callers use with their own channel).
 - A dry run (`DryRunStream`, api/realtime/dryrun.go:41) is unchanged: it does not connect, so it does not wait.
 - The timeout is the 10 s wait of D1 or the caller's context, whichever ends first. The error of a timeout names the channel: `realtime: no answer to the subscription to <channel> within 10s`.
-- If Q1 is answered (b), D2 is replaced by `Stream.Ready() <-chan error` (closed after the acks, with the error of a rejection), `SubscribeStream` returns at once as today, and D3 is unchanged. With (c), D4 is left out.
+- Alternative not taken (Q1 was answered (a) on 2026-12-10): with (b), D2 is replaced by `Stream.Ready() <-chan error` (closed after the acks, with the error of a rejection), `SubscribeStream` returns at once as today, and D3 is unchanged. With (c), D4 is left out.
+
+### D2b The platform reason of a rejected reconnect (answered 2026-12-10, task 9b.8)
+
+- When the platform rejects the websocket upgrade of a reconnect (the realtime client, the microservice notification client and the Notification 2.0 client), the error carries the HTTP status and the message of the response body (the platform error `message`, or the first 200 bytes of a body that is not JSON), not only `websocket: bad handshake`. `ErrHandshakeFailed` stays reachable with `errors.Is`; the status and message are in the error text and in a typed field of the error. The response body is read once and closed.
+- Retryable follows the status: 401, 403 and 404 end the client (`StateRejected`); 5xx and a dropped connection keep the reconnect loop.
 
 ### D3 Resubscribe after a reconnect
 

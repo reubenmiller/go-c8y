@@ -49,7 +49,7 @@ Each item was checked on origin/v2 at 5fee4e23, and the platform behavior with a
   - Requests do not change: the same frames are sent.
   - Two CLI PRs (9b CLI, 9c CLI), each pinned to its SDK PR head. The rejection mapping lands in 9b CLI: from 9b on, the acknowledgement of a rejected channel is an error, and the stream yields it from `Items` (`consumeAck`, stream/stream.go:189-209) before 9c moves it into `SubscribeStream`.
 
-## Open questions for the maintainer
+## Decisions (answered 2026-12-10)
 
 ### Q1. How does a caller know that a realtime subscription is active?
 
@@ -57,4 +57,6 @@ Each item was checked on origin/v2 at 5fee4e23, and the platform behavior with a
 - (b) `SubscribeStream` returns at once as today, and the stream gets `Ready() <-chan error`, closed after the acknowledgements with the error of a rejection. Additive, but a caller who does not read `Ready` keeps the race, and the doc has to tell every caller to wait.
 - (c) As (a) without the state callback. A caller cannot tell when to catch up after a reconnect, which alarm-escalation needed.
 
-Tasks marked (Q1) follow the answer. With (b), task 9c.1 builds `Ready` instead of the wait, and 9c.7 (CLI) is left out, because `SubscribeStream` still returns at once; the rejection mapping of 9b.7 and 9c.6 stays. With (c), task 9b.3 is left out, and 9c.7 keeps the CLI's current `connected` marker with an explicit `ConnectContext` before `SubscribeStream`.
+Answer (2026-12-10): (a) Recommended. Extra: a subscribe that gets no platform answer within the timeout is `Retryable` true (a resend is safe, the subscription was not made); a rejected channel is `Retryable` false (design.md D2).
+
+Tasks marked (Q1) follow answer (a); the options (b) and (c) are the alternatives that were not taken. With (b), task 9c.1 builds `Ready` instead of the wait, and 9c.7 (CLI) is left out, because `SubscribeStream` still returns at once; the rejection mapping of 9b.7 and 9c.6 stays. With (c), task 9b.3 is left out, and 9c.7 keeps the CLI's current `connected` marker with an explicit `ConnectContext` before `SubscribeStream`.

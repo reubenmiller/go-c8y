@@ -32,12 +32,14 @@ It is an openspec change, not only a roadmap entry, because its shape needs deci
 - Compile cost: the types are plain structs; `Upsert` and `GetOrCreate` use the existing non-generic helpers of the repository families (`op.GetOrCreateR`), one instantiation per service. Measured against `TestCompiledFunctionBudget` when it is scheduled.
 - go-c8y-cli: none. Its user and group commands build bodies from flags and templates and do not use these APIs; it may use `Upsert` later.
 
-## Open question for the maintainer
+## Decision (answered 2026-12-10)
 
 ### Q5. Which after-v2 items get an openspec change now?
 
 - (a) Recommended: typed identity bodies with Upsert (this change) and `measurements.CreateManyStream` (change measurement-create-stream) are openspec changes now, because each has shape decisions; typed series reads and an `Operations.CreateUnlessOpen` method stay roadmap entries, because series reads wait for the generated accessors and the create-unless-open recipe ships in round 9 (9f) with a method only if users ask.
 - (b) All four as openspec changes now.
 - (c) None: all four as roadmap entries, designed when they are scheduled.
+
+Answer (2026-12-10): (a) Recommended.
 
 No round 9 task depends on the answer. With (b), two more changes are written in the next design round; with (c), this change and measurement-create-stream are removed and their text moves to docs/ROADMAP_AFTER_V2.md.

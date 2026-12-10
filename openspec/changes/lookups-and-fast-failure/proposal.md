@@ -38,7 +38,7 @@ Each item was checked on origin/v2 at 5fee4e23, and the name order on a real ten
   - It resolves `name:` references through the SDK resolvers in about 120 command files (for example `client.ManagedObjects.ResolveID(in.ResolveContext(), c8ystream.NameOrID(...), nil)`, pkg/cmd/identity/create_create.go:109). v2.59.0 took the first match: its entity iterator returns `refs[0]` (pkg/c8yfetcher/c8yfetcher.go:240-307, `refs[0]` at :298, at tag v2.59.0) and the `...FirstMatch` getters take `v[0]` (:591-660). The CLI sets `ClientOptions.NameLookup = apiv2.NameLookupFirstMatch` (pkg/cmdutil/clientv2.go), so its requests (`pageSize=1`) and results do not change (9d CLI). Failing on an ambiguous name would be safer for scripts; it goes into docs/proposals/BREAKING_CHANGE_CANDIDATES.md as a new entry (no change now).
   - It never uses the default retry count: `RetryOptionsFromConfig` sets `Count` to `RetryNone` without `--retries` and to N with it (pkg/cmdutil/clientv2.go:134-160). With `--retries N` v2.59.0 retried a refused connection through go-retryablehttp; v3 still does, because an explicit count keeps today's rule. No CLI change; a check only (9e).
 
-## Open questions for the maintainer
+## Decisions (answered 2026-12-10)
 
 ### Q2. Strict name lookups: default or opt-in?
 
@@ -46,7 +46,9 @@ Each item was checked on origin/v2 at 5fee4e23, and the name order on a real ten
 - (b) Opt-in: `NameLookupFirstMatch` is the zero value and strict is asked for. Additive and could ship after v2.0.0, but a new user meets the silent first match first, which is what tenant-as-code hit.
 - (c) No mode: new helpers `ByNameStrict` and a `name!:` scheme. The CLI needs nothing, but every family gets new helpers and a second scheme to learn.
 
-Tasks marked (Q2) follow the answer. With (b), task 9d.6 (CLI) is a check only and 9d.7 records no candidate; with (c), 9d.1 and 9d.2 build the helpers and the scheme instead of the mode.
+Answer (2026-12-10): (a) Recommended.
+
+Tasks marked (Q2) follow answer (a); the options (b) and (c) are the alternatives that were not taken. With (b), task 9d.6 (CLI) is a check only and 9d.7 records no candidate; with (c), 9d.1 and 9d.2 build the helpers and the scheme instead of the mode.
 
 ### Q4. How fast does a refused connection fail?
 
@@ -55,4 +57,6 @@ Tasks marked (Q2) follow the answer. With (b), task 9d.6 (CLI) is a check only a
 - (c) Retry them with a short fixed wait (250 ms, at most 3 tries, about 1 s) for every count. Rides out a very short restart, but a host that is down still costs a second per call.
 - (d) Keep today's retries (the round 7 decision) and document how to turn them off.
 
-Tasks marked (Q4) follow the answer. With (d), tasks 9e.1 and 9e.3 are left out and 9e.2 (docs) is the only SDK task.
+Answer (2026-12-10): (a) Recommended.
+
+Tasks marked (Q4) follow answer (a); the options (b) and (c) are the alternatives that were not taken. With (d), tasks 9e.1 and 9e.3 are left out and 9e.2 (docs) is the only SDK task.
