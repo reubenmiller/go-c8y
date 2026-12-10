@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z". Round 9 (2026-12-10: `realtime-readiness`, `lookups-and-fast-failure`, `types-docs-and-logs`) takes the items that kept those apps at 8 into v2.0.0, because the maintainer set the goal of 10/10 before v2.0.0; they are listed under "Pulled into v2.0.0 by round 9" below. Round 9 is done and archived (2026-12-10); its usability test (task 9z) found the items under "Round 9 usability test (9z)" below, each marked before or after v2.0.0.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z". Round 9 (2026-12-10: `realtime-readiness`, `lookups-and-fast-failure`, `types-docs-and-logs`) takes the items that kept those apps at 8 into v2.0.0, because the maintainer set the goal of 10/10 before v2.0.0; they are listed under "Pulled into v2.0.0 by round 9" below. Round 9 is done and archived (2026-12-10); its usability test (task 9z) found the items under "Round 9 usability test (9z)" below, each marked before or after v2.0.0. Round 10 (2026-12-11: `fake-series-and-hooks`, `scoped-lists-and-connect-errors`, `docs-before-v2`) takes the 9z items that are not deferred by decision into v2.0.0; they are listed under "Pulled into v2.0.0 by round 10" below.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -25,7 +25,12 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **Typed series reads** (round 8): `Measurement.Values()` that yields fragment, series, value and unit. measurement-etl walked the JSON. The generated accessors above come first, so this stays a roadmap entry (round 9, Q5).
 - **An `Operations.CreateUnlessOpen` method** (round 8): firmware-rollout needed "create an operation unless one is pending or executing". Round 9 (PR 9f) adds the recipe to the operations docs; a method only if more users ask, so this stays a roadmap entry (round 9, Q5).
 - **`measurements.CreateManyStream`** (round 8; designed in round 9 as the openspec change `measurement-create-stream`, not scheduled), for inputs larger than one request, in the shape of `managedobjects.CreateBulkStream`. Round 9 (PR 9f) documents a chunking recipe first. Part of the bulk streams item above.
-- **Fake server speed and aggregates** (round 8). An index for large measurement lists and the aggregated series values of `/measurement/measurements/series`. Test infrastructure with no SDK bug behind it.
+- **Fake server speed** (round 8). An index for large measurement lists. Test infrastructure with no SDK bug behind it. (The series values moved into round 10, fake-series-and-hooks.)
+- **Group members** (round 10, C18 of 9z). `DeviceGroups.ListMembers` or a tree walk helper that returns the devices of a group and its subgroups. Round 10 (PR 10d) adds a recipe with the subgroup test and a guard against cycles; a helper is additive and its options (depth, kinds, cycles) are better fixed after users have tried the recipe (Q4 of scoped-lists-and-connect-errors).
+- **A create body from a managed object** (round 10, C18). A helper that drops the server-managed fields (`id`, `self`, `creationTime`, `lastUpdated`, `owner`, `assetParents` and the other reference lists) so a read object can be created again. Needs the readOnly marks of the OAS and a live list of the fragments the platform adds; tenant-migrator wrote ten lines for it.
+- **`Identity.Ensure`** (round 10, C18). Bind an external id and fail when it is bound to another managed object. Round 10 documents the check with `Identity.Get` on the `IgnoreConflict` godoc; a method is additive.
+- **A typed accessor for `Meta["found"]`** (round 10, C17). For example `op.Found(result) (found, ok bool)`. Round 10 documents that the value is a `bool`; an accessor is additive and would be one more generic function per result type (compile cost).
+- **`notification2.DescriptionSource`** (round 10), only if the live check L1 does not confirm the header format of a message, or Q3 of docs-before-v2 is answered (c). Otherwise it ships in PR 10e.
 
 ## Pulled into v2.0.0 by round 7 (done)
 
@@ -54,9 +59,20 @@ The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes 
 - [x] Constant log messages with attributes, durations as text, and no Info record on a normal close or a dry run (types-docs-and-logs, PR 9g; was "small log fixes", round 8, 8z).
 - [x] Task 9z: a fresh-eyes usability test with 3 to 5 new apps and the five old ones; the target is 9 or 10 for every app. Done 2026-12-10: four new apps (adjusted 8, 7, 7, 8) and the five old ones (9, 9, 9, 8, 8); the target is not met (see the next section and openspec prepare-v2-release task 4.4).
 
+## Pulled into v2.0.0 by round 10
+
+Round 10 (2026-12-11) takes these 9z items into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q5 are in the round 10 proposals:
+
+- [ ] Fake server series values in the platform's shape, the Notification 2.0 token lifetime, the HTML page of a refused upgrade, `typeFilter` and the child APIs, websocket drops and refusals on demand, and `c8y-fakeserver -help` (fake-series-and-hooks, PR 10a; were "fake server series values" and "fake server Notification 2.0 and websocket fidelity" of 9z, and the series half of "fake server speed and aggregates", round 8).
+- [ ] Typed inventory lists scoped by default, agents on `query` (Q1), the first-connect rejection text of Notification 2.0 with the message of an HTML page, and `Attempts` of a get-or-create (scoped-lists-and-connect-errors, PR 10b).
+- [ ] `Agents.GetOrCreate` with `ext:` and `notification2.CreateOptions.Source` as a reference string (Q4; scoped-lists-and-connect-errors, PR 10c). The source type is breaking, so it is now or never.
+- [ ] The doc fixes of 9z, the device-agent example, the notification2-microservice example, the group tree recipe, and Debug for a missing application.properties (docs-before-v2, PR 10d).
+- [ ] What a Notification 2.0 subscription on a group delivers, what a deleted subscription does, and the message header format, from a live check (Q3; docs-before-v2, L1 and PR 10e).
+- [ ] Task 10z: a fresh-eyes usability test with four new apps and the nine earlier ones; the target is 9 or 10 for every app, with findings that need typed identity bodies or typed series reads counted as Q5 says.
+
 ## Round 9 usability test (9z)
 
-Task 9z (2026-12-10) checked every high and medium finding of four new apps, and the re-run of the five old ones, against origin/v2 and the fake server. These are confirmed and open. "Before" marks an item that should land before v2.0.0 (a later fix would be breaking, or the docs are wrong today); "after" marks one that is additive or test infrastructure and can ship in a v2 minor release.
+Task 9z (2026-12-10) checked every high and medium finding of four new apps, and the re-run of the five old ones, against origin/v2 and the fake server. These were confirmed and open at the end of round 9; round 10 takes every item that is not deferred by decision ("Pulled into v2.0.0 by round 10" above, and the new entries under "After v2.0.0" for the helpers it does not take). "Before" marks an item that should land before v2.0.0 (a later fix would be breaking, or the docs are wrong today); "after" marks one that is additive or test infrastructure and can ship in a v2 minor release.
 
 High:
 
@@ -118,6 +134,9 @@ Round 8 (2026-12-09) fixed these findings of the usability test; task 8z re-ran 
 - **Renaming `ManagedObjects.CreateBulk` and `TrustedCertificates.CreateBulk` to `CreateMany`** (round 8). Round 7 decided that `*Bulk` names a platform bulk endpoint; the docs of `CreateMany` link the two.
 - **A list page size other than 2,000 by default** (round 8). The report said `ListAll` asked for 5 items per page; a probe sent `pageSize=2000`. The default is documented instead.
 - **A silent realtime operations channel on the fake server** (round 8). Not reproduced: an operation created after `SubscribeStream` arrives. The re-run of firmware-rollout (8z) confirmed it against the c8y-fakeserver binary: the channel delivers once the subscription is active (round 9 makes `SubscribeStream` wait for the subscription, realtime-readiness).
+- **A doc that a user may have no email** (round 10, from 9z tenant-migrator). The platform rules for a user without an email were not checked live, and the round 10 probe did not cover users; the `Body` key list of the users godoc stays as it is. Revisit with typed identity bodies.
+- **Fixed columns for `MeasurementSeries.ToFlatRows`** (round 10, from 9z series-export). The columns follow the series of the answer; a caller who needs fixed columns passes `Series` and reads each one with `GetValuesForSeriesByName`.
+- **The microservice helper logs a subscription creation at Info** (round 10, from 9z n2-microservice). It stays at Debug: a creation happens per tenant and on every rejection, and `OnStateChange` reports it.
 - **Retries logged at Info** (round 8, asked again). They stay at Debug (round 7); `OnRetry` above is the hook.
 - **Merging the two `StreamData` types** (round 8, asked again). Both already have `RealtimeAction` and `GetJSONDoc`; round 8 documents the shared interface.
 
@@ -168,3 +187,11 @@ Round 9 (2026-12-10) asked five questions in its proposals, answered by the main
   - Answer (2026-12-10): (a) Recommended.
 - Q5 which after-v2 items get an openspec change now (typed-identity-bodies; recommended (a): identity bodies and `CreateManyStream` as changes, series reads and create-unless-open as roadmap entries).
   - Answer (2026-12-10): (a) Recommended.
+
+Round 10 (2026-12-11) asks five questions in its proposals, not answered yet; the dependent tasks are marked in each tasks.md:
+
+- Q1 what the typed inventory lists return with empty options, and which parameter agents use (scoped-lists-and-connect-errors; recommended (a): scope an empty query, agents on `query`, go-c8y-cli keeps `q` through `Devices.ListAll`).
+- Q2 how tests drop and refuse websockets on the `c8y-fakeserver` binary (fake-series-and-hooks; recommended (a): an always-on control endpoint under `/_fake/`).
+- Q3 how the Notification 2.0 facts are settled that the round 10 probe could not see (docs-before-v2; recommended (a): the maintainer grants `ROLE_NOTIFICATION_2_ADMIN` to the CI user, then the live check L1).
+- Q4 which small API items go into v2.0.0 (scoped-lists-and-connect-errors; recommended (a): `ext:` for `Agents.GetOrCreate`, the subscription source as a reference, `DescriptionSource` after L1; the helpers stay on the list above).
+- Q5 how 10z counts findings that need typed identity bodies or typed series reads (docs-before-v2; recommended (a): two scores per app, those findings listed separately).
