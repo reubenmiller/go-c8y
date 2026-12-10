@@ -318,6 +318,8 @@ func TestClose_LeavesTheChannelOfTheCallerOpen(t *testing.T) {
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
 
+	// The fake rejects a subscribe to an id that is not a stored object.
+	srv.ManagedObjects.CreateWithID("1", []byte(`{"id":"1"}`))
 	ch := make(chan *Message, 1)
 	require.NoError(t, <-c.Subscribe(ctx, Operations("1"), ch))
 	waitConn(t, srv, "/operations/1")
