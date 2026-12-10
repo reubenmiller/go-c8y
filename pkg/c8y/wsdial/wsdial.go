@@ -8,8 +8,11 @@ package wsdial
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
+	"strings"
 
 	"github.com/gorilla/websocket"
 )
@@ -69,4 +72,39 @@ func DryRunRequest(err error) *http.Request {
 // because of dry run.
 func IsDryRun(err error) bool {
 	return errors.Is(err, ErrDryRun)
+}
+
+// maxUpgradeMessage is how much of a body that is not JSON is kept as the
+// message of a failed upgrade.
+const maxUpgradeMessage = 200
+
+// UpgradeFailure returns the HTTP status and the platform message of the answer
+// to a websocket upgrade which failed (the response that a dial returns next to
+// its error), so a client can say why the platform refused the connection. The
+// message is the "message" of the platform error body, or the first 200 bytes of
+// a body that is not JSON, and empty when there is none. It reads the body once
+// and closes it. A nil response gives 0 and an empty message.
+func UpgradeFailure(resp *http.Response) (status int, message string) {
+	if resp == nil {
+		return 0, ""
+	}
+	status = resp.StatusCode
+	if resp.Body == nil {
+		return status, ""
+	}
+	// gorilla keeps the start of the body of a refused upgrade (1024 bytes)
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+	_ = resp.Body.Close()
+
+	var platform struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &platform) == nil && platform.Message != "" {
+		return status, platform.Message
+	}
+	text := strings.TrimSpace(string(body))
+	if len(text) > maxUpgradeMessage {
+		text = text[:maxUpgradeMessage]
+	}
+	return status, text
 }

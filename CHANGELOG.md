@@ -4,6 +4,29 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Realtime: acknowledgement, state callback and one state type
+
+Part 9b of the change `openspec/changes/realtime-readiness` (round 9). `SubscribeStream` still returns at once in this part; part 9c makes it wait for the acknowledgement.
+
+* **Breaking (behavior):** a `/meta/subscribe` reply without `successful: true` (the platform sends it for an id that does not exist) is an error. The low-level `Client.Subscribe` and `WaitForMessage` deliver a `*realtime.SubscribeError` with the channel and the error text of the reply; `errors.Is(err, realtime.ErrSubscriptionRejected)` is true. A stream on such a channel yields the error once from `Items`. Until now the client reported success. The rejection is not logged at Warn, and the rejected channel is not subscribed again after a reconnect.
+* **Breaking (behavior):** the acknowledgement completes when the reply is read. The poll of 200 ms is gone: a `Subscribe` of a channel the platform answers in 130 ms is acknowledged after 130 ms, not after 200 ms. The log records and their levels are the same.
+* New: `realtime.Message.Error`, the error text of a Bayeux reply. It also shows in the `ws (recv)` debug record of a reply that has one.
+* New: `realtime.ClientOptions.OnStateChange` and `(*realtime.Client).SetOnStateChange`. The function gets `StateConnected` after the handshake of the first connect and, after a reconnect, once the server answered the channels that were active again (so a caller that lists what it missed on `StateConnected` misses nothing created after that list), `StateReconnecting` with the cause, `StateRejected` with the error when the client stops for good, and `StateClosed` after `Close`. The calls are serialized and in order, and run in a goroutine of their own, so a callback may call `Close`. Set it on the client that `client.Realtime()` returns before the first connect.
+* **Breaking:** there is one state type. `stream.State` (with `StateConnected`, `StateReconnecting`, `StateRejected`, `StateClosed` and `String`) is the type of both websocket clients. `notification2.State` and `realtime.State` are aliases of it, so code that uses `notification2.State` or `microservice.NotificationOptions.OnStateChange` compiles unchanged, and one handler `func(stream.State, error)` serves both clients. `api/notification2` re-exports `State` and the four values, so a microservice needs no import of `pkg/c8y/notification2` for them.
+* **Breaking (behavior):** when the platform refuses the websocket upgrade of a reconnect, the error names the HTTP status and the message of the platform instead of only `websocket: bad handshake`. The realtime client ends with an error that wraps `realtime.ErrHandshakeFailed` and the new typed fields `ConnectError.StatusCode` and `ConnectError.Message` for a 401, 403 or 404 (it reports `StateRejected`); any other failure (a dropped connection, a 5xx) is retried as before. The Notification 2.0 client (and so `microservice.SubscribeNotifications`) names the message too, in the new `notification2.UpgradeError`. The text of the error of a first connect is unchanged. New: `wsdial.UpgradeFailure(resp)` reads the status and the message of a refused upgrade.
+* Fake server: `Realtime.FailUpgrades(status, count)` makes the next upgrades of `/cep/realtime` fail with a platform error body.
+* Docs: the package docs of `api/realtime` and `api/notification2`, the godoc of the client, `ClientOptions`, `SetOnStateChange` and `stream.State`, and `docs/OBSERVABILITY.md` (state callbacks).
+* Tests (with `-race`): a rejected channel through `Client.Subscribe` and through a stream; the acknowledgement without the poll, also with a delayed answer; the states of a drop and reconnect with a subscribe delay of 150 ms (the second `StateConnected` after the answer); a rejected handshake after a reconnect with a callback that calls `Close`; `Close` during a reconnect; a 403 with a message on the reconnect of the realtime client, the Notification 2.0 client and `SubscribeNotifications`; a 503 which is retried; one handler for both clients.
+
+| Before | After |
+|---|---|
+| A subscribe to an unknown id was reported as a success | `*realtime.SubscribeError`, `errors.Is(err, realtime.ErrSubscriptionRejected)` |
+| `Subscribe` was acknowledged on the next 200 ms tick | Acknowledged when the reply is read |
+| `notification2.State` was its own type; the realtime client had no state | `stream.State` for both (`notification2.State` and `realtime.State` are aliases) |
+| `notification2.StateConnected` needed the `pkg/c8y/notification2` import | `notification2api.StateConnected` from `pkg/c8y/api/notification2`, or `stream.StateConnected` |
+| No way to see the state of the realtime connection | `realtime.ClientOptions.OnStateChange` or `client.Realtime().SetOnStateChange(fn)` |
+| A refused reconnect said `websocket: bad handshake` | The text has the status and the platform message; `errors.Is(err, realtime.ErrHandshakeFailed)` stays true |
+
 ### Types, pipeline, bygroupid and recipes
 
 Part 9f of the change `openspec/changes/types-docs-and-logs` (round 9).

@@ -20,7 +20,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsurl"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/statequeue"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 	"golang.org/x/net/publicsuffix"
 )
@@ -63,12 +65,36 @@ const (
 	pingPeriod = (pongWait * 9) / 10
 )
 
+// State is the state of the connection of the realtime client, see
+// [ClientOptions.OnStateChange]. It is [stream.State], the type which the
+// Notification 2.0 client uses too (an alias), so one handler serves both.
+type State = stream.State
+
+// The values of [State], the same as the ones of package stream.
+const (
+	// StateConnected means the websocket is open and the subscriptions are
+	// active: after the handshake of the first connect, and after a reconnect
+	// once the server answered the channels that were active.
+	StateConnected = stream.StateConnected
+	// StateReconnecting means the connection dropped and the client will try
+	// again. The error of the callback is the cause.
+	StateReconnecting = stream.StateReconnecting
+	// StateRejected means the client stopped for good: the platform rejected
+	// the handshake or the websocket upgrade of a reconnect ([ErrHandshakeFailed]),
+	// or advised not to reconnect ([ErrServerNoReconnect]).
+	StateRejected = stream.StateRejected
+	// StateClosed means the caller closed the client.
+	StateClosed = stream.StateClosed
+)
+
 // Client allows connecting to a Bayeux server and subscribing to channels.
 //
 // The client starts no goroutine until the first Connect. Close stops them all,
 // including a reconnect which is waiting for its next try; a later Connect
 // starts them again. Reconnects are automatic and one at a time. Messages which
-// the server publishes while the client reconnects are not delivered.
+// the server publishes while the client reconnects are not delivered: see
+// [Client.SetOnStateChange] to catch up. A subscription which the platform
+// rejects is reported as a *[SubscribeError].
 type Client struct {
 	mtx        sync.RWMutex
 	url        *url.URL
@@ -113,6 +139,8 @@ type Client struct {
 	// retryInterval is the first interval between reconnect attempts.
 	retryInterval time.Duration
 
+	// pendingRequests holds the *call of every request which waits for its
+	// reply, by message id. The read loop completes and removes it.
 	pendingRequests sync.Map
 
 	// fatalErr is set when the client stopped permanently, see Err
@@ -121,6 +149,20 @@ type Client struct {
 	// logger is the logger of this client, see SetLogger. nil uses
 	// slog.Default().
 	logger atomic.Pointer[slog.Logger]
+
+	// onState is the state callback, see SetOnStateChange; states delivers the
+	// state changes to it.
+	onState atomic.Pointer[stateHandler]
+	states  statequeue.Queue
+	// stateMu makes the check that a lifecycle is still running and the report
+	// of its state one step, so Close cannot report StateClosed between them
+	// (which would put a StateConnected after StateClosed), see emitLive.
+	stateMu sync.Mutex
+}
+
+// stateHandler wraps the state callback so it can be stored atomically.
+type stateHandler struct {
+	fn func(State, error)
 }
 
 // lifecycle is one run of the goroutines of a client: from the first connect to
@@ -159,6 +201,10 @@ type Message struct {
 	Advice       *advice      `json:"advice,omitempty"`
 	Successful   bool         `json:"successful,omitempty"`
 	Subscription string       `json:"subscription,omitempty"`
+	// Error is the error text of a Bayeux reply (for example
+	// "403::Handshake denied"). The platform sends none for a rejected
+	// subscription to an id that does not exist.
+	Error string `json:"error,omitempty"`
 }
 
 // RealtimeData contains the websocket frame data
@@ -272,6 +318,39 @@ var ErrClientClosed = errors.New("realtime: client is closed")
 // client must neither retry nor handshake again.
 var ErrServerNoReconnect = errors.New("realtime: server indicated that no retry or handshake should be done")
 
+// ErrSubscriptionRejected is matched by errors.Is for the *[SubscribeError] of
+// a subscription which the platform rejected: a /meta/subscribe reply without
+// successful true, which the platform sends for the id of an object that does
+// not exist or that the user may not read. The same request is rejected again,
+// so retrying does not help.
+var ErrSubscriptionRejected = errors.New("realtime: subscription rejected")
+
+// SubscribeError is the error of a rejected subscription. Use errors.As to get
+// it and errors.Is(err, [ErrSubscriptionRejected]) to recognize it:
+//
+//	var subErr *realtime.SubscribeError
+//	if errors.As(err, &subErr) {
+//		fmt.Println("the platform rejected", subErr.Channel)
+//	}
+type SubscribeError struct {
+	// Channel is the channel (the pattern) the client subscribed to.
+	Channel string
+	// Message is the error text of the reply, empty when the platform sent none.
+	Message string
+}
+
+// Error returns "realtime: subscription to <channel> rejected", followed by
+// ": <message>" when the reply has a message.
+func (e *SubscribeError) Error() string {
+	if e.Message == "" {
+		return fmt.Sprintf("realtime: subscription to %s rejected", e.Channel)
+	}
+	return fmt.Sprintf("realtime: subscription to %s rejected: %s", e.Channel, e.Message)
+}
+
+// Is matches [ErrSubscriptionRejected].
+func (e *SubscribeError) Is(target error) bool { return target == ErrSubscriptionRejected }
+
 // ConnectError is the error of a connect which could not open the websocket
 // (connection refused, a rejected upgrade, a TLS failure, ...). Use
 // errors.As to recognise it and errors.Unwrap (or the Err field) for the cause:
@@ -291,6 +370,12 @@ type ConnectError struct {
 	URL string
 	// Err is the cause reported by the websocket dialer.
 	Err error
+	// StatusCode is the HTTP status of the answer to the websocket upgrade, or
+	// 0 when the server did not answer (connection refused, a TLS failure, ...).
+	StatusCode int
+	// Message is the platform message of that answer (the "message" of its
+	// error body, or the start of a body that is not JSON), or empty.
+	Message string
 }
 
 // Error returns "realtime: failed to connect to <url>: <cause>".
@@ -322,6 +407,10 @@ func (c *Client) Err() error {
 // subscribers: their streams end with this error.
 func (c *Client) fail(err error) {
 	c.log().Error("Realtime client stopped", "err", err)
+	life := c.currentLife()
+	// The error and the report of StateRejected are one step for Close, which
+	// reports StateClosed only without an error: one of the two is reported.
+	c.stateMu.Lock()
 	c.mtx.Lock()
 	c.fatalErr = err
 	c.connected = false
@@ -330,10 +419,13 @@ func (c *Client) fail(err error) {
 		c.cancel = nil
 	}
 	c.mtx.Unlock()
+	if !life.isDone() {
+		c.emit(StateRejected, err)
+	}
+	c.stateMu.Unlock()
 
 	// Release subscribers. Done in a goroutine as the hub may be waiting for a
 	// slow consumer; it gives up when the client is closed.
-	life := c.currentLife()
 	go func() {
 		select {
 		case c.hub.closeAll <- struct{}{}:
@@ -365,6 +457,10 @@ type ClientOptions struct {
 	// Logger receives the log messages of the client. nil uses slog.Default()
 	// (read when a message is logged). See Client.SetLogger.
 	Logger *slog.Logger
+
+	// OnStateChange, when set, is called at each change of the state of the
+	// connection, see Client.SetOnStateChange.
+	OnStateChange func(state State, err error)
 }
 
 // NewClient initializes a new Bayeux client and returns an error when
@@ -418,6 +514,7 @@ func NewClient(wsDialer *websocket.Dialer, opt ClientOptions) (*Client, error) {
 	if opt.Logger != nil {
 		client.SetLogger(opt.Logger.With("component", "realtime"))
 	}
+	client.SetOnStateChange(opt.OnStateChange)
 
 	return client, nil
 }
@@ -485,6 +582,56 @@ func (c *Client) SetBearerToken(token string) {
 // on its realtime client.
 func (c *Client) SetLogger(l *slog.Logger) {
 	c.logger.Store(l)
+}
+
+// SetOnStateChange sets the function which gets the state of the connection
+// (see ClientOptions.OnStateChange); nil removes it. The client that
+// api.Client.Realtime creates is set the same way as with SetLogger. Set it
+// before the first connect: a function set later gets the next change.
+//
+// The function is called with:
+//
+//   - [StateConnected] after the handshake of the first connect, and after a
+//     reconnect once the channels that were active have been answered again, so
+//     a caller that lists what it missed on StateConnected does not miss an
+//     event created after that list;
+//   - [StateReconnecting] and the cause when the connection dropped and the
+//     client will try again;
+//   - [StateRejected] and the error when the client stopped for good: the
+//     handshake was rejected ([ErrHandshakeFailed]), the platform rejected the
+//     websocket upgrade of a reconnect (the error wraps [ErrHandshakeFailed] and
+//     names the HTTP status and the message of the platform), or advised not to
+//     reconnect ([ErrServerNoReconnect]);
+//   - [StateClosed] after Close.
+//
+// The calls are serialized and in order, but run in a goroutine of their own,
+// so a callback may call methods of the client, Close included. Return quickly:
+// the next call waits for it. SubscribeStream reports no state: it returns its
+// error.
+func (c *Client) SetOnStateChange(fn func(state State, err error)) {
+	if fn == nil {
+		c.onState.Store(nil)
+		return
+	}
+	c.onState.Store(&stateHandler{fn: fn})
+}
+
+// emit reports a state change to the state callback, if any.
+func (c *Client) emit(state State, err error) {
+	if h := c.onState.Load(); h != nil {
+		c.states.Emit(h.fn, state, err, true)
+	}
+}
+
+// emitLive reports a state change of the lifecycle l unless l was closed. Close
+// reports StateClosed under the same lock after it ended l, so no state of l
+// follows StateClosed.
+func (c *Client) emitLive(l *lifecycle, state State, err error) {
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	if !l.isDone() {
+		c.emit(state, err)
+	}
 }
 
 // log returns the logger for this client instance. Without a configured logger
@@ -565,7 +712,15 @@ func (c *Client) connectContext(ctx context.Context, expect *lifecycle) error {
 		return err
 	}
 
-	return c.waitConnect(ctx, c.getAdvice())
+	if err := c.waitConnect(ctx, c.getAdvice()); err != nil {
+		return err
+	}
+	if expect == nil {
+		// The first connect. A reconnect reports the state when the channels
+		// are active again, see reconnect.
+		c.emitLive(c.currentLife(), StateConnected, nil)
+	}
+	return nil
 }
 
 // waitConnect waits for the result of a connect step. When ctx ends first the
@@ -591,8 +746,10 @@ func (c *Client) connectionContext() context.Context {
 	return context.Background()
 }
 
-// dial opens the websocket with the connector, or with the client's dialer.
-func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
+// dial opens the websocket with the connector, or with the client's dialer. On
+// a refused upgrade the response (with the start of its body) is returned next
+// to the error.
+func (c *Client) dial(ctx context.Context) (*websocket.Conn, *http.Response, error) {
 	c.mtx.RLock()
 	connector := c.connector
 	dialer := c.dialer
@@ -601,16 +758,16 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 	if connector != nil {
 		ws, resp, err := connector.DialWebsocket(ctx, c.url.String(), c.requestHeader)
 		if err != nil {
-			return nil, err
+			return nil, resp, err
 		}
 		c.useAuthorization(resp)
-		return ws, nil
+		return ws, resp, nil
 	}
 	if dialer == nil {
-		return nil, ErrMissingDialer
+		return nil, nil, ErrMissingDialer
 	}
-	ws, _, err := dialer.DialContext(ctx, c.url.String(), c.requestHeader)
-	return ws, err
+	ws, resp, err := dialer.DialContext(ctx, c.url.String(), c.requestHeader)
+	return ws, resp, err
 }
 
 // useAuthorization derives the Bayeux authentication of the handshake from the
@@ -663,7 +820,15 @@ func (c *Client) IsConnected() bool {
 // any goroutine; a later Connect starts the client again.
 func (c *Client) Close() error {
 	l := c.currentLife()
-	l.stopOnce.Do(func() { c.shutdown(l) })
+	l.stopOnce.Do(func() {
+		c.shutdown(l)
+		c.stateMu.Lock()
+		if c.Err() == nil {
+			// not after a rejection, which reported StateRejected
+			c.emit(StateClosed, nil)
+		}
+		c.stateMu.Unlock()
+	})
 	l.wg.Wait()
 	return nil
 }
@@ -748,16 +913,54 @@ func (c *Client) conn() *websocket.Conn {
 	return c.ws
 }
 
+// call is a request which waits for its reply. The read loop completes it.
+type call struct {
+	req *request
+	// done is closed when the reply was read; err is set before that.
+	done chan struct{}
+	err  error
+}
+
 // sendRequest hands a message to the write handler. It returns ErrClientClosed
 // when the client is closed (or was never connected) instead of waiting.
 func (c *Client) sendRequest(r *request) error {
+	_, err := c.sendCall(r)
+	return err
+}
+
+// sendCall is sendRequest and returns the call which the reply of the server
+// completes. The call is registered before the message is sent, so a reply
+// which is read at once is not missed.
+func (c *Client) sendCall(r *request) (*call, error) {
+	cl := &call{req: r, done: make(chan struct{})}
+	if r.ID != "" {
+		c.pendingRequests.Store(r.ID, cl)
+	}
 	l := c.currentLife()
 	select {
 	case c.send <- r:
-		return nil
+		return cl, nil
 	case <-l.done:
-		return ErrClientClosed
+		c.pendingRequests.Delete(r.ID)
+		return nil, ErrClientClosed
 	}
+}
+
+// completeCall completes the call of the message id with err, and removes it.
+func (c *Client) completeCall(id string, err error) {
+	if v, ok := c.pendingRequests.LoadAndDelete(id); ok {
+		cl := v.(*call)
+		cl.err = err
+		close(cl.done)
+	}
+}
+
+// completeAllCalls completes every pending call with err.
+func (c *Client) completeAllCalls(err error) {
+	c.pendingRequests.Range(func(key, _ any) bool {
+		c.completeCall(key.(string), err)
+		return true
+	})
 }
 
 // Disconnect sends a disconnect signal to the server and closes the websocket
@@ -782,7 +985,7 @@ func (c *Client) disconnect() error {
 // startReconnect starts the loop which restores a lost connection. There is one
 // at a time: a second request while one runs returns at once. Close stops the
 // loop, also while it waits for its next try.
-func (c *Client) startReconnect(l *lifecycle) {
+func (c *Client) startReconnect(l *lifecycle, cause error) {
 	if !c.reconnecting.CompareAndSwap(false, true) {
 		return
 	}
@@ -798,13 +1001,14 @@ func (c *Client) startReconnect(l *lifecycle) {
 	go func() {
 		defer l.wg.Done()
 		defer c.reconnecting.Store(false)
-		c.reconnect(l)
+		c.reconnect(l, cause)
 	}()
 }
 
-func (c *Client) reconnect(l *lifecycle) {
+func (c *Client) reconnect(l *lifecycle, cause error) {
 	// Stop the worker of the lost connection.
 	c.stopWorker()
+	c.emitLive(l, StateReconnecting, cause)
 
 	c.mtx.Lock()
 	c.connected = false
@@ -817,11 +1021,9 @@ func (c *Client) reconnect(l *lifecycle) {
 		invalidateAuthorization(connector)
 	}
 
-	// Remove all pending requests
-	c.pendingRequests.Range(func(key, value any) bool {
-		c.pendingRequests.Delete(key)
-		return true
-	})
+	// The replies of the lost connection will not come: end the wait of the
+	// pending requests (a subscription is sent again after the reconnect).
+	c.completeAllCalls(nil)
 
 	interval := c.retryInterval
 	for {
@@ -843,6 +1045,11 @@ func (c *Client) reconnect(l *lifecycle) {
 			// the subscribers were released with the error
 			return
 		}
+		if rejection := rejectedUpgrade(err); rejection != nil {
+			// Retrying would be refused again: stop and tell why.
+			c.fail(rejection)
+			return
+		}
 		c.log().Info("Failed to get advice from server", "err", err)
 		interval = min(time.Duration(MaximumRetryInterval)*time.Second, time.Duration(RetryBackoffFactor*float64(interval)))
 	}
@@ -850,18 +1057,44 @@ func (c *Client) reconnect(l *lifecycle) {
 	c.log().Info("Established connection, any subscriptions will be also be resubmitted")
 
 	c.reactivateSubscriptions()
+	c.emitLive(l, StateConnected, nil)
+}
+
+// rejectedUpgrade returns the error which ends the client when err is a
+// websocket upgrade which the platform refused for good (401, 403 or 404), and
+// nil for any other failure, which the reconnect loop retries (a dropped
+// connection, a timeout, a 5xx). The error wraps ErrHandshakeFailed and the
+// *ConnectError, and its text has the HTTP status and the message of the
+// platform.
+func rejectedUpgrade(err error) error {
+	var connErr *ConnectError
+	if !errors.As(err, &connErr) {
+		return nil
+	}
+	switch connErr.StatusCode {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+	default:
+		return nil
+	}
+	reason := strconv.Itoa(connErr.StatusCode)
+	if connErr.Message != "" {
+		reason += " (" + connErr.Message + ")"
+	}
+	return fmt.Errorf("%w: the websocket upgrade was answered with status %s: %w", ErrHandshakeFailed, reason, connErr)
 }
 
 // connect opens a websocket to cumulocity and sends the handshake.
 func (c *Client) connect(ctx context.Context, expect *lifecycle) chan error {
 	c.log().Debug(fmt.Sprintf("Establishing connection to %s", c.url.String()))
-	ws, err := c.dial(ctx)
+	ws, resp, err := c.dial(ctx) //nolint:bodyclose // wsdial.UpgradeFailure reads and closes the body of a refused upgrade
 
 	if err != nil {
 		if errors.Is(err, ErrMissingDialer) || errors.Is(err, wsdial.ErrDryRun) {
 			return errChan(err)
 		}
-		return errChan(&ConnectError{URL: c.url.String(), Err: err})
+		connErr := &ConnectError{URL: c.url.String(), Err: err}
+		connErr.StatusCode, connErr.Message = wsdial.UpgradeFailure(resp)
+		return errChan(connErr)
 	}
 
 	// The first connect starts the hub and the write handler.
@@ -923,11 +1156,13 @@ func (c *Client) readLoop(ctx context.Context, ws *websocket.Conn, life *lifecyc
 			}
 			c.log().Info("Handling connection error. You need to reconnect")
 
-			c.startReconnect(life)
+			c.startReconnect(life, err)
 			return
 		}
 
 		for _, message := range messages {
+			// result is what the caller waiting for this reply gets
+			var rejected error
 			if strings.HasPrefix(message.Channel, "/meta") {
 				if messageText, err := json.Marshal(message); err == nil {
 					c.log().Debug("ws (recv)", "channel", message.Channel, "text", messageText)
@@ -951,6 +1186,7 @@ func (c *Client) readLoop(ctx context.Context, ws *websocket.Conn, life *lifecyc
 					c.log().Debug("Successfully subscribed to channel", "value", message.Subscription)
 				} else {
 					c.log().Debug("Failed to subscribe to channel", "value", message.Subscription)
+					rejected = &SubscribeError{Channel: c.subscribedChannel(message), Message: message.Error}
 				}
 
 			case "/meta/unsubscribe":
@@ -978,14 +1214,29 @@ func (c *Client) readLoop(ctx context.Context, ws *websocket.Conn, life *lifecyc
 				}
 			}
 
-			// remove the message from the queue
+			// remove the message from the queue and end the wait for its reply
 			if message.ID != "" {
 				c.log().Debug("Removing message from pending requests", "id", message.ID)
-				c.pendingRequests.Delete(message.ID)
+				if rejected == nil {
+					rejected = c.Err()
+				}
+				c.completeCall(message.ID, rejected)
 				c.logRemainingResponses()
 			}
 		}
 	}
+}
+
+// subscribedChannel returns the channel a /meta/subscribe reply is for: the one
+// of the reply, or else the one of the request it answers.
+func (c *Client) subscribedChannel(reply Message) string {
+	if reply.Subscription != "" {
+		return reply.Subscription
+	}
+	if v, ok := c.pendingRequests.Load(reply.ID); ok {
+		return v.(*call).req.Subscription
+	}
+	return ""
 }
 
 // handleConnectMeta handles a /meta/connect reply.
@@ -1055,10 +1306,11 @@ func (c *Client) handshake(renew bool) chan error {
 		},
 	}
 
-	if err := c.sendRequest(message); err != nil {
+	cl, err := c.sendCall(message)
+	if err != nil {
 		return errChan(err)
 	}
-	return c.WaitForMessage(message.ID)
+	return c.waitCall(cl)
 }
 
 // invalidateAuthorization asks the connector to drop a cached token, so the
@@ -1119,10 +1371,11 @@ func (c *Client) getAdvice() chan error {
 		},
 	}
 
-	if err := c.sendRequest(message); err != nil {
+	cl, err := c.sendCall(message)
+	if err != nil {
 		return errChan(err)
 	}
-	return c.WaitForMessage(message.ID)
+	return c.waitCall(cl)
 }
 
 func getRealtimeID(id ...string) string {
@@ -1195,13 +1448,14 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 	}
 
 	sub := c.hub.add(glob, out, internal)
-	if err := c.sendRequest(message); err != nil {
+	cl, err := c.sendCall(message)
+	if err != nil {
 		c.hub.remove(sub)
 		return sub, errChan(err)
 	}
 
 	life := c.currentLife()
-	pending := c.WaitForMessage(message.ID)
+	pending := c.waitCall(cl)
 	ack := make(chan error, 1)
 
 	// Monitor the context for the lifetime of the subscription. A stream which
@@ -1215,7 +1469,12 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 			close(ack)
 			if !ok || err != nil {
 				// Subscription failed or channel closed with error
-				if err != nil {
+				if errors.Is(err, ErrSubscriptionRejected) {
+					// The caller gets the error, it is not logged as a warning.
+					// The platform will reject it again: do not send it again
+					// after a reconnect.
+					c.hub.remove(sub)
+				} else if err != nil {
 					c.log().Warn("Subscription failed", "pattern", pattern, "err", err)
 				}
 				return
@@ -1263,7 +1522,7 @@ func (c *Client) unsubscribeAndWait(sub *subscription, life *lifecycle) {
 
 // reactivateSubscriptions sends subscription messages to the Bayeux server for each active subscription currently set in the client
 func (c *Client) reactivateSubscriptions() {
-	ids := []string{}
+	calls := []*call{}
 
 	for _, subscription := range c.hub.activeChannels() {
 		message := &request{
@@ -1274,13 +1533,14 @@ func (c *Client) reactivateSubscriptions() {
 			ClientID:       c.getClientID(),
 		}
 
-		if err := c.sendRequest(message); err != nil {
+		cl, err := c.sendCall(message)
+		if err != nil {
 			return
 		}
-		ids = append(ids, message.ID)
+		calls = append(calls, cl)
 	}
 
-	c.WaitForMessages(ids...)
+	c.waitCalls(calls...)
 }
 
 // UnsubscribeAll unsubscribes to all of the subscribed channels.
@@ -1336,10 +1596,11 @@ func (c *Client) sendUnsubscribe(pattern string) chan error {
 		Subscription: pattern,
 		ClientID:     c.getClientID(),
 	}
-	if err := c.sendRequest(message); err != nil {
+	cl, err := c.sendCall(message)
+	if err != nil {
 		return errChan(err)
 	}
-	return c.WaitForMessage(message.ID)
+	return c.waitCall(cl)
 }
 
 func (c *Client) nextMessageID() string {
@@ -1365,59 +1626,85 @@ func (c *Client) logRemainingResponses() {
 
 // WaitForMessages waits for a server response related to the list of message ids
 func (c *Client) WaitForMessages(ids ...string) chan error {
-	wg := new(sync.WaitGroup)
-	wg.Add(len(ids))
+	calls := make([]*call, len(ids))
+	for i, id := range ids {
+		calls[i] = c.lookupCall(id)
+	}
+	return c.waitCalls(calls...)
+}
 
-	errorChannel := make(chan error, len(ids))
+// WaitForMessage waits for a message with the corresponding id to be sent by the server.
+// The channel delivers the result once (nil, an error of the client, a rejected
+// subscription as a *[SubscribeError], a timeout, or ErrClientClosed when the
+// client is closed meanwhile), then closes. The wait ends when the reply is
+// read; it does not poll.
+func (c *Client) WaitForMessage(id string) chan error {
+	return c.waitCall(c.lookupCall(id))
+}
+
+// lookupCall returns the pending call of the message id. A message which is
+// not pending was answered already: its call is completed with the error of the
+// client, if any.
+func (c *Client) lookupCall(id string) *call {
+	if v, ok := c.pendingRequests.Load(id); ok {
+		return v.(*call)
+	}
+	cl := &call{done: make(chan struct{}), err: c.Err()}
+	close(cl.done)
+	return cl
+}
+
+// waitCalls waits for the replies of the calls and returns the channel of
+// their errors, closed when all of them were answered (or timed out).
+func (c *Client) waitCalls(calls ...*call) chan error {
+	wg := new(sync.WaitGroup)
+	wg.Add(len(calls))
+
+	errorChannel := make(chan error, len(calls))
 	defer close(errorChannel)
 
-	for _, id := range ids {
-		go func(id string) {
+	for _, cl := range calls {
+		go func(cl *call) {
 			defer wg.Done()
-			if err := <-c.WaitForMessage(id); err != nil {
+			if err := <-c.waitCall(cl); err != nil {
 				errorChannel <- err
 			}
-		}(id)
+		}(cl)
 	}
 	wg.Wait()
 	return errorChannel
 }
 
-// WaitForMessage waits for a message with the corresponding id to be sent by the server.
-// The channel delivers the result once (nil, an error of the client, a timeout, or
-// ErrClientClosed when the client is closed meanwhile), then closes.
-func (c *Client) WaitForMessage(id string) chan error {
-	out := make(chan error, 1)
+// replyTimeout is how long to wait for the answer of the server to a request.
+var replyTimeout = 10 * time.Second
 
-	waitInterval := 10 * time.Second
+// waitCall delivers the result of a call once, then closes the channel.
+func (c *Client) waitCall(cl *call) chan error {
+	out := make(chan error, 1)
 	life := c.currentLife()
+	id := ""
+	if cl.req != nil {
+		id = cl.req.ID
+	}
 
 	c.log().Debug("Waiting for message", "id", id)
 
 	go func() {
-		ticker := time.NewTicker(200 * time.Millisecond)
-		defer func() {
-			ticker.Stop()
-			close(out)
-		}()
-		timeout := time.After(waitInterval)
+		defer close(out)
+		timer := time.NewTimer(replyTimeout)
+		defer timer.Stop()
 
-		for {
-			select {
-			case <-ticker.C:
-				// c.log().Info("Checking if ID has been removed")
-				if _, exists := c.pendingRequests.Load(id); !exists {
-					c.log().Debug("Received message", "id", id)
-					out <- c.Err()
-					return
-				}
-			case <-timeout:
-				out <- errors.New("Timeout")
-				return
-			case <-life.done:
-				out <- ErrClientClosed
-				return
+		select {
+		case <-cl.done:
+			c.log().Debug("Received message", "id", id)
+			out <- cl.err
+		case <-timer.C:
+			if id != "" {
+				c.pendingRequests.Delete(id)
 			}
+			out <- errors.New("Timeout")
+		case <-life.done:
+			out <- ErrClientClosed
 		}
 	}()
 
@@ -1440,9 +1727,6 @@ func (c *Client) writeHandler(l *lifecycle) {
 				message.ID = c.nextMessageID()
 			}
 
-			// Store message id
-			c.pendingRequests.Store(message.ID, message)
-
 			c.logMessage(message)
 			c.logRemainingResponses()
 
@@ -1461,7 +1745,7 @@ func (c *Client) writeHandler(l *lifecycle) {
 				_ = ws.SetWriteDeadline(time.Now().Add(writeWait))
 				if err := ws.WriteMessage(websocket.PingMessage, nil); err != nil {
 					c.log().Info("Failed to send ping message to server")
-					c.startReconnect(l)
+					c.startReconnect(l, err)
 					break
 				}
 				c.log().Debug("Sent ping successfully")

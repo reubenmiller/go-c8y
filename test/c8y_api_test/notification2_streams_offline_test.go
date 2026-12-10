@@ -282,12 +282,12 @@ func TestNotification2Offline_HelperRejectedWithoutSubscription(t *testing.T) {
 	ms.SetServiceUsers([]model.ServiceUser{{Tenant: "t12345", Username: "service_app", Password: "pw"}})
 
 	var mu sync.Mutex
-	var states []notification2.State
+	var states []notif.State
 	opts := microservice.NotificationOptions{
 		ClientOptions: notif.ClientOptions{Consumer: "rejConsumer", Options: notif.CreateTokenOptions{Subscription: "rejSub"}},
-		OnStateChange: func(tenant string, state notification2.State, _ error) {
+		OnStateChange: func(tenant string, state notif.State, _ error) {
 			assert.Equal(t, "t12345", tenant)
-			if state == notification2.StateRejected {
+			if state == notif.StateRejected {
 				time.Sleep(200 * time.Millisecond) // a slow callback is still called once
 			}
 			mu.Lock()
@@ -308,17 +308,19 @@ func TestNotification2Offline_HelperRejectedWithoutSubscription(t *testing.T) {
 	case err := <-done:
 		require.Error(t, err)
 		assert.True(t, errors.Is(err, notif.ErrSubscriptionRejected), "got %v", err)
+		assert.Contains(t, err.Error(), "403")
+		assert.Contains(t, err.Error(), "injected upgrade failure", "the message of the platform")
 	case <-time.After(reconnectWait(1)):
 		t.Fatal("SubscribeNotifications did not return after the rejection")
 	}
 	mu.Lock()
-	assert.Contains(t, states, notification2.StateRejected)
-	assert.Equal(t, 1, countState(states, notification2.StateRejected), "reported once")
+	assert.Contains(t, states, notif.StateRejected)
+	assert.Equal(t, 1, countState(states, notif.StateRejected), "reported once")
 	mu.Unlock()
 	assertNoLeak(t, baseline)
 }
 
-func countState(states []notification2.State, want notification2.State) int {
+func countState(states []notif.State, want notif.State) int {
 	n := 0
 	for _, s := range states {
 		if s == want {

@@ -24,7 +24,13 @@
 // closed client returns [ErrClientClosed]. Both names and [Client] are the
 // ones of package pkg/c8y/notification2, so this package is the only import a
 // caller needs. To see the state of the connection (connected, reconnecting,
-// rejected, closed), set ConnectionOptions.OnStateChange in [ClientOptions].
+// rejected, closed), set ConnectionOptions.OnStateChange in [ClientOptions] and
+// compare the state with [StateConnected], [StateReconnecting],
+// [StateRejected] and [StateClosed] of this package. [State] is the type of the
+// realtime client too (an alias of stream.State), so one handler serves both. A
+// reconnect which the platform refuses ends the client with an error that names
+// the HTTP status and the platform message (the UpgradeError of package
+// pkg/c8y/notification2 has them as fields).
 //
 // # One handler for both streams
 //

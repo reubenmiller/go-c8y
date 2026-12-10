@@ -26,6 +26,26 @@
 // are lost. A client which stops for good (a rejected handshake) ends its
 // streams with that error.
 //
+// A channel which the platform rejects (a subscribe to the id of an object that
+// does not exist) is an error: the subscribe of the client delivers a
+// *[SubscribeError], for which errors.Is(err, [ErrSubscriptionRejected]) is
+// true, and a stream on the channel yields it once from Items. The platform
+// accepts a channel name it does not know. The acknowledgement completes when
+// the reply of the platform is read.
+//
+// To see the state of the connection, set [ClientOptions.OnStateChange] or call
+// [Client.SetOnStateChange] on the client of client.Realtime() before the first
+// connect. The state is [State], the type of the Notification 2.0 client too
+// (an alias of stream.State): [StateConnected] after the handshake and, after a
+// reconnect, once the channels which were active have been answered again;
+// [StateReconnecting] with the cause; [StateRejected] when the client stops for
+// good; [StateClosed] after Close. The platform does not replay the events it
+// published while the client reconnected: list what you need on
+// [StateConnected] after [StateReconnecting]. A refused reconnect (401, 403 or
+// 404) stops the client with an error for which errors.Is(err,
+// [ErrHandshakeFailed]) is true and whose text names the HTTP status and the
+// message of the platform.
+//
 // ConnectContext aborts connecting when its context is cancelled. Under
 // api.WithDryRun nothing is connected: the upgrade request goes to the dry-run
 // handler (or is logged), and the subscribe methods return a skipped result

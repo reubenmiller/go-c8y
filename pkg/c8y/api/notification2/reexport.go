@@ -18,3 +18,25 @@ var ErrClientClosed = notification2.ErrClientClosed
 // pkg/c8y/notification2 (an alias), so a caller of this package needs one
 // import.
 type Client = notification2.Client
+
+// State is the state of the connection of a Notification 2.0 client, see
+// [ConnectionOptions.OnStateChange] of package pkg/c8y/notification2. It is
+// [notification2.State] (an alias of stream.State, which the realtime client
+// uses too), so a microservice that sets NotificationOptions.OnStateChange
+// needs no second import to compare the states.
+type State = notification2.State
+
+// The values of [State]. They are the same values as the ones of package
+// pkg/c8y/notification2.
+const (
+	// StateConnected means the websocket is open (the first connect and each reconnect).
+	StateConnected = notification2.StateConnected
+	// StateReconnecting means the connection dropped and the client will try
+	// again. The error of the callback is the cause.
+	StateReconnecting = notification2.StateReconnecting
+	// StateRejected means the platform rejected the subscription and the client
+	// stopped. The error wraps [ErrSubscriptionRejected].
+	StateRejected = notification2.StateRejected
+	// StateClosed means the caller closed the client.
+	StateClosed = notification2.StateClosed
+)

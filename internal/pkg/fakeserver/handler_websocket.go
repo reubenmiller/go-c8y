@@ -121,6 +121,28 @@ type realtimeState struct {
 	acceptAll        atomic.Bool  // set by RejectSubscriptions(false)
 	logMu            sync.Mutex
 	unsubscribes     []string
+
+	// upgradeStatus and upgradeCount are the injected upgrade failures of
+	// FailUpgrades, guarded by mu.
+	upgradeStatus, upgradeCount int
+}
+
+// FailUpgrades makes the next count websocket upgrades of /cep/realtime fail
+// with the HTTP status (for example 403 for a user without access, or 503 for a
+// restarting platform) and the platform error body
+// {"error":"general/internalError","message":"injected upgrade failure"}. A
+// count below 0 fails every upgrade; 0 clears the fault. Together with
+// DropConnections it makes a client meet a refused upgrade on its reconnect.
+func (r *realtimeState) FailUpgrades(status, count int) {
+	r.mu.Lock()
+	r.upgradeStatus, r.upgradeCount = status, count
+	r.mu.Unlock()
+}
+
+func (r *realtimeState) nextUpgradeFault() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return nextFault(r.upgradeStatus, &r.upgradeCount)
 }
 
 // Handshakes returns how many /meta/handshake messages the server received.
@@ -221,6 +243,10 @@ func (r *realtimeState) Connections() []*RealtimeConnection {
 // just enough of the Bayeux protocol used by Cumulocity for client tests to
 // connect, subscribe, receive pushed frames and disconnect.
 func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
+	if status := fs.Realtime.nextUpgradeFault(); status != 0 {
+		writeError(w, status, "general/internalError", "injected upgrade failure")
+		return
+	}
 	ws, err := wsUpgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return

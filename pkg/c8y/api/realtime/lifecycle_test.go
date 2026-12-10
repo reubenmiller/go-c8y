@@ -121,7 +121,7 @@ func TestReconnect_RestoresTheSubscriptionOnce(t *testing.T) {
 	// every trigger of a reconnect while one runs is ignored
 	life := c.currentLife()
 	for i := 0; i < 5; i++ {
-		go c.startReconnect(life)
+		go c.startReconnect(life, errors.New("test"))
 	}
 
 	// the dropped connection is gone and the new one has the subscription
