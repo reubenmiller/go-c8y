@@ -26,6 +26,20 @@ Part 9f of the change `openspec/changes/types-docs-and-logs` (round 9).
 | `pipeline` never reported the items it did not read | `Options{ReportUnread: true}` with a slice source |
 | The fake `bygroupid(G)` returned the subtree | The direct children, as the platform |
 
+### A refused connection fails fast
+
+Part 9e of the change `openspec/changes/lookups-and-fast-failure` (round 9). A call against a host which was down waited about 17 s (3 retries with a wait of 2 to 30 s) before it returned "connection refused". This reopens the round 7 drop of failing fast; the maintainer approved it (Q4 (a)).
+
+* **Breaking (behavior):** with the default retry count (`RetryOptions.Count` 0), a connection that is refused (`ECONNREFUSED`, `WSAECONNREFUSED`) or a host name that does not resolve is not retried. The call fails after one attempt with the dial error, in milliseconds. `Result.Retryable` stays true: nothing was sent, so a resend is safe.
+* An explicit `Count` above 0 retries them as before. A reset connection, a dial timeout and other network errors keep the default retries. `RetryNone` sends once, as before. go-c8y-cli always sets a count (`RetryNone` without `--retries`, N with it), so `c8y ... --retries N` against a host which is down still makes N+1 attempts, as v2.59.0 did.
+* Docs: the godoc of `RetryOptions.Count`, the README, `docs/API_DESIGN.md` and `docs/OBSERVABILITY.md`.
+* Tests: a refused connection and an unknown host with the default options (one attempt, less than 500 ms), an explicit count (three attempts), and a reset connection (still retried).
+
+| Before | After |
+|---|---|
+| A refused connection with the default options was retried 3 times (14 to 28 s) | One attempt, at once |
+| To wait for a platform which is starting | `RetryOptions{Count: n, WaitMin: ..., WaitMax: ...}` with n above 0 |
+
 ### Strict name lookups
 
 Part 9d of the change `openspec/changes/lookups-and-fast-failure` (round 9). A `name:` reference took the first match and said nothing when a second object had the same name (live probe: two devices with one name, the older one came back three times out of three). The lookup now asks for two items in the same request and fails when it gets two.
@@ -174,7 +188,7 @@ Part 8g of the change `openspec/changes/names-types-and-docs` (round 8).
 * **Breaking (import paths):** the four user role and group packages move, so that no two packages of the user tree have the same name. The `Client` fields and the method names do not change (`client.UserRoles.Users`, `client.UserGroups.Users`). The package docs of `userroles` and `usergroups` list which service assigns what.
 * Child lists (`childassets`, `childdevices`, `childadditions`): the godoc and the package docs say that each item is a reference: `ID()`, `Name()` and `Self()` are always set and other fragments are not guaranteed, and show how to read the full objects (`ManagedObjects.ListAll` with `Query: "bygroupid(<id>)"` or `IDs`). No type change. The live test `TestLive_ChildReferenceFields` checks the fields on the platform (it found that the platform returns the stored fragments of the child too, so the docs do not say they are missing).
 * Added: `measurements.CreateManyOptions.Items`. Each item is built as `Measurements.Create` builds its body, and each distinct `Source` reference is resolved once. An item with only a raw `Body` (`[]byte`, `string` or `json.RawMessage`) is sent as that JSON. Setting `Items` and `Body` together fails before the request. The godoc of `CreateMany` says what a `*core.BatchError` means for a collection (`Applied` none: nothing written; unknown: read before you resend) and links `ManagedObjects.CreateBulk`. `ListSeriesOptions` has its doc.
-* The godoc of `ByName` of managed objects, agents, device groups, device profiles and smart groups says that a name resolves to the first match the platform returns, and how to check for duplicates. An opt-in strict lookup is on `docs/ROADMAP_AFTER_V2.md`.
+* The godoc of `ByName` of managed objects, agents, device groups, device profiles and smart groups says that a name resolves to the first match the platform returns, and how to check for duplicates. Round 9 (part 9d, "Strict name lookups" above) replaced this: a name which matches more than one object now fails by default.
 * **Breaking (log):** a dry run without a dry-run handler logs `DRY RUN` with `method` and `url` at Info. The redacted headers moved to a second line, `DRY RUN headers`, at Debug. The same applies to the dry-run report of a websocket connection. A client with a handler (go-c8y-cli) is not affected.
 * Tests: `client.UserRoles.Users` and the other fields have the types of the moved packages (one file imports them all without aliases); `Items` and `Body` send the same request; the source of two items is resolved once; both set fails without a request; an item without a type is a `*core.BatchError` with `Applied` none; two devices with one name resolve to the first; the dry-run log line at Info and Debug.
 
