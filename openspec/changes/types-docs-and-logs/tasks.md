@@ -14,7 +14,7 @@ This change is third and last in round 9 (openspec/config.yaml). PR 9f can run i
 
 ## 9f (CLI). Check only
 
-- [ ] 9f.7 Pin go-c8y to the 9f head in a local CLI worktree, build c8y and the fake server, and run the offline suites (`task test-cli-offline`). The CLI does not use the changed APIs, and no test asserts the `bygroupid` subtree, so no CLI PR is expected; open a test-only PR if one breaks. No entry in BREAKING_CHANGE_CANDIDATES.md
+- [x] 9f.7 Pin go-c8y to the 9f head in a local CLI worktree, build c8y and the fake server, and run the offline suites (`task test-cli-offline`). The CLI does not use the changed APIs, and no test asserts the `bygroupid` subtree, so no CLI PR is expected; open a test-only PR if one breaks. No entry in BREAKING_CHANGE_CANDIDATES.md
 
 ## 9g. Log records (SDK PR 9g, size S-M, after 9c)
 

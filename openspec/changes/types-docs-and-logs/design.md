@@ -79,6 +79,8 @@
 - D7: `AssignOptions` has `ChildID string` only. The list-of-ids form of the old `Body` and the reference or managed-object map forms are gone, with no replacement: one `Assign` call per child. The request for one id is unchanged. Two golden cases of the old crud-shape tests (`Assign map` and `Assign raw`, which sent a managed object as the body) and `Assign ids` were removed with the forms. An empty `ChildID` fails with `core.ErrEmptyID` before the request.
 - D8: only a POST that builds a value gets the placeholder (the request body, when it is a JSON object, with `id` set to `core.DryRunID`). A stream body is not read, so the value then holds the id only. Other calls keep the zero value.
 - D2: `Stats.Completed` counts the failed items too (as before), so the invariant of the spec reads `Completed + Skipped == total` (Failed is part of Completed).
+- 9f.7: a CLI PR was needed after all (go-c8y-cli #910): the eight assign commands set `ChildID` (the requests are the same), and `ui plugins create` stops after the dry-run create of a new plugin by `Result.DryRun` instead of an empty id, which D8 made `core.DryRunID`. Its CI ran the five offline suites in place of a local run.
+- D3: `TestInventoryQuery_ByGroupIDProbeTree` builds the tree of the live probe in the fake and checks the four sets of the spec.
 - D9: the example `examples/microservice/local-run` belongs to the root module (no go.mod), so `go test ./...` runs its test against the fake server.
 
 ## Risks / Trade-offs
