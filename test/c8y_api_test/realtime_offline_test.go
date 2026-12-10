@@ -53,6 +53,7 @@ func TestRealtimeOffline_SubscribeReceivePush(t *testing.T) {
 		t.Skip("offline-only test")
 	}
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	srv.ManagedObjects.CreateWithID("12345", []byte(`{"id":"12345"}`)) // the fake rejects a subscribe to an unknown id
 	rt := client.Realtime()
 
 	require.NoError(t, rt.Connect())
@@ -99,6 +100,7 @@ func TestRealtimeOffline_SubscribeStream(t *testing.T) {
 		t.Skip("offline-only test")
 	}
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	srv.ManagedObjects.CreateWithID("55555", []byte(`{"id":"55555"}`)) // the fake rejects a subscribe to an unknown id
 	rt := client.Realtime()
 	require.NoError(t, rt.Connect())
 	defer rt.Close()
@@ -180,6 +182,7 @@ func TestRealtimeOffline_ExplicitUnsubscribe(t *testing.T) {
 		t.Skip("offline-only test")
 	}
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	srv.ManagedObjects.CreateWithID("99", []byte(`{"id":"99"}`)) // the fake rejects a subscribe to an unknown id
 	rt := client.Realtime()
 	require.NoError(t, rt.Connect())
 	defer rt.Close()
@@ -206,6 +209,8 @@ func TestRealtimeOffline_UnsubscribeAll(t *testing.T) {
 		t.Skip("offline-only test")
 	}
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	srv.ManagedObjects.CreateWithID("aa", []byte(`{"id":"aa"}`)) // the fake rejects a subscribe to an unknown id
+	srv.ManagedObjects.CreateWithID("bb", []byte(`{"id":"bb"}`)) // the fake rejects a subscribe to an unknown id
 	rt := client.Realtime()
 	require.NoError(t, rt.Connect())
 	defer rt.Close()

@@ -4,6 +4,19 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Fake server: realtime acknowledgement
+
+Part 9a of the change `openspec/changes/realtime-readiness` (round 9). The fake server (`internal/pkg/fakeserver`, `c8y-fakeserver`) answers a realtime subscribe like the platform. It is not a public API; the entries matter to the tests of this module and to go-c8y-cli.
+
+* **Breaking (behavior):** the fake refuses a subscribe to `/alarms/`, `/alarmsWithChildren/`, `/events/`, `/managedobjects/`, `/measurements/` or `/operations/` with an id that is not `*` and not a stored managed object (`successful: false`, no error text, empty data). Other channel names are accepted. `Realtime.RejectSubscriptions(false)` restores the old behavior.
+* New: `Realtime.SetSubscribeDelay(d)` and `c8y-fakeserver --realtime-subscribe-delay`. The answer (a rejection too) and the activation of the channel come after the delay; a publication during the delay is not delivered, and an unsubscribe during the delay keeps the channel inactive.
+* Tests: the delay (lost before the answer, delivered after it), the rule for each standard channel, `*`, a stored id and an unknown channel, and the flag of the binary.
+
+| Before | After |
+|---|---|
+| The fake accepted a subscribe to any id | A standard channel with an unknown id gets `successful: false` (create the object first, or `RejectSubscriptions(false)`) |
+| The fake answered at once and the channel was active at once | `SetSubscribeDelay(d)` delays both, as the platform does (about 130 ms) |
+
 ### Time series keyset order
 
 Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round 8). It fixes `ListAll` of measurements and operations with the default (keyset) strategy, which returned too few distinct items (5 of 23 measurements and 5 of 12 operations at page size 5 on the platform). The platform honors `revert` only for a range query (`dateFrom` or `dateTo` set). In a range query it sorts measurements and operations oldest first with `revert=false` and newest first with `revert=true`, events the other way round. Without a range, a collection comes in its default order (measurements and events newest first, operations oldest first) whatever `revert` says. Alarms are always newest first. `ListAll` assumed the events order for all of them.
