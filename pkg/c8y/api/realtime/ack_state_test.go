@@ -158,16 +158,17 @@ func TestClient_Subscribe_RejectedChannelIsAnError(t *testing.T) {
 	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }
 
-// A stream on a rejected channel yields the error of the platform once.
-func TestPatternStream_RejectedChannelEndsTheStream(t *testing.T) {
+// A stream on a rejected channel fails with the error of the platform.
+func TestPatternStream_RejectedChannelFailsTheCall(t *testing.T) {
 	c, _, _, logs := newStateClient(t, time.Second)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
 
-	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Operations("999999999999"))
-	defer s.Close()
-	err := nextItem(t, s)
+	s, err := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Operations("999999999999"))
+	require.Error(t, err)
+	assert.Nil(t, s)
+	assert.False(t, SubscribeRetryable(err))
 	var subErr *SubscribeError
 	require.ErrorAs(t, err, &subErr)
 	assert.Equal(t, "/operations/999999999999", subErr.Channel)
@@ -227,7 +228,7 @@ func TestState_DropAndReconnect(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	s := newJSONStream(t, ctx, c, Alarms("*"))
 	defer s.Close()
 	waitConn(t, srv, "/alarms/*")
 	states.waitFor(t, StateConnected)
@@ -290,7 +291,7 @@ func TestReconnect_RejectedUpgradeNamesThePlatformReason(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	s := newJSONStream(t, ctx, c, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 
 	srv.Realtime.FailUpgrades(403, -1)

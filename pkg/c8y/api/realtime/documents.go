@@ -49,5 +49,9 @@ func (c *Client) SubscribeStream(ctx context.Context, patterns []string, opt Sub
 		}
 		return op.Failed[*stream.Stream[StreamData[jsondoc.JSONDoc]]](err, false)
 	}
-	return op.OK(NewPatternStream(ctx, c, jsonStreamData, opt, patterns...))
+	st, err := NewPatternStream(ctx, c, jsonStreamData, opt, patterns...)
+	if err != nil {
+		return op.Failed[*stream.Stream[StreamData[jsondoc.JSONDoc]]](err, SubscribeRetryable(err))
+	}
+	return op.OK(st)
 }

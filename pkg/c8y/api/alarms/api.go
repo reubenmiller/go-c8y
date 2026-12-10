@@ -620,6 +620,19 @@ type SubscribeStreamOptions = stream.Options
 // SubscribeStream subscribes to realtime alarms and returns a typed stream iterator.
 // The subscription automatically unsubscribes when the context is cancelled or times out.
 //
+// SubscribeStream returns when the platform has acknowledged the
+// subscription, so an event created after it returned reaches the stream. It
+// fails when the platform rejects the channel (the id does not exist): the
+// error is a [realtime.SubscribeError] and errors.Is(err,
+// realtime.ErrSubscriptionRejected) is true, with Retryable false. When the
+// platform gives no answer within 10 seconds it fails with Retryable true (a
+// resend is safe), and when ctx ends first it fails with the error of ctx. A
+// failed call has released its subscription and leaves no goroutine running. A
+// dry run does not connect, so it does not wait.
+//
+// If the platform rejects the channel after a reconnect, the stream ends and
+// Items yields the same error once.
+//
 // IMPORTANT: Always call stream.Close() when done, typically via defer.
 // This ensures proper cleanup of the realtime subscription.
 //
@@ -668,13 +681,16 @@ func (s *Service) SubscribeStream(ctx context.Context, id string, opt SubscribeS
 		return op.Failed[*AlarmStream](err, false)
 	}
 
-	st := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Alarm] {
+	st, err := realtime.NewPatternStream(ctx, s.svc.Realtime(), func(msg *realtime.Message) realtime.StreamData[jsonmodels.Alarm] {
 		return realtime.StreamData[jsonmodels.Alarm]{
 			Action:  msg.Payload.RealtimeAction,
 			Channel: msg.Channel,
 			Data:    jsonmodels.NewAlarm(msg.Payload.Data.Bytes()),
 		}
 	}, opt, pattern)
+	if err != nil {
+		return op.Failed[*AlarmStream](err, realtime.SubscribeRetryable(err))
+	}
 
 	return op.OK(st)
 }

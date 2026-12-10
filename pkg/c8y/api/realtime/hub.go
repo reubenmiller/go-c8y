@@ -24,6 +24,19 @@ type subscription struct {
 	// it was removed). The hub never waits for a released subscription.
 	done     chan struct{}
 	doneOnce sync.Once
+
+	// rejection is the error of a subscribe which the platform rejected after a
+	// reconnect. It is set before the channel of the subscription is closed.
+	rejectionMu sync.Mutex
+	rejection   error
+}
+
+// rejectedBy returns the error with which the platform rejected this
+// subscription after a reconnect, or nil.
+func (s *subscription) rejectedBy() error {
+	s.rejectionMu.Lock()
+	defer s.rejectionMu.Unlock()
+	return s.rejection
 }
 
 // release tells the hub that nobody reads this subscription any more.
@@ -55,6 +68,17 @@ type hub struct {
 	// closeAll asks run to close the channel of every subscription and remove
 	// them. Used when the client fails permanently so that readers are released.
 	closeAll chan struct{}
+
+	// rejections asks run to end the subscriptions of a pattern which the
+	// platform rejected when the client subscribed again after a reconnect.
+	rejections chan patternRejection
+}
+
+// patternRejection is a request to end the subscriptions of one pattern.
+type patternRejection struct {
+	pattern string
+	err     error
+	done    chan struct{}
 }
 
 func newHub() *hub {
@@ -63,6 +87,8 @@ func newHub() *hub {
 		patterns:  make(map[string]int),
 		broadcast: make(chan *Message),
 		closeAll:  make(chan struct{}),
+
+		rejections: make(chan patternRejection),
 	}
 }
 
@@ -117,6 +143,51 @@ func (h *hub) removePattern(pattern string) {
 	}
 }
 
+// reject ends every subscription on the pattern with err: it records err on
+// each of them, removes them and closes their channels, so that their streams
+// end with err. It returns when run has done that, or when done is closed.
+func (h *hub) reject(pattern string, err error, done <-chan struct{}) {
+	r := patternRejection{pattern: pattern, err: err, done: make(chan struct{})}
+	select {
+	case h.rejections <- r:
+		select {
+		case <-r.done:
+		case <-done:
+		}
+	case <-done:
+	}
+}
+
+// rejectPattern runs in the goroutine of run, the only one which sends to the
+// channels of the subscriptions.
+func (h *hub) rejectPattern(r patternRejection) {
+	defer close(r.done)
+	h.mu.Lock()
+	var rejected []*subscription
+	for _, sub := range h.subs {
+		if sub.glob.String() == r.pattern {
+			sub.rejectionMu.Lock()
+			sub.rejection = r.err
+			sub.rejectionMu.Unlock()
+			rejected = append(rejected, sub)
+		}
+	}
+	h.mu.Unlock()
+
+	closed := make(map[chan<- *Message]struct{}, len(rejected))
+	for _, sub := range rejected {
+		h.remove(sub)
+		if !sub.internal {
+			// a channel of the caller may be shared with other subscriptions
+			continue
+		}
+		if _, ok := closed[sub.out]; !ok {
+			closeSubscriber(sub.out)
+			closed[sub.out] = struct{}{}
+		}
+	}
+}
+
 // activeChannels returns the patterns which are currently subscribed to.
 func (h *hub) activeChannels() []string {
 	h.mu.Lock()
@@ -151,6 +222,8 @@ func (h *hub) run(done <-chan struct{}) {
 			return
 		case <-h.closeAll:
 			h.releaseAll(true)
+		case r := <-h.rejections:
+			h.rejectPattern(r)
 		case message := <-h.broadcast:
 			for _, sub := range h.match(message.Channel) {
 				select {

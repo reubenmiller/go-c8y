@@ -138,6 +138,8 @@ type Client struct {
 	reconnecting atomic.Bool
 	// retryInterval is the first interval between reconnect attempts.
 	retryInterval time.Duration
+	// replyTimeout is how long a request waits for the answer of the platform.
+	replyTimeout time.Duration
 
 	// pendingRequests holds the *call of every request which waits for its
 	// reply, by message id. The read loop completes and removes it.
@@ -504,6 +506,7 @@ func NewClient(wsDialer *websocket.Dialer, opt ClientOptions) (*Client, error) {
 		life:          stoppedLife(),
 		connectSem:    make(chan struct{}, 1),
 		retryInterval: time.Duration(MinimumRetryInterval) * time.Second,
+		replyTimeout:  defaultReplyTimeout,
 	}
 	if opt.Token != "" {
 		client.extension = getC8yExtensionFromToken(opt.Token)
@@ -1520,9 +1523,16 @@ func (c *Client) unsubscribeAndWait(sub *subscription, life *lifecycle) {
 	}
 }
 
-// reactivateSubscriptions sends subscription messages to the Bayeux server for each active subscription currently set in the client
+// reactivateSubscriptions sends subscription messages to the Bayeux server for
+// each active subscription currently set in the client and waits for the
+// answers. A channel which the platform rejects now ends the streams of its
+// pattern with the *[SubscribeError].
 func (c *Client) reactivateSubscriptions() {
-	calls := []*call{}
+	type resubscribe struct {
+		pattern string
+		call    *call
+	}
+	sent := []resubscribe{}
 
 	for _, subscription := range c.hub.activeChannels() {
 		message := &request{
@@ -1537,10 +1547,17 @@ func (c *Client) reactivateSubscriptions() {
 		if err != nil {
 			return
 		}
-		calls = append(calls, cl)
+		sent = append(sent, resubscribe{pattern: subscription, call: cl})
 	}
 
-	c.waitCalls(calls...)
+	life := c.currentLife()
+	for _, r := range sent {
+		err := <-c.waitCall(r.call)
+		if errors.Is(err, ErrSubscriptionRejected) {
+			c.log().Debug("Subscription rejected after the reconnect", "pattern", r.pattern, "err", err)
+			c.hub.reject(r.pattern, err, life.done)
+		}
+	}
 }
 
 // UnsubscribeAll unsubscribes to all of the subscribed channels.
@@ -1675,8 +1692,12 @@ func (c *Client) waitCalls(calls ...*call) chan error {
 	return errorChannel
 }
 
-// replyTimeout is how long to wait for the answer of the server to a request.
-var replyTimeout = 10 * time.Second
+// errReplyTimeout is the error of a request which the platform did not answer
+// within the reply timeout.
+var errReplyTimeout = errors.New("Timeout")
+
+// defaultReplyTimeout is how long to wait for the answer of the server to a request.
+const defaultReplyTimeout = 10 * time.Second
 
 // waitCall delivers the result of a call once, then closes the channel.
 func (c *Client) waitCall(cl *call) chan error {
@@ -1691,7 +1712,7 @@ func (c *Client) waitCall(cl *call) chan error {
 
 	go func() {
 		defer close(out)
-		timer := time.NewTimer(replyTimeout)
+		timer := time.NewTimer(c.replyTimeout)
 		defer timer.Stop()
 
 		select {
@@ -1702,7 +1723,7 @@ func (c *Client) waitCall(cl *call) chan error {
 			if id != "" {
 				c.pendingRequests.Delete(id)
 			}
-			out <- errors.New("Timeout")
+			out <- errReplyTimeout
 		case <-life.done:
 			out <- ErrClientClosed
 		}

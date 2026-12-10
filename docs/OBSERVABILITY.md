@@ -169,6 +169,99 @@ func main() {
 }
 ```
 
+## Receive the operations of a device without missing one
+
+`SubscribeStream` returns when the platform has acknowledged the subscription, so an operation created after it returned reaches the stream. A device agent needs three steps, in this order:
+
+1. Subscribe. The call fails at once with `realtime.ErrSubscriptionRejected` when the device id does not exist, and with `Retryable` true when the platform did not answer within 10 seconds.
+2. List the operations which are pending now, once. They were created before the subscription was active.
+3. Read the stream. On `StateConnected` after `StateReconnecting`, list the pending operations again, because the platform does not replay what it published while the client reconnected. Keep the state callback short: start the list in a goroutine.
+
+An operation can arrive twice (listed and streamed), so keep the ids you handled. The program `examples/device-agent` follows this recipe in full.
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"sync"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
+)
+
+func main() {
+	client, err := api.NewClient(api.ClientOptions{
+		BaseURL: "https://example.cumulocity.com",
+		Auth:    authentication.Basic("t12345", "alice", "secret"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	ctx := context.Background()
+	device := "12345"
+
+	// an operation can arrive twice (listed and streamed): handle it once
+	var mu sync.Mutex
+	handled := map[string]bool{}
+	handle := func(id string) {
+		mu.Lock()
+		defer mu.Unlock()
+		if !handled[id] {
+			handled[id] = true
+			log.Printf("handle %s", id)
+		}
+	}
+	listPending := func() {
+		pending := client.Operations.ListAll(ctx, operations.ListOptions{DeviceID: device, Status: types.OperationStatusPending})
+		for operation, err := range pending.Items() {
+			if err != nil {
+				log.Print(err)
+				return
+			}
+			handle(operation.ID())
+		}
+	}
+
+	// 3. after a reconnect, list again: the platform does not replay events
+	reconnected := false
+	client.Realtime().SetOnStateChange(func(state stream.State, _ error) {
+		switch state {
+		case stream.StateReconnecting:
+			reconnected = true
+		case stream.StateConnected:
+			if reconnected {
+				go listPending()
+			}
+		}
+	})
+
+	// 1. subscribe: it returns when the subscription is active
+	subscription := client.Operations.SubscribeStream(ctx, device, operations.SubscribeStreamOptions{})
+	if subscription.Err != nil {
+		log.Fatal(subscription.Err)
+	}
+	defer subscription.Data.Close()
+
+	// 2. list what is pending now, once
+	listPending()
+
+	// read the stream
+	for message, err := range subscription.Data.Items() {
+		if err != nil {
+			log.Fatal(err)
+		}
+		handle(message.Data.ID())
+	}
+}
+```
+
 ## Pass a trace header
 
 To send a trace header on a call, set it in a request hook of the context. The hook runs just before each attempt, so a retry carries the header too.

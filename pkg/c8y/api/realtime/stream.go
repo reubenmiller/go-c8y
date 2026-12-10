@@ -3,7 +3,9 @@ package realtime
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
+	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
@@ -55,21 +57,41 @@ func NewStream[T any](
 // their messages converted by transform. It is the building block of the
 // SubscribeStream methods; the client must be connected.
 //
+// It returns when the platform has acknowledged the subscription of every
+// pattern, so an event which is created after it returned is delivered. It
+// fails when a pattern is rejected (a [*SubscribeError], for which
+// errors.Is(err, [ErrSubscriptionRejected]) is true: the id does not exist),
+// when ctx ends (the error of ctx) and when the platform gives no answer within
+// 10 seconds. A failed call has released and unsubscribed its patterns and
+// leaves no goroutine running. [SubscribeRetryable] tells whether a failed call
+// may be sent again.
+//
 // Closing the stream releases the subscriptions at once (the hub never waits
 // for a closed stream), unsubscribes a pattern from the server when no other
 // stream uses it, and stops the goroutines which merge several patterns, even
 // when ctx is still running. When the client fails for good the stream ends
-// with the client's error.
-func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Message) T, opt SubscribeStreamOptions, patterns ...string) *stream.Stream[T] {
-	p := c.subscribePatterns(ctx, patterns)
+// with the client's error. When the platform rejects a pattern after a
+// reconnect, the stream ends with the [*SubscribeError] of that pattern.
+func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Message) T, opt SubscribeStreamOptions, patterns ...string) (*stream.Stream[T], error) {
+	p, err := c.subscribePatterns(ctx, patterns)
+	if err != nil {
+		return nil, err
+	}
 	return stream.New(stream.Config[T]{
 		Ctx:     p.ctx,
 		Source:  stream.Chan(p.messages, transform),
-		Ack:     p.ack,
-		Cause:   c.Err,
+		Cause:   p.cause,
 		Cleanup: p.close,
 		Options: opt,
-	})
+	}), nil
+}
+
+// SubscribeRetryable tells whether a failed SubscribeStream, or a failed
+// [NewPatternStream], may be sent again: only when the platform gave no answer
+// in time. The subscription was not made then, so a resend is safe. A rejected
+// channel will be rejected again, and the error of a context is the caller's.
+func SubscribeRetryable(err error) bool {
+	return errors.Is(err, errReplyTimeout)
 }
 
 // patternSubscription is the part of a pattern stream which does not depend on
@@ -77,12 +99,18 @@ func NewPatternStream[T any](ctx context.Context, c *Client, transform func(*Mes
 type patternSubscription struct {
 	ctx      context.Context
 	messages <-chan *Message
-	ack      <-chan error
-	close    func()
+	// cause is the error which ended the messages: the rejection of a pattern
+	// after a reconnect, else the error of the client.
+	cause func() error
+	close func()
 }
 
-func (c *Client) subscribePatterns(ctx context.Context, patterns []string) patternSubscription {
+// subscribePatterns subscribes to the patterns and waits for the platform to
+// acknowledge all of them. On an error it has released and unsubscribed them.
+func (c *Client) subscribePatterns(ctx context.Context, patterns []string) (patternSubscription, error) {
 	streamCtx, cancel := context.WithCancel(ctx)
+	// stops the forwarders when a pattern ends: that ends the stream
+	forwardCtx, stopForwarding := context.WithCancel(streamCtx)
 
 	out := make(chan *Message, 10)
 	subs := make([]*subscription, 0, len(patterns))
@@ -103,7 +131,8 @@ func (c *Client) subscribePatterns(ctx context.Context, patterns []string) patte
 			forwarders.Add(1)
 			go func() {
 				defer forwarders.Done()
-				forward(streamCtx, in, out)
+				defer stopForwarding()
+				forward(forwardCtx, in, out)
 			}()
 		}
 	}
@@ -114,10 +143,17 @@ func (c *Client) subscribePatterns(ctx context.Context, patterns []string) patte
 		}()
 	}
 
-	return patternSubscription{
+	p := patternSubscription{
 		ctx:      streamCtx,
 		messages: out,
-		ack:      joinAcks(streamCtx, acks),
+		cause: func() error {
+			for _, sub := range subs {
+				if err := sub.rejectedBy(); err != nil {
+					return err
+				}
+			}
+			return c.Err()
+		},
 		close: func() {
 			// release first: the hub may be waiting to deliver to this stream
 			for _, sub := range subs {
@@ -126,9 +162,57 @@ func (c *Client) subscribePatterns(ctx context.Context, patterns []string) patte
 			for _, sub := range subs {
 				c.unsubscribe(sub)
 			}
+			stopForwarding()
 			cancel()
 		},
 	}
+
+	if err := awaitAcks(ctx, c.replyTimeout, patterns, acks); err != nil {
+		p.close()
+		return patternSubscription{}, err
+	}
+	return p, nil
+}
+
+// noAnswerError is the error of a subscribe which the platform did not answer
+// within the timeout.
+type noAnswerError struct {
+	channel string
+	wait    time.Duration
+}
+
+func (e noAnswerError) Error() string {
+	return fmt.Sprintf("realtime: no answer to the subscription to %s within %s", e.channel, e.wait)
+}
+
+func (e noAnswerError) Is(target error) bool { return target == errReplyTimeout }
+
+// awaitAcks waits for the acknowledgement of every pattern and returns the
+// first error: a rejection, the end of ctx, a client which closed or the
+// missing answer within the timeout.
+func awaitAcks(ctx context.Context, wait time.Duration, patterns []string, acks []<-chan error) error {
+	for i, ack := range acks {
+		select {
+		case err, ok := <-ack:
+			if err == nil && ok {
+				continue
+			}
+			if err == nil {
+				// closed without an answer: the context ended or the client closed
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return ctxErr
+				}
+				return ErrClientClosed
+			}
+			if errors.Is(err, errReplyTimeout) {
+				return noAnswerError{channel: patterns[i], wait: wait}
+			}
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
 }
 
 // forward copies the messages of in to out until in is closed or ctx ends.
@@ -148,33 +232,6 @@ func forward(ctx context.Context, in <-chan *Message, out chan<- *Message) {
 			return
 		}
 	}
-}
-
-// joinAcks combines the acknowledgements of several subscriptions into one
-// channel which delivers their joined error, if any.
-func joinAcks(ctx context.Context, acks []<-chan error) <-chan error {
-	if len(acks) == 1 {
-		return acks[0]
-	}
-	joined := make(chan error, 1)
-	go func() {
-		defer close(joined)
-		var errs []error
-		for _, ack := range acks {
-			select {
-			case err, ok := <-ack:
-				if ok && err != nil {
-					errs = append(errs, err)
-				}
-			case <-ctx.Done():
-				return
-			}
-		}
-		if err := errors.Join(errs...); err != nil {
-			joined <- err
-		}
-	}()
-	return joined
 }
 
 // jsonStreamData converts a message to a stream value with the payload as a

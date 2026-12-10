@@ -86,7 +86,7 @@ func TestStream_EndsWithTheErrorOfTheClient(t *testing.T) {
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
 
-	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	s := newJSONStream(t, ctx, c, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 
 	srv.Realtime.RejectHandshakes(true)
@@ -113,7 +113,7 @@ func TestReconnect_RestoresTheSubscriptionOnce(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	s := newJSONStream(t, ctx, c, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 	require.Equal(t, 1, srv.Realtime.Handshakes())
 
@@ -152,7 +152,7 @@ func TestClose_DuringTheBackoff(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
-	s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	s := newJSONStream(t, ctx, c, Alarms("*"))
 	waitConn(t, srv, "/alarms/*")
 
 	srv.Realtime.DropConnections()
@@ -185,7 +185,7 @@ func TestClose_ThenConnectAgain(t *testing.T) {
 	defer cancel()
 	for i := 0; i < 2; i++ {
 		require.NoError(t, c.ConnectContext(ctx))
-		s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+		s := newJSONStream(t, ctx, c, Alarms("*"))
 		conn := waitConn(t, srv, "/alarms/*")
 		publish(t, conn, "/alarms/1")
 		require.NoError(t, nextItem(t, s))
@@ -210,7 +210,7 @@ func TestSubscribeCloseCycles_LeaveNoGoroutine(t *testing.T) {
 			// a stream of two patterns has forwarders, which stop with the stream
 			patterns = append(patterns, Events("*"))
 		}
-		s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, patterns...)
+		s := newJSONStream(t, ctx, c, patterns...)
 		require.NoError(t, s.Close())
 	}
 	// the context of every stream is still running
@@ -230,7 +230,7 @@ func TestStream_ContextCancelled_YieldsCanceledOnce(t *testing.T) {
 
 	for i := 0; i < 200; i++ {
 		ctx, cancel := context.WithCancel(context.Background())
-		s := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"), Events("*"))
+		s := newJSONStream(t, ctx, c, Alarms("*"), Events("*"))
 		got := make(chan []error, 1)
 		go func() {
 			var errs []error
@@ -258,7 +258,7 @@ func TestStream_CloseFromAnotherGoroutine(t *testing.T) {
 	require.NoError(t, c.ConnectContext(context.Background()))
 
 	for i := 0; i < 200; i++ {
-		s := NewPatternStream(context.Background(), c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+		s := newJSONStream(t, context.Background(), c, Alarms("*"))
 		got := make(chan []error, 1)
 		go func() {
 			var errs []error
@@ -295,8 +295,8 @@ func TestStreams_SamePattern_AreIndependent(t *testing.T) {
 	defer cancel()
 	require.NoError(t, c.ConnectContext(ctx))
 
-	first := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
-	second := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, Alarms("*"))
+	first := newJSONStream(t, ctx, c, Alarms("*"))
+	second := newJSONStream(t, ctx, c, Alarms("*"))
 	conn := waitConn(t, srv, "/alarms/*")
 
 	require.NoError(t, first.Close())
@@ -331,4 +331,12 @@ func TestClose_LeavesTheChannelOfTheCallerOpen(t *testing.T) {
 	case <-time.After(200 * time.Millisecond):
 	}
 	assert.NotPanics(t, func() { close(ch) }, "the caller closes its own channel")
+}
+
+// newJSONStream subscribes to the patterns and fails the test on an error.
+func newJSONStream(t testing.TB, ctx context.Context, c *Client, patterns ...string) *stream.Stream[StreamData[jsondoc.JSONDoc]] {
+	t.Helper()
+	s, err := NewPatternStream(ctx, c, jsonStreamData, SubscribeStreamOptions{}, patterns...)
+	require.NoError(t, err)
+	return s
 }
