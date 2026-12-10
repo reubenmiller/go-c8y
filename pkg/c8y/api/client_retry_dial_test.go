@@ -44,7 +44,7 @@ func TestRetryDial_RefusedConnectionFailsFastWithDefaultOptions(t *testing.T) {
 	require.Error(t, result.Err)
 	assert.Less(t, time.Since(start), 500*time.Millisecond)
 	assert.Equal(t, 1, result.Attempts)
-	assert.True(t, errors.Is(result.Err, syscall.ECONNREFUSED), "%v", result.Err)
+	assert.True(t, isDialRefused(result.Err), "%v", result.Err)
 	assert.True(t, result.Retryable)
 }
 
@@ -64,7 +64,7 @@ func TestRetryDial_RefusedConnectionWithExplicitCountIsRetried(t *testing.T) {
 	result := client.ManagedObjects.Get(context.Background(), "1", managedobjects.GetOptions{})
 	require.Error(t, result.Err)
 	assert.Equal(t, 3, result.Attempts)
-	assert.True(t, errors.Is(result.Err, syscall.ECONNREFUSED), "%v", result.Err)
+	assert.True(t, isDialRefused(result.Err), "%v", result.Err)
 }
 
 // A reset connection can be a short outage of a running server: still retried.
