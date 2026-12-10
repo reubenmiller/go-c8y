@@ -13,7 +13,12 @@ func respond(status int, body string) *http.Response {
 	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body))}
 }
 
-func Testfailure(t *testing.T) {
+// failure is UpgradeFailure, which closes the body of the response.
+func failure(resp *http.Response) (int, string) {
+	return UpgradeFailure(resp) //nolint:bodyclose // UpgradeFailure closes the body
+}
+
+func TestUpgradeFailure(t *testing.T) {
 	status, message := failure(respond(403, `{"error":"general/internalError","message":"Access denied"}`))
 	assert.Equal(t, 403, status)
 	assert.Equal(t, "Access denied", message)
