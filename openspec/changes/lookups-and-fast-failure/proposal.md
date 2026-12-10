@@ -55,4 +55,4 @@ Tasks marked (Q2) follow the answer. With (b), task 9d.6 (CLI) is a check only a
 - (c) Retry them with a short fixed wait (250 ms, at most 3 tries, about 1 s) for every count. Rides out a very short restart, but a host that is down still costs a second per call.
 - (d) Keep today's retries (the round 7 decision) and document how to turn them off.
 
-Tasks marked (Q4) follow the answer. With (d), task 9e.1 is left out and 9e.2 (docs) is the only SDK task.
+Tasks marked (Q4) follow the answer. With (d), tasks 9e.1 and 9e.3 are left out and 9e.2 (docs) is the only SDK task.

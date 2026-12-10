@@ -66,7 +66,7 @@
 
 - [A log consumer parses the old texts or the nanoseconds] -> the SDK never promised its log text; the CHANGELOG lists each changed record; the CLI keeps its output through its handler.
 - [`ReportUnread` with a lazy source reads more] -> off by default; the doc names the safe sources.
-- [The fake no longer returns the subtree for `bygroupid`] -> that was wrong; the SDK has no code that relies on it, and the CLI offline suite runs against the new fake in 9f.
+- [The fake no longer returns the subtree for `bygroupid`] -> that was wrong. The SDK uses `bygroupid` only for the versions and patches of software and firmware items (softwareversions, firmwareversions, firmwarepatches), which are direct child additions of the item, so their results do not change; the CLI offline suite (firmware and software versions included) runs against the new fake in 9f.
 - [`Values` and `Fragments` both set the same key] -> the order is documented: `Values` win.
 
 ## Compile cost
@@ -75,4 +75,4 @@
 
 ## Test strategy
 
-Offline: `Create` and `CreateMany` with `Values` (and with `Values` and `Fragments` on the same key) send the expected body; a pipeline over `FromSlice` of 12 items with one worker, cancelled during the third call, with `ReportUnread` reports 9 skipped items and `Completed + Skipped == 12`, and without it reports only the items read (`-race`); the fake `bygroupid` tree of the probe gives the probe's sets; the doc gate type-checks the new recipes; a JSON logger records `"retryIn":"1s"` and `"wait":"2s"`; closing a realtime stream and a client, and a Notification 2.0 client, logs nothing above Debug; a dry-run create without a handler logs nothing at Info. The live test `TestLive_ByGroupIDScope` runs in the PR's test-live job. In go-c8y-cli, wslog_test.go and the realtime and notification2 offline suites.
+Offline: `Create` and `CreateMany` with `Values` (and with `Values` and `Fragments` on the same key) send the expected body; a pipeline over `FromSlice` of 12 items with one worker, canceled during the third call, with `ReportUnread` reports 9 skipped items and `Completed + Failed + Skipped == 12`, and without it reports only the items read (`-race`); the fake `bygroupid` tree of the probe gives the probe's sets; the doc gate type-checks the new recipes; a JSON logger records `"retryIn":"1s"` and `"wait":"2s"`; closing a realtime stream and a client, and a Notification 2.0 client, logs nothing above Debug; a dry-run create without a handler logs nothing at Info. The live test `TestLive_ByGroupIDScope` runs in the PR's test-live job. In go-c8y-cli, wslog_test.go and the realtime and notification2 offline suites.

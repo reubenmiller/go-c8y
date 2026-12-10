@@ -12,7 +12,7 @@ Every realtime `SubscribeStream` (alarms, events, inventory, measurements, opera
 - **THEN** the call returns after both answers, and an alarm and an event created right after the return are both yielded
 
 #### Scenario: Context ends while waiting
-- **WHEN** the caller's context is cancelled while the fake server holds the answer
+- **WHEN** the caller's context is canceled while the fake server holds the answer
 - **THEN** the call fails with `context.Canceled`, the fake server receives the unsubscribe of the channel and the goroutines of this module return to the baseline
 
 #### Scenario: Dry run

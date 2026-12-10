@@ -12,7 +12,7 @@ Every log record of the realtime client, the Notification 2.0 client, pkg/micros
 - **THEN** the record has the message `Retrying` and the attribute `retryIn` with `1s`
 
 ### Requirement: A normal close is quiet
-Closing a realtime stream, the realtime client, a Notification 2.0 stream or a Notification 2.0 client, or cancelling the context of a stream, SHALL log nothing above Debug. A lost connection SHALL still be logged at Info or above.
+Closing a realtime stream, the realtime client, a Notification 2.0 stream or a Notification 2.0 client, or canceling the context of a stream, SHALL log nothing above Debug. A lost connection SHALL still be logged at Info or above.
 
 #### Scenario: Close a realtime client
 - **WHEN** a caller with an Info logger subscribes with `client.Operations.SubscribeStream`, reads one message and calls `Close` on the stream and then `client.Close`

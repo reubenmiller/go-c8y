@@ -10,14 +10,14 @@ This change is second in round 9 (openspec/config.yaml), after realtime-readines
 
 ## 9d (CLI). First match as v2.59.0 (CLI PR 9d, size S)
 
-- [ ] 9d.6 (Q2) Pin go-c8y to the 9d head; set `NameLookup: apiv2.NameLookupFirstMatch` in the client options of pkg/cmdutil/clientv2.go (and in the client of pkg/extsdk if it builds its own); offline test: two devices named `dup`, `c8y identity list --device dup --dry` sends the same requests as before (`pageSize=1` lookup) and `c8y devices get --id dup` prints the older device with exit code 0
+- [ ] 9d.6 (Q2) Pin go-c8y to the 9d head; set `NameLookup: apiv2.NameLookupFirstMatch` in the client options of pkg/cmdutil/clientv2.go and in the client that pkg/extsdk builds (pkg/extsdk/client.go:82), so Go extensions resolve names as the CLI does; offline test: two devices named `dup`, `c8y identity list --device dup --dry` sends the same requests as before (`pageSize=1` lookup) and `c8y devices get --id dup` prints the older device with exit code 0
 - [ ] 9d.7 (Q2) docs/proposals/BREAKING_CHANGE_CANDIDATES.md: new entry "An ambiguous name" (today: the first match, as v2.59.0; proposed: fail with the ids; ways to ship: 1, then 3). The PR body says so
 
 ## 9e. A refused connection fails fast (SDK PR 9e, size S, Q4)
 
 - [ ] 9e.1 (Q4) With `Count` 0, `isRetryableNetworkError` is false for a refused connection (`ECONNREFUSED`, `WSAECONNREFUSED`) and for a host that does not resolve; an explicit count keeps today's rule (design.md D3)
 - [ ] 9e.2 Docs: the godoc of `RetryOptions.Count`, the README retry table, docs/OBSERVABILITY.md (what a refused connection prints, how to wait for a starting platform)
-- [ ] 9e.3 Offline tests for each scenario of the client-lifecycle delta (refused, unknown host, explicit count, reset connection still retried)
+- [ ] 9e.3 (Q4) Offline tests for each scenario of the client-lifecycle delta (refused, unknown host, explicit count, reset connection still retried)
 - [ ] 9e.4 `TestCompiledFunctionBudget` does not rise
 
 ## 9e (CLI). Check only

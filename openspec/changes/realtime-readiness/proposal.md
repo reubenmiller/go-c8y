@@ -47,7 +47,7 @@ Each item was checked on origin/v2 at 5fee4e23, and the platform behavior with a
   - v2.59.0 installed its Ctrl-C handler right after the handshake (c8ysubscribe.go:39-48), so a Ctrl-C while the subscribe was pending printed "Stopping realtime client" and exited 0. v3 marks the stream as connected when `SubscribeStream` returns (pkg/c8ystream/realtime.go:152-158), which is now about 130 ms later; a Ctrl-C in that window would exit 130 without a message. The CLI marks the connection on `StateConnected` instead.
   - The `--verbose` log keeps the v2.59.0 lines (tests/offline/realtime/subscribe_parity.yaml:54-80): "Waiting for message: id=1" and "Received message 1" are still logged when the answer is read.
   - Requests do not change: the same frames are sent.
-  - Two CLI PRs (9b CLI, 9c CLI), each pinned to its SDK PR head.
+  - Two CLI PRs (9b CLI, 9c CLI), each pinned to its SDK PR head. The rejection mapping lands in 9b CLI: from 9b on, the acknowledgement of a rejected channel is an error, and the stream yields it from `Items` (`consumeAck`, stream/stream.go:189-209) before 9c moves it into `SubscribeStream`.
 
 ## Open questions for the maintainer
 
@@ -57,4 +57,4 @@ Each item was checked on origin/v2 at 5fee4e23, and the platform behavior with a
 - (b) `SubscribeStream` returns at once as today, and the stream gets `Ready() <-chan error`, closed after the acknowledgements with the error of a rejection. Additive, but a caller who does not read `Ready` keeps the race, and the doc has to tell every caller to wait.
 - (c) As (a) without the state callback. A caller cannot tell when to catch up after a reconnect, which alarm-escalation needed.
 
-Tasks marked (Q1) follow the answer. With (b), task 9c.1 builds `Ready` instead of the wait and 9c.6 (CLI) needs only the rejection mapping; with (c), task 9b.3 is left out and 9c.5 keeps the CLI's current `connected` marker with an explicit `ConnectContext` before `SubscribeStream`.
+Tasks marked (Q1) follow the answer. With (b), task 9c.1 builds `Ready` instead of the wait, and 9c.7 (CLI) is left out, because `SubscribeStream` still returns at once; the rejection mapping of 9b.7 and 9c.6 stays. With (c), task 9b.3 is left out, and 9c.7 keeps the CLI's current `connected` marker with an explicit `ConnectContext` before `SubscribeStream`.
