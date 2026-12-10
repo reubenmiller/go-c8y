@@ -619,8 +619,9 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 // created with [Service.CreateClient] (or [notification2.NewClient]). Call it
 // before client.Connect: it registers the listener of the stream, and a message
 // which the platform sends right at connect (a redelivery of the messages which
-// were not acknowledged) is dropped when no listener is registered yet. It sends no request and has no dry-run logic: a caller which
-// connects under a dry-run context gets a live stream.
+// were not acknowledged) is dropped when no listener is registered yet. It
+// sends no request and has no dry-run logic: a caller which connects under a
+// dry-run context gets a live stream.
 //
 // A failed unsubscribe is logged with the logger of the client (not when the
 // client already stopped). Close the
