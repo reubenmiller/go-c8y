@@ -17,13 +17,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func dialClient(t *testing.T, baseURL string, retry *RetryOptions) *Client {
-	t.Helper()
-	return mustNewClient(ClientOptions{
+func dialOptions(baseURL string, retry *RetryOptions) ClientOptions {
+	return ClientOptions{
 		BaseURL: baseURL,
 		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
 		Retry:   retry,
-	})
+	}
+}
+
+func dialClient(t *testing.T, baseURL string, retry *RetryOptions) *Client {
+	t.Helper()
+	return mustNewClient(dialOptions(baseURL, retry))
 }
 
 // closedAddress returns a loopback address which refuses connections.
@@ -56,6 +60,31 @@ func TestRetryDial_UnknownHostFailsFastWithDefaultOptions(t *testing.T) {
 	assert.Equal(t, 1, result.Attempts)
 	var dns *net.DNSError
 	assert.True(t, errors.As(result.Err, &dns), "%v", result.Err)
+	assert.True(t, result.Retryable)
+}
+
+// The same with a dialer which reports the unknown host at once, so the time
+// of the call does not depend on the DNS server of the machine.
+func TestRetryDial_UnknownHostFailsFastWithoutWaiting(t *testing.T) {
+	var dials atomic.Int32
+	transport := &http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			dials.Add(1)
+			return nil, &net.OpError{Op: "dial", Net: network, Err: &net.DNSError{Err: "no such host", Name: "does-not-exist.invalid", IsNotFound: true}}
+		},
+	}
+	t.Cleanup(transport.CloseIdleConnections)
+	opts := dialOptions("http://does-not-exist.invalid", nil)
+	opts.Transport = transport
+	client := mustNewClient(opts)
+
+	start := time.Now()
+	result := client.ManagedObjects.Get(context.Background(), "1", managedobjects.GetOptions{})
+	require.Error(t, result.Err)
+	assert.Less(t, time.Since(start), 500*time.Millisecond)
+	assert.Equal(t, 1, result.Attempts)
+	assert.Equal(t, int32(1), dials.Load())
+	assert.True(t, isDialRefused(result.Err), "%v", result.Err)
 }
 
 func TestRetryDial_RefusedConnectionWithExplicitCountIsRetried(t *testing.T) {

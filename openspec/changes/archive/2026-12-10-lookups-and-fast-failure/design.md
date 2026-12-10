@@ -56,6 +56,7 @@
 - `shouldRetry` takes a new flag, `retryDial`, which the client sets from `RetryOptions.Count > 0`. `isDialRefused` (api/client_retry.go) tests `syscall.ECONNREFUSED`, `syscall.Errno(10061)` (`WSAECONNREFUSED`, because the Go constant differs on Windows) and a `*net.DNSError` with `IsNotFound`. A DNS timeout or a temporary DNS error is not "not found" and keeps the default retries.
 - A negative count (`RetryNone`) sends once anyway, so only the default count is changed.
 - `Result.Retryable` of a refused call is true without extra code: the existing network error rule already says so.
+- The test of an unknown host against `does-not-exist.invalid` asks the DNS server of the machine, so its time is not checked. A second test uses a dialer that reports the unknown host at once and checks one dial in less than 500 ms. The spec scenario of a refused connection names `WSAECONNREFUSED` too, because `errors.Is(err, syscall.ECONNREFUSED)` is false on Windows. Found in review.
 
 ## Risks / Trade-offs
 

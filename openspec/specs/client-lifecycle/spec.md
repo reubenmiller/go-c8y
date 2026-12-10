@@ -81,11 +81,11 @@ The client SHALL retry GET, HEAD, OPTIONS, PUT and DELETE requests on network er
 
 #### Scenario: Refused connection with the default options
 - **WHEN** a client with default retry options gets a device from `http://127.0.0.1:1`
-- **THEN** the call fails after one attempt, in less than 500 ms, `errors.Is(err, syscall.ECONNREFUSED)` is true and `Result.Retryable` is true
+- **THEN** the call fails after one attempt, in less than 500 ms, the error wraps the refused dial error (`syscall.ECONNREFUSED`, or `WSAECONNREFUSED` on Windows) and `Result.Retryable` is true
 
 #### Scenario: Unknown host with the default options
 - **WHEN** a client with default retry options gets a device from `http://does-not-exist.invalid`
-- **THEN** the call fails after one attempt with a `*net.DNSError`
+- **THEN** the call fails after one attempt, in less than 500 ms when the resolver answers at once, with a `*net.DNSError`, and `Result.Retryable` is true
 
 #### Scenario: Refused connection with an explicit count
 - **WHEN** a client with `RetryOptions{Count: 2, WaitMin: 10 * time.Millisecond, WaitMax: 20 * time.Millisecond}` gets a device from `http://127.0.0.1:1`

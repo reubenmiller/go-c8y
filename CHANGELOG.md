@@ -28,12 +28,12 @@ Part 9f of the change `openspec/changes/types-docs-and-logs` (round 9).
 
 ### A refused connection fails fast
 
-Part 9e of the change `openspec/changes/lookups-and-fast-failure` (round 9). A call against a host which was down waited about 17 s (3 retries with a wait of 2 to 30 s) before it returned "connection refused". This reopens the round 7 drop of failing fast; the maintainer approved it (Q4 (a)).
+Part 9e of the change `openspec/changes/lookups-and-fast-failure` (round 9). A call against a host which was down waited 14 to 28 s (3 retries with a wait of 2 to 30 s) before it returned "connection refused". This reopens the round 7 drop of failing fast; the maintainer approved it (Q4 (a)).
 
 * **Breaking (behavior):** with the default retry count (`RetryOptions.Count` 0), a connection that is refused (`ECONNREFUSED`, `WSAECONNREFUSED`) or a host name that does not resolve is not retried. The call fails after one attempt with the dial error, in milliseconds. `Result.Retryable` stays true: nothing was sent, so a resend is safe.
 * An explicit `Count` above 0 retries them as before. A reset connection, a dial timeout and other network errors keep the default retries. `RetryNone` sends once, as before. go-c8y-cli always sets a count (`RetryNone` without `--retries`, N with it), so `c8y ... --retries N` against a host which is down still makes N+1 attempts, as v2.59.0 did.
 * Docs: the godoc of `RetryOptions.Count`, the README, `docs/API_DESIGN.md` and `docs/OBSERVABILITY.md`.
-* Tests: a refused connection and an unknown host with the default options (one attempt, less than 500 ms), an explicit count (three attempts), and a reset connection (still retried).
+* Tests: a refused connection and an unknown host with the default options (one attempt, less than 500 ms, `Result.Retryable` true), an explicit count (three attempts), and a reset connection (still retried).
 
 | Before | After |
 |---|---|
