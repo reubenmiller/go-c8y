@@ -2,6 +2,7 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -193,4 +194,23 @@ func TestRealtime_UnsubscribeDuringDelay(t *testing.T) {
 	require.NotNil(t, m.Successful)
 	assert.True(t, *m.Successful)
 	assert.Equal(t, []string{"/operations/4711"}, fs.Realtime.Connections()[0].Subscriptions())
+}
+
+func TestRealtime_FailUpgrades(t *testing.T) {
+	fs := New(t)
+	fs.Realtime.FailUpgrades(http.StatusForbidden, 1)
+	url := "ws" + strings.TrimPrefix(fs.URL(), "http") + "/cep/realtime"
+
+	_, resp, err := websocket.DefaultDialer.Dial(url, nil)
+	require.Error(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	body, _ := io.ReadAll(resp.Body)
+	assert.Contains(t, string(body), "injected upgrade failure")
+
+	// only the next upgrade failed
+	ws, resp, err := websocket.DefaultDialer.Dial(url, nil)
+	require.NoError(t, err)
+	_ = resp.Body.Close()
+	_ = ws.Close()
 }

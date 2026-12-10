@@ -135,6 +135,11 @@ func TestNotification2Offline_RejectedUpgradeEndsStream(t *testing.T) {
 	require.Len(t, errs, 1)
 	assert.ErrorIs(t, errs[0], notification2.ErrSubscriptionRejected)
 	assert.Contains(t, errs[0].Error(), "403")
+	assert.Contains(t, errs[0].Error(), "injected upgrade failure", "the message of the platform, not only the bad handshake")
+	var upgrade *notification2.UpgradeError
+	require.ErrorAs(t, errs[0], &upgrade)
+	assert.Equal(t, 403, upgrade.Status)
+	assert.Equal(t, "injected upgrade failure", upgrade.Message)
 	assert.ErrorIs(t, st.Err(), notification2.ErrSubscriptionRejected)
 	st.Close()
 	assertNoLeak(t, baseline)

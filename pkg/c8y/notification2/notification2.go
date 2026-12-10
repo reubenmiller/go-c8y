@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,6 +20,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsurl"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/statequeue"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
 	"github.com/tidwall/gjson"
 )
@@ -72,41 +75,23 @@ type ConnectionOptions struct {
 }
 
 // State is the state of the connection of a notification client, see
-// [ConnectionOptions.OnStateChange].
-type State int
+// [ConnectionOptions.OnStateChange]. It is [stream.State], the type which the
+// realtime client uses too (an alias).
+type State = stream.State
 
+// The values of [State], the same as the ones of package stream.
 const (
 	// StateConnected means the websocket is open (the first connect and each reconnect).
-	StateConnected State = iota + 1
+	StateConnected = stream.StateConnected
 	// StateReconnecting means the connection dropped and the client will try again.
 	// The error of the callback is the cause.
-	StateReconnecting
+	StateReconnecting = stream.StateReconnecting
 	// StateRejected means the platform rejected the subscription and the client
 	// stopped. The error wraps [ErrSubscriptionRejected].
-	StateRejected
+	StateRejected = stream.StateRejected
 	// StateClosed means the caller closed the client.
-	StateClosed
+	StateClosed = stream.StateClosed
 )
-
-// String returns the name of the state without the prefix, in lower case.
-func (s State) String() string {
-	switch s {
-	case StateConnected:
-		return "connected"
-	case StateReconnecting:
-		return "reconnecting"
-	case StateRejected:
-		return "rejected"
-	case StateClosed:
-		return "closed"
-	}
-	return fmt.Sprintf("State(%d)", int(s))
-}
-
-type stateEvent struct {
-	state State
-	err   error
-}
 
 // GetWriteDuration returns WriteWait, or 60 seconds when it is not set.
 func (o *ConnectionOptions) GetWriteDuration() time.Duration {
@@ -166,10 +151,8 @@ type Client struct {
 	// rejected is the error which stopped the client (see Err), guarded by mtx.
 	rejected error
 
-	// stateMu guards pending and emitting, see emit.
-	stateMu  sync.Mutex
-	pending  []stateEvent
-	emitting bool
+	// states delivers the state changes, see emit.
+	states statequeue.Queue
 }
 
 // emit reports a state change to ConnectionOptions.OnStateChange. Events are
@@ -177,25 +160,7 @@ type Client struct {
 // order, so the callback never runs concurrently with itself and a callback
 // may call back into the client.
 func (c *Client) emit(state State, err error) {
-	if c.ConnectionOptions.OnStateChange == nil {
-		return
-	}
-	c.stateMu.Lock()
-	c.pending = append(c.pending, stateEvent{state, err})
-	if c.emitting {
-		c.stateMu.Unlock()
-		return
-	}
-	c.emitting = true
-	for len(c.pending) > 0 {
-		ev := c.pending[0]
-		c.pending = c.pending[1:]
-		c.stateMu.Unlock()
-		c.ConnectionOptions.OnStateChange(ev.state, ev.err)
-		c.stateMu.Lock()
-	}
-	c.emitting = false
-	c.stateMu.Unlock()
+	c.states.Emit(c.ConnectionOptions.OnStateChange, state, err, false)
 }
 
 // ErrMissingDialer is returned by Connect when the client has no websocket dialer.
@@ -536,31 +501,39 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 	return ws, rejectedUpgrade(resp, err)
 }
 
-// upgradeError is the error of a websocket upgrade which the server answered
+// UpgradeError is the error of a websocket upgrade which the server answered
 // with an HTTP status. Its text is the text of the dial error (so the log and
 // the error of a first connect read as before), and errors.Is matches
 // ErrSubscriptionRejected for a rejecting status. A reconnect which meets such
-// an error stops the client and stores an error that names the status.
-type upgradeError struct {
-	status int
-	err    error
+// an error stops the client and stores an error that names the status and the
+// message of the platform; use errors.As to get the typed fields.
+type UpgradeError struct {
+	// Status is the HTTP status of the answer to the upgrade.
+	Status int
+	// Message is the platform message of the answer (the "message" of its error
+	// body, or the start of a body that is not JSON), or empty.
+	Message string
+	// Err is the error of the dial.
+	Err error
 }
 
 // Error is the text of the dial error.
-func (e *upgradeError) Error() string { return e.err.Error() }
+func (e *UpgradeError) Error() string { return e.Err.Error() }
 
 // Unwrap returns the dial error.
-func (e *upgradeError) Unwrap() error { return e.err }
+func (e *UpgradeError) Unwrap() error { return e.Err }
 
 // Is matches ErrSubscriptionRejected for a rejecting status.
-func (e *upgradeError) Is(target error) bool {
-	return target == ErrSubscriptionRejected && rejectedStatus(e.status)
+func (e *UpgradeError) Is(target error) bool {
+	return target == ErrSubscriptionRejected && rejectedStatus(e.Status)
 }
 
-// rejectedUpgrade adds the status of the handshake answer to a failed dial.
+// rejectedUpgrade adds the status and the message of the handshake answer to a
+// failed dial. It reads and closes the body of the answer.
 func rejectedUpgrade(resp *http.Response, err error) error {
 	if err != nil && resp != nil {
-		return &upgradeError{status: resp.StatusCode, err: err}
+		status, message := wsdial.UpgradeFailure(resp)
+		return &UpgradeError{Status: status, Message: message, Err: err}
 	}
 	return err
 }
@@ -588,9 +561,13 @@ func (c *Client) reconnect(cause error) error {
 		if err != nil {
 			if isRejection(err) {
 				// Retrying would be refused again: stop the client and tell why.
-				var ue *upgradeError
+				var ue *UpgradeError
 				if errors.As(err, &ue) {
-					err = fmt.Errorf("%w: the websocket upgrade was answered with status %d: %w", ErrSubscriptionRejected, ue.status, ue.err)
+					reason := strconv.Itoa(ue.Status)
+					if ue.Message != "" {
+						reason += " (" + ue.Message + ")"
+					}
+					err = fmt.Errorf("%w: the websocket upgrade was answered with status %s: %w", ErrSubscriptionRejected, reason, ue)
 				}
 				c.log().Warn("Subscription rejected, giving up", "err", err)
 				c.mtx.Lock()

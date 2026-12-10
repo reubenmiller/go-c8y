@@ -107,6 +107,66 @@ Without `Debug` the client logs no retry, but `Result.Attempts` says how often a
 
 When the context of a call ends while the client waits before a retry (a deadline on a server which is down), the error keeps the failure which caused the retry: `context deadline exceeded (last attempt: dial tcp 127.0.0.1:8080: connect: connection refused)`. `errors.Is` matches `context.DeadlineExceeded` and the cause, so a log line can tell a slow server from a dead one.
 
+## See the state of a websocket connection
+
+The realtime client and the Notification 2.0 client report the state of their connection to a callback. Both use one type, `stream.State`, so one handler serves both. The realtime client takes it in `ClientOptions.OnStateChange` or with `SetOnStateChange` on the client that `client.Realtime()` returns. The Notification 2.0 client takes it in `ConnectionOptions.OnStateChange` (`microservice.NotificationOptions.OnStateChange` adds the tenant).
+
+| State | Meaning |
+|---|---|
+| `StateConnected` | The websocket is open. The realtime client reports it after the handshake, and after a reconnect once the server answered the channels that were active again. |
+| `StateReconnecting` | The connection dropped and the client will try again. The error is the cause. |
+| `StateRejected` | The client stopped for good and the error says why: the platform rejected the subscription (Notification 2.0), the handshake or the upgrade of a reconnect (realtime, `realtime.ErrHandshakeFailed`, with the HTTP status and the platform message in the text), or advised not to reconnect (`realtime.ErrServerNoReconnect`). |
+| `StateClosed` | The caller closed the client. Not reported after a rejection. |
+
+The calls are serialized and in order. The realtime client runs them in a goroutine of its own, so a callback may call `Close`. Return quickly, because the next call waits for it.
+
+The platform does not replay the events it published while the client reconnected. To catch up, list what you need on `StateConnected` after `StateReconnecting`. The realtime client reports `StateConnected` after the new subscriptions are active, so an event created after that list reaches the stream.
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"log/slog"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
+)
+
+func main() {
+	client, err := api.NewClient(api.ClientOptions{
+		BaseURL: "https://example.cumulocity.com",
+		Auth:    authentication.Basic("t12345", "alice", "secret"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	reconnected := false
+	rt := client.Realtime()
+	rt.SetOnStateChange(func(state stream.State, err error) {
+		switch state {
+		case stream.StateReconnecting:
+			reconnected = true
+			slog.Warn("realtime connection lost", "err", err)
+		case stream.StateConnected:
+			if reconnected {
+				slog.Info("realtime connection restored: list what was missed now")
+			}
+		case stream.StateRejected:
+			slog.Error("realtime client stopped", "err", err)
+		}
+	})
+
+	if err := rt.ConnectContext(context.Background()); err != nil {
+		log.Print(err)
+	}
+}
+```
+
 ## Pass a trace header
 
 To send a trace header on a call, set it in a request hook of the context. The hook runs just before each attempt, so a retry carries the header too.
