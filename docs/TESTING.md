@@ -276,5 +276,5 @@ A dry-run test pins the method, the URL and the body that your code builds, and 
 
 ## What is not public
 
-- **The fake server.** The stateful in-memory server of the SDK's own tests is in `internal/pkg/fakeserver`. It keeps what you create, so a test can create an object and read it back, and it lists and pages. Code outside this module cannot import it; [OFFLINE_TESTING.md](./OFFLINE_TESTING.md) describes it.
+- **The fake server.** The stateful in-memory server of the SDK's own tests is in `internal/pkg/fakeserver`. It keeps what you create, so a test can create an object and read it back, and it lists and pages. Code outside this module cannot import it; [OFFLINE_TESTING.md](./OFFLINE_TESTING.md) describes it. It acknowledges a realtime subscription like the platform: the answer can be delayed (`--realtime-subscribe-delay`) and a subscribe to an unknown object id is refused.
 - **A public test package.** A package for the tests of SDK users (`pkg/c8y/c8ytest`) is planned for after v2.0.0, see [ROADMAP_AFTER_V2.md](./ROADMAP_AFTER_V2.md). Until then, use the four ways above.

@@ -96,6 +96,8 @@ type realtimeState struct {
 
 	handshakes       atomic.Int64
 	rejectHandshakes atomic.Bool
+	subscribeDelay   atomic.Int64 // nanoseconds, see SetSubscribeDelay
+	acceptAll        atomic.Bool  // set by RejectSubscriptions(false)
 	logMu            sync.Mutex
 	unsubscribes     []string
 }
@@ -106,6 +108,44 @@ func (r *realtimeState) Handshakes() int { return int(r.handshakes.Load()) }
 // RejectHandshakes makes the server answer every following /meta/handshake with
 // successful=false (what a wrong tenant or password does), or accept them again.
 func (r *realtimeState) RejectHandshakes(reject bool) { r.rejectHandshakes.Store(reject) }
+
+// SetSubscribeDelay makes the server answer a /meta/subscribe after d, like the
+// platform does (about 130 ms). The channel is activated when the answer is
+// sent, so a publication during the delay is not delivered to that subscriber.
+// The default is 0 (answer and activation at once).
+func (r *realtimeState) SetSubscribeDelay(d time.Duration) { r.subscribeDelay.Store(int64(d)) }
+
+// RejectSubscriptions switches the platform rule for subscriptions (default
+// true). When on, a subscribe to a standard channel (/alarms/, /alarmsWithChildren/,
+// /events/, /managedobjects/, /measurements/, /operations/) whose id is not
+// "*" and not the id of a stored managed object is answered with
+// successful=false, no error text and empty data. Any other channel is
+// accepted, as on the platform. Pass false to accept every subscription, for
+// tests that subscribe before they create the object.
+func (r *realtimeState) RejectSubscriptions(reject bool) { r.acceptAll.Store(!reject) }
+
+// realtimeStandardChannels are the channels whose id must be a managed object.
+var realtimeStandardChannels = []string{
+	"/alarms/", "/alarmsWithChildren/", "/events/",
+	"/managedobjects/", "/measurements/", "/operations/",
+}
+
+// rejectsSubscription reports whether the platform rule refuses the channel.
+func (fs *FakeServer) rejectsSubscription(channel string) bool {
+	if fs.Realtime.acceptAll.Load() {
+		return false
+	}
+	for _, prefix := range realtimeStandardChannels {
+		if id, ok := strings.CutPrefix(channel, prefix); ok {
+			if id == "*" {
+				return false
+			}
+			_, found := fs.ManagedObjects.Get(id)
+			return !found
+		}
+	}
+	return false
+}
 
 // Unsubscribes returns the patterns of the /meta/unsubscribe messages received,
 // in order.
@@ -208,10 +248,30 @@ func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
 					"reconnect": "retry",
 				}
 			case "/meta/subscribe":
+				resp.Subscription = msg.Subscription
+				if fs.rejectsSubscription(msg.Subscription) {
+					ok = false
+					break
+				}
+				if d := time.Duration(fs.Realtime.subscribeDelay.Load()); d > 0 {
+					// Answer and activate later; the read loop keeps running.
+					resp.Successful = &ok
+					time.AfterFunc(d, func() {
+						conn.mu.Lock()
+						defer conn.mu.Unlock()
+						if conn.closed {
+							return
+						}
+						conn.subsMu.Lock()
+						conn.subs[msg.Subscription] = struct{}{}
+						conn.subsMu.Unlock()
+						_ = ws.WriteJSON([]realtimeBayeuxMessage{resp})
+					})
+					continue
+				}
 				conn.subsMu.Lock()
 				conn.subs[msg.Subscription] = struct{}{}
 				conn.subsMu.Unlock()
-				resp.Subscription = msg.Subscription
 			case "/meta/unsubscribe":
 				conn.subsMu.Lock()
 				delete(conn.subs, msg.Subscription)

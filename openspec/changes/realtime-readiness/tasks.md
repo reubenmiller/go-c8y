@@ -2,11 +2,11 @@ This change is first in round 9 (openspec/config.yaml). It has three SDK PRs int
 
 ## 9a. Fake server: realtime acknowledgement (SDK PR 9a, size S)
 
-- [ ] 9a.1 `Realtime.SetSubscribeDelay(d)`: the answer and the activation of the channel come after `d`; a publication during the delay is not delivered (design.md D6)
-- [ ] 9a.2 `Realtime.RejectSubscriptions(bool)`, default on: a standard channel with an id that is not `*` and not a stored managed object gets `successful: false`, no error text, empty data; other channels are accepted (design.md D6)
-- [ ] 9a.3 `c8y-fakeserver --realtime-subscribe-delay` (default 0); its usage text and docs/TESTING.md say what it is for
-- [ ] 9a.4 Offline tests of the fake: the delay (a publication before the answer is not delivered, one after it is), the rejection rule for each standard channel, `*`, a stored id and an unknown channel name
-- [ ] 9a.5 Run the existing SDK realtime tests and the go-c8y-cli offline realtime suite (tests/offline/realtime) against the new fake; fix only test setup that subscribed to an id it never created. No CLI PR unless a test needs it
+- [x] 9a.1 `Realtime.SetSubscribeDelay(d)`: the answer and the activation of the channel come after `d`; a publication during the delay is not delivered (design.md D6)
+- [x] 9a.2 `Realtime.RejectSubscriptions(bool)`, default on: a standard channel with an id that is not `*` and not a stored managed object gets `successful: false`, no error text, empty data; other channels are accepted (design.md D6)
+- [x] 9a.3 `c8y-fakeserver --realtime-subscribe-delay` (default 0); its usage text and docs/TESTING.md say what it is for
+- [x] 9a.4 Offline tests of the fake: the delay (a publication before the answer is not delivered, one after it is), the rejection rule for each standard channel, `*`, a stored id and an unknown channel name
+- [x] 9a.5 Run the existing SDK realtime tests and the go-c8y-cli offline realtime suite (tests/offline/realtime) against the new fake; fix only test setup that subscribed to an id it never created. No CLI PR unless a test needs it
 
 ## 9b. Acknowledgement, state callback and one state type (SDK PR 9b, size M)
 
