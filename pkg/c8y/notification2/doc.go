@@ -15,8 +15,9 @@
 // with a 4xx status other than 408 and 429, or a failed token renewal that wraps
 // ErrSubscriptionRejected): Client.Err returns the error, Client.Done is closed
 // and a stream yields the error once. A network error, a timeout, a certificate
-// error or a 5xx response is retried. To use a client that was created and
-// connected by the caller, stream it with api/notification2.StreamClient.
+// error or a 5xx response is retried. To stream a client that was created by
+// the caller, call api/notification2.StreamClient before the caller connects
+// it, so that no message which the platform sends at connect is dropped.
 //
 // A stream filters the messages by action with the constants of package stream:
 // give stream.Options{Actions: []string{stream.ActionCreate}} to SubscribeStream

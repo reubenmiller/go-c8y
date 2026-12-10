@@ -190,8 +190,8 @@ func TestNotification2Offline_StreamClient(t *testing.T) {
 		Options:  notif.CreateTokenOptions{Subscription: "ownSub"},
 	})
 	require.NoError(t, err)
-	require.NoError(t, nc.ConnectContext(ctx))
 	st := notif.StreamClient(ctx, nc, stream.Options{Actions: []string{stream.ActionCreate}})
+	require.NoError(t, nc.ConnectContext(ctx))
 
 	conn := srv.Notification2.WaitForConnection(2 * time.Second)
 	require.NotNil(t, conn)
