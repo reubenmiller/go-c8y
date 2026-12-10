@@ -276,8 +276,12 @@ func TestLive_ProbeR10(t *testing.T) {
 	require.Truef(t, st == 200 || st == 201, "setup: add d1 to G: %d %s", st, rs)
 	st, rs = p.call("POST", "/inventory/managedObjects/"+d1+"/childDevices", nil, map[string]any{"managedObject": map[string]any{"id": d2}})
 	require.Truef(t, st == 200 || st == 201, "setup: add d2 below d1: %d %s", st, rs)
-	sg1 := p.create("/inventory/managedObjects/"+groupID+"/childAssets", map[string]any{"name": prefix + "_SG1", "type": "c8y_DeviceSubgroup", "c8y_IsDeviceGroup": map[string]any{}}, delMO)
-	sg2 := p.create("/inventory/managedObjects/"+groupID+"/childAssets", map[string]any{"name": prefix + "_SG2", "type": "c8y_DeviceSubgroup"}, delMO)
+	sg1 := p.create("/inventory/managedObjects", map[string]any{"name": prefix + "_SG1", "type": "c8y_DeviceSubgroup", "c8y_IsDeviceGroup": map[string]any{}}, delMO)
+	sg2 := p.create("/inventory/managedObjects", map[string]any{"name": prefix + "_SG2", "type": "c8y_DeviceSubgroup"}, delMO)
+	for _, sg := range []string{sg1, sg2} {
+		st, rs := p.call("POST", "/inventory/managedObjects/"+groupID+"/childAssets", nil, map[string]any{"managedObject": map[string]any{"id": sg}})
+		require.Truef(t, st == 200 || st == 201, "setup: add subgroup to G: %d %s", st, rs)
+	}
 	labels := map[string]string{groupID: "G", d1: "d1", d2: "d2", sg1: "SG1", sg2: "SG2"}
 
 	// the SDK creates of the other kinds, so the probe sees what the SDK writes
