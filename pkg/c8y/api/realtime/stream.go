@@ -185,6 +185,7 @@ func (e noAnswerError) Error() string {
 	return fmt.Sprintf("realtime: no answer to the subscription to %s within %s", e.channel, e.wait)
 }
 
+// Is matches the timeout of a reply, see [SubscribeRetryable].
 func (e noAnswerError) Is(target error) bool { return target == errReplyTimeout }
 
 // awaitAcks waits for the acknowledgement of every pattern and returns the
