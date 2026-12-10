@@ -47,6 +47,27 @@ type RealtimeConnection struct {
 
 	subsMu sync.Mutex
 	subs   map[string]struct{}
+	// unsubscribed counts the /meta/unsubscribe messages per channel, so that
+	// a delayed subscribe answer does not activate a channel that the client
+	// unsubscribed while the answer was pending.
+	unsubscribed map[string]int
+}
+
+// subscribeEpoch returns the number of unsubscribes of channel so far.
+func (rc *RealtimeConnection) subscribeEpoch(channel string) int {
+	rc.subsMu.Lock()
+	defer rc.subsMu.Unlock()
+	return rc.unsubscribed[channel]
+}
+
+// activate adds channel to the active subscriptions unless it was
+// unsubscribed after epoch was taken.
+func (rc *RealtimeConnection) activate(channel string, epoch int) {
+	rc.subsMu.Lock()
+	defer rc.subsMu.Unlock()
+	if rc.unsubscribed[channel] == epoch {
+		rc.subs[channel] = struct{}{}
+	}
 }
 
 // PushData broadcasts a data frame on the given subscription channel to the
@@ -112,7 +133,9 @@ func (r *realtimeState) RejectHandshakes(reject bool) { r.rejectHandshakes.Store
 // SetSubscribeDelay makes the server answer a /meta/subscribe after d, like the
 // platform does (about 130 ms). The channel is activated when the answer is
 // sent, so a publication during the delay is not delivered to that subscriber.
-// The default is 0 (answer and activation at once).
+// A rejection (see RejectSubscriptions) is answered after d too, and an
+// unsubscribe of the channel during the delay keeps it inactive. The default
+// is 0 (answer and activation at once).
 func (r *realtimeState) SetSubscribeDelay(d time.Duration) { r.subscribeDelay.Store(int64(d)) }
 
 // RejectSubscriptions switches the platform rule for subscriptions (default
@@ -204,8 +227,9 @@ func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
 	}
 
 	conn := &RealtimeConnection{
-		ws:   ws,
-		subs: make(map[string]struct{}),
+		ws:           ws,
+		subs:         make(map[string]struct{}),
+		unsubscribed: make(map[string]int),
 	}
 	defer func() {
 		conn.Close()
@@ -249,12 +273,11 @@ func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
 				}
 			case "/meta/subscribe":
 				resp.Subscription = msg.Subscription
-				if fs.rejectsSubscription(msg.Subscription) {
-					ok = false
-					break
-				}
+				ok = !fs.rejectsSubscription(msg.Subscription)
+				epoch := conn.subscribeEpoch(msg.Subscription)
 				if d := time.Duration(fs.Realtime.subscribeDelay.Load()); d > 0 {
-					// Answer and activate later; the read loop keeps running.
+					// Answer (a rejection too) and activate later; the read
+					// loop keeps running.
 					resp.Successful = &ok
 					time.AfterFunc(d, func() {
 						conn.mu.Lock()
@@ -262,19 +285,20 @@ func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
 						if conn.closed {
 							return
 						}
-						conn.subsMu.Lock()
-						conn.subs[msg.Subscription] = struct{}{}
-						conn.subsMu.Unlock()
+						if ok {
+							conn.activate(msg.Subscription, epoch)
+						}
 						_ = ws.WriteJSON([]realtimeBayeuxMessage{resp})
 					})
 					continue
 				}
-				conn.subsMu.Lock()
-				conn.subs[msg.Subscription] = struct{}{}
-				conn.subsMu.Unlock()
+				if ok {
+					conn.activate(msg.Subscription, epoch)
+				}
 			case "/meta/unsubscribe":
 				conn.subsMu.Lock()
 				delete(conn.subs, msg.Subscription)
+				conn.unsubscribed[msg.Subscription]++
 				conn.subsMu.Unlock()
 				fs.Realtime.logMu.Lock()
 				fs.Realtime.unsubscribes = append(fs.Realtime.unsubscribes, msg.Subscription)

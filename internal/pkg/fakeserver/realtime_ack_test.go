@@ -154,3 +154,43 @@ func TestRealtime_RejectSubscriptionsOff(t *testing.T) {
 	m, _ := c.subscribe("/operations/999999999999")
 	assert.True(t, *m.Successful)
 }
+
+// TestRealtime_SubscribeDelayRejection checks that a rejection is answered
+// after the delay too.
+func TestRealtime_SubscribeDelayRejection(t *testing.T) {
+	fs := New(t)
+	fs.Realtime.SetSubscribeDelay(150 * time.Millisecond)
+	c := dialBayeux(t, fs)
+	m, took := c.subscribe("/operations/999999999999")
+	require.NotNil(t, m.Successful)
+	assert.False(t, *m.Successful)
+	assert.GreaterOrEqual(t, took, 140*time.Millisecond)
+	assert.Empty(t, fs.Realtime.Connections()[0].Subscriptions())
+}
+
+// TestRealtime_UnsubscribeDuringDelay checks that an unsubscribe sent while
+// the subscribe answer is pending keeps the channel inactive: the delayed
+// answer must not activate it again.
+func TestRealtime_UnsubscribeDuringDelay(t *testing.T) {
+	fs := New(t)
+	createObject(t, fs, "4711")
+	fs.Realtime.SetSubscribeDelay(150 * time.Millisecond)
+	c := dialBayeux(t, fs)
+
+	c.send(map[string]any{"channel": "/meta/subscribe", "subscription": "/operations/4711"})
+	c.send(map[string]any{"channel": "/meta/unsubscribe", "subscription": "/operations/4711"})
+	for answered := false; !answered; {
+		for _, m := range c.read() {
+			if m.Channel == "/meta/subscribe" {
+				answered = true
+			}
+		}
+	}
+	assert.Empty(t, fs.Realtime.Connections()[0].Subscriptions())
+
+	// A new subscribe after the unsubscribe activates the channel again.
+	m, _ := c.subscribe("/operations/4711")
+	require.NotNil(t, m.Successful)
+	assert.True(t, *m.Successful)
+	assert.Equal(t, []string{"/operations/4711"}, fs.Realtime.Connections()[0].Subscriptions())
+}

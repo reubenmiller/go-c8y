@@ -9,7 +9,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 Part 9a of the change `openspec/changes/realtime-readiness` (round 9). The fake server (`internal/pkg/fakeserver`, `c8y-fakeserver`) answers a realtime subscribe like the platform. It is not a public API; the entries matter to the tests of this module and to go-c8y-cli.
 
 * **Breaking (behavior):** the fake refuses a subscribe to `/alarms/`, `/alarmsWithChildren/`, `/events/`, `/managedobjects/`, `/measurements/` or `/operations/` with an id that is not `*` and not a stored managed object (`successful: false`, no error text, empty data). Other channel names are accepted. `Realtime.RejectSubscriptions(false)` restores the old behavior.
-* New: `Realtime.SetSubscribeDelay(d)` and `c8y-fakeserver --realtime-subscribe-delay`. The answer and the activation of the channel come after the delay; a publication during the delay is not delivered.
+* New: `Realtime.SetSubscribeDelay(d)` and `c8y-fakeserver --realtime-subscribe-delay`. The answer (a rejection too) and the activation of the channel come after the delay; a publication during the delay is not delivered, and an unsubscribe during the delay keeps the channel inactive.
 * Tests: the delay (lost before the answer, delivered after it), the rule for each standard channel, `*`, a stored id and an unknown channel, and the flag of the binary.
 
 | Before | After |
