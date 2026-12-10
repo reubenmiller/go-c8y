@@ -154,6 +154,10 @@ type Client struct {
 	// state changes to it.
 	onState atomic.Pointer[stateHandler]
 	states  statequeue.Queue
+	// stateMu makes the check that a lifecycle is still running and the report
+	// of its state one step, so Close cannot report StateClosed between them
+	// (which would put a StateConnected after StateClosed), see emitLive.
+	stateMu sync.Mutex
 }
 
 // stateHandler wraps the state callback so it can be stored atomically.
@@ -403,6 +407,10 @@ func (c *Client) Err() error {
 // subscribers: their streams end with this error.
 func (c *Client) fail(err error) {
 	c.log().Error("Realtime client stopped", "err", err)
+	life := c.currentLife()
+	// The error and the report of StateRejected are one step for Close, which
+	// reports StateClosed only without an error: one of the two is reported.
+	c.stateMu.Lock()
 	c.mtx.Lock()
 	c.fatalErr = err
 	c.connected = false
@@ -411,11 +419,10 @@ func (c *Client) fail(err error) {
 		c.cancel = nil
 	}
 	c.mtx.Unlock()
-
-	life := c.currentLife()
 	if !life.isDone() {
 		c.emit(StateRejected, err)
 	}
+	c.stateMu.Unlock()
 
 	// Release subscribers. Done in a goroutine as the hub may be waiting for a
 	// slow consumer; it gives up when the client is closed.
@@ -616,6 +623,17 @@ func (c *Client) emit(state State, err error) {
 	}
 }
 
+// emitLive reports a state change of the lifecycle l unless l was closed. Close
+// reports StateClosed under the same lock after it ended l, so no state of l
+// follows StateClosed.
+func (c *Client) emitLive(l *lifecycle, state State, err error) {
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	if !l.isDone() {
+		c.emit(state, err)
+	}
+}
+
 // log returns the logger for this client instance. Without a configured logger
 // it is the default logger with the attribute component=realtime.
 func (c *Client) log() *slog.Logger {
@@ -700,7 +718,7 @@ func (c *Client) connectContext(ctx context.Context, expect *lifecycle) error {
 	if expect == nil {
 		// The first connect. A reconnect reports the state when the channels
 		// are active again, see reconnect.
-		c.emit(StateConnected, nil)
+		c.emitLive(c.currentLife(), StateConnected, nil)
 	}
 	return nil
 }
@@ -804,10 +822,12 @@ func (c *Client) Close() error {
 	l := c.currentLife()
 	l.stopOnce.Do(func() {
 		c.shutdown(l)
+		c.stateMu.Lock()
 		if c.Err() == nil {
 			// not after a rejection, which reported StateRejected
 			c.emit(StateClosed, nil)
 		}
+		c.stateMu.Unlock()
 	})
 	l.wg.Wait()
 	return nil
@@ -988,9 +1008,7 @@ func (c *Client) startReconnect(l *lifecycle, cause error) {
 func (c *Client) reconnect(l *lifecycle, cause error) {
 	// Stop the worker of the lost connection.
 	c.stopWorker()
-	if !l.isDone() {
-		c.emit(StateReconnecting, cause)
-	}
+	c.emitLive(l, StateReconnecting, cause)
 
 	c.mtx.Lock()
 	c.connected = false
@@ -1039,9 +1057,7 @@ func (c *Client) reconnect(l *lifecycle, cause error) {
 	c.log().Info("Established connection, any subscriptions will be also be resubmitted")
 
 	c.reactivateSubscriptions()
-	if !l.isDone() {
-		c.emit(StateConnected, nil)
-	}
+	c.emitLive(l, StateConnected, nil)
 }
 
 // rejectedUpgrade returns the error which ends the client when err is a

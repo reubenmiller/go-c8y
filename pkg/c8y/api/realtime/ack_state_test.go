@@ -348,3 +348,33 @@ func TestState_OneTypeForBothClients(t *testing.T) {
 	assert.Equal(t, stream.StateReconnecting, StateReconnecting)
 	assert.Equal(t, "closed", StateClosed.String())
 }
+
+// Close while a reconnect completes: no state follows StateClosed, and Close
+// reports it once.
+func TestState_NothingAfterClosed(t *testing.T) {
+	for i := range 20 {
+		c, srv, states, _ := newStateClient(t, time.Millisecond)
+		require.NoError(t, c.ConnectContext(context.Background()))
+		states.waitFor(t, StateConnected)
+
+		srv.Realtime.DropConnections()
+		time.Sleep(time.Duration(i%5) * time.Millisecond)
+		require.NoError(t, c.Close())
+
+		// the last state is delivered in a goroutine of its own
+		assert.Eventually(t, func() bool {
+			got := states.states()
+			return len(got) > 0 && got[len(got)-1] == StateClosed
+		}, 5*time.Second, 5*time.Millisecond, "iteration %d: states %v", i, states.states())
+		time.Sleep(20 * time.Millisecond)
+		got := states.states()
+		assert.Equal(t, StateClosed, got[len(got)-1], "iteration %d: states %v", i, got)
+		closed := 0
+		for _, s := range got {
+			if s == StateClosed {
+				closed++
+			}
+		}
+		assert.Equal(t, 1, closed, "iteration %d: states %v", i, got)
+	}
+}
