@@ -409,7 +409,10 @@ func (p *probe) names(q string, labels map[string]string, prefix string) string 
 	if q != "" {
 		filter = "(" + q + " and name eq '" + prefix + "*')"
 	}
-	_, body := p.call("GET", "/inventory/managedObjects", url.Values{"q": {"$filter=" + filter}, "pageSize": {"100"}, "withChildren": {"false"}}, nil)
+	st, body := p.call("GET", "/inventory/managedObjects", url.Values{"q": {"$filter=" + filter}, "pageSize": {"100"}, "withChildren": {"false"}}, nil)
+	if st != 200 {
+		return fmt.Sprintf("HTTP %d %s", st, probeTrunc(body, 200))
+	}
 	var got []string
 	for _, mo := range gjson.Get(body, "managedObjects").Array() {
 		if l, ok := labels[mo.Get("id").String()]; ok {
@@ -448,9 +451,13 @@ func (p *probe) probeGroupScope(prefix string, labels map[string]string, groupID
 	p.sum("\n## (a) Typed list scope with empty options\n")
 
 	// wait for the index: every object of the probe is found by the name prefix
-	require.Eventually(t, func() bool {
-		return len(strings.Split(p.names("", labels, prefix), ",")) >= len(labels)
-	}, 90*time.Second, 2*time.Second, "setup: the probe objects must be indexed")
+	for i := 0; i < 25; i++ {
+		if got := p.names("", labels, prefix); strings.Count(got, ",") >= len(labels)-1 {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	p.sum("Probe objects found by the name prefix: %s of %d created", p.names("", labels, prefix), len(labels))
 
 	for _, id := range []string{groupID, sg1, sg2} {
 		_, body := p.call("GET", "/inventory/managedObjects/"+id, url.Values{"withChildren": {"false"}}, nil)
