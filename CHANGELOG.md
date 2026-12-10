@@ -47,6 +47,28 @@ Part 9b of the change `openspec/changes/realtime-readiness` (round 9). `Subscrib
 | No way to see the state of the realtime connection | `realtime.ClientOptions.OnStateChange` or `client.Realtime().SetOnStateChange(fn)` |
 | A refused reconnect said `websocket: bad handshake` | The text has the status and the platform message; `errors.Is(err, realtime.ErrHandshakeFailed)` stays true |
 
+### Log records of the websocket clients
+
+Part 9g of the change `openspec/changes/types-docs-and-logs` (round 9).
+
+* **Breaking (log):** a log message is a constant string and the values are attributes. `Retrying in %ds` is `Retrying` with `retryIn` (realtime at Info, Notification 2.0 at Warn). `Establishing connection to %s` is `Establishing connection` with `url`. The Notification 2.0 `Subscribing to %s` is `Subscribing` with `subscription`. The remote access `Proxying traffic to %v via %v for %v` is `Proxying traffic` with `remote`, `via` and `client`. The attribute names that existed stay.
+* **Breaking (log):** an attribute that holds a duration is duration text in every handler: `retryIn`, and `duration` and `wait` of the debug records. A JSON handler wrote `1000000000` for `slog.Duration`; it now writes `"1s"`. `time.ParseDuration` reads it back.
+* **Breaking (log):** a normal close logs at Debug, not Info: in the realtime client `ws ReadJSON` and `Connection has been closed by the client` (when the close was asked for), `Context cancelled, unsubscribing`, `Context cancelled before subscription completed` and `Successfully disconnected with server`; in the Notification 2.0 client `Channel has been closed`, `Worker is shutting down`, `unsubscribing` and the `websocket error` of a read that failed because the client was closed. A lost connection keeps its Info records.
+* **Breaking (log):** a dry run without a dry-run handler logs at Debug, not Info: `DRY RUN` (HTTP and websocket) and `DRY RUN subscribe` (realtime and Notification 2.0, also with a handler, as before). `DRY RUN headers` stays at Debug.
+* Docs: the section "The log records of the websocket clients" in `docs/OBSERVABILITY.md`, the godoc of `api.WithDryRun`, and the README.
+* Tests: JSON and text handlers for `Retrying` (realtime, Notification 2.0) and the backoff of `microservice.SubscribeNotifications`; a quiet close of a realtime stream, of its context and of both clients at Info level; the dry-run log level.
+
+| Before | After |
+|---|---|
+| `Retrying in 1s` (message) | message `Retrying`, attribute `retryIn` = `1s` |
+| `Establishing connection to wss://...` | message `Establishing connection`, attribute `url` |
+| `Subscribing to <name>` (Notification 2.0) | message `Subscribing`, attribute `subscription` |
+| `Proxying traffic to <remote> via <addr> for <client>` (remote access) | message `Proxying traffic`, attributes `remote`, `via`, `client` |
+| `"retryIn":1000000000` in a JSON log | `"retryIn":"1s"` |
+| `"wait"` and `"duration"` of the debug records as `slog.Duration` | duration text, for example `"wait":"20ms"` |
+| A close of a stream or client logged Info records | Debug records only |
+| A dry run without a handler logged `DRY RUN` at Info | Debug |
+
 ### Types, pipeline, bygroupid and recipes
 
 Part 9f of the change `openspec/changes/types-docs-and-logs` (round 9).

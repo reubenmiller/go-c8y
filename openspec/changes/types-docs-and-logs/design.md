@@ -68,6 +68,8 @@
 - L4: without a dry-run handler, "DRY RUN" (middleware and websocket) and "DRY RUN subscribe" log at Debug; "DRY RUN headers" stays at Debug. The doc of `WithDryRun` says how to see the requests (a handler, `Result.Request`, or a Debug logger).
 - docs/OBSERVABILITY.md lists the records of the websocket clients with their levels and attributes.
 
+Implementation note (9g): the Notification 2.0 `websocket error` record (the read failed) is logged at Info while the client is open and at Debug when the client was closed, because a close makes the read fail with "use of closed network connection" and the quiet-close scenario needs no Info record. v2.59.0 logged it at Info, so the CLI handler for notification2 keeps it (and "Channel has been closed") at Info. The helper for duration text is `internal/pkg/logattr.Duration`, because `pkg/microservice` and `pkg/remoteaccess` cannot import `pkg/c8y/internal`.
+
 ### D6 go-c8y-cli keeps v2.59.0 (9g CLI)
 
 - pkg/cmdutil/wslog.go maps `Retrying` to `Retrying in <seconds>s` (the integer seconds of `retryIn`), `Establishing connection` with `url` to `Establishing connection to <url>` (today the mapping reads `to`, wslog.go:165-166), and the notification2 `Subscribing` to `Subscribing to <subscription>`.

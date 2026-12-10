@@ -18,16 +18,16 @@ This change is third and last in round 9 (openspec/config.yaml). PR 9f can run i
 
 ## 9g. Log records (SDK PR 9g, size S-M, after 9c)
 
-- [ ] 9g.1 Constant messages with attributes (L1); durations as duration text through one internal helper (L2) (design.md D5)
-- [ ] 9g.2 A normal close logs at Debug in the realtime and Notification 2.0 clients (L3); a dry run without a handler logs at Debug (L4) (design.md D5)
-- [ ] 9g.3 Docs: docs/OBSERVABILITY.md (the records of the websocket clients, their levels and attributes; durations as text); the godoc of `WithDryRun`; CHANGELOG (every changed record)
-- [ ] 9g.4 Offline tests for each scenario of the client-lifecycle and public-surface (dry-run log) deltas, with a JSON handler and a text handler
-- [ ] 9g.5 `TestCompiledFunctionBudget` does not rise
+- [x] 9g.1 Constant messages with attributes (L1); durations as duration text through one internal helper (L2) (design.md D5)
+- [x] 9g.2 A normal close logs at Debug in the realtime and Notification 2.0 clients (L3); a dry run without a handler logs at Debug (L4) (design.md D5)
+- [x] 9g.3 Docs: docs/OBSERVABILITY.md (the records of the websocket clients, their levels and attributes; durations as text); the godoc of `WithDryRun`; CHANGELOG (every changed record)
+- [x] 9g.4 Offline tests for each scenario of the client-lifecycle and public-surface (dry-run log) deltas, with a JSON handler and a text handler
+- [x] 9g.5 `TestCompiledFunctionBudget` does not rise
 
 ## 9g (CLI). v2.59.0 log text (CLI PR 9g, size S)
 
-- [ ] 9g.6 Pin go-c8y to the 9g head; map `Retrying`, `Establishing connection` (`url`) and the notification2 `Subscribing` in pkg/cmdutil/wslog.go; keep "Channel has been closed" at Info for the notification2 handler (design.md D6)
-- [ ] 9g.7 Tests: a wslog_test.go case per new mapping; subscribe_parity.yaml and the notification2 offline tests pass unchanged; `c8y realtime subscribe --verbose` after a dropped websocket prints `Retrying in 1s`. No entry in BREAKING_CHANGE_CANDIDATES.md
+- [x] 9g.6 Pin go-c8y to the 9g head; map `Retrying`, `Establishing connection` (`url`) and the notification2 `Subscribing` in pkg/cmdutil/wslog.go; keep "Channel has been closed" at Info for the notification2 handler (design.md D6)
+- [x] 9g.7 Tests: a wslog_test.go case per new mapping; subscribe_parity.yaml and the notification2 offline tests pass unchanged; `c8y realtime subscribe --verbose` after a dropped websocket prints `Retrying in 1s`. No entry in BREAKING_CHANGE_CANDIDATES.md
 
 ## Close
 

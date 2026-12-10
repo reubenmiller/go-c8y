@@ -224,8 +224,8 @@ func (c *Client) websocketHeader(ctx context.Context, opts WebsocketOptions) (ht
 //
 // Dry run: when [IsDryRun] is true for ctx nothing is connected. The upgrade
 // request is handed to the dry-run handler ([WithDryRunHandler]) or logged by
-// slog ("DRY RUN" at Info with the method and URL; the headers follow in a
-// Debug line), exactly like an HTTP request, with Authorization redacted in
+// slog ("DRY RUN" at Debug with the method and URL; the headers follow in a
+// second Debug line), exactly like an HTTP request, with Authorization redacted in
 // the log, and a *[wsdial.DryRunError] is returned (errors.Is(err,
 // wsdial.ErrDryRun)) carrying that request. A "token" query parameter of the URL
 // (notification2) is redacted unless redaction is disabled.
@@ -520,7 +520,7 @@ func (c *Client) reportWebsocketDryRun(ctx context.Context, req *http.Request) e
 		handler(report)
 	} else {
 		log := c.Logger()
-		log.Info("DRY RUN",
+		log.Debug("DRY RUN",
 			"method", report.Method,
 			"url", report.URL.String(),
 		)

@@ -81,6 +81,25 @@ With `ClientOptions.Debug` set, the client logs three records through its `Logge
 
 Headers with credentials are redacted unless you ask for them, see [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md).
 
+## The log records of the websocket clients
+
+The realtime client, the Notification 2.0 client, `pkg/microservice` and `pkg/remoteaccess` log through the logger of the client (`ClientOptions.Logger`). Every message is a constant string. The values are attributes, so a log pipeline can count a message and index its attributes. An attribute that holds a duration is written as duration text, for example `"retryIn":"1s"` in a JSON handler and `retryIn=1s` in a text handler. `time.ParseDuration` reads it back. The same holds for `duration` and `wait` of the debug records above.
+
+| Message | Level | Attributes | Client |
+|---|---|---|---|
+| `Retrying` | Info (realtime), Warn (Notification 2.0) | `retryIn` | both |
+| `Establishing connection` | Debug | `url` | both |
+| `Subscribing` | Debug | `subscription` | Notification 2.0 |
+| `Subscribing to pattern` | Debug | `value` | realtime |
+| `Notification subscription failed, retrying` | Warn | `tenant`, `err`, `retryIn` | microservice |
+| `Notification subscription rejected, creating it again` | Warn | `tenant`, `err`, `retryIn` | microservice |
+| `Proxying traffic` | Info | `remote`, `via`, `client` | remote access |
+| `DRY RUN`, `DRY RUN headers`, `DRY RUN subscribe` | Debug | see [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md) | all |
+
+A normal close is quiet. Closing a stream, closing a client or canceling the context of a stream logs nothing above Debug: `ws ReadJSON`, `Connection has been closed by the client`, `Context cancelled, unsubscribing`, `Context cancelled before subscription completed`, `Successfully disconnected with server`, `websocket error` (after the client was closed), `Channel has been closed`, `Worker is shutting down` and `unsubscribing`. A lost connection is still logged at Info or above: `ws ReadJSON` with the error, `Handling connection error. You need to reconnect`, and `Retrying`.
+
+A dry run logs at Debug only, with or without a dry-run handler. To see the requests of a dry run, register a handler with `api.WithDryRunHandler`, read `Result.Request`, or use a logger at Debug level.
+
 ## See the retries
 
 A retry is logged at Debug, not at Info, so a default logger shows nothing when the client sends a request again. Each retry is one `retry` record with the `attempt` which failed (1 for the first send), the `status` it got and the `wait` before the next attempt. The `wait` is the `Retry-After` of a 429 or 503 when the response has one, and the backoff of the client otherwise. To see them, set `Debug` and give the logger a handler which accepts `slog.LevelDebug`:

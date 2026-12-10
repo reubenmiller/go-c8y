@@ -46,6 +46,12 @@ import (
 // resolvers) and the lookup and read of a GetOrCreate, so the dry run can
 // report the write a real run would make. They are sent as they are in the
 // request log.
+//
+// Without a dry-run handler a dry-run request is logged at Debug level with
+// its method and URL ("DRY RUN"), and a second Debug record has the redacted
+// headers ("DRY RUN headers"). Nothing of a dry run is logged at Info. To see
+// the requests, register a handler with [WithDryRunHandler], read
+// Result.Request, or use a logger at Debug level.
 func WithDryRun(ctx context.Context, enabled bool) context.Context {
 	return ctxhelpers.WithDryRun(ctx, enabled)
 }
