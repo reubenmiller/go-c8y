@@ -160,3 +160,27 @@ func TestPatternStream_RejectedAfterReconnect(t *testing.T) {
 		})
 	}
 }
+
+// The platform answers none of the subscribes after a reconnect: the reconnect
+// waits one reply timeout in all, not one per channel.
+func TestReconnect_UnansweredResubscribesWaitOneTimeout(t *testing.T) {
+	const replyTimeout = 500 * time.Millisecond
+	c, srv, states, _ := newStateClient(t, 20*time.Millisecond)
+	c.replyTimeout = replyTimeout
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	require.NoError(t, c.ConnectContext(ctx))
+	s := newJSONStream(t, ctx, c, Alarms("*"), Events("*"), Measurements("*"), Operations("*"))
+	states.waitFor(t, StateConnected)
+
+	srv.Realtime.SetSubscribeDelay(time.Hour)
+	start := time.Now()
+	srv.Realtime.DropConnections()
+	states.waitFor(t, StateConnected, StateReconnecting, StateConnected)
+	elapsed := time.Since(start)
+	assert.GreaterOrEqual(t, elapsed, replyTimeout)
+	assert.Less(t, elapsed, 3*replyTimeout, "four unanswered channels must not wait four timeouts")
+
+	require.NoError(t, s.Close())
+	require.NoError(t, c.Close())
+}

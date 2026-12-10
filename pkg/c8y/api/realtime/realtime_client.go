@@ -1530,7 +1530,7 @@ func (c *Client) unsubscribeAndWait(sub *subscription, life *lifecycle) {
 func (c *Client) reactivateSubscriptions() {
 	type resubscribe struct {
 		pattern string
-		call    *call
+		answer  chan error
 	}
 	sent := []resubscribe{}
 
@@ -1547,12 +1547,14 @@ func (c *Client) reactivateSubscriptions() {
 		if err != nil {
 			return
 		}
-		sent = append(sent, resubscribe{pattern: subscription, call: cl})
+		// the timeouts of the answers run side by side: a platform which does
+		// not answer delays the reconnect by one timeout, not one per channel
+		sent = append(sent, resubscribe{pattern: subscription, answer: c.waitCall(cl)})
 	}
 
 	life := c.currentLife()
 	for _, r := range sent {
-		err := <-c.waitCall(r.call)
+		err := <-r.answer
 		if errors.Is(err, ErrSubscriptionRejected) {
 			c.log().Debug("Subscription rejected after the reconnect", "pattern", r.pattern, "err", err)
 			c.hub.reject(r.pattern, err, life.done)
