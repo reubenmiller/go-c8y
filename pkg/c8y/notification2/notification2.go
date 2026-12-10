@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/logattr"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsurl"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/statequeue"
@@ -469,7 +470,7 @@ func (c *Client) createWebsocket(ctx context.Context) (*websocket.Conn, error) {
 		c.Subscription.Token = token
 	}
 
-	c.log().Debug(fmt.Sprintf("Establishing connection to %s", c.URL(true)))
+	c.log().Debug("Establishing connection", "url", c.URL(true))
 	ws, err := c.dial(ctx)
 
 	if err != nil {
@@ -550,7 +551,7 @@ func (c *Client) reconnect(cause error) error {
 	interval := MinimumRetryInterval
 
 	for !connected {
-		c.log().Warn(fmt.Sprintf("Retrying in %ds", interval))
+		c.log().LogAttrs(context.Background(), slog.LevelWarn, "Retrying", logattr.Duration("retryIn", time.Duration(interval)*time.Second))
 		select {
 		case <-c.done:
 			return ErrClientClosed
@@ -681,7 +682,7 @@ func (c *Client) writeHandler() {
 		case message, ok := <-c.send:
 			if !ok {
 				// The send channel has been closed
-				c.log().Info("Channel has been closed")
+				c.log().Debug("Channel has been closed")
 				return
 			}
 
@@ -722,7 +723,7 @@ func (c *Client) writeHandler() {
 
 // Register delivers the messages which match the pattern to out.
 func (c *Client) Register(pattern string, out chan<- Message) {
-	c.log().Debug(fmt.Sprintf("Subscribing to %s", pattern))
+	c.log().Debug("Subscribing", "subscription", pattern)
 
 	select {
 	case c.hub.register <- &ClientSubscription{
@@ -769,6 +770,9 @@ func (c *Client) worker() {
 				// Taken from https://github.com/gorilla/websocket/blob/main/examples/chat/client.go
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
 					c.log().Warn("unexpected websocket error", "err", err)
+				} else if c.isClosed() {
+					// the read failed because the client was closed
+					c.log().Debug("websocket error", "err", err)
 				} else {
 					c.log().Info("websocket error", "err", err)
 				}
@@ -805,7 +809,7 @@ func (c *Client) worker() {
 
 	defer c.ws.Close()
 	<-c.ctx.Done()
-	c.log().Info("Worker is shutting down")
+	c.log().Debug("Worker is shutting down")
 }
 
 // Unsubscribe tells the server that the subscriber is done. The message is
@@ -813,7 +817,7 @@ func (c *Client) worker() {
 // does not drop it (a message queued for the write handler could be written to
 // the connection which Close has closed).
 func (c *Client) Unsubscribe() error {
-	c.log().Info("unsubscribing")
+	c.log().Debug("unsubscribing")
 	if c.isClosed() {
 		return ErrClientClosed
 	}

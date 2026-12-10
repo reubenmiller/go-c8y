@@ -206,7 +206,7 @@ if err != nil {
 defer client.Close()
 ```
 
-`Debug` writes the records `request`, `response` and `retry` to the logger at debug level, with the attributes `method`, `path`, `status`, `duration`, `attempt` and `request_id` and the headers and the body in groups; the handler must accept `slog.LevelDebug` to print them. With `Debug` and no `Logger` the records go to standard error as text. Protocol traces (the realtime frames, token handling) are logged at debug level; connection state and failures at info level and above. The warning about credentials sent over plain HTTP is logged once per client. Set `C8Y_LOGGER_HIDE_SENSITIVE=false` to show sensitive values in the debug output. `microservice.Options.Logger` does the same for microservices.
+`Debug` writes the records `request`, `response` and `retry` to the logger at debug level, with the attributes `method`, `path`, `status`, `duration`, `attempt` and `request_id` and the headers and the body in groups; the handler must accept `slog.LevelDebug` to print them. With `Debug` and no `Logger` the records go to standard error as text. Protocol traces (the realtime frames, token handling) are logged at debug level; connection state and failures at info level and above. A normal close of a stream or a client is logged at debug level, and so is a dry run. Log messages are constant; the values are attributes, and a duration attribute is duration text. [docs/OBSERVABILITY.md](./docs/OBSERVABILITY.md) lists the records of the websocket clients. The warning about credentials sent over plain HTTP is logged once per client. Set `C8Y_LOGGER_HIDE_SENSITIVE=false` to show sensitive values in the debug output. `microservice.Options.Logger` does the same for microservices.
 
 ## Pagination
 

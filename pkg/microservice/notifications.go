@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/logattr"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	notification2api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
@@ -135,7 +136,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 			}
 			rejection = rejectedError(res.Err)
 			if rejection == nil {
-				log.Warn("Notification subscription failed, retrying", "tenant", tenant, "err", res.Err, "retryIn", backoff)
+				log.Warn("Notification subscription failed, retrying", "tenant", tenant, "err", res.Err, logattr.Duration("retryIn", backoff))
 				if !wait() {
 					return nil
 				}
@@ -174,7 +175,7 @@ func (m *Microservice) SubscribeNotifications(ctx context.Context, tenant string
 			if opts.Subscription == nil {
 				return fmt.Errorf("notification subscription of tenant %s: %w", tenant, rejection)
 			}
-			log.Warn("Notification subscription rejected, creating it again", "tenant", tenant, "err", rejection, "retryIn", backoff)
+			log.Warn("Notification subscription rejected, creating it again", "tenant", tenant, "err", rejection, logattr.Duration("retryIn", backoff))
 			createSubscription = true
 			if !wait() {
 				return nil

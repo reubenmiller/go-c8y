@@ -175,7 +175,7 @@ func (c *Client) ListenServeContext(ctx context.Context, r io.ReadCloser, w io.W
 		c.log.Error("Could not create remote access connection", "err", err.Error())
 		return err
 	}
-	c.log.Info(fmt.Sprintf("Proxying traffic to %v via %v for %v", remoteURL, clientWsConn.RemoteAddr(), "stdio"))
+	c.log.Info("Proxying traffic", "remote", remoteURL, "via", clientWsConn.RemoteAddr(), "client", "stdio")
 
 	// block until finished as stdio mode can not launch multiple instances
 	proxy.CopyReadWriterWithLogger(c.log, clientWsConn, r, w)
@@ -262,7 +262,7 @@ func (c *Client) ServeContext(ctx context.Context) error {
 			return err
 		}
 		// Handle connections in a new goroutine.
-		c.log.Info(fmt.Sprintf("Proxying traffic to %v via %v for %v", remoteURL, clientWsConn.RemoteAddr(), tcpConn.RemoteAddr()))
+		c.log.Info("Proxying traffic", "remote", remoteURL, "via", clientWsConn.RemoteAddr(), "client", tcpConn.RemoteAddr())
 		go proxy.CopyWithLogger(c.log, clientWsConn, tcpConn)
 	}
 }

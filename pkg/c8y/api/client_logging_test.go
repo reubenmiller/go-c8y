@@ -84,7 +84,7 @@ func TestClientDryRunLogsThroughOptionsLogger(t *testing.T) {
 	client := mustNewClient(ClientOptions{
 		BaseURL: "https://example.invalid",
 		Auth:    authentication.AuthOptions{Username: "u", Password: "p", Tenant: "t", AuthType: []authentication.AuthType{authentication.AuthTypeBasic}},
-		Logger:  slog.New(slog.NewTextHandler(&own, nil)),
+		Logger:  slog.New(slog.NewTextHandler(&own, &slog.HandlerOptions{Level: slog.LevelDebug})),
 	})
 	result := client.ManagedObjects.List(WithDryRun(context.Background(), true), managedobjects.ListOptions{})
 	require.NoError(t, result.Err)
@@ -93,7 +93,8 @@ func TestClientDryRunLogsThroughOptionsLogger(t *testing.T) {
 }
 
 // The DRY RUN line of a request without a handler is short: method and URL at
-// Info. The redacted headers are a separate Debug line.
+// Debug. The redacted headers are a second Debug line. Nothing is logged at
+// Info.
 func TestDryRunLogLineHasNoHeadersAtInfo(t *testing.T) {
 	newClient := func(level slog.Level) (*Client, *bytes.Buffer) {
 		var buf bytes.Buffer
@@ -108,16 +109,17 @@ func TestDryRunLogLineHasNoHeadersAtInfo(t *testing.T) {
 
 	client, buf := newClient(slog.LevelInfo)
 	require.NoError(t, client.Alarms.Create(ctx, body).Err)
-	out := buf.String()
-	assert.Equal(t, 1, strings.Count(out, "DRY RUN"), "log: %s", out)
-	assert.Contains(t, out, "method=POST")
-	assert.Contains(t, out, "url=")
-	assert.NotContains(t, out, "headers")
+	assert.Empty(t, buf.String(), "a dry run logs nothing at Info")
 
 	client, buf = newClient(slog.LevelDebug)
 	require.NoError(t, client.Alarms.Create(ctx, body).Err)
-	out = buf.String()
-	assert.Contains(t, out, "DRY RUN headers")
-	assert.Contains(t, out, "headers")
-	assert.Contains(t, out, "REDACTED")
+	out := buf.String()
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	require.Len(t, lines, 2, "log: %s", out)
+	assert.Contains(t, lines[0], "level=DEBUG msg=\"DRY RUN\"")
+	assert.Contains(t, lines[0], "method=POST")
+	assert.Contains(t, lines[0], "url=")
+	assert.NotContains(t, lines[0], "headers")
+	assert.Contains(t, lines[1], "level=DEBUG msg=\"DRY RUN headers\"")
+	assert.Contains(t, lines[1], "REDACTED")
 }

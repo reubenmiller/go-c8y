@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 
-	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/stream"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/wsdial"
@@ -77,16 +76,12 @@ func fillDryRun(ctx context.Context, client *Client, req **http.Request, meta op
 	logDryRunChannels(ctx, client, channels)
 }
 
-// logDryRunChannels reports the channels a dry run would subscribe to. With a
-// dry-run handler registered the caller owns the output, so it is only logged
-// at debug level. It logs to the logger of client (see Client.SetLogger).
+// logDryRunChannels reports the channels a dry run would subscribe to, at
+// debug level (a dry run logs nothing at Info). It logs to the logger of
+// client (see Client.SetLogger).
 func logDryRunChannels(ctx context.Context, client *Client, channels []string) {
 	if len(channels) == 0 {
 		return
 	}
-	level := slog.LevelInfo
-	if ctxhelpers.DryRunHandler(ctx) != nil {
-		level = slog.LevelDebug
-	}
-	client.log().Log(ctx, level, "DRY RUN subscribe", "channels", channels)
+	client.log().Log(ctx, slog.LevelDebug, "DRY RUN subscribe", "channels", channels)
 }

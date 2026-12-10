@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/logattr"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/matcher"
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/wsurl"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/statequeue"
@@ -1030,7 +1031,7 @@ func (c *Client) reconnect(l *lifecycle, cause error) {
 
 	interval := c.retryInterval
 	for {
-		c.log().Info(fmt.Sprintf("Retrying in %ds", int64(interval/time.Second)))
+		c.log().LogAttrs(context.Background(), slog.LevelInfo, "Retrying", logattr.Duration("retryIn", interval))
 		timer := time.NewTimer(interval)
 		select {
 		case <-timer.C:
@@ -1088,7 +1089,7 @@ func rejectedUpgrade(err error) error {
 
 // connect opens a websocket to cumulocity and sends the handshake.
 func (c *Client) connect(ctx context.Context, expect *lifecycle) chan error {
-	c.log().Debug(fmt.Sprintf("Establishing connection to %s", c.url.String()))
+	c.log().Debug("Establishing connection", "url", c.url.String())
 	ws, resp, err := c.dial(ctx) //nolint:bodyclose // wsdial.UpgradeFailure reads and closes the body of a refused upgrade
 
 	if err != nil {
@@ -1151,12 +1152,13 @@ func (c *Client) readLoop(ctx context.Context, ws *websocket.Conn, life *lifecyc
 		err := ws.ReadJSON(&messages)
 
 		if err != nil {
-			c.log().Info("ws ReadJSON", "err", err, "message", messages)
-
 			if ctx.Err() != nil || !c.IsConnected() {
-				c.log().Info("Connection has been closed by the client")
+				// A close that was asked for is not worth an Info record.
+				c.log().Debug("ws ReadJSON", "err", err, "message", messages)
+				c.log().Debug("Connection has been closed by the client")
 				return
 			}
+			c.log().Info("ws ReadJSON", "err", err, "message", messages)
 			c.log().Info("Handling connection error. You need to reconnect")
 
 			c.startReconnect(life, err)
@@ -1202,7 +1204,7 @@ func (c *Client) readLoop(ctx context.Context, ws *websocket.Conn, life *lifecyc
 
 			case "/meta/disconnect":
 				if message.Successful {
-					c.log().Info("Successfully disconnected with server")
+					c.log().Debug("Successfully disconnected with server")
 				}
 
 			default:
@@ -1487,7 +1489,7 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 		case <-ctx.Done():
 			// Context canceled before subscription completes
 			close(ack)
-			c.log().Info("Context cancelled before subscription completed", "pattern", pattern, "err", ctx.Err()) //nolint:misspell // log text kept as it is
+			c.log().Debug("Context cancelled before subscription completed", "pattern", pattern, "err", ctx.Err()) //nolint:misspell // log text kept as it is
 			c.unsubscribeAndWait(sub, life)
 			return
 		case <-sub.done:
@@ -1501,7 +1503,7 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 		// Subscription is now active - monitor context for the lifetime of the subscription
 		select {
 		case <-ctx.Done():
-			c.log().Info("Context cancelled, unsubscribing", "pattern", pattern, "err", ctx.Err()) //nolint:misspell // log text kept as it is
+			c.log().Debug("Context cancelled, unsubscribing", "pattern", pattern, "err", ctx.Err()) //nolint:misspell // log text kept as it is
 			c.unsubscribeAndWait(sub, life)
 		case <-sub.done:
 		case <-life.done:

@@ -55,8 +55,8 @@ type DryRunTransport struct {
 	Transport http.RoundTripper
 
 	// Logger receives the "DRY RUN" line of a request without a dry-run
-	// handler: Info with the method and URL, and a Debug line with the
-	// (redacted) headers. nil uses slog.Default().
+	// handler: a Debug line with the method and URL, and a second Debug
+	// line with the (redacted) headers. nil uses slog.Default().
 	Logger *slog.Logger
 }
 
@@ -159,7 +159,7 @@ func (t *DryRunTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			setRequestBody(req, reqBody)
 		} else {
 			log := t.logger()
-			log.Info("DRY RUN",
+			log.Debug("DRY RUN",
 				"method", req.Method,
 				"url", req.URL.String(),
 			)

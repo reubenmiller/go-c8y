@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/logattr"
 	resty "resty.dev/v3"
 )
 
@@ -69,7 +70,7 @@ func debugLogMiddleware(logger *slog.Logger, sanitize bool) func(*resty.Client, 
 			slog.String("method", req.Method),
 			slog.String("path", req.URL.RequestURI()),
 			slog.Int("status", resp.StatusCode()),
-			slog.Duration("duration", resp.Duration()),
+			logattr.Duration("duration", resp.Duration()),
 			slog.Int("attempt", resp.Request.Attempt),
 		}
 		if id := resp.Header().Get("X-Request-ID"); id != "" {
@@ -102,7 +103,7 @@ func (c *Client) logRetry(res *resty.Response, wait time.Duration) {
 		slog.String("path", res.Request.RawRequest.URL.RequestURI()),
 		slog.Int("status", res.StatusCode()),
 		slog.Int("attempt", res.Request.Attempt),
-		slog.Duration("wait", wait),
+		logattr.Duration("wait", wait),
 	)
 }
 
