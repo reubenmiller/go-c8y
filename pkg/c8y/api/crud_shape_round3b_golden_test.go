@@ -99,7 +99,7 @@ var round3bGolden = map[string][]string{
 		"POST /measurement/measurements | ct=application/vnd.com.nsn.cumulocity.measurementcollection+json | accept=application/json | {\"measurements\":[{\"source\":{\"id\":\"7\"},\"type\":\"t\"}]}\n",
 	},
 	"measurements.CreateMany name source": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /measurement/measurements | ct=application/vnd.com.nsn.cumulocity.measurementcollection+json | accept=application/json | {\"measurements\":[{\"type\":\"t\",\"source\":{\"id\":\"42\"}}]}\n",
 	},
 	"measurements.CreateMany raw": {
@@ -109,7 +109,7 @@ var round3bGolden = map[string][]string{
 		"GET /measurement/measurements?pageSize=5&revert=false&source=7&type=t | ct= | accept=text/csv | ",
 	},
 	"measurements.Export name source": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"GET /measurement/measurements?revert=false&source=42 | ct= | accept=application/vnd.ms-excel | ",
 	},
 	"microservices.Deploy": {

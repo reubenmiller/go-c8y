@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -356,6 +357,8 @@ func ByID(id string) string {
 }
 
 // ByName constructs a name-based reference with optional configuration type
+// By default (api.NameLookupStrict) a name which matches more than one configuration fails with an
+// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByName(name string, configurationType ...string) string {
 	if len(configurationType) > 0 && configurationType[0] != "" {
 		return "name:" + name + ":" + configurationType[0]
@@ -364,6 +367,8 @@ func ByName(name string, configurationType ...string) string {
 }
 
 // ByQuery constructs a custom query reference
+// By default (api.NameLookupStrict) a query which matches more than one configuration fails with an
+// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByQuery(query string) string {
 	return "query:" + query
 }
@@ -455,7 +460,7 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, configuration
 		ConfigurationType: configurationType,
 		OrderBy:           "name",
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -463,9 +468,8 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, configuration
 		return "", fmt.Errorf("failed to lookup configuration: %w", listResult.Err)
 	}
 
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewConfiguration(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "configuration", name, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	if configurationType != "" {
@@ -488,7 +492,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 
 	moResult := r.service.listQuery(ctx, ListOptions{
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	}, fullQuery)
 
@@ -496,9 +500,8 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 		return "", fmt.Errorf("failed to lookup configuration: %w", moResult.Err)
 	}
 
-	for item := range moResult.Data.Iter() {
-		found := jsonmodels.NewConfiguration(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "configuration", query, moResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	return "", core.ErrNotFound("configuration not found: query=%s", query)

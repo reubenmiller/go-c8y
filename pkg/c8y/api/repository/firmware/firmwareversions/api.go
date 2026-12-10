@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -318,7 +319,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 		FirmwareID: firmwareID,
 		Version:    version,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -327,9 +328,8 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 	}
 
 	// Check if any items were found
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewFirmwareVersion(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware version", version, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	return "", core.ErrNotFound("version not found: firmware=%s, version=%s", firmwareID, version)

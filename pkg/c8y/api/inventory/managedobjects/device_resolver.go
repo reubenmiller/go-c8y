@@ -22,9 +22,11 @@ func ByID(id string) string { return id }
 // ByName returns a reference resolved by managed-object name.
 // Supports wildcard patterns using "*".
 //
-// Names are not unique in the inventory. A reference by name takes the first
-// managed object the platform returns, even if several match. To check, list
-// the matches with ListAll and count them.
+// Names are not unique in the inventory. By default (api.NameLookupStrict) a
+// name which matches more than one managed object fails with an error for
+// which api.IsAmbiguous is true, and the error lists the ids of the first two
+// matches. Set ClientOptions.NameLookup or api.WithNameLookup to
+// api.NameLookupFirstMatch to take the first match (the oldest object).
 func ByName(name string) string { return "name:" + name }
 
 // ByExternalID returns a reference resolved by external ID.
@@ -34,7 +36,9 @@ func ByExternalID(externalType, externalID string) string {
 }
 
 // ByQuery returns a reference resolved by an inventory query.
-// The query must return exactly one result.
+// The query should match one object. By default (api.NameLookupStrict) a query
+// which matches more than one fails with an error for which api.IsAmbiguous is
+// true; api.NameLookupFirstMatch takes the first match.
 func ByQuery(query string) string { return "query:" + query }
 
 // DeviceResolver provides device/managed object resolution capabilities for other services.

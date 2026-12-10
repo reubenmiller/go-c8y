@@ -270,6 +270,22 @@ func main() {
 
 A dry-run test pins the method, the URL and the body that your code builds, and runs in microseconds.
 
+## Two objects with one name
+
+Names are not unique in the inventory, and a `name:` reference fails with `api.IsAmbiguous(err)` when it matches more than one object. To test the code that handles this, return the error from your fake. `core.NewAmbiguousError` builds the error a lookup returns, with the ids of the matches:
+
+```go
+id, err := client.ManagedObjects.ResolveID(ctx, managedobjects.ByName("dev01"), nil)
+var ambiguous *core.AmbiguousError
+if errors.As(err, &ambiguous) {
+	// Two devices have this name: ask the user which one, or use an id.
+	return fmt.Errorf("pick one of %v", ambiguous.Matches)
+}
+_ = id
+```
+
+In a test, a fake returns `core.NewAmbiguousError("managed object", "dev01", []string{"1", "2"}, "")`. The SDK's own fake server (see below) lists two objects with one name when you create them, and the lookup of `name:dev01` then fails in the same way. With `ClientOptions.NameLookup` set to `api.NameLookupFirstMatch` the lookup returns the first (oldest) object instead. With `api.WithMockResponses` a lookup takes the first canned object, because the canned collection is the same for any name.
+
 ## Ignore helpers on a fake
 
 `IgnoreConflict`, `IgnoreNotFound` and `op.IgnoreStatusCodes` also match the error of a result which a fake built by hand. A fake has no `HTTPStatus`, so `op.Failed[jsonmodels.ManagedObject](api.ErrConflict, false).IgnoreConflict()` is a result with a nil `Err` and `Status == op.StatusDuplicate`, as the same call on a real 409 is.
