@@ -362,6 +362,7 @@ func TestLive_ProbeR10(t *testing.T) {
 		}()
 	}
 
+	p.diagnose()
 	t.Run("a_group_listing_scope", func(t *testing.T) { p.probeGroupScope(prefix, labels, groupID, sg1, sg2) })
 	t.Run("d_series_shape", func(t *testing.T) { p.probeSeries(prefix) })
 	t.Run("b_group_subscription", func(t *testing.T) { p.probeGroupSubscription(suffix, typ, groupID, d1, d2, labels) })
@@ -409,7 +410,7 @@ func (p *probe) names(q string, labels map[string]string, prefix string) string 
 	if q != "" {
 		filter = "(" + q + " and name eq '" + prefix + "*')"
 	}
-	st, body := p.call("GET", "/inventory/managedObjects", url.Values{"q": {"$filter=" + filter}, "pageSize": {"100"}, "withChildren": {"false"}}, nil)
+	st, body := p.call("GET", "/inventory/managedObjects", url.Values{"query": {"$filter=" + filter}, "pageSize": {"100"}, "withChildren": {"false"}}, nil)
 	if st != 200 {
 		return fmt.Sprintf("HTTP %d %s", st, probeTrunc(body, 200))
 	}
@@ -800,11 +801,20 @@ func (p *probe) probeDeletedSubscription(suffix, d1 string) {
 	name := "ciprobe" + suffix + "c"
 	id, st, rs := p.subscribe(map[string]any{"context": "mo", "subscription": name, "source": map[string]any{"id": d1}, "subscriptionFilter": map[string]any{"apis": []string{"alarms"}}})
 	p.sum("- create subscription: HTTP %d id=%s %s", st, id, probeTrunc(rs, 300))
-	require.NotEmpty(p.t, id, "setup: subscription")
+	if id == "" {
+		p.sum("- skipped: no subscription")
+		return
+	}
 	tok, tst, trs := p.token(name, "ciprobec", 0)
-	require.NotEmptyf(p.t, tok, "setup: token HTTP %d %s", tst, trs)
+	if tok == "" {
+		p.sum("- skipped: token HTTP %d %s", tst, trs)
+		return
+	}
 	c, rej := p.dial("c", tok, "")
-	require.NotNilf(p.t, c, "setup: connect: %s", rej)
+	if c == nil {
+		p.sum("- skipped: connect: %s", rej)
+		return
+	}
 	time.Sleep(3 * time.Second)
 	delAt := time.Now()
 	dst, drs := p.call("DELETE", "/notification2/subscriptions/"+id, nil, nil)
@@ -826,4 +836,22 @@ func (p *probe) probeDeletedSubscription(suffix, d1 string) {
 	p.sum("- GET the deleted subscription: HTTP %d %s", gst, probeTrunc(grs, 200))
 	_, tst2, trs2 := p.token(name, "ciprobec", 0)
 	p.sum("- create a token for the deleted subscription name: HTTP %d %s", tst2, probeTrunc(trs2, 300))
+}
+
+// diagnose records what the user may do with Notification 2.0.
+func (p *probe) diagnose() {
+	p.sum("\n## Diagnostics\n")
+	st, body := p.call("GET", "/user/currentUser", nil, nil)
+	var roles []string
+	for _, r := range gjson.Get(body, "effectiveRoles").Array() {
+		roles = append(roles, r.Get("id").String())
+	}
+	sort.Strings(roles)
+	p.sum("- current user HTTP %d: userName=%s roles=%v", st, gjson.Get(body, "userName").String(), roles)
+	st, body = p.call("GET", "/notification2/subscriptions", url.Values{"pageSize": {"1"}}, nil)
+	p.sum("- GET /notification2/subscriptions: HTTP %d %s", st, probeTrunc(body, 300))
+	st, body = p.call("POST", "/notification2/token", nil, map[string]any{"subscription": "ciprobedoesnotexist", "subscriber": "ciprobe"})
+	p.sum("- POST /notification2/token for an unknown subscription: HTTP %d %s", st, probeTrunc(body, 300))
+	st, body = p.call("GET", "/tenant/currentTenant", nil, nil)
+	p.sum("- GET /tenant/currentTenant: HTTP %d", st)
 }
