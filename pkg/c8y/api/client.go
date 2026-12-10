@@ -1334,16 +1334,33 @@ func captureMultipartFields(req *resty.Request) {
 		}
 
 		origReader := readerField.Interface().(io.Reader)
+		// A reader which can seek is put back where it was, so it can still be
+		// sent again on a retry (a reassembled reader cannot seek).
+		seeker, canSeek := origReader.(io.Seeker)
+		var startPos int64
+		if canSeek {
+			var err error
+			if startPos, err = seeker.Seek(0, io.SeekCurrent); err != nil {
+				canSeek = false
+			}
+		}
 		peek := make([]byte, multipartPreviewBytes)
 		n, _ := io.ReadFull(origReader, peek)
 		peek = peek[:n]
 		truncated := n == multipartPreviewBytes
 
-		// Reassemble: peek bytes + rest of original reader, so the full content
-		// still flows to the server unchanged.
-		reassembled := io.MultiReader(bytes.NewReader(peek), origReader)
-		settable := reflect.NewAt(readerField.Type(), unsafe.Pointer(readerField.UnsafeAddr())).Elem()
-		settable.Set(reflect.ValueOf(reassembled))
+		if canSeek {
+			if _, err := seeker.Seek(startPos, io.SeekStart); err != nil {
+				canSeek = false
+			}
+		}
+		if !canSeek {
+			// Reassemble: peek bytes + rest of original reader, so the full content
+			// still flows to the server unchanged.
+			reassembled := io.MultiReader(bytes.NewReader(peek), origReader)
+			settable := reflect.NewAt(readerField.Type(), unsafe.Pointer(readerField.UnsafeAddr())).Elem()
+			settable.Set(reflect.ValueOf(reassembled))
+		}
 
 		captures = append(captures, multipartPartCapture{
 			Name:        name,

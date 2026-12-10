@@ -330,12 +330,11 @@ func (s *Service) CreateBulk(ctx context.Context, opt CreateBulkOptions) op.Resu
 }
 
 // createBulkB builds the request of CreateBulk. A bulk registration is a
-// multipart request, which the HTTP client cannot send again. It closes the file of FilePath after the first
-// attempt and cannot rewind a form field or a reader without Seek, so a retry
-// would fail with a seek error instead of the error of the response. The two
-// builders below send the request once; a 429 or a 503 with Retry-After still
-// gives a Retryable result (design.md D8 of paging-and-composite-correctness,
-// implementation note).
+// multipart request, which the client-lifecycle spec sends once (before the
+// multipart retry fix, a retry failed with a seek error instead of the error
+// of the response). The two builders below send the request once; a 429 or a
+// 503 with Retry-After still gives a Retryable result (design.md D8 of
+// paging-and-composite-correctness, implementation note).
 func (s *Service) createBulkB(opt core.UploadFileOptions) *httpcore.TryRequest {
 	// The endpoint takes only the file, without the "object" metadata part
 	// that binary uploads carry.
