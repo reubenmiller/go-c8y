@@ -122,6 +122,9 @@ type rawResponse struct {
 	// attempts is the number of times the request was sent, the first attempt
 	// included (0 when it was not sent).
 	attempts int
+	// oneShot is true when a form data reader cannot be read again, so the
+	// request was sent once and cannot be sent again.
+	oneShot bool
 }
 
 func (r *rawResponse) statusCode() int {
@@ -225,12 +228,16 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 	}
 
 	// Handle multipart form data
+	var upload *httpcore.UploadState
 	if len(options.FormData) > 0 {
 		fields, err := multipartFields(options.FormData)
 		if err != nil {
 			return &rawResponse{err: fmt.Errorf("invalid form data: %w", err)}
 		}
 		req.SetMultipartFields(fields...)
+		// Make the parts safe to send again on a retry
+		upload = httpcore.PrepareUpload(req)
+		defer upload.Close()
 	}
 
 	// Override host if provided (use full URL with scheme)
@@ -264,7 +271,7 @@ func (c *Client) send(ctx context.Context, options RequestOptions) *rawResponse 
 	}
 	err = lastAttempt.Wrap(ctxRequest, err)
 
-	result := &rawResponse{err: core.WrapCircuitOpen(err), request: capture.Request()}
+	result := &rawResponse{err: core.WrapCircuitOpen(err), request: capture.Request(), oneShot: upload.IsOneShot()}
 	if !ctxhelpers.IsDryRun(ctxRequest) {
 		result.attempts = req.Attempt
 	}
@@ -396,7 +403,7 @@ func (c *Client) Request(ctx context.Context, options RequestOptions) op.Result[
 		result.Idempotent = true
 	}
 	if result.Err != nil {
-		result.Retryable = retryrule.Resendable(result.Err, result.Idempotent || raw.attempts == 0)
+		result.Retryable = !raw.oneShot && retryrule.Resendable(result.Err, result.Idempotent || raw.attempts == 0)
 	}
 	result = op.WithRequest(result, raw.request)
 	result = op.WithResponse(result, raw.body)

@@ -12,9 +12,30 @@ type ProgressFunc func(read, total int64)
 
 // NewProgressReader wraps r so that fn is called after each read with the
 // cumulative byte count. total is the expected size, or -1 when unknown. Close
-// closes r when it is an io.Closer.
+// closes r when it is an io.Closer. When r can seek, so can the result (a seek
+// to the start also restarts the count), so an upload which reports progress
+// can be sent again on a retry.
 func NewProgressReader(r io.Reader, total int64, fn ProgressFunc) io.ReadCloser {
-	return &progressReader{r: r, total: total, fn: fn}
+	p := &progressReader{r: r, total: total, fn: fn}
+	if rs, ok := r.(io.ReadSeeker); ok {
+		return &progressSeeker{progressReader: p, rs: rs}
+	}
+	return p
+}
+
+// progressSeeker is a progressReader of a reader which can seek.
+type progressSeeker struct {
+	*progressReader
+	rs io.ReadSeeker
+}
+
+// Seek seeks the wrapped reader. The count is the position, so it follows.
+func (p *progressSeeker) Seek(offset int64, whence int) (int64, error) {
+	pos, err := p.rs.Seek(offset, whence)
+	if err == nil {
+		p.read = pos
+	}
+	return pos, err
 }
 
 type progressReader struct {
