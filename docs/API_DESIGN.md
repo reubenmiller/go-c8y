@@ -752,7 +752,7 @@ The rule is written down in the SDK (`api.RetryOptions`), not inherited from the
 
 | Request | Retried on |
 |---|---|
-| GET, HEAD, OPTIONS, PUT, DELETE | a network error (not a TLS certificate error, too many redirects, an invalid URL scheme or header, or a canceled context), 429, 5xx except 501 |
+| GET, HEAD, OPTIONS, PUT, DELETE | a network error (not a TLS certificate error, too many redirects, an invalid URL scheme or header, or a canceled context; a refused connection and an unknown host only with an explicit `Count`), 429, 5xx except 501 |
 | POST, PATCH | 429, and 503 with a `Retry-After` header (the server says it did not process the request) |
 | POST, PATCH with `RetryOptions.RetryNonIdempotent` | the same as GET |
 | bulk requests (managed object bulk create and update, trusted certificates in bulk, measurements created as a list) | the same as a POST, also the bulk update (a PUT): 429, 503 with `Retry-After`, and every retryable status with `RetryNonIdempotent` |

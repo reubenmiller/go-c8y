@@ -155,7 +155,7 @@ func retryAfterWithinCap(t *testing.T, status int, retryAfter string, maxWait ti
 	client := retryOptionsClient(t, srv, &RetryOptions{Count: RetryNone})
 	res, err := client.httpClient.R().Get(srv.URL)
 	require.NoError(t, err)
-	return shouldRetry(res, nil, false, maxWait)
+	return shouldRetry(res, nil, false, true, maxWait)
 }
 
 func TestRetryOptions_RetryAfterMaxDefault(t *testing.T) {

@@ -51,6 +51,13 @@
 - With mock responses (`api.WithMockResponses`) a lookup takes the first match and asks for one item. The canned collection lists the same two objects for any name, so in strict mode every `name:` lookup of a mock test would fail. Found in review.
 - The error text is `ambiguous <resource> "<reference>": matches more than one (<ids>)` (`namelookup.AmbiguousFormat`), as D2 says. The default text of `core.NewAmbiguousError` would claim "2 matches" when more objects may match.
 
+### Implementation note (9e)
+
+- `shouldRetry` takes a new flag, `retryDial`, which the client sets from `RetryOptions.Count > 0`. `isDialRefused` (api/client_retry.go) tests `syscall.ECONNREFUSED`, `syscall.Errno(10061)` (`WSAECONNREFUSED`, because the Go constant differs on Windows) and a `*net.DNSError` with `IsNotFound`. A DNS timeout or a temporary DNS error is not "not found" and keeps the default retries.
+- A negative count (`RetryNone`) sends once anyway, so only the default count is changed.
+- `Result.Retryable` of a refused call is true without extra code: the existing network error rule already says so.
+- The test of an unknown host against `does-not-exist.invalid` asks the DNS server of the machine, so its time is not checked. A second test uses a dialer that reports the unknown host at once and checks one dial in less than 500 ms. The spec scenario of a refused connection names `WSAECONNREFUSED` too, because `errors.Is(err, syscall.ECONNREFUSED)` is false on Windows. Found in review.
+
 ## Risks / Trade-offs
 
 - [A strict lookup breaks code that relied on the first match] -> the error names the reference and both ids, `NameLookupFirstMatch` restores today's result per client or per call, and the CHANGELOG has a migration row.

@@ -7,8 +7,10 @@ import (
 	"errors"
 	"math"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"regexp"
+	"syscall"
 	"time"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -49,17 +51,22 @@ var idempotentMethods = map[string]struct{}{
 //     request, see core.BatchError) is never retried: some items may be
 //     written. Other batch requests follow the rule of a POST, also the bulk
 //     update of managed objects, which is a PUT (retryrule.BulkUpdate).
+//   - A refused connection and an unknown host are retried only with an
+//     explicit count (see isDialRefused).
 //   - A 429 or 503 whose Retry-After is longer than retryAfterMax (when it is
 //     not negative) is not retried: the response is the result.
-func shouldRetry(res *resty.Response, err error, nonIdempotent bool, retryAfterMax time.Duration) bool {
-	retry := retryRule(res, err, nonIdempotent, retryAfterMax)
+//
+// A refused connection and a host name that does not resolve are retried only
+// when retryDial is true (an explicit RetryOptions.Count above 0).
+func shouldRetry(res *resty.Response, err error, nonIdempotent, retryDial bool, retryAfterMax time.Duration) bool {
+	retry := retryRule(res, err, nonIdempotent, retryDial, retryAfterMax)
 	if retry {
 		recordLastAttempt(res, err)
 	}
 	return retry
 }
 
-func retryRule(res *resty.Response, err error, nonIdempotent bool, retryAfterMax time.Duration) bool {
+func retryRule(res *resty.Response, err error, nonIdempotent, retryDial bool, retryAfterMax time.Duration) bool {
 	if res == nil || res.Request == nil {
 		return false
 	}
@@ -76,6 +83,9 @@ func retryRule(res *resty.Response, err error, nonIdempotent bool, retryAfterMax
 	// No response: the request failed on the network.
 	if res.RawResponse == nil {
 		if err == nil || !idempotent {
+			return false
+		}
+		if !retryDial && isDialRefused(err) {
 			return false
 		}
 		return isRetryableNetworkError(res.Request.Context(), err)
@@ -126,6 +136,21 @@ func isRetryableNetworkError(ctx context.Context, err error) bool {
 	return !regexErrTooManyRedirects.MatchString(msg) &&
 		!regexErrScheme.MatchString(msg) &&
 		!regexErrInvalidHeader.MatchString(msg)
+}
+
+// wsaeconnrefused is WSAECONNREFUSED, the Windows value of a refused connection;
+// syscall.ECONNREFUSED is a different number there.
+const wsaeconnrefused = syscall.Errno(10061)
+
+// isDialRefused reports whether the connection was refused or the host name
+// does not resolve. Nothing was sent, but the error stays until the platform or
+// the name is there, so the default retry count does not wait for it.
+func isDialRefused(err error) bool {
+	if errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, wsaeconnrefused) {
+		return true
+	}
+	var dns *net.DNSError
+	return errors.As(err, &dns) && dns.IsNotFound
 }
 
 const (
