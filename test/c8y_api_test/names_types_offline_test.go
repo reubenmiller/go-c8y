@@ -144,7 +144,12 @@ func TestByName_TwoDevicesResolveToTheFirst(t *testing.T) {
 	first := fidelityDevice(t, client, "dev01")
 	_ = fidelityDevice(t, client, "dev01")
 
-	got := client.ManagedObjects.Get(ctx, managedobjects.ByName("dev01"), managedobjects.GetOptions{})
+	// the default mode fails (round 9, 9d); the first match is asked for
+	strict := client.ManagedObjects.Get(ctx, managedobjects.ByName("dev01"), managedobjects.GetOptions{})
+	require.Error(t, strict.Err)
+	assert.True(t, api.IsAmbiguous(strict.Err))
+
+	got := client.ManagedObjects.Get(api.WithNameLookup(ctx, api.NameLookupFirstMatch), managedobjects.ByName("dev01"), managedobjects.GetOptions{})
 	require.NoError(t, got.Err)
 	assert.False(t, api.IsAmbiguous(got.Err))
 	assert.Equal(t, first, got.Data.ID(), "the first match the platform lists")

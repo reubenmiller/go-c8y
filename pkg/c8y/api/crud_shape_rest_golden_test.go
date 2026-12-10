@@ -197,7 +197,7 @@ var restGolden = map[string][]string{
 		"PUT /application/applications/7 | ct=application/json | accept=application/json | {\"name\":\"n\",\"x\":1}\n",
 	},
 	"notification2.CreateRaw": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /notification2/subscriptions | ct=application/json | accept=application/json | {\"context\":\"mo\",\"source\":{\"id\":\"42\"},\"subscription\":\"s\"}\n",
 	},
 	"notification2.CreateRaw id": {
@@ -225,7 +225,7 @@ var restGolden = map[string][]string{
 		"POST /devicecontrol/newDeviceRequests | ct=application/vnd.com.nsn.cumulocity.newdevicerequest+json | accept=application/json | {\"groupId\":\"5\",\"id\":\"dev1\"}\n",
 	},
 	"registration.CreateRaw group name": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3Dhas%28c8y_IsDeviceGroup%29+and+%28name+eq+%27grp%27%29+%24orderby%3Dname&withChildren=false | ct= | accept= | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3Dhas%28c8y_IsDeviceGroup%29+and+%28name+eq+%27grp%27%29+%24orderby%3Dname&withChildren=false | ct= | accept= | ",
 		"POST /devicecontrol/newDeviceRequests | ct=application/vnd.com.nsn.cumulocity.newdevicerequest+json | accept=application/json | {\"groupId\":\"42\",\"id\":\"dev1\"}\n",
 	},
 	"registration.Delete": {
@@ -247,11 +247,11 @@ var restGolden = map[string][]string{
 		"GET /service/remoteaccess/devices/42/configurations/3 | ct= | accept=application/json | ",
 	},
 	"remoteaccess.Get name": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"GET /service/remoteaccess/devices/42/configurations/3 | ct= | accept=application/json | ",
 	},
 	"remoteaccess.Update": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"PUT /service/remoteaccess/devices/42/configurations/3 | ct=application/json | accept=application/json | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
 	},
 	"retentionrules.Create": {

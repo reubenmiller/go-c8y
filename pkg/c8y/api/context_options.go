@@ -133,6 +133,36 @@ func WithDryRunHandler(ctx context.Context, fn func(*http.Request)) context.Cont
 	return ctxhelpers.WithDryRunHandler(ctx, fn)
 }
 
+// NameLookup says what a "name:" or "query:" reference does when it matches
+// more than one object. See NameLookupStrict and NameLookupFirstMatch.
+//
+// It covers the references of managed objects and devices (also the device
+// reference of alarms, events, measurements, operations and the other services
+// which resolve a device), device groups, smart groups, agents, device
+// profiles, software items and versions, firmware items, versions and patches,
+// configurations, and the lookup of every GetOrCreate. User roles, remote
+// access configurations and trusted certificates keep their documented first
+// match; users, tenants, binaries and UI plugins always fail on an ambiguous
+// reference.
+type NameLookup = types.NameLookup
+
+const (
+	// NameLookupStrict fails a reference which matches more than one object
+	// with an error for which IsAmbiguous is true. It is the default.
+	NameLookupStrict = types.NameLookupStrict
+
+	// NameLookupFirstMatch takes the first match the platform returns (the
+	// oldest object for a name).
+	NameLookupFirstMatch = types.NameLookupFirstMatch
+)
+
+// WithNameLookup returns a context that sets the name lookup mode of the calls
+// made with it. It wins over ClientOptions.NameLookup. It does not change an
+// "ext:" reference or an id.
+func WithNameLookup(ctx context.Context, mode NameLookup) context.Context {
+	return ctxhelpers.WithNameLookup(ctx, mode)
+}
+
 // WithProcessingMode returns a context that sets the X-Cumulocity-Processing-Mode
 // header on every request made with it.
 func WithProcessingMode(ctx context.Context, mode types.ProcessingMode) context.Context {

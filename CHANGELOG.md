@@ -4,6 +4,23 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Strict name lookups
+
+Part 9d of the change `openspec/changes/lookups-and-fast-failure` (round 9). A `name:` reference took the first match and said nothing when a second object had the same name (live probe: two devices with one name, the older one came back three times out of three). The lookup now asks for two items in the same request and fails when it gets two.
+
+* **Breaking (behavior):** a `name:` or `query:` reference of the inventory fails with `*core.AmbiguousError` (`api.IsAmbiguous(err)`, and `api.IsLookupError(err)` where the resolver wraps it) when it matches more than one object. The error lists the ids of the first two matches. This applies to managed objects and devices (also the device reference of alarms, events, measurements and operations), device groups, smart groups, agents, device profiles, software items and versions, firmware items, versions and patches, configurations, and the lookup of every `GetOrCreate`. A `GetOrCreate` with an ambiguous reference creates nothing and leaves `Meta["found"]` unset. The lookup request has `pageSize=2` instead of `pageSize=1`. An `ext:` reference or an id is not affected. User roles, remote access configurations and trusted certificates keep their documented first match.
+* New: `api.NameLookup` with `api.NameLookupStrict` (the zero value, the default) and `api.NameLookupFirstMatch`. `ClientOptions.NameLookup` sets the mode of a client and `api.WithNameLookup(ctx, mode)` sets it for one call and wins over the client. With `NameLookupFirstMatch` the request (`pageSize=1`) and the result are the ones of before. A dry run applies the mode, because it reads references for real.
+* Docs: the godoc of `ByName`, `ByQuery` and `GetOrCreate`, the README, and `docs/TESTING.md` (a fake with two objects of one name).
+* The error text is `ambiguous <resource> "<reference>": matches more than one (<id1>, <id2>)`. It claims no count, because the lookup reads two items and more objects may match.
+* With mock responses (`api.WithMockResponses`) a lookup takes the first canned item and asks for one (`pageSize=1`), because the canned collection lists the same two objects for any name. The request goldens of the name lookups say `pageSize=2`. A lookup in the first-match mode takes the first item even when the server returns more than one (a server which ignores `pageSize`).
+* Tests: two devices with one name through `ManagedObjects.ResolveID`, `Devices.Get`, `Alarms.List` and `Devices.GetOrCreate`, in both modes, with the `pageSize` of the request checked; one match is one request; device groups, agents and software items; a dry run; mock responses.
+
+| Before | After |
+|---|---|
+| `name:dev01` with two matches returned the older device with no error | Fails with `api.IsAmbiguous(err)` true and both ids |
+| To keep the first match | `ClientOptions{NameLookup: api.NameLookupFirstMatch}`, or `api.WithNameLookup(ctx, api.NameLookupFirstMatch)` for one call |
+| Lookup request `pageSize=1` | `pageSize=2` (`pageSize=1` with `NameLookupFirstMatch`) |
+
 ### Fake server: realtime acknowledgement
 
 Part 9a of the change `openspec/changes/realtime-readiness` (round 9). The fake server (`internal/pkg/fakeserver`, `c8y-fakeserver`) answers a realtime subscribe like the platform. It is not a public API; the entries matter to the tests of this module and to go-c8y-cli.

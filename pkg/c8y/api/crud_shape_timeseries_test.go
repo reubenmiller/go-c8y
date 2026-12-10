@@ -188,14 +188,14 @@ func TestCRUDShape_TimeSeriesRequestsUnchanged(t *testing.T) {
 // (the receiving side of tsRequests is the same).
 var tsBefore = map[string][]string{
 	"alarms.Create map": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /alarm/alarms | ct=application/json | accept=application/json | {\"source\":{\"id\":\"42\"},\"type\":\"t\"}\n",
 	},
 	"alarms.Create raw": {
 		"POST /alarm/alarms | ct=application/json | accept=application/json | {\"zeta\":1,\"source\":{\"id\":\"5\"},\"deviceId\":\"5\",\"type\":\"t\",\"c8y_X\":{\"b\":[2,1],\"a\":1.50}}\n",
 	},
 	"alarms.Create typed": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /alarm/alarms | ct=application/json | accept=application/json | {\"c8y_X\":{\"a\":1},\"severity\":\"MAJOR\",\"source\":{\"id\":\"42\"},\"status\":\"ACTIVE\",\"text\":\"x\",\"time\":\"2024-01-02T03:04:05Z\",\"type\":\"t\"}",
 	},
 	"alarms.Get": {
@@ -232,7 +232,7 @@ var tsBefore = map[string][]string{
 		"PUT /inventory/binaries/7 | ct=application/octet-stream | accept=application/json | replaced",
 	},
 	"bulkoperations.Create": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3Dhas%28c8y_IsDeviceGroup%29+and+%28name+eq+%27dev01%27%29+%24orderby%3Dname&withChildren=false | ct= | accept= | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3Dhas%28c8y_IsDeviceGroup%29+and+%28name+eq+%27dev01%27%29+%24orderby%3Dname&withChildren=false | ct= | accept= | ",
 		"POST /devicecontrol/bulkoperations | ct=application/json | accept=application/json | {\"creationRamp\":1,\"groupId\":\"42\"}\n",
 	},
 	"bulkoperations.Delete": {
@@ -262,14 +262,14 @@ var tsBefore = map[string][]string{
 		"PUT /event/events/7/binaries | ct=application/octet-stream | accept=application/json | data",
 	},
 	"events.Create map": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /event/events | ct=application/json | accept=application/json | {\"source\":{\"id\":\"42\"},\"type\":\"t\"}\n",
 	},
 	"events.Create raw": {
 		"POST /event/events | ct=application/json | accept=application/json | {\"zeta\":1,\"source\":{\"id\":\"5\"},\"deviceId\":\"5\",\"type\":\"t\",\"c8y_X\":{\"b\":[2,1],\"a\":1.50}}\n",
 	},
 	"events.Create typed": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /event/events | ct=application/json | accept=application/json | {\"c8y_X\":{\"a\":1},\"source\":{\"id\":\"42\"},\"text\":\"x\",\"time\":\"2024-01-02T03:04:05Z\",\"type\":\"t\"}",
 	},
 	"events.Delete": {
@@ -282,14 +282,14 @@ var tsBefore = map[string][]string{
 		"PUT /event/events/7 | ct=application/json | accept=application/json | {\"zeta\":1,\"source\":{\"id\":\"5\"},\"deviceId\":\"5\",\"type\":\"t\",\"c8y_X\":{\"b\":[2,1],\"a\":1.50}}\n",
 	},
 	"measurements.Create map": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /measurement/measurements | ct=application/json | accept=application/json | {\"source\":{\"id\":\"42\"},\"type\":\"t\"}\n",
 	},
 	"measurements.Create raw": {
 		"POST /measurement/measurements | ct=application/json | accept=application/json | {\"zeta\":1,\"source\":{\"id\":\"5\"},\"deviceId\":\"5\",\"type\":\"t\",\"c8y_X\":{\"b\":[2,1],\"a\":1.50}}\n",
 	},
 	"measurements.Create typed": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /measurement/measurements | ct=application/json | accept=application/json | {\"c8y_T\":{\"T\":{\"value\":1.5}},\"source\":{\"id\":\"42\"},\"time\":\"2024-01-02T03:04:05Z\",\"type\":\"t\"}",
 	},
 	"measurements.Delete": {
@@ -299,23 +299,23 @@ var tsBefore = map[string][]string{
 		"GET /measurement/measurements/7 | ct= | accept=application/json | ",
 	},
 	"operations.Create map": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /devicecontrol/operations | ct=application/json | accept=application/json | {\"agentId\":\"42\",\"deviceId\":\"42\",\"status\":\"EXECUTING\"}\n",
 	},
 	"operations.Create raw": {
 		"POST /devicecontrol/operations | ct=application/json | accept=application/json | {\"zeta\":1,\"source\":{\"id\":\"5\"},\"deviceId\":\"5\",\"type\":\"t\",\"c8y_X\":{\"b\":[2,1],\"a\":1.50}}\n",
 	},
 	"operations.Create typed": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"POST /devicecontrol/operations | ct=application/json | accept=application/json | {\"c8y_Restart\":{},\"description\":\"d\",\"deviceId\":\"42\"}",
 	},
 	"operations.Get": {
 		"GET /devicecontrol/operations/7 | ct= | accept=application/json | ",
 	},
 	"operations.Update map": {
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
-		"GET /inventory/managedObjects?pageSize=1&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
+		"GET /inventory/managedObjects?pageSize=2&query=%24filter%3D%28name+eq+%27dev01%27%29+%24orderby%3Dname%2CcreationTime | ct= | accept=application/json | ",
 		"PUT /devicecontrol/operations/7 | ct=application/json | accept=application/json | {\"agentId\":\"42\",\"deviceId\":\"42\",\"status\":\"EXECUTING\"}\n",
 	},
 	"operations.Update raw": {
