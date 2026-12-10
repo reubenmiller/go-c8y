@@ -49,11 +49,12 @@
 
 - Routed before the authorization check, under `/_fake/`, `POST` only, answers 204 or 400 with a JSON error for a bad parameter:
   - `/_fake/realtime/drop`: `Realtime.DropConnections()`.
-  - `/_fake/realtime/rejectUpgrades?status=&count=`: `Realtime.FailUpgrades`.
+  - `/_fake/realtime/rejectUpgrades?status=&count=&message=`: `Realtime.FailUpgrades` with a message (the JSON body the fake sends today, with that `message`). The scenarios "Realtime first connect" and "The microservice helper creates the subscription again" of scoped-lists-and-connect-errors need a refusal with the message `Access Denied`.
   - `/_fake/notification2/drop[?subscription=]`: new `Notification2.DropConnections(subscription string)`; empty means every consumer. The socket is closed without a close frame (the client sees an abnormal close, as with a network drop).
   - `/_fake/notification2/rejectUpgrades?status=&count=&message=&format=html|json`: `Notification2.FailUpgrades` with a message and a body format.
   - `/_fake/notification2/failTokens?status=&count=`: `Notification2.FailTokens`.
 - `count` below 0 means every request, 0 clears, as the Go methods.
+- In process, the existing two-argument `FailUpgrades(status, count)` of both states keeps its JSON body (`injected upgrade failure`), so the existing tests do not change. A message and a body format are set with one more method of each state (the name is the implementer's choice), which the control endpoint calls.
 
 ### D6 Help text
 

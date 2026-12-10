@@ -8,7 +8,7 @@ A get-or-create (`managedobjects`, `devices`, `agents`, `devicegroups`, `devicep
 - **THEN** the result has `Status` `op.StatusCreated` and `Attempts` 1
 
 #### Scenario: Found by external id after a retry
-- **WHEN** the external id exists and the fake server answers the first GET of the found managed object with 503
+- **WHEN** the external id exists and the first GET of the found managed object gets 503 (the fake server has no fault for a REST GET, so a test transport in front of it answers once with 503 and then passes the request on)
 - **THEN** the result has `Status` `op.StatusOK` and `Attempts` 2
 
 #### Scenario: Dry-run create

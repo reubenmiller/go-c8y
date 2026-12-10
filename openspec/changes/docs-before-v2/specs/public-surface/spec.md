@@ -8,7 +8,7 @@ Until v2.0.0 is tagged, the README SHALL say how to depend on a commit of the `v
 - **THEN** the install section has `@<commit>`, `pseudo-version`, `GOTOOLCHAIN` and `1.27`
 
 ### Requirement: The docs state what a dry run, a retry count and a get-or-create do
-README.md SHALL say that a dry run sends no request except the lookups of references and of a `GetOrCreate`, that a list or `ListAll` yields nothing in a dry run, and that a dry-run create returns a value with `ID() == core.DryRunID`. The godoc of `RetryOptions.Count` SHALL say that any count above 0, 3 included, retries a refused connection. The godoc of every `GetOrCreate` SHALL name `op.StatusCreated` and `op.StatusOK`, say that `Meta["found"]` is a `bool`, and say that a dry-run create has the id `core.DryRunID`. The godoc of `identity.Service.Create` SHALL say that `IgnoreConflict` also accepts an external id bound to another managed object, and how to check it.
+README.md SHALL say that a dry run sends no request except the lookups of references and of a `GetOrCreate`, that a list or `ListAll` yields nothing in a dry run, and that a dry-run create returns a value with `ID() == core.DryRunID`. The godoc of `RetryOptions.Count` SHALL say that any count above 0, 3 included, retries a refused connection. The godoc of every `GetOrCreate` that sets `Meta["found"]` (the 12 of the inventory family and the repository services: managedobjects, devices, agents, devicegroups, deviceprofiles, smartgroups, configuration, firmware items, versions and patches, software items and versions) SHALL name `op.StatusCreated` and `op.StatusOK`, say that `Meta["found"]` is a `bool`, and say that a dry-run create has the id `core.DryRunID`. The godoc of `identity.Service.Create` SHALL say that `IgnoreConflict` also accepts an external id bound to another managed object, and how to check it.
 
 #### Scenario: Dry run in the README
 - **WHEN** the doc test reads README.md
@@ -19,7 +19,7 @@ README.md SHALL say that a dry run sends no request except the lookups of refere
 - **THEN** the iterator yields nothing and the fake server records no request, as the README says
 
 #### Scenario: GetOrCreate godoc
-- **WHEN** a test reads the doc comments of the 13 `GetOrCreate` methods with go/doc
+- **WHEN** a test reads the doc comments of these 12 `GetOrCreate` methods with go/doc
 - **THEN** each has `op.StatusCreated`, `core.DryRunID` and `Meta["found"]`
 
 ### Requirement: Series parameters are documented from the platform
@@ -30,7 +30,7 @@ The godoc of `measurements.ListSeriesOptions` SHALL say that `AggregationInterva
 - **THEN** it has `"1h"` and does not offer `"MINUTELY"` as a value
 
 #### Scenario: The example program
-- **WHEN** examples/measurement-series runs against the fake server with its default flags
+- **WHEN** examples/measurement-series runs against the fake server with `-source` set to a device for which the test stored values of the default series (`cgroup-mosquitto.memory` and `cgroup-mosquitto.percent-cpu`) in the last 20 days, and the other flags at their defaults (the default source `ext:c8y_Serial:rmi_demo_param` is not in the seed data)
 - **THEN** it prints at least one row of values
 
 ### Requirement: Notification 2.0 messages and subscriptions are documented

@@ -3,7 +3,7 @@ This change is third and last in round 10 (openspec/config.yaml). It has two SDK
 ## 10d. Docs, examples and recipes (SDK PR 10d, size M)
 
 - [ ] 10d.1 README "Before v2.0.0" install section (design.md D1); prepare-v2-release task 4.4 gets the sub-item "remove the section in the tag PR"
-- [ ] 10d.2 README dry-run sentence; `RetryOptions.Count`; every `GetOrCreate` godoc and `lookup.Family`; `Identity.Create` and `IgnoreConflict` (design.md D2). Source: the offline probe of round 10 on 105cd531
+- [ ] 10d.2 README dry-run sentence; `RetryOptions.Count`; the godoc of the 12 `GetOrCreate` methods that set `Meta["found"]`, `lookup.Family`, and a check of the other four; `Identity.Create` and `IgnoreConflict` (design.md D2). Source: the offline probe of round 10 on 105cd531
 - [ ] 10d.3 `ListSeriesOptions` godoc and the `ListSeries` answer shape; the flag help of examples/measurement-series (default `1h`, already valid) names the units (design.md D3). Source: the live probe of PR #324 and docs/c8y-oas.yml lines 16549-16596 and 25384-25411, cited in the PR body
 - [ ] 10d.4 Notification 2.0 field docs of `StreamData` and `Message`, `TypeFilter` and the own-writes note in the api/notification2 package doc (design.md D4, first part). Source: the parser (notification2.go:635-672) and the OAS lines 32300-32400
 - [ ] 10d.5 examples/device-agent re-lists on `StateConnected` after `StateReconnecting`; OBSERVABILITY.md: the rejected-subscription step, the Ctrl-C pattern, `Failed to send JSON message` in the list of records (design.md D5)
