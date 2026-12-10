@@ -64,7 +64,7 @@ High:
 
 Medium:
 
-- **The scope of `DeviceGroups.List` and `ListAll`** (before). With empty options they list every managed object, while the package doc says reads are scoped to `c8y_IsDeviceGroup`. Scope an empty query to groups or fix the doc; check the go-c8y-cli request against v2.59.0 first, and check agents, device profiles and smart groups the same way (tenant-migrator).
+- **The scope of `DeviceGroups.List` and `ListAll`** (before). With empty options they list every managed object, while the package doc says reads are scoped to `c8y_IsDeviceGroup`. Scope an empty query to groups or fix the doc. go-c8y-cli always sends a query with `has(c8y_IsDeviceGroup)` (pkg/cmd/devicegroups/list_list.go), so a default for an empty query keeps its v2.59.0 request. Check agents, device profiles and smart groups the same way (tenant-migrator).
 - **Install before the v2.0.0 tag** (before, docs; the tag fixes `@latest`). `go get .../pkg/c8y/api@latest` fails while there is no v2 tag; say how to pin a commit and that Go 1.27 may switch the toolchain (all four new apps).
 - **The README dry-run sentence** (before, docs). It says a dry run returns no data; since 9f a create returns a value with `ID() == core.DryRunID` (tenant-migrator).
 - **`ListSeriesOptions.AggregationInterval`** (before, docs). The godoc example "MINUTELY" is wrong (the OAS takes "1h", "300s"); say that it supersedes `AggregationType` with time series persistence (series-export).
