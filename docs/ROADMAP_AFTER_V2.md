@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z". Round 9 (2026-12-10: `realtime-readiness`, `lookups-and-fast-failure`, `types-docs-and-logs`) takes the items that kept those apps at 8 into v2.0.0, because the maintainer set the goal of 10/10 before v2.0.0; they are listed under "Pulled into v2.0.0 by round 9" below.
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z". Round 9 (2026-12-10: `realtime-readiness`, `lookups-and-fast-failure`, `types-docs-and-logs`) takes the items that kept those apps at 8 into v2.0.0, because the maintainer set the goal of 10/10 before v2.0.0; they are listed under "Pulled into v2.0.0 by round 9" below. Round 9 is done and archived (2026-12-10); its usability test (task 9z) found the items under "Round 9 usability test (9z)" below, each marked before or after v2.0.0.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -42,17 +42,42 @@ The maintainer answered Q4 of operations-and-streams with (a) on 2026-12-08, so 
 
 With (c) they would have come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer.
 
-## Pulled into v2.0.0 by round 9
+## Pulled into v2.0.0 by round 9 (done)
 
 The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes these items of the list above (and of the round 8 re-run) into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q5 (answered 2026-12-10, all (a)) are in the round 9 proposals:
 
 - [x] A realtime `SubscribeStream` that returns when the subscription is active and fails when it is rejected; the resubscribe after a reconnect is checked (realtime-readiness, PRs 9a to 9c; was "a ready signal for a realtime subscription", round 8, 8z).
-- [ ] A connection state callback on the realtime client (Q1), and one `stream.State` type that `api/notification2` re-exports (realtime-readiness, PR 9b; was "realtime state callback", round 8, and "the Notification 2.0 `State` values in `api/notification2`", round 8, 8z).
+- [x] A connection state callback on the realtime client (Q1), and one `stream.State` type that `api/notification2` re-exports (realtime-readiness, PR 9b; was "realtime state callback", round 8, and "the Notification 2.0 `State` values in `api/notification2`", round 8, 8z).
 - [x] Strict name lookups by default, with a first-match mode that go-c8y-cli sets (Q2; lookups-and-fast-failure, PR 9d, shipped; was "opt-in strict name lookups", round 8). Breaking, so it is no longer additive.
 - [x] A refused connection or an unknown host is not retried with the default retry count (Q4; lookups-and-fast-failure, PR 9e, shipped). Reopens the dropped round 7 item below.
-- [ ] Measurement values in the create options (Q3), items the pipeline never read reported with `ReportUnread`, the scope of `bygroupid` (direct children, from a live probe) in the docs and the fake, the partial outcome of `CreateMany`, and recipes for chunking and create-unless-open (types-docs-and-logs, PR 9f; were "the scope of `bygroupid`" and "docs: items `ForEach` never read, and the partial outcome", round 8, 8z).
-- [ ] Constant log messages with attributes, durations as text, and no Info record on a normal close or a dry run (types-docs-and-logs, PR 9g; was "small log fixes", round 8, 8z).
-- [ ] Task 9z: a fresh-eyes usability test with 3 to 5 new apps and the five old ones; the target is 9 or 10 for every app.
+- [x] Measurement values in the create options (Q3), items the pipeline never read reported with `ReportUnread`, the scope of `bygroupid` (direct children, from a live probe) in the docs and the fake, the partial outcome of `CreateMany`, and recipes for chunking and create-unless-open (types-docs-and-logs, PR 9f; were "the scope of `bygroupid`" and "docs: items `ForEach` never read, and the partial outcome", round 8, 8z).
+- [x] Constant log messages with attributes, durations as text, and no Info record on a normal close or a dry run (types-docs-and-logs, PR 9g; was "small log fixes", round 8, 8z).
+- [x] Task 9z: a fresh-eyes usability test with 3 to 5 new apps and the five old ones; the target is 9 or 10 for every app. Done 2026-12-10: four new apps (adjusted 8, 7, 7, 8) and the five old ones (9, 9, 9, 8, 8); the target is not met (see the next section and openspec prepare-v2-release task 4.4).
+
+## Round 9 usability test (9z)
+
+Task 9z (2026-12-10) checked every high and medium finding of four new apps, and the re-run of the five old ones, against origin/v2 and the fake server. These are confirmed and open. "Before" marks an item that should land before v2.0.0 (a later fix would be breaking, or the docs are wrong today); "after" marks one that is additive or test infrastructure and can ship in a v2 minor release.
+
+High:
+
+- **Fake server series values** (after; round 8 "fake server aggregates"). `/measurement/measurements/series` returns the series names but no values, keyed by series instead of by time, with the series key as the unit. A series export cannot be tested offline (series-export, measurement-etl).
+
+Medium:
+
+- **The scope of `DeviceGroups.List` and `ListAll`** (before). With empty options they list every managed object, while the package doc says reads are scoped to `c8y_IsDeviceGroup`. Scope an empty query to groups or fix the doc. go-c8y-cli always sends a query with `has(c8y_IsDeviceGroup)` (pkg/cmd/devicegroups/list_list.go), so a default for an empty query keeps its v2.59.0 request. Check agents, device profiles and smart groups the same way (tenant-migrator).
+- **Install before the v2.0.0 tag** (before, docs; the tag fixes `@latest`). `go get .../pkg/c8y/api@latest` fails while there is no v2 tag; say how to pin a commit and that Go 1.27 may switch the toolchain (all four new apps).
+- **The README dry-run sentence** (before, docs). It says a dry run returns no data; since 9f a create returns a value with `ID() == core.DryRunID` (tenant-migrator).
+- **`ListSeriesOptions.AggregationInterval`** (before, docs). The godoc example "MINUTELY" is wrong (the OAS takes "1h", "300s"); say that it supersedes `AggregationType` with time series persistence (series-export).
+- **Notification 2.0 message fields** (docs before, accessors after). `Identifier`, `Description`, `Action` and the payload per API have no doc; an accessor for the API and the source would help (n2-microservice).
+- **A Notification 2.0 subscription on a group** (before, docs, with a live check). What a `mo` subscription on a group delivers (not its child devices) and a recipe for a group (n2-microservice).
+- **Fake server Notification 2.0 and websocket fidelity** (after). The fake ignores `expiresInMinutes`, keeps the sockets of a deleted subscription open, and cannot drop websocket connections or reject a subscriber on demand (n2-microservice, device-agent).
+- Typed identity bodies with get-or-create (after, by decision; the item above, `typed-identity-bodies`) and typed series reads (after, by decision; the item above) are confirmed again (tenant-migrator, tenant-as-code, series-export, measurement-etl).
+
+Low:
+
+- **The first-connect rejection text of Notification 2.0** (before). When the microservice helper creates a rejected subscription again and connects a new client, the rejection says only `websocket: bad handshake`; the reconnect path names the status (left over from 9b).
+- **Doc fixes** (before): OBSERVABILITY.md says `examples/device-agent` follows the recipe in full, but it has no re-list after a reconnect; `Attempts` is 0 on a `GetOrCreate` result while the README says it counts the first attempt; `RetryOptions.Count` set to 3 retries a refused connection and the zero value does not (say it on the field); the `GetOrCreate` godoc should say that a dry-run create has the id `core.DryRunID`; README links to examples that are not in the module zip; the stale notification2-microservice example README; `op.StatusCreated` named without the package; how to tell a subgroup from a device in the child list recipe; what a dry run does to `ListAll`; the `Failed to send JSON message` Info record; `TypeFilter` for a service that writes the events it reads.
+- **Small changes** (after): `Agents.GetOrCreate` with `ext:`; `notification2.CreateOptions.Source` typed as a reference string; a typed accessor for `Meta["found"]`; Debug instead of Warn for a missing application.properties; a group tree walk or `DeviceGroups.ListMembers`; a create body from a managed object without the server-managed fields; an `Identity` ensure that fails when the id is bound to another object; `c8y-fakeserver -help` lists the seed data.
 
 ## Done in round 8 (before v2.0.0)
 

@@ -15,6 +15,20 @@
 - **WHEN** a caller sends `CreateManyOptions{Items: []measurements.CreateOptions{{Source: "1", Type: "t", Time: now, Values: vals}}}` in a dry run
 - **THEN** the collection item has the two fragments
 
+### Requirement: Child assignment takes a typed child id
+The `Assign` calls of childassets, childdevices and childadditions SHALL take the child id as a typed option and SHALL fail before the request when it is empty.
+
+#### Scenario: Typed id
+- **WHEN** a caller assigns a child with `AssignOptions{ChildID: "42"}`
+- **THEN** the request body is `{"managedObject":{"id":"42"}}`, and an empty `ChildID` fails without a request
+
+### Requirement: A dry-run create is obvious
+In a dry run, a create SHALL return a value whose id is `core.DryRunID`, and `Result.DryRun` SHALL be true.
+
+#### Scenario: Dry-run create
+- **WHEN** a caller creates a managed object with `api.WithDryRun(ctx, true)`
+- **THEN** `result.DryRun` is true and `result.Value.ID()` is `core.DryRunID`
+
 ## MODIFIED Requirements
 
 ### Requirement: The dry-run log line is short
@@ -38,17 +52,3 @@ The godoc of `List` and `ListAll` of `childassets`, `childdevices` and `childadd
 #### Scenario: Scope of the recipe
 - **WHEN** the live test `TestLive_ByGroupIDScope` builds group G with subgroup S, device d1 and addition addG, puts device d2 and addition addS in S and child device cd under d1, and lists `bygroupid(G)`, `bygroupid(S)` and `bygroupid(d1)`
 - **THEN** the results are {S, d1, addG}, {d2, addS} and {cd}, as the package doc says
-
-### Requirement: Child assignment takes a typed child id
-The `Assign` calls of childassets, childdevices and childadditions SHALL take the child id as a typed option and SHALL fail before the request when it is empty.
-
-#### Scenario: Typed id
-- **WHEN** a caller assigns a child with `AssignOptions{ChildID: "42"}`
-- **THEN** the request body is `{"managedObject":{"id":"42"}}`, and an empty `ChildID` fails without a request
-
-### Requirement: A dry-run create is obvious
-In a dry run, a create SHALL return a value whose id is `core.DryRunID`, and `Result.DryRun` SHALL be true.
-
-#### Scenario: Dry-run create
-- **WHEN** a caller creates a managed object with `api.WithDryRun(ctx, true)`
-- **THEN** `result.DryRun` is true and `result.Value.ID()` is `core.DryRunID`

@@ -57,12 +57,13 @@ context: |
   Open questions Q1 to Q5 were answered on 2026-12-09 ("Yes, use defaults": Q1 (b), Q2 (a), Q3 (a), Q4 (a), Q5 (a)); the answers are in docs/ROADMAP_AFTER_V2.md.
   Task 8z re-ran the five apps (scores 8, 8, 8, 8, 8 against the adjusted 6, 7, 6, 5, 6 of round 8; see prepare-v2-release task 4.4). Nothing in it blocked v2.0.0 as a bug, but the maintainer set the goal of 10/10 before v2.0.0 (2026-12-10), so round 9 takes the items that keep the apps at 8.
 
-  Round 9 (from 8/10 to 10/10, 2026-12-10), in this order:
+  Round 9 (from 8/10 to 10/10, 2026-12-10; done and archived 2026-12-10), in this order:
   1. realtime-readiness (breaking): realtime SubscribeStream returns when the subscription is active and fails when it is rejected, NewPatternStream returns an error, resubscribe after a reconnect is checked, a realtime state callback (Q1), one stream.State type re-exported from api/notification2, fake server subscribe delay and rejection. PRs 9a (fake), 9b (SDK + CLI: the CLI keeps a rejected channel silent) and 9c (SDK + CLI).
   2. lookups-and-fast-failure (breaking defaults): strict name lookups by default with a first-match mode that go-c8y-cli sets (Q2); with the default retry count, a refused connection or an unknown host is not retried (Q4). PRs 9d (SDK + CLI) and 9e (SDK, CLI check only). Independent of 1.
   3. types-docs-and-logs (breaking log output, lands last): measurement values in the options (Q3), unread items reported by the pipeline, bygroupid lists direct children (live probe; fake and docs), partial outcome, chunking and create-unless-open recipes, structured and quiet log records. PRs 9f (SDK, CLI check only) and 9g (SDK + CLI, after 9c), then 9z: a fresh-eyes usability test with new apps by new agents and a re-run of the old five.
   After v2.0.0, designed in round 9 and not scheduled: typed-identity-bodies (write types, Upsert and GetOrCreate for users and groups) and measurement-create-stream (Q5 says which items get a change).
-  Remaining before v2.0.0: round 9, then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
+  Task 9z (2026-12-10) re-ran the five old apps (9, 9, 9, 8, 8) and four new apps by new agents (adjusted 8, 7, 7, 8; see prepare-v2-release task 4.4). The 10/10 target is not met: one high finding (fake server series values) and nine medium ones remain, listed on docs/ROADMAP_AFTER_V2.md under "Round 9 usability test (9z)" with before and after v2.0.0 marks.
+  Remaining before v2.0.0: a round 10 for the 9z items marked "before v2.0.0" (scope is the maintainer's decision), then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:
