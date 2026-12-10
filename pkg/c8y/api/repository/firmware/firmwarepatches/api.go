@@ -369,7 +369,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 		return "", fmt.Errorf("failed to lookup patch: %w", listResult.Err)
 	}
 
-	if id, err := namelookup.First("firmware patch", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware patch", version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

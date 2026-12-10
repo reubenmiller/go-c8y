@@ -328,7 +328,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 	}
 
 	// Check if any items were found
-	if id, err := namelookup.First("firmware version", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware version", version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

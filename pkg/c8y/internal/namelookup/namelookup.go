@@ -23,19 +23,24 @@ func PageSize(ctx context.Context, def types.NameLookup) int {
 }
 
 // First returns the id of the first of the items of a lookup page, and the
-// ambiguity error of resource and reference when the page holds a second item.
-// It returns "" and no error when the page is empty. A page of one item (the
-// first-match mode) is never ambiguous.
-func First(resource, reference string, items iter.Seq[jsondoc.JSONDoc]) (string, error) {
+// ambiguity error of resource and reference when the page holds a second item
+// in the strict mode. It returns "" and no error when the page is empty. In the
+// first-match mode only the first item counts, so a server which ignores the
+// page size does not make the lookup ambiguous. def is the mode of the client.
+func First(ctx context.Context, def types.NameLookup, resource, reference string, items iter.Seq[jsondoc.JSONDoc]) (string, error) {
+	limit := PageSize(ctx, def)
 	var ids []string
 	for item := range items {
 		ids = append(ids, item.Get("id").String())
-		if len(ids) == 2 {
-			return "", core.NewAmbiguousError(resource, reference, ids, "")
+		if len(ids) == limit {
+			break
 		}
 	}
-	if len(ids) == 0 {
+	switch len(ids) {
+	case 0:
 		return "", nil
+	case 1:
+		return ids[0], nil
 	}
-	return ids[0], nil
+	return "", core.NewAmbiguousError(resource, reference, ids, "")
 }

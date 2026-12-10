@@ -113,7 +113,7 @@ func (s *Service) getOrCreateWithQuery(ctx context.Context, ref string, body any
 	if listResult.Err != nil {
 		return lookupFailed(ref, listResult)
 	}
-	if _, err := namelookup.First("managed object", ref, listResult.Data.Iter()); err != nil {
+	if _, err := namelookup.First(ctx, s.svc.NameLookup, "managed object", ref, listResult.Data.Iter()); err != nil {
 		listResult.Err = err
 		return lookupFailed(ref, listResult)
 	}

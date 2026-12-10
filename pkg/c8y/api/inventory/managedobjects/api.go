@@ -75,7 +75,7 @@ func newService(s *httpcore.Service) *Service {
 			return "", nil, result.Err
 		}
 
-		id, err := namelookup.First("managed object", name, result.Data.Iter())
+		id, err := namelookup.First(ctx, service.svc.NameLookup, "managed object", name, result.Data.Iter())
 		if err != nil {
 			return "", nil, err
 		}
@@ -104,7 +104,7 @@ func newService(s *httpcore.Service) *Service {
 			return "", nil, result.Err
 		}
 
-		id, err := namelookup.First("managed object", query, result.Data.Iter())
+		id, err := namelookup.First(ctx, service.svc.NameLookup, "managed object", query, result.Data.Iter())
 		if err != nil {
 			return "", nil, err
 		}

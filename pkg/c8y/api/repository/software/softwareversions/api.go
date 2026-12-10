@@ -344,7 +344,7 @@ func (r *resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, s
 	}
 
 	// Check if any items were found
-	if id, err := namelookup.First("software version", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "software version", version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

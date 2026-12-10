@@ -107,7 +107,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -125,7 +125,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -163,7 +163,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -181,7 +181,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -199,7 +199,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
+      "Query": "pageSize=2&query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -217,7 +217,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
+      "Query": "pageSize=2&query=$filter=type eq 'c8y_ConfigurationDump' and name eq 'x'",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -355,7 +355,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -373,7 +373,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -391,7 +391,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""
@@ -425,7 +425,7 @@
     {
       "Method": "GET",
       "Path": "/inventory/managedObjects",
-      "Query": "pageSize=1&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
+      "Query": "pageSize=2&query=$filter=(type eq 'c8y_ConfigurationDump') and (name eq 'my config') $orderby=name",
       "Accept": "",
       "Type": "",
       "Body": ""

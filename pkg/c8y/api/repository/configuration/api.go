@@ -468,7 +468,7 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, configuration
 		return "", fmt.Errorf("failed to lookup configuration: %w", listResult.Err)
 	}
 
-	if id, err := namelookup.First("configuration", name, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "configuration", name, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
@@ -500,7 +500,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 		return "", fmt.Errorf("failed to lookup configuration: %w", moResult.Err)
 	}
 
-	if id, err := namelookup.First("configuration", query, moResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "configuration", query, moResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

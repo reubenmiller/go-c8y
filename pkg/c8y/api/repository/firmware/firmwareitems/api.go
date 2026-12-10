@@ -434,7 +434,7 @@ func (r *resolver) resolveByName(ctx context.Context, name string) (string, erro
 		return "", fmt.Errorf("failed to lookup firmware: %w", listResult.Err)
 	}
 
-	if id, err := namelookup.First("firmware", name, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware", name, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
@@ -463,7 +463,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 		return "", fmt.Errorf("failed to lookup firmware: %w", moResult.Err)
 	}
 
-	if id, err := namelookup.First("firmware", query, moResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware", query, moResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

@@ -316,7 +316,7 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, softwareType 
 	}
 
 	// Check if any items were found
-	if id, err := namelookup.First("software", name, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "software", name, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
@@ -349,7 +349,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[st
 	}
 
 	// Check if any items were found
-	if id, err := namelookup.First("software", query, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "software", query, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

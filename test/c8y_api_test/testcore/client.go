@@ -106,7 +106,9 @@ func setupRecorder(t *testing.T) *fakeserver.RecordingTransport {
 func CreateTestClient(t *testing.T) *api.Client {
 	t.Setenv("C8Y_TOKEN", "")
 	setupFakeServer(t)
-	opts := api.ClientOptions{Retry: &api.RetryOptions{Count: 1}}
+	// The mock responses list two canned devices whatever the name, so the
+	// name lookups of these tests take the first match (the default is strict).
+	opts := api.ClientOptions{Retry: &api.RetryOptions{Count: 1}, NameLookup: api.NameLookupFirstMatch}
 	if rec := setupRecorder(t); rec != nil {
 		opts.Transport = rec
 	}
