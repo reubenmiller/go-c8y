@@ -63,6 +63,7 @@ Part 9g of the change `openspec/changes/types-docs-and-logs` (round 9).
 | `Retrying in 1s` (message) | message `Retrying`, attribute `retryIn` = `1s` |
 | `Establishing connection to wss://...` | message `Establishing connection`, attribute `url` |
 | `Subscribing to <name>` (Notification 2.0) | message `Subscribing`, attribute `subscription` |
+| `Proxying traffic to <remote> via <addr> for <client>` (remote access) | message `Proxying traffic`, attributes `remote`, `via`, `client` |
 | `"retryIn":1000000000` in a JSON log | `"retryIn":"1s"` |
 | `"wait"` and `"duration"` of the debug records as `slog.Duration` | duration text, for example `"wait":"20ms"` |
 | A close of a stream or client logged Info records | Debug records only |
