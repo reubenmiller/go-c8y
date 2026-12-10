@@ -103,6 +103,7 @@ func (l *stateLog) waitFor(t *testing.T, want ...State) {
 func newStateClient(t *testing.T, retry time.Duration) (*Client, *fakeserver.FakeServer, *stateLog, *recordLog) {
 	t.Helper()
 	srv := fakeserver.New(t)
+	baseline := goroutines.Count()
 	states := &stateLog{srv: srv}
 	logs := &recordLog{}
 	c, err := NewClient(nil, ClientOptions{
@@ -112,6 +113,9 @@ func newStateClient(t *testing.T, retry time.Duration) (*Client, *fakeserver.Fak
 	})
 	require.NoError(t, err)
 	c.retryInterval = retry
+	// The goroutine which delivers the last state may still run after Close:
+	// wait for it, so the next test starts from a clean baseline.
+	t.Cleanup(func() { goroutines.WaitForBaseline(t, baseline, 5*time.Second) })
 	t.Cleanup(func() { _ = c.Close() })
 	return c, srv, states, logs
 }
