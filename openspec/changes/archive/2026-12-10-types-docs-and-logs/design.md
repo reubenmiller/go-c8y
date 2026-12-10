@@ -85,6 +85,12 @@ Implementation note (9g): the Notification 2.0 `websocket error` record (the rea
 - D3: `TestInventoryQuery_ByGroupIDProbeTree` builds the tree of the live probe in the fake and checks the four sets of the spec.
 - D9: the example `examples/microservice/local-run` belongs to the root module (no go.mod), so `go test ./...` runs its test against the fake server.
 
+### Implementation note (9z)
+
+- 9z.2: four new apps in four of the five domains (a device agent, a series export, a tenant migration, a Notification 2.0 microservice); the CLI-like admin tool was not built. Each agent built with `-race` and ran its app against the fake.
+- 9z.5: high and medium findings remain, so a round 10 is needed. Its design is not part of the 9z PR: the findings are listed on docs/ROADMAP_AFTER_V2.md, each marked before or after v2.0.0, and the maintainer decides the scope.
+- 9b (EXTRA 2) is only partly met: a rejection during a reconnect names the status, but a rejection at the first connect of a new client (the microservice helper creates the subscription again and connects a new client) still reads `websocket: bad handshake`. It is on the roadmap list as a before-v2.0.0 item.
+
 ## Risks / Trade-offs
 
 - [A log consumer parses the old texts or the nanoseconds] -> the SDK never promised its log text; the CHANGELOG lists each changed record; the CLI keeps its output through its handler.
