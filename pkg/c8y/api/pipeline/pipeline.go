@@ -57,8 +57,24 @@ type Options struct {
 	//	    }
 	//	}
 	//
-	// Items that were not read from the source are not reported.
+	// Items that were not read from the source are not reported, unless
+	// ReportUnread is set.
 	OnSkipped func(item any)
+
+	// ReportUnread makes a run that stopped early (the context ended, or
+	// MaxErrors or ErrorThreshold stopped it) read the rest of the source
+	// without calling fn, pass each item it reads to OnSkipped and count it in
+	// Stats.Skipped. An error element of the source that is read then does not
+	// count as a failure. After the run, Completed + Failed + Skipped covers
+	// every item of the source, so the caller needs no diff of its own to learn
+	// which items were not done.
+	//
+	// The default is false: the pipeline reads nothing from the source after the
+	// run stopped. A lazy source, such as the iterator of a ListAll, would keep
+	// sending requests, at least until its context ends. Use ReportUnread with a
+	// source that is cheap to read to the end: [FromSlice], [Values] of a slice
+	// or [FromChannel] of a channel that is closed.
+	ReportUnread bool
 }
 
 func (o Options) workers() int {
@@ -114,7 +130,8 @@ type Stats struct {
 // item from the source. Items already running finish, and their results go to
 // OnError and Stats. Items read but not started go to Options.OnSkipped and are
 // counted in Stats.Skipped; this includes an item that the source was already
-// producing when the context ended. OnProgress is called once more after the
+// producing when the context ended. With Options.ReportUnread the items not
+// read yet are reported too. OnProgress is called once more after the
 // last item with the final Stats.
 //
 // Use Stats.LastError in OnProgress callback to see individual errors as they occur.
@@ -637,15 +654,21 @@ func execute[T, R any](
 	// Feed items to workers (in a goroutine so we can collect results concurrently)
 	go func() {
 		defer close(work)
+		// stopped is set when the run ended before the source did. With
+		// ReportUnread the feeder then reads on and reports the rest.
+		stopped := false
 		for item, err := range items {
 			// The context ended while the source produced this element: stop.
-			if ctx.Err() != nil {
+			if stopped || ctx.Err() != nil {
+				stopped = true
+				cut.Store(true)
 				if err == nil {
 					skip(item)
-				} else {
-					cut.Store(true)
 				}
-				return
+				if !opts.ReportUnread {
+					return
+				}
+				continue
 			}
 
 			// If the sequence itself has an error, report it as a failure
@@ -660,8 +683,11 @@ func execute[T, R any](
 			select {
 			case work <- workItem{item: item}:
 			case <-ctx.Done():
+				stopped = true
 				skip(item)
-				return
+				if !opts.ReportUnread {
+					return
+				}
 			}
 		}
 	}()

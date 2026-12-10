@@ -4,6 +4,28 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Types, pipeline, bygroupid and recipes
+
+Part 9f of the change `openspec/changes/types-docs-and-logs` (round 9).
+
+* **Breaking:** `measurements.CreateOptions` has `Values []model.MeasurementFragment`. A slice of values goes in as it is, for `Create` and for each item of `CreateMany`. The values are merged after `Fragments`, so a value wins over a fragment with the same key. `Fragments` stays for other fragments.
+* **Breaking:** the `Assign` of `childassets`, `childdevices` and `childadditions` takes the child id as `AssignOptions.ChildID` (a string) instead of an untyped `Body`. An empty `ChildID` fails before the request (`errors.Is(err, core.ErrEmptyID)`). The request is the same: `{"managedObject":{"id":"<id>"}}`. The other forms of `Body` are gone: a list of ids (assign each child with its own call), and a reference or a managed object as a map (use `ChildID`). `repository` and `managedobjects` call it with the typed id.
+* **Breaking (behavior):** a create in a dry run (a POST which builds a value) returns a value whose id is `core.DryRunID` (`"dry-run"`), with the fields of the request body copied in, instead of a zero value without an id. `Result.DryRun` is true as before and no request is sent. The id is a placeholder: do not use it in a later call. Other calls keep the zero value.
+* New: `pipeline.Options.ReportUnread`. With it, a run that stopped early (the context ended, or `MaxErrors` or `ErrorThreshold` stopped it) reads the rest of the source without calling `fn`, passes each item to `OnSkipped` and counts it in `Stats.Skipped`. Default false: a lazy source would keep sending requests. Use it with `FromSlice`, `Values` of a slice or `FromChannel` of a closed channel.
+* Fake server: `bygroupid(<id>)` returns the direct children of `<id>` (child assets, child additions and child devices), not the subtree, as the platform does (live probe, run 48430149920). The subtree of `withSourceAssets` of alarms is unchanged.
+* Docs: the scope of `bygroupid` in the `childassets`, `childdevices` and `childadditions` package docs; the outcomes of `CreateMany` including `BatchAppliedPartial` with its marker; the chunking recipe of the measurements package doc; the create-unless-open recipe of the operations package doc; `docs/MICROSERVICE_LOCAL.md` and the `pkg/microservice` doc on running a microservice locally, with the runnable example `examples/microservice/local-run`.
+* Tests: `Values` and `Fragments` on the same key, `CreateMany` items with `Values`, `ReportUnread` over a slice (canceled during the third call, 9 items reported, with `-race`), the default which reads nothing after the cancel, the error limit, the fake `bygroupid` tree of the probe, `Assign` with a typed and an empty id, dry-run creates of a managed object, an alarm and a measurement, the local microservice example against the fake server, and the live test `TestLive_ByGroupIDScope`.
+
+| Before | After |
+|---|---|
+| `Fragments: []model.Fragment{model.MeasurementValue(...)}` or a conversion of a `[]model.MeasurementFragment` | `Values: values` |
+| `childassets.AssignOptions{Body: id}` (also `childdevices`, `childadditions`) | `AssignOptions{ChildID: id}` |
+| `AssignOptions{Body: []string{a, b}}` | one `Assign` per child |
+| `AssignOptions{Body: map[string]any{"managedObject": ...}}` | `AssignOptions{ChildID: id}` |
+| A dry-run `Create` returned a zero value (`ID() == ""`) | A value with `ID() == core.DryRunID` and the body fields |
+| `pipeline` never reported the items it did not read | `Options{ReportUnread: true}` with a slice source |
+| The fake `bygroupid(G)` returned the subtree | The direct children, as the platform |
+
 ### Time series keyset order
 
 Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round 8). It fixes `ListAll` of measurements and operations with the default (keyset) strategy, which returned too few distinct items (5 of 23 measurements and 5 of 12 operations at page size 5 on the platform). The platform honors `revert` only for a range query (`dateFrom` or `dateTo` set). In a range query it sorts measurements and operations oldest first with `revert=false` and newest first with `revert=true`, events the other way round. Without a range, a collection comes in its default order (measurements and events newest first, operations oldest first) whatever `revert` says. Alarms are always newest first. `ListAll` assumed the events order for all of them.

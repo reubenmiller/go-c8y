@@ -154,7 +154,7 @@ func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOpti
 // addition. When that fails it either records the error in the meta of the
 // result or, with FailOnChildAdditionError, removes what was created.
 func (s *Service) linkBinary(execCtx context.Context, opt CreateWithBinaryOptions, createResult op.Result[jsonmodels.ManagedObject], binaryID string) op.Result[jsonmodels.ManagedObject] {
-	additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{Body: binaryID}).IgnoreConflict()
+	additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
 	switch {
 	case additionResult.Err == nil:
 		createResult.Meta["binaryID"] = binaryID

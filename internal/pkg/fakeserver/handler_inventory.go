@@ -527,24 +527,16 @@ func (fs *FakeServer) applyCQLFilter(items []json.RawMessage, query string) []js
 	return filterCQL(fs.groupMembers, items, query)
 }
 
-// groupMembers returns the ids of all objects below the managed object id in
-// the hierarchy (child devices, child assets and child additions, including
-// the children of the children).
+// groupMembers returns the ids of the direct children of the managed object id
+// in the hierarchy: its child devices, child assets and child additions, and
+// not their children. The platform's bygroupid(<id>) lists one level.
 func (fs *FakeServer) groupMembers(id string) map[string]bool {
 	fs.ManagedObjects.mu.RLock()
 	defer fs.ManagedObjects.mu.RUnlock()
 	members := map[string]bool{}
-	queue := []string{id}
-	for len(queue) > 0 {
-		parent := queue[0]
-		queue = queue[1:]
-		for _, relMap := range []map[string][]string{fs.ChildDevices, fs.ChildAssets, fs.ChildAdditions} {
-			for _, child := range relMap[parent] {
-				if !members[child] {
-					members[child] = true
-					queue = append(queue, child)
-				}
-			}
+	for _, relMap := range []map[string][]string{fs.ChildDevices, fs.ChildAssets, fs.ChildAdditions} {
+		for _, child := range relMap[id] {
+			members[child] = true
 		}
 	}
 	return members
@@ -601,7 +593,7 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 		return filtered
 	}
 
-	// Handle "bygroupid(id)": the objects below the group in the hierarchy
+	// Handle "bygroupid(id)": the direct children of the object
 	if len(query) > 11 && strings.EqualFold(query[:10], "bygroupid(") && parensCloseAtEnd(query[9:]) {
 		var below map[string]bool
 		if members != nil {

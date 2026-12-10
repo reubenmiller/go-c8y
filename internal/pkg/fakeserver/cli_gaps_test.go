@@ -187,11 +187,15 @@ func TestInventoryQuery_ByGroupIDAndNot(t *testing.T) {
 		return true
 	}
 
-	if got := list("$filter=bygroupid(" + group + ")"); !sameSet(got, inGroup, nested, addition) {
-		t.Errorf("bygroupid(group) = %v, want %v", got, []string{inGroup, nested, addition})
+	// bygroupid lists the direct children only, as the platform does
+	if got := list("$filter=bygroupid(" + group + ")"); !sameSet(got, inGroup, addition) {
+		t.Errorf("bygroupid(group) = %v, want %v", got, []string{inGroup, addition})
 	}
-	if got := list("$filter=bygroupid(" + group + ") and has(c8y_IsDevice)"); !sameSet(got, inGroup, nested) {
-		t.Errorf("bygroupid and has = %v", got)
+	if got := list("$filter=bygroupid(" + inGroup + ")"); !sameSet(got, nested) {
+		t.Errorf("bygroupid(in-group) = %v, want [%s]", got, nested)
+	}
+	if got := list("$filter=bygroupid(" + group + ") and has(c8y_IsDevice)"); !sameSet(got, inGroup) {
+		t.Errorf("bygroupid and has = %v, want [%s]", got, inGroup)
 	}
 	if got := list("$filter=(bygroupid(" + group + ") and not(has(c8y_IsDevice)))"); !sameSet(got, addition) {
 		t.Errorf("bygroupid and not(has) = %v, want [%s]", got, addition)

@@ -9,6 +9,7 @@ import (
 
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -56,7 +57,8 @@ func newRecordingClient(t *testing.T, reply func(r *http.Request) (int, string))
 }
 
 // A dry run is pure (rule: result-semantics): nothing is sent, the result is
-// Skipped with a zero Data, DryRun is true and Request holds the request.
+// Skipped, DryRun is true and Request holds the request. The value of a create
+// has the placeholder id core.DryRunID, not an id of the platform.
 func TestDryRunIsPure(t *testing.T) {
 	client, srv := newRecordingClient(t, func(*http.Request) (int, string) {
 		return http.StatusOK, `{"id":"real"}`
@@ -66,7 +68,7 @@ func TestDryRunIsPure(t *testing.T) {
 	created := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": "dev01"}})
 	require.NoError(t, created.Err)
 	assert.Equal(t, op.StatusSkipped, created.Status)
-	assert.Empty(t, created.Data.ID())
+	assert.Equal(t, core.DryRunID, created.Data.ID())
 	assert.True(t, created.DryRun)
 	require.NotNil(t, created.Request)
 	assert.Equal(t, http.MethodPost, created.Request.Method)

@@ -35,9 +35,11 @@ import (
 // WithDryRun returns a context with dry run enabled.
 //
 // A dry run is pure: the request is prepared and reported, but not sent. The
-// result has Status == op.StatusSkipped, DryRun == true, the zero value as
-// Data and the request in Request. To get canned data back instead, also set
-// WithMockResponses.
+// result has Status == op.StatusSkipped, DryRun == true and the request in
+// Request. The value of a create is built from the request body and has the
+// placeholder id [core.DryRunID] ("dry-run"): it names no object, so do not
+// use it in a later call. The data of any other call is the zero value. To get
+// canned data back instead, also set WithMockResponses.
 //
 // A dry run sends no request which changes data, but it does send the GET
 // requests which look up a reference (name:, ext:, query: and the scoped

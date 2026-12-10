@@ -992,3 +992,95 @@ func TestCancelContract(t *testing.T) {
 		}
 	}
 }
+
+// runCanceled runs 12 items with one worker and cancels during the third call.
+func runCanceled(t *testing.T, reportUnread bool, src iter.Seq2[int, error]) (calls int64, skipped []int, final Stats) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var n atomic.Int64
+	var mu sync.Mutex
+	err := ForEach(ctx, src, Options{
+		Workers:      1,
+		ReportUnread: reportUnread,
+		OnProgress:   func(s Stats) { mu.Lock(); final = s; mu.Unlock() },
+		OnSkipped: func(item any) {
+			mu.Lock()
+			skipped = append(skipped, item.(int))
+			mu.Unlock()
+		},
+	}, func(_ context.Context, _ int) error {
+		if n.Add(1) == 3 {
+			cancel()
+		}
+		return nil
+	})
+	require.ErrorIs(t, err, context.Canceled)
+	mu.Lock()
+	defer mu.Unlock()
+	return n.Load(), slices.Clone(skipped), final
+}
+
+func TestForEachReportUnreadSlice(t *testing.T) {
+	items := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	calls, skipped, final := runCanceled(t, true, FromSlice(items))
+	assert.Equal(t, int64(3), calls)
+	slices.Sort(skipped)
+	assert.Equal(t, items[3:], skipped, "every item that fn did not get is reported")
+	assert.Equal(t, 9, final.Skipped)
+	assert.Equal(t, 12, final.Completed+final.Skipped, "Completed counts the failed items too")
+}
+
+func TestForEachReportUnreadDefaultReadsNoMore(t *testing.T) {
+	var read atomic.Int64
+	src := func(yield func(int, error) bool) {
+		for i := 1; i <= 12; i++ {
+			read.Add(1)
+			if !yield(i, nil) {
+				return
+			}
+		}
+	}
+	calls, skipped, final := runCanceled(t, false, src)
+	assert.Equal(t, int64(3), calls)
+	assert.Less(t, len(skipped), 9, "only items read but not started are reported")
+	assert.Equal(t, len(skipped), final.Skipped)
+	assert.Less(t, read.Load(), int64(12), "the source is not read after the cancel")
+}
+
+func TestForEachReportUnreadErrorLimit(t *testing.T) {
+	var mu sync.Mutex
+	var seen []int
+	var skipped []int
+	var final Stats
+	src := func(yield func(int, error) bool) {
+		for i := 1; i <= 10; i++ {
+			if !yield(i, nil) {
+				return
+			}
+		}
+		// an error element after the stop is not a failure
+		yield(0, errors.New("source error"))
+	}
+	err := ForEach(context.Background(), src, Options{
+		Workers:      1,
+		MaxErrors:    1,
+		ReportUnread: true,
+		OnProgress:   func(s Stats) { mu.Lock(); final = s; mu.Unlock() },
+		OnSkipped:    func(item any) { mu.Lock(); skipped = append(skipped, item.(int)); mu.Unlock() },
+	}, func(_ context.Context, item int) error {
+		mu.Lock()
+		seen = append(seen, item)
+		mu.Unlock()
+		return errors.New("fail")
+	})
+	var ae *AbortError
+	require.ErrorAs(t, err, &ae)
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, []int{1}, seen)
+	assert.Equal(t, 1, final.Failed)
+	assert.Equal(t, 9, len(skipped))
+	slices.Sort(skipped)
+	assert.Equal(t, []int{2, 3, 4, 5, 6, 7, 8, 9, 10}, skipped)
+}

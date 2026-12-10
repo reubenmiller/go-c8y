@@ -2,7 +2,9 @@ package httpcore
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"maps"
 	"net/http"
 
@@ -10,6 +12,8 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/retryrule"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 	"resty.dev/v3"
 )
 
@@ -189,4 +193,38 @@ func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *T
 		result.Retryable = !req.upload.IsOneShot() && retryrule.Resendable(result.Err, result.Idempotent || req.attempts == 0)
 	}
 	return result
+}
+
+// dryRunCreateBody returns the document of the value that a create returns in
+// a dry run: the request body, when it is a JSON object, with the id
+// core.DryRunID. It is nil for a request that is not a create (not a POST), so
+// the value of such a request stays the zero value.
+func dryRunCreateBody(req *TryRequest) []byte {
+	if req == nil || req.Request == nil || req.Request.Method != http.MethodPost {
+		return nil
+	}
+	var raw []byte
+	switch b := req.Request.Body.(type) {
+	case nil:
+	case []byte:
+		raw = b
+	case json.RawMessage:
+		raw = b
+	case string:
+		raw = []byte(b)
+	case io.Reader:
+		// a stream is not read: the value holds the id only
+	default:
+		if marshaled, err := json.Marshal(b); err == nil {
+			raw = marshaled
+		}
+	}
+	if !gjson.ValidBytes(raw) || !gjson.ParseBytes(raw).IsObject() {
+		raw = []byte("{}")
+	}
+	doc, err := sjson.SetBytes(raw, "id", core.DryRunID)
+	if err != nil {
+		return nil
+	}
+	return doc
 }

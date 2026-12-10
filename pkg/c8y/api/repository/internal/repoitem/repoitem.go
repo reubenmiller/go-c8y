@@ -246,7 +246,7 @@ func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID 
 	if moID == "" || binaryID == "" {
 		return
 	}
-	_ = mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{Body: binaryID})
+	_ = mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{ChildID: binaryID})
 }
 
 // BinaryID returns the id of the binary which a url of the inventory binaries
