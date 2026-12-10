@@ -44,6 +44,11 @@
 - The doc of `RetryOptions.Count` and the README retry table say: the default does not retry a refused connection or an unknown host; set a count to retry them, for example while a local platform starts.
 - Alternative not taken (Q4 was answered (a) on 2026-12-10): with (b), D3 drops the explicit-count exception (the CLI with `--retries` then fails at once, a new BREAKING_CHANGE_CANDIDATES.md entry); with (c), a refused dial is retried with a fixed 250 ms wait, at most 3 times, whatever the count; with (d), only the docs change.
 
+### Implementation note (9d)
+
+- `api.NameLookup` is an alias of `types.NameLookup` (package `api/types`), so `internal/contexthelpers` can hold the context value without importing `api`. The shared page size and the second-match check are in the small package `internal/namelookup`, because `internal/lookup` imports `inventory/managedobjects` and a cycle would result. `lookup.Scoped` has a new field `NameLookup` (the client default) and its `First` takes the page size.
+- A `GetOrCreate` of a family (devices, agents, repository items) resolves its `name:` reference through the same resolvers, so it needs no code of its own; `managedobjects.GetOrCreate` has its own lookup and uses the same helper.
+
 ## Risks / Trade-offs
 
 - [A strict lookup breaks code that relied on the first match] -> the error names the reference and both ids, `NameLookupFirstMatch` restores today's result per client or per call, and the CHANGELOG has a migration row.

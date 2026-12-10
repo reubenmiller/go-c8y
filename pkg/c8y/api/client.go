@@ -384,6 +384,14 @@ type ClientOptions struct {
 	// mTLS connections (e.g. POST /devicecontrol/deviceAccessToken).
 	MTLSPort string
 
+	// NameLookup sets what a "name:" or "query:" reference of the inventory (a
+	// managed object, a device, a device group, an agent, a software item, ...)
+	// does when it matches more than one object. The zero value,
+	// NameLookupStrict, fails with an error for which IsAmbiguous is true.
+	// NameLookupFirstMatch takes the first match the platform returns. Use
+	// WithNameLookup to set it for one call.
+	NameLookup NameLookup
+
 	// ContextTokenExchange enables exchanging per-request basic credentials
 	// (api.WithAuth / api.WithServiceUser) for OAI-Secure bearer tokens, cached
 	// per tenant/user. See Client.SetContextTokenExchange for details.
@@ -950,6 +958,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	c.contextCertificateSource = opts.ContextCertificateSource
 	c.common.Client = rclient
 	c.common.MTLSPort = opts.MTLSPort
+	c.common.NameLookup = opts.NameLookup
 	c.common.Logger = opts.Logger
 	c.common.CertChainHeader = buildCertChainHeader(opts.Auth)
 	c.common.Realtime = c.Realtime

@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -360,7 +361,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 		Version:           version,
 		DependencyVersion: dependency,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -368,9 +369,8 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 		return "", fmt.Errorf("failed to lookup patch: %w", listResult.Err)
 	}
 
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewFirmwarePatch(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First("firmware patch", version, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	if dependency != "" {

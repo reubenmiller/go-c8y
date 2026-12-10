@@ -19,6 +19,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -62,7 +63,7 @@ func newService(s *httpcore.Service) *Service {
 
 	service.lookupByName = func(ctx context.Context, name string) (string, map[string]any, error) {
 		opts := ListOptions{}
-		opts.PageSize = 1
+		opts.PageSize = namelookup.PageSize(ctx, service.svc.NameLookup)
 		opts.Query = model.NewInventoryQuery().
 			AddFilterEqStr("name", name).
 			AddOrderBy("name").
@@ -74,12 +75,20 @@ func newService(s *httpcore.Service) *Service {
 			return "", nil, result.Err
 		}
 
-		for item := range op.Seq(result) {
-			return item.ID(), map[string]any{
-				"id":    item.ID(),
-				"name":  item.Name(),
-				"owner": item.Owner(),
-			}, nil
+		id, err := namelookup.First("managed object", name, result.Data.Iter())
+		if err != nil {
+			return "", nil, err
+		}
+		if id != "" {
+			// The first item of the page, for the name and the owner.
+			for item := range result.Data.Iter() {
+				obj := jsonmodels.NewManagedObject(item.Bytes())
+				return id, map[string]any{
+					"id":    obj.ID(),
+					"name":  obj.Name(),
+					"owner": obj.Owner(),
+				}, nil
+			}
 		}
 
 		return "", nil, core.NewNameNotFoundError("managed object", name, "managed object not found with name: %s", name)
@@ -87,7 +96,7 @@ func newService(s *httpcore.Service) *Service {
 
 	service.lookupByQuery = func(ctx context.Context, query string) (string, map[string]any, error) {
 		opts := ListOptions{}
-		opts.PageSize = 1
+		opts.PageSize = namelookup.PageSize(ctx, service.svc.NameLookup)
 		opts.Query = query
 
 		result := service.List(ctx, opts)
@@ -95,9 +104,12 @@ func newService(s *httpcore.Service) *Service {
 			return "", nil, result.Err
 		}
 
-		for item := range result.Data.Iter() {
-			obj := jsonmodels.NewManagedObject(item.Bytes())
-			return obj.ID(), map[string]any{"query": query}, nil
+		id, err := namelookup.First("managed object", query, result.Data.Iter())
+		if err != nil {
+			return "", nil, err
+		}
+		if id != "" {
+			return id, map[string]any{"query": query}, nil
 		}
 
 		return "", nil, core.ErrNotFound("managed object not found with query: %s", query)

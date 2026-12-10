@@ -12,6 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -41,6 +42,10 @@ const defaultExternalIDType = "c8y_Serial"
 //     the managed object.
 //
 // opt is what Create would send.
+//
+// A "name:" or "query:" reference which matches more than one managed object
+// fails with an error for which api.IsAmbiguous is true and creates nothing,
+// unless the lookup mode is api.NameLookupFirstMatch (see api.NameLookup).
 //
 // Only a not found result creates: a reference which matches nothing, or an
 // identity or managed object which answers 404. Any other lookup error (401,
@@ -101,11 +106,15 @@ func lookupFailed[T any](ref string, r op.Result[T]) op.Result[T] {
 // the create is not.
 func (s *Service) getOrCreateWithQuery(ctx context.Context, ref string, body any, query string) op.Result[jsonmodels.ManagedObject] {
 	searchOpts := ListOptions{}
-	searchOpts.PageSize = 1
+	searchOpts.PageSize = namelookup.PageSize(ctx, s.svc.NameLookup)
 	searchOpts.Query = query
 
 	listResult := s.List(ctxhelpers.ResolutionContext(ctx), searchOpts)
 	if listResult.Err != nil {
+		return lookupFailed(ref, listResult)
+	}
+	if _, err := namelookup.First("managed object", ref, listResult.Data.Iter()); err != nil {
+		listResult.Err = err
 		return lookupFailed(ref, listResult)
 	}
 	for item := range listResult.Data.Iter() {

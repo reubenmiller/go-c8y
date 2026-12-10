@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -334,7 +335,7 @@ func (r *resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, s
 		SoftwareID: softwareID,
 		Version:    version,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -343,9 +344,8 @@ func (r *resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, s
 	}
 
 	// Check if any items were found
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewSoftwareVersion(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First("software version", version, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	return "", core.ErrNotFound("version not found: software=%s, version=%s", softwareID, version)

@@ -13,6 +13,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -184,6 +185,9 @@ func ByID(id string) string {
 // Examples:
 //   - ByName("MySoftware") -> "name:MySoftware"
 //   - ByName("MySoftware", "application") -> "name:MySoftware:application"
+//
+// By default (api.NameLookupStrict) a name which matches more than one software item fails with an
+// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByName(name string, softwareType ...string) string {
 	if len(softwareType) > 0 && softwareType[0] != "" {
 		return "name:" + name + ":" + softwareType[0]
@@ -191,7 +195,10 @@ func ByName(name string, softwareType ...string) string {
 	return "name:" + name
 }
 
-// ByQuery constructs a query-based reference
+// ByQuery constructs a query-based reference.
+//
+// By default (api.NameLookupStrict) a query which matches more than one software item fails with an
+// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByQuery(query string) string {
 	return "query:" + query
 }
@@ -300,7 +307,7 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, softwareType 
 		Name:         name,
 		SoftwareType: softwareType,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -309,9 +316,8 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, softwareType 
 	}
 
 	// Check if any items were found
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewSoftware(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First("software", name, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	if softwareType != "" {
@@ -334,7 +340,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[st
 	listResult := r.service.managedObjects.List(ctx, managedobjects.ListOptions{
 		Query: fullQuery,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -343,9 +349,8 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[st
 	}
 
 	// Check if any items were found
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewSoftware(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First("software", query, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	return "", core.ErrNotFound("software not found with query: %s", query)

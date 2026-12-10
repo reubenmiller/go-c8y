@@ -62,7 +62,8 @@ func newService(s *httpcore.Service) *Service {
 func ByID(id string) string { return id }
 
 // ByName creates a reference resolved by device-profile name (wildcards allowed).
-// With several matches the first profile the platform lists wins; count them with ListAll.
+// By default (api.NameLookupStrict) a name which matches more than one profile fails with an error for which api.IsAmbiguous is true.
+// Set ClientOptions.NameLookup or api.WithNameLookup to api.NameLookupFirstMatch to take the first match.
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters device profiles. The Query field is the fully-built q
@@ -174,7 +175,8 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 // lookup describes how the "name:" and "query:" references are looked up.
 func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
-		Resource: "device profile",
+		NameLookup: s.svc.NameLookup,
+		Resource:   "device profile",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().
 				AddFilterEqStr("type", TypeProfile).
@@ -183,9 +185,9 @@ func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 				Build()
 		},
 		ScopeQuery: ScopeToDeviceProfiles,
-		First: func(ctx context.Context, query string) op.Result[jsonmodels.ManagedObject] {
+		First: func(ctx context.Context, query string, pageSize int) op.Result[jsonmodels.ManagedObject] {
 			opt := ListOptions{Query: query}
-			opt.PageSize = 1
+			opt.PageSize = pageSize
 			return s.List(ctx, opt)
 		},
 	}

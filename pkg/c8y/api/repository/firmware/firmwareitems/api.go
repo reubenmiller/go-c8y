@@ -15,6 +15,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -338,11 +339,15 @@ func ByID(id string) string {
 }
 
 // ByName constructs a name-based reference
+// By default (api.NameLookupStrict) a name which matches more than one firmware item fails with an
+// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByName(name string) string {
 	return "name:" + name
 }
 
 // ByQuery constructs a custom query reference
+// By default (api.NameLookupStrict) a query which matches more than one firmware item fails with an
+// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByQuery(query string) string {
 	return "query:" + query
 }
@@ -421,7 +426,7 @@ func (r *resolver) resolveByName(ctx context.Context, name string) (string, erro
 	listResult := r.service.List(ctx, ListOptions{
 		Name: name,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -429,9 +434,8 @@ func (r *resolver) resolveByName(ctx context.Context, name string) (string, erro
 		return "", fmt.Errorf("failed to lookup firmware: %w", listResult.Err)
 	}
 
-	for item := range listResult.Data.Iter() {
-		found := jsonmodels.NewFirmware(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First("firmware", name, listResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	return "", core.NewNameNotFoundError("firmware", name, "firmware not found: name=%s", name)
@@ -451,7 +455,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 	moResult := r.service.managedObjects.List(ctx, managedobjects.ListOptions{
 		Query: fullQuery,
 		PaginationOptions: pagination.PaginationOptions{
-			PageSize: 1,
+			PageSize: namelookup.PageSize(ctx, r.service.svc.NameLookup),
 		},
 	})
 
@@ -459,9 +463,8 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, er
 		return "", fmt.Errorf("failed to lookup firmware: %w", moResult.Err)
 	}
 
-	for item := range moResult.Data.Iter() {
-		found := jsonmodels.NewFirmware(item.Bytes())
-		return found.ID(), nil
+	if id, err := namelookup.First("firmware", query, moResult.Data.Iter()); err != nil || id != "" {
+		return id, err
 	}
 
 	return "", core.ErrNotFound("firmware not found: query=%s", query)

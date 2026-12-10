@@ -2,11 +2,11 @@ This change is second in round 9 (openspec/config.yaml), after realtime-readines
 
 ## 9d. Strict name lookups (SDK PR 9d, size M, Q2)
 
-- [ ] 9d.1 (Q2) `api.NameLookup`, `NameLookupStrict`, `NameLookupFirstMatch`, `ClientOptions.NameLookup`, `api.WithNameLookup`; the client default on `httpcore.Service`; the context helper (design.md D1)
-- [ ] 9d.2 (Q2) Strict resolution (`pageSize=2`, `*core.AmbiguousError` with the ids) in the managed object resolvers (`name:`, `query:`), `lookup.Scoped.first`, the six repository resolvers and the `GetOrCreate` lookups; first-match mode sends today's request (design.md D2)
-- [ ] 9d.3 Docs: the godoc of `NameLookup`, of every `ByName` and `ByQuery` (the rule and how to get the first match), of every `GetOrCreate`; README reference table; docs/TESTING.md (a fake with two objects of one name); CHANGELOG with a migration row
-- [ ] 9d.4 Offline tests for each scenario of the service-shape delta, in both modes, with the request query checked
-- [ ] 9d.5 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
+- [x] 9d.1 (Q2) `api.NameLookup`, `NameLookupStrict`, `NameLookupFirstMatch`, `ClientOptions.NameLookup`, `api.WithNameLookup`; the client default on `httpcore.Service`; the context helper (design.md D1)
+- [x] 9d.2 (Q2) Strict resolution (`pageSize=2`, `*core.AmbiguousError` with the ids) in the managed object resolvers (`name:`, `query:`), `lookup.Scoped.first`, the six repository resolvers and the `GetOrCreate` lookups; first-match mode sends today's request (design.md D2)
+- [x] 9d.3 Docs: the godoc of `NameLookup`, of every `ByName` and `ByQuery` (the rule and how to get the first match), of every `GetOrCreate`; README reference table; docs/TESTING.md (a fake with two objects of one name); CHANGELOG with a migration row
+- [x] 9d.4 Offline tests for each scenario of the service-shape delta, in both modes, with the request query checked
+- [x] 9d.5 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
 
 ## 9d (CLI). First match as v2.59.0 (CLI PR 9d, size S)
 

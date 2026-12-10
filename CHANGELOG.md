@@ -4,6 +4,21 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Strict name lookups
+
+Part 9d of the change `openspec/changes/lookups-and-fast-failure` (round 9). A `name:` reference took the first match and said nothing when a second object had the same name (live probe: two devices with one name, the older one came back three times out of three). The lookup now asks for two items in the same request and fails when it gets two.
+
+* **Breaking (behavior):** a `name:` or `query:` reference of the inventory fails with `*core.AmbiguousError` (`api.IsAmbiguous(err)`, and `api.IsLookupError(err)` where the resolver wraps it) when it matches more than one object. The error lists the ids of the first two matches. This applies to managed objects and devices (also the device reference of alarms, events, measurements and operations), device groups, smart groups, agents, device profiles, software items and versions, firmware items, versions and patches, configurations, and the lookup of every `GetOrCreate`. A `GetOrCreate` with an ambiguous reference creates nothing and leaves `Meta["found"]` unset. The lookup request has `pageSize=2` instead of `pageSize=1`. An `ext:` reference or an id is not affected. User roles, remote access configurations and trusted certificates keep their documented first match.
+* New: `api.NameLookup` with `api.NameLookupStrict` (the zero value, the default) and `api.NameLookupFirstMatch`. `ClientOptions.NameLookup` sets the mode of a client and `api.WithNameLookup(ctx, mode)` sets it for one call and wins over the client. With `NameLookupFirstMatch` the request (`pageSize=1`) and the result are the ones of before. A dry run applies the mode, because it reads references for real.
+* Docs: the godoc of `ByName`, `ByQuery` and `GetOrCreate`, the README, and `docs/TESTING.md` (a fake with two objects of one name).
+* Tests: two devices with one name through `ManagedObjects.ResolveID`, `Devices.Get`, `Alarms.List` and `Devices.GetOrCreate`, in both modes, with the `pageSize` of the request checked; one match is one request; device groups, agents and software items; a dry run.
+
+| Before | After |
+|---|---|
+| `name:dev01` with two matches returned the older device with no error | Fails with `api.IsAmbiguous(err)` true and both ids |
+| To keep the first match | `ClientOptions{NameLookup: api.NameLookupFirstMatch}`, or `api.WithNameLookup(ctx, api.NameLookupFirstMatch)` for one call |
+| Lookup request `pageSize=1` | `pageSize=2` (`pageSize=1` with `NameLookupFirstMatch`) |
+
 ### Time series keyset order
 
 Part 8b of the change `openspec/changes/paging-and-composite-correctness` (round 8). It fixes `ListAll` of measurements and operations with the default (keyset) strategy, which returned too few distinct items (5 of 23 measurements and 5 of 12 operations at page size 5 on the platform). The platform honors `revert` only for a range query (`dateFrom` or `dateTo` set). In a range query it sorts measurements and operations oldest first with `revert=false` and newest first with `revert=true`, events the other way round. Without a range, a collection comes in its default order (measurements and events newest first, operations oldest first) whatever `revert` says. Alarms are always newest first. `ListAll` assumed the events order for all of them.

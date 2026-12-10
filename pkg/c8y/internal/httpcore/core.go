@@ -28,6 +28,9 @@ type Service struct {
 	// MTLSPort is the port used for the mutual-TLS device-certificate token endpoint.
 	// Defaults to "8443" when empty.
 	MTLSPort string
+	// NameLookup is ClientOptions.NameLookup of the client the service belongs
+	// to; a context set with api.WithNameLookup wins over it.
+	NameLookup types.NameLookup
 	// CertChainHeader is the pre-computed value for the X-SSL-CERT-CHAIN header.
 	// It is non-empty only when a client certificate with an intermediate chain was
 	// supplied via ClientOptions.Auth. Set on the request by any service that
