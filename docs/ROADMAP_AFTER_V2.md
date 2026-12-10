@@ -1,6 +1,6 @@
 # After v2.0.0
 
-This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z".
+This file lists the work that the round 4 assessment (2026-12-04) and the user decisions of 2026-12-05 moved out of v2.0.0, the work that was dropped, and the questions that are still open. Round 4 was the four openspec changes `client-lifecycle`, `realtime-streams`, `honest-results` and `shape-residue-and-docs`; their order is in `openspec/config.yaml`. Round 5 (`compile-cost` and `followup-fixes`, 2026-12-06) also landed before v2.0.0. Round 7 (2026-12-08: `result-semantics`, `names-types-and-surface`, `operations-and-streams`, `docs-testing-and-auth`) pulls some items of this list into v2.0.0, as the maintainer answered its Q4 with (a) on 2026-12-08; the order is in `openspec/config.yaml`. Round 8 (2026-12-09: `fake-server-fidelity`, `paging-and-composite-correctness`, `streams-and-microservice`, `names-types-and-docs`) comes from a usability test in which five new users built apps against the fake server; it adds the items marked "round 8" below. Round 8 is done and archived (2026-12-09); the re-run of the five apps (task 8z) added the items marked "round 8, 8z". Round 9 (2026-12-10: `realtime-readiness`, `lookups-and-fast-failure`, `types-docs-and-logs`) takes the items that kept those apps at 8 into v2.0.0, because the maintainer set the goal of 10/10 before v2.0.0; they are listed under "Pulled into v2.0.0 by round 9" below.
 
 Every item under "After v2.0.0" is additive, so it can ship in a v2 minor release. An item that turns out to need a breaking change goes into docs/proposals instead.
 
@@ -21,19 +21,11 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **`core.Error` helpers.** `RequestID()` and `Temporary()` methods, so the `X-Request-ID` of a failed call is not lost in the `x, err := ...Unwrap()` form.
 - **Realtime back-off settings.** The package variables `MinimumRetryInterval`, `MaximumRetryInterval` and `RetryBackoffFactor` of notification2 and realtime as fields of `ConnectionOptions`.
 - **Partitioned keyset pagination** (already deferred in docs/proposals/PAGINATION_STRATEGIES.md).
-- **Typed bodies for users, user groups and roles** (round 8, Q5 of names-types-and-docs). Additive typed fields next to `Body`. Before v2.0.0 the godoc lists the JSON keys; tenant-as-code worked with maps once it had them.
-- **Upsert for users and user groups** (round 8), with the same rule as the inventory family above: tenant-as-code wrote get, compare and update by hand. Waits for the same reason (the `GetOrCreate` rule of round 8 lands first).
-- **Typed series reads** (round 8): `Measurement.Values()` that yields fragment, series, value and unit. measurement-etl walked the JSON. The generated accessors above come first.
-- **A create-if-none-open recipe for operations** (round 8): firmware-rollout needed "create an operation unless one is pending or executing". A recipe with `Operations.Count` and `op.GetOrCreateR` first; a method only if more users ask.
-- **`measurements.CreateManyStream`** (round 8), for inputs larger than one request, with the batch rules of round 8. Part of the bulk streams item above.
-- **Opt-in strict name lookups for the inventory family** (round 8). `name:` returns the first match (documented in round 8); a strict option that fails with `*core.AmbiguousError` is additive.
-- **Realtime state callback** (round 8). The Notification 2.0 client gets `OnStateChange` in round 8; the realtime (CometD) client gets the same later, with the `OnReconnect` item above.
+- **Typed bodies for users, user groups and roles, with Upsert and GetOrCreate for users and user groups** (round 8, Q5 of names-types-and-docs; designed in round 9 as the openspec change `typed-identity-bodies`, not scheduled). Write types `model.User`, `model.UserGroup` and `model.InventoryRole` that go into `Body`. Before v2.0.0 the godoc lists the JSON keys; tenant-as-code worked with maps once it had them.
+- **Typed series reads** (round 8): `Measurement.Values()` that yields fragment, series, value and unit. measurement-etl walked the JSON. The generated accessors above come first, so this stays a roadmap entry (round 9, Q5).
+- **An `Operations.CreateUnlessOpen` method** (round 8): firmware-rollout needed "create an operation unless one is pending or executing". Round 9 (PR 9f) adds the recipe to the operations docs; a method only if more users ask, so this stays a roadmap entry (round 9, Q5).
+- **`measurements.CreateManyStream`** (round 8; designed in round 9 as the openspec change `measurement-create-stream`, not scheduled), for inputs larger than one request, in the shape of `managedobjects.CreateBulkStream`. Round 9 (PR 9f) documents a chunking recipe first. Part of the bulk streams item above.
 - **Fake server speed and aggregates** (round 8). An index for large measurement lists and the aggregated series values of `/measurement/measurements/series`. Test infrastructure with no SDK bug behind it.
-- **A ready signal for a realtime subscription** (round 8, 8z). `SubscribeStream` of the realtime services returns before the subscription is active, and nothing tells the caller when it is. In the firmware-rollout re-run, operations created in that gap reached no stream, so the device simulator needs a catch-up list. A `Ready` channel on the stream, or a `SubscribeStream` that waits for the subscribe acknowledgement, is additive. It goes with the realtime state callback above.
-- **The Notification 2.0 `State` values in `api/notification2`** (round 8, 8z). `OnStateChange` takes a `notification2.State` from `pkg/c8y/notification2`, so a caller that reads the state needs that package next to `api/notification2`. Re-export `State` and its four values as aliases, as round 8 did for `ErrSubscriptionRejected`.
-- **The scope of `bygroupid` in the child list recipe** (round 8, 8z). The childassets package doc offers `bygroupid` to read the full objects of the assets of a group, but does not say whether it returns direct children or the whole subtree. The fake server returns the subtree (child assets, devices and additions at any depth). Check the platform with a live test, then align the doc and the fake.
-- **Docs: items `ForEach` never read, and the partial outcome of a measurement collection** (round 8, 8z). `OnSkipped` reports only items that were read; with `FromSlice` a caller still compares with the slice (firmware-rollout). The `CreateMany` doc covers `Applied` none and unknown, not partial.
-- **Small log fixes** (round 8, 8z). `SubscribeNotifications` logs `retryIn` as nanoseconds in a JSON log; the realtime client logs three Info lines on a normal close.
 
 ## Pulled into v2.0.0 by round 7 (done)
 
@@ -49,6 +41,18 @@ The maintainer answered Q4 of operations-and-streams with (a) on 2026-12-08, so 
 - [x] `TotalCount() (int64, bool)`, which is in round 7 whatever the answer, because it is breaking (PR 7a).
 
 With (c) they would have come back to the list above, except docs/TESTING.md and the OAuth2 and TFA example programs, which ship in v2.0.0 with every answer.
+
+## Pulled into v2.0.0 by round 9
+
+The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes these items of the list above (and of the round 8 re-run) into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q5 are in the round 9 proposals:
+
+- [ ] A realtime `SubscribeStream` that returns when the subscription is active and fails when it is rejected; the resubscribe after a reconnect is checked (realtime-readiness, PRs 9a to 9c; was "a ready signal for a realtime subscription", round 8, 8z).
+- [ ] A connection state callback on the realtime client (Q1), and one `stream.State` type that `api/notification2` re-exports (realtime-readiness, PR 9b; was "realtime state callback", round 8, and "the Notification 2.0 `State` values in `api/notification2`", round 8, 8z).
+- [ ] Strict name lookups by default, with a first-match mode that go-c8y-cli sets (Q2; lookups-and-fast-failure, PR 9d; was "opt-in strict name lookups", round 8). Breaking, so it is no longer additive.
+- [ ] A refused connection or an unknown host is not retried with the default retry count (Q4; lookups-and-fast-failure, PR 9e). Reopens the dropped round 7 item below.
+- [ ] Measurement values in the create options (Q3), items the pipeline never read reported with `ReportUnread`, the scope of `bygroupid` (direct children, from a live probe) in the docs and the fake, the partial outcome of `CreateMany`, and recipes for chunking and create-unless-open (types-docs-and-logs, PR 9f; were "the scope of `bygroupid`" and "docs: items `ForEach` never read, and the partial outcome", round 8, 8z).
+- [ ] Constant log messages with attributes, durations as text, and no Info record on a normal close or a dry run (types-docs-and-logs, PR 9g; was "small log fixes", round 8, 8z).
+- [ ] Task 9z: a fresh-eyes usability test with 3 to 5 new apps and the five old ones; the target is 9 or 10 for every app.
 
 ## Done in round 8 (before v2.0.0)
 
@@ -82,13 +86,13 @@ Round 8 (2026-12-09) fixed these findings of the usability test; task 8z re-ran 
 - **Removing `api.ErrHasStatus`** (round 7). Two CLI uses and little gain; `StatusCode` is documented as the preferred form.
 - **Moving the get-or-create, upsert and desired-state helpers off the `op` package page** (round 7). Same family as the dropped move of the `op` constructors, with no new evidence.
 - **Renaming `realtime.StreamData` or `notification2.StreamData`** and unifying their `NewStream` signatures (round 7). Churn with no gain for users.
-- **Failing fast on "connection refused"** (round 7). A refused connection is temporary during restarts; README and TESTING.md document the retry defaults and how to turn them off. Asked again in round 8; round 8 instead keeps the cause in the error when a timeout ends a retry wait.
+- **Failing fast on "connection refused"** (round 7). A refused connection is temporary during restarts; README and TESTING.md document the retry defaults and how to turn them off. Asked again in round 8; round 8 instead keeps the cause in the error when a timeout ends a retry wait. Reopened in round 9 (Q4 of lookups-and-fast-failure): fleet-health waited about 17 s for a stopped fake server, which the 10/10 goal does not allow; the recommended answer fails fast only with the default retry count.
 - **A typed `Cascade` for managed objects** (round 7). `cascade` and `forceCascade` are two platform parameters; the godoc says so.
 - **Single-consumer enforcement on streams** and a typed one-value severity filter shortcut (round 7). The godoc says a stream has one reader; `[]types.AlarmSeverity{...}` stays the one filter form.
 - **Doc drift as separate work.** The `StatusNoMatch` example for `Get` and similar errors are fixed inside honest-results and shape-residue-and-docs.
 - **Renaming `ManagedObjects.CreateBulk` and `TrustedCertificates.CreateBulk` to `CreateMany`** (round 8). Round 7 decided that `*Bulk` names a platform bulk endpoint; the docs of `CreateMany` link the two.
 - **A list page size other than 2,000 by default** (round 8). The report said `ListAll` asked for 5 items per page; a probe sent `pageSize=2000`. The default is documented instead.
-- **A silent realtime operations channel on the fake server** (round 8). Not reproduced: an operation created after `SubscribeStream` arrives. The re-run of firmware-rollout (8z) confirmed it against the c8y-fakeserver binary: the channel delivers once the subscription is active (see the ready signal item above).
+- **A silent realtime operations channel on the fake server** (round 8). Not reproduced: an operation created after `SubscribeStream` arrives. The re-run of firmware-rollout (8z) confirmed it against the c8y-fakeserver binary: the channel delivers once the subscription is active (round 9 makes `SubscribeStream` wait for the subscription, realtime-readiness).
 - **Retries logged at Info** (round 8, asked again). They stay at Debug (round 7); `OnRetry` above is the hook.
 - **Merging the two `StreamData` types** (round 8, asked again). Both already have `RealtimeAction` and `GetJSONDoc`; round 8 documents the shared interface.
 
@@ -126,3 +130,11 @@ Round 8 (2026-12-09) asked five questions in its proposals, answered by the main
   - Answer (2026-12-09): (a) the context error wins, skipped items are reported with `OnSkipped` and `Stats.Skipped`.
 - Q5 typed bodies for users, groups and roles (names-types-and-docs; recommended (a): after v2.0.0, JSON keys in the godoc now).
   - Answer (2026-12-09): (a) typed bodies come after v2.0.0; the godoc lists the JSON keys now.
+
+Round 9 (2026-12-10) asks five questions in its proposals; the dependent tasks are marked in each tasks.md:
+
+- Q1 how a caller learns that a realtime subscription is active (realtime-readiness; recommended (a): `SubscribeStream` waits for the acknowledgement, and the realtime client gets a state callback).
+- Q2 strict name lookups by default or opt-in (lookups-and-fast-failure; recommended (a): strict by default, go-c8y-cli sets the first-match mode).
+- Q3 how measurement values go into the create options (types-docs-and-logs; recommended (a): a `Values []model.MeasurementFragment` field).
+- Q4 how fast a refused connection fails (lookups-and-fast-failure; recommended (a): no retry with the default count, as today with an explicit count).
+- Q5 which after-v2 items get an openspec change now (typed-identity-bodies; recommended (a): identity bodies and `CreateManyStream` as changes, series reads and create-unless-open as roadmap entries).

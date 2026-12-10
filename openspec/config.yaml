@@ -23,7 +23,7 @@ context: |
   - Offline integration tests against the fake server: TEST_MODE=offline go test ./test/c8y_api_test/...
   - API drift gate: task lint-api (go run ./tools/c8ygen lint --strict in CI).
 
-  Source of these changes: docs/maintainers/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), for round 7 the round 7 assessment (2026-12-08), and for round 8 the usability test of 2026-12-09 (five apps built by new users against the fake server), each summarized in its proposals.
+  Source of these changes: docs/maintainers/V2_STABILIZATION_REVIEW.md (review of origin/v2 at 37d0690, 2026-11-19), for round 7 the round 7 assessment (2026-12-08), for round 8 the usability test of 2026-12-09 (five apps built by new users against the fake server), and for round 9 the re-run of those apps (task 8z) and a live probe, each summarized in its proposals.
 
   Earlier roadmap (done and archived; rounds 2 and 3 were one-crud-shape, archived 2026-12-04):
   1. decouple-http-client-contracts
@@ -55,8 +55,14 @@ context: |
   3. streams-and-microservice (breaking for SubscribeNotifications): Notification 2.0 re-exports and state callback, subscription creation and rejection in the microservice helper, health checks. PR 8f (SDK, CLI check only).
   4. names-types-and-docs (breaking import paths, lands last): package moves (Q3), child list docs (Q1), typed measurement collections, ambiguity docs, the dry-run log, the wider doc gate (Q5 for typed user bodies). PRs 8g (SDK + CLI) and 8h (SDK only), then 8z: re-run the five usability apps.
   Open questions Q1 to Q5 were answered on 2026-12-09 ("Yes, use defaults": Q1 (b), Q2 (a), Q3 (a), Q4 (a), Q5 (a)); the answers are in docs/ROADMAP_AFTER_V2.md.
-  Task 8z re-ran the five apps (scores 8, 8, 8, 8, 8 against the adjusted 6, 7, 6, 5, 6 of round 8; see prepare-v2-release task 4.4). Nothing new blocks v2.0.0, so there is no round 9; the new items are on docs/ROADMAP_AFTER_V2.md.
-  Remaining before v2.0.0: prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
+  Task 8z re-ran the five apps (scores 8, 8, 8, 8, 8 against the adjusted 6, 7, 6, 5, 6 of round 8; see prepare-v2-release task 4.4). Nothing in it blocked v2.0.0 as a bug, but the maintainer set the goal of 10/10 before v2.0.0 (2026-12-10), so round 9 takes the items that keep the apps at 8.
+
+  Round 9 (from 8/10 to 10/10, 2026-12-10), in this order:
+  1. realtime-readiness (breaking): realtime SubscribeStream returns when the subscription is active and fails when it is rejected, NewPatternStream returns an error, resubscribe after a reconnect is checked, a realtime state callback (Q1), one stream.State type re-exported from api/notification2, fake server subscribe delay and rejection. PRs 9a (fake), 9b (SDK, CLI check only) and 9c (SDK + CLI).
+  2. lookups-and-fast-failure (breaking defaults): strict name lookups by default with a first-match mode that go-c8y-cli sets (Q2); with the default retry count, a refused connection or an unknown host is not retried (Q4). PRs 9d (SDK + CLI) and 9e (SDK, CLI check only). Independent of 1.
+  3. types-docs-and-logs (breaking log output, lands last): measurement values in the options (Q3), unread items reported by the pipeline, bygroupid lists direct children (live probe; fake and docs), partial outcome, chunking and create-unless-open recipes, structured and quiet log records. PRs 9f (SDK, CLI check only) and 9g (SDK + CLI, after 9c), then 9z: a fresh-eyes usability test with new apps by new agents and a re-run of the old five.
+  After v2.0.0, designed in round 9 and not scheduled: typed-identity-bodies (write types, Upsert and GetOrCreate for users and groups) and measurement-create-stream (Q5 says which items get a change).
+  Remaining before v2.0.0: round 9, then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:
