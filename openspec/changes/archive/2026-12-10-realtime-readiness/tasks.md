@@ -32,11 +32,11 @@ This change is first in round 9 (openspec/config.yaml). It has three SDK PRs int
 
 ## 9c (CLI). Keep v2.59.0 (CLI PR 9c, size S-M)
 
-- [ ] 9c.6 Pin go-c8y to the 9c head. The mapping of 9b.7 also covers the error that `SubscribeStream` returns and a rejection after a reconnect: the command streams nothing until `--duration`, `--count` or Ctrl-C and exits 0, with the v2.59.0 `--verbose` lines (design.md D7)
-- [ ] 9c.7 (Q1) Mark the stream as connected on `StateConnected` through `SetOnStateChange` in `Factory.ConfigureRealtime`, and end the command as a normal stop (exit 0, not the 130 of `interruptedConnect`) when `SubscribeStream` returns `context.Canceled` after a Ctrl-C on a marked connection; a Ctrl-C after the handshake prints "Stopping realtime client" and exits 0 (design.md D7)
-- [ ] 9c.8 Offline tests against `c8y-fakeserver --realtime-subscribe-delay 150ms`: `c8y operations subscribe --device <unknown id> --duration 1s` still prints nothing and exits 0; Ctrl-C between the handshake and the answer prints "Stopping realtime client" and exits 0; subscribe_parity.yaml passes unchanged; `--dry` unchanged
-- [ ] 9c.9 docs/proposals/BREAKING_CHANGE_CANDIDATES.md: the entry "A rejected realtime channel" of 9b.7 also names a rejection after a reconnect
+- [x] 9c.6 Pin go-c8y to the 9c head. The mapping of 9b.7 also covers the error that `SubscribeStream` returns and a rejection after a reconnect: the command streams nothing until `--duration`, `--count` or Ctrl-C and exits 0, with the v2.59.0 `--verbose` lines (design.md D7)
+- [x] 9c.7 (Q1) Mark the stream as connected on `StateConnected` through `SetOnStateChange` in `Factory.ConfigureRealtime`, and end the command as a normal stop (exit 0, not the 130 of `interruptedConnect`) when `SubscribeStream` returns `context.Canceled` after a Ctrl-C on a marked connection; a Ctrl-C after the handshake prints "Stopping realtime client" and exits 0 (design.md D7)
+- [x] 9c.8 Offline tests against `c8y-fakeserver --realtime-subscribe-delay 150ms`: `c8y operations subscribe --device <unknown id> --duration 1s` still prints nothing and exits 0; Ctrl-C between the handshake and the answer prints "Stopping realtime client" and exits 0; subscribe_parity.yaml passes unchanged; `--dry` unchanged
+- [x] 9c.9 docs/proposals/BREAKING_CHANGE_CANDIDATES.md: the entry "A rejected realtime channel" of 9b.7 also names a rejection after a reconnect
 
 ## Close
 
-- [ ] 9c.10 All PRs above merged; archive this change
+- [x] 9c.10 All PRs above merged; archive this change
