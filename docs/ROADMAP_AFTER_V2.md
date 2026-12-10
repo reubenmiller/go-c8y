@@ -46,7 +46,7 @@ With (c) they would have come back to the list above, except docs/TESTING.md and
 
 The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes these items of the list above (and of the round 8 re-run) into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q5 (answered 2026-12-10, all (a)) are in the round 9 proposals:
 
-- [ ] A realtime `SubscribeStream` that returns when the subscription is active and fails when it is rejected; the resubscribe after a reconnect is checked (realtime-readiness, PRs 9a to 9c; was "a ready signal for a realtime subscription", round 8, 8z).
+- [x] A realtime `SubscribeStream` that returns when the subscription is active and fails when it is rejected; the resubscribe after a reconnect is checked (realtime-readiness, PRs 9a to 9c; was "a ready signal for a realtime subscription", round 8, 8z).
 - [ ] A connection state callback on the realtime client (Q1), and one `stream.State` type that `api/notification2` re-exports (realtime-readiness, PR 9b; was "realtime state callback", round 8, and "the Notification 2.0 `State` values in `api/notification2`", round 8, 8z).
 - [x] Strict name lookups by default, with a first-match mode that go-c8y-cli sets (Q2; lookups-and-fast-failure, PR 9d, shipped; was "opt-in strict name lookups", round 8). Breaking, so it is no longer additive.
 - [x] A refused connection or an unknown host is not retried with the default retry count (Q4; lookups-and-fast-failure, PR 9e, shipped). Reopens the dropped round 7 item below.

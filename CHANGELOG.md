@@ -4,9 +4,29 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Realtime: SubscribeStream waits for the acknowledgement
+
+Part 9c of the change `openspec/changes/realtime-readiness` (round 9).
+
+* **Breaking (behavior):** every realtime `SubscribeStream` (alarms, events, managed objects, measurements, operations and `Realtime().SubscribeStream`) returns when the platform has acknowledged the subscription of every channel, about 130 ms after the call on the platform, not at once. An event created after the return reaches the stream. Before, an event created in the first 100 to 150 ms could be lost.
+* **Breaking (behavior):** `SubscribeStream` fails when the platform rejects a channel (the id does not exist): the result has a `*realtime.SubscribeError`, `errors.Is(err, realtime.ErrSubscriptionRejected)` is true and `Retryable` is false. When the platform gives no answer within 10 seconds, it fails with an error that names the channel and `Retryable` is true (a resend is safe). When the context ends first, the error is the one of the context and `Retryable` is false. A failed call has released and unsubscribed its channels and leaves no goroutine running. A dry run does not wait.
+* **Breaking (behavior):** after a reconnect, a channel which the platform rejects when the client subscribes again ends the streams of that channel: `Items` yields the `*realtime.SubscribeError` once and `Err` returns it. Before, the stream stayed open and silent. `StateConnected` is reported after these answers.
+* **Breaking:** `realtime.NewPatternStream` returns `(*stream.Stream[T], error)`. The stream has no `Ack` any more: the error of a rejected channel is the error of the call.
+* New: `realtime.SubscribeRetryable(err)` tells whether a failed subscribe may be sent again (no answer in time).
+* Docs: the godoc of every realtime `SubscribeStream` and of `NewPatternStream`, the package doc of `api/realtime`, the README, and the recipe "Receive the operations of a device without missing one" in `docs/OBSERVABILITY.md` (subscribe, list what is pending once, read the stream, list again on `StateConnected` after `StateReconnecting`).
+* Tests (with `-race`): a subscribe delay of 150 ms (the call takes at least that long, an event right after the return is delivered, two channels), no poll without a delay, the context ending while the platform holds the answer, no answer (`Retryable` true, names the channel), a rejected channel (`Retryable` false), one rejected pattern of two, a rejection after a reconnect for one and two patterns. A live test, `TestLive_RealtimeSubscribeReady`, subscribes to an agent and to an unknown id.
+
+| Before | After |
+|---|---|
+| `SubscribeStream` returned at once; an event created right after could be lost | Returns when the platform acknowledged the subscription |
+| `SubscribeStream` on an unknown id succeeded and the stream yielded the error from `Items` | The result fails: `errors.Is(res.Err, realtime.ErrSubscriptionRejected)`, `Retryable` false |
+| No answer from the platform: the stream yielded `Timeout` from `Items` | The result fails with `Retryable` true, the error names the channel |
+| A channel rejected after a reconnect: the stream stayed open and silent | `Items` yields the `*realtime.SubscribeError` once and the stream ends |
+| `st := realtime.NewPatternStream(ctx, c, f, opt, patterns...)` | `st, err := realtime.NewPatternStream(ctx, c, f, opt, patterns...)` |
+
 ### Realtime: acknowledgement, state callback and one state type
 
-Part 9b of the change `openspec/changes/realtime-readiness` (round 9). `SubscribeStream` still returns at once in this part; part 9c makes it wait for the acknowledgement.
+Part 9b of the change `openspec/changes/realtime-readiness` (round 9). `SubscribeStream` still returns at once in this part; part 9c (above) makes it wait for the acknowledgement.
 
 * **Breaking (behavior):** a `/meta/subscribe` reply without `successful: true` (the platform sends it for an id that does not exist) is an error. The low-level `Client.Subscribe` and `WaitForMessage` deliver a `*realtime.SubscribeError` with the channel and the error text of the reply; `errors.Is(err, realtime.ErrSubscriptionRejected)` is true. A stream on such a channel yields the error once from `Items`. Until now the client reported success. The rejection is not logged at Warn, and the rejected channel is not subscribed again after a reconnect.
 * **Breaking (behavior):** the acknowledgement completes when the reply is read. The poll of 200 ms is gone: a `Subscribe` of a channel the platform answers in 130 ms is acknowledged after 130 ms, not after 200 ms. The log records and their levels are the same.

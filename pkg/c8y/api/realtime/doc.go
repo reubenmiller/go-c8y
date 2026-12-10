@@ -26,12 +26,22 @@
 // are lost. A client which stops for good (a rejected handshake) ends its
 // streams with that error.
 //
+// SubscribeStream returns when the platform has acknowledged the subscription
+// of every channel, so an event created after it returned reaches the stream.
 // A channel which the platform rejects (a subscribe to the id of an object that
-// does not exist) is an error: the subscribe of the client delivers a
-// *[SubscribeError], for which errors.Is(err, [ErrSubscriptionRejected]) is
-// true, and a stream on the channel yields it once from Items. The platform
-// accepts a channel name it does not know. The acknowledgement completes when
-// the reply of the platform is read.
+// does not exist) is an error: SubscribeStream fails with a *[SubscribeError],
+// for which errors.Is(err, [ErrSubscriptionRejected]) is true and Retryable is
+// false; the subscribe of the client delivers the same error. When the platform
+// gives no answer within 10 seconds the call fails with Retryable true, and
+// when the context ends first it fails with the error of the context. A failed
+// call has released its channels. If the platform rejects a channel after a
+// reconnect, the streams of that channel end and Items yields the error once.
+// The platform accepts a channel name it does not know. The acknowledgement
+// completes when the reply of the platform is read.
+//
+// To receive the operations of a device without missing one, subscribe, list
+// what is pending once, then read the stream, and list again on
+// [StateConnected] after [StateReconnecting] (docs/OBSERVABILITY.md).
 //
 // To see the state of the connection, set [ClientOptions.OnStateChange] or call
 // [Client.SetOnStateChange] on the client of client.Realtime() before the first
