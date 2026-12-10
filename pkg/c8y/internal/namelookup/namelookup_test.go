@@ -28,6 +28,11 @@ func TestPageSize(t *testing.T) {
 	if got := PageSize(call, types.NameLookupFirstMatch); got != 2 {
 		t.Errorf("call: %d", got)
 	}
+	// canned mock data lists the same items for any name: take the first
+	mock := contexthelpers.WithMockResponses(ctx, true)
+	if got := PageSize(mock, types.NameLookupStrict); got != 1 {
+		t.Errorf("mock responses: %d", got)
+	}
 }
 
 func TestFirst(t *testing.T) {
@@ -36,6 +41,10 @@ func TestFirst(t *testing.T) {
 	var amb *core.AmbiguousError
 	if !errors.As(err, &amb) || len(amb.Matches) != 2 {
 		t.Fatalf("strict: want an ambiguous error with two ids, got %v", err)
+	}
+	// The page has two items and more objects may match, so the text claims no count.
+	if want := `ambiguous device "dev01": matches more than one (1, 2)`; err.Error() != want {
+		t.Errorf("text: got %q, want %q", err.Error(), want)
 	}
 
 	// A server which ignores the page size does not make a first-match lookup ambiguous.

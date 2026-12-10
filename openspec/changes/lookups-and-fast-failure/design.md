@@ -48,6 +48,8 @@
 
 - `api.NameLookup` is an alias of `types.NameLookup` (package `api/types`), so `internal/contexthelpers` can hold the context value without importing `api`. The shared page size and the second-match check are in the small package `internal/namelookup`, because `internal/lookup` imports `inventory/managedobjects` and a cycle would result. `lookup.Scoped` has a new field `NameLookup` (the client default) and its `First` takes the page size.
 - A `GetOrCreate` of a family (devices, agents, repository items) resolves its `name:` reference through the same resolvers, so it needs no code of its own; `managedobjects.GetOrCreate` has its own lookup and uses the same helper.
+- With mock responses (`api.WithMockResponses`) a lookup takes the first match and asks for one item. The canned collection lists the same two objects for any name, so in strict mode every `name:` lookup of a mock test would fail. Found in review.
+- The error text is `ambiguous <resource> "<reference>": matches more than one (<ids>)` (`namelookup.AmbiguousFormat`), as D2 says. The default text of `core.NewAmbiguousError` would claim "2 matches" when more objects may match.
 
 ## Risks / Trade-offs
 

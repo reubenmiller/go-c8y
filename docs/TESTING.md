@@ -284,7 +284,7 @@ if errors.As(err, &ambiguous) {
 _ = id
 ```
 
-In a test, a fake returns `core.NewAmbiguousError("managed object", "dev01", []string{"1", "2"}, "")`. The SDK's own fake server (see below) lists two objects with one name when you create them, and the lookup of `name:dev01` then fails in the same way. With `ClientOptions.NameLookup` set to `api.NameLookupFirstMatch` the lookup returns the first (oldest) object instead.
+In a test, a fake returns `core.NewAmbiguousError("managed object", "dev01", []string{"1", "2"}, "")`. The SDK's own fake server (see below) lists two objects with one name when you create them, and the lookup of `name:dev01` then fails in the same way. With `ClientOptions.NameLookup` set to `api.NameLookupFirstMatch` the lookup returns the first (oldest) object instead. With `api.WithMockResponses` a lookup takes the first canned object, because the canned collection is the same for any name.
 
 ## Ignore helpers on a fake
 

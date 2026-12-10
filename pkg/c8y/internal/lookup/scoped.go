@@ -98,7 +98,7 @@ func (s Scoped[T]) first(ctx context.Context, query, label, source string, meta 
 		}
 	}
 	if len(ids) == 2 {
-		return "", core.NewAmbiguousError(s.Resource, label, ids, "")
+		return "", core.NewAmbiguousError(s.Resource, label, ids, namelookup.AmbiguousFormat, s.Resource, label, strings.Join(ids, ", "))
 	}
 	if len(ids) == 1 {
 		if meta != nil {

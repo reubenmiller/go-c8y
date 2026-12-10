@@ -185,3 +185,20 @@ func devicesCreate(name string) devices.CreateOptions {
 }
 
 func devicesGetOptions() devices.GetOptions { return devices.GetOptions{} }
+
+// TestStrictNameLookup_MockResponses checks that canned mock data, which lists
+// the same two objects for any name, does not make a lookup ambiguous: with
+// api.WithMockResponses a lookup takes the first canned item and asks for one.
+func TestStrictNameLookup_MockResponses(t *testing.T) {
+	srv := fakeserver.New(t)
+	client := nameLookupClient(t, srv, api.NameLookupStrict)
+	ctx := api.WithMockResponses(t.Context(), true)
+
+	id, err := client.ManagedObjects.ResolveID(ctx, managedobjects.ByName("dev01"), nil)
+	require.NoError(t, err)
+	assert.NotEmpty(t, id)
+
+	got := client.DeviceGroups.Get(ctx, "name:g", devicesGetOptions())
+	require.NoError(t, got.Err)
+	assert.Empty(t, srv.Requests(), "mock responses send nothing")
+}
