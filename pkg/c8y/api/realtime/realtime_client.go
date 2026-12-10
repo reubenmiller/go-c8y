@@ -322,7 +322,7 @@ var ErrServerNoReconnect = errors.New("realtime: server indicated that no retry 
 var ErrSubscriptionRejected = errors.New("realtime: subscription rejected")
 
 // SubscribeError is the error of a rejected subscription. Use errors.As to get
-// it and errors.Is(err, [ErrSubscriptionRejected]) to recognise it:
+// it and errors.Is(err, [ErrSubscriptionRejected]) to recognize it:
 //
 //	var subErr *realtime.SubscribeError
 //	if errors.As(err, &subErr) {
@@ -1070,7 +1070,7 @@ func rejectedUpgrade(err error) error {
 // connect opens a websocket to cumulocity and sends the handshake.
 func (c *Client) connect(ctx context.Context, expect *lifecycle) chan error {
 	c.log().Debug(fmt.Sprintf("Establishing connection to %s", c.url.String()))
-	ws, resp, err := c.dial(ctx)
+	ws, resp, err := c.dial(ctx) //nolint:bodyclose // wsdial.UpgradeFailure reads and closes the body of a refused upgrade
 
 	if err != nil {
 		if errors.Is(err, ErrMissingDialer) || errors.Is(err, wsdial.ErrDryRun) {

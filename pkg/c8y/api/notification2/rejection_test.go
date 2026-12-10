@@ -41,7 +41,7 @@ func Test_RejectedRenewal(t *testing.T) {
 // The state of this package, of package notification2, of the realtime client
 // and of package stream is one type with the same values.
 func Test_StateIsOneType(t *testing.T) {
-	var handler func(stream.State, error) = func(stream.State, error) {}
+	handler := func(stream.State, error) {}
 	_ = notification2.ConnectionOptions{OnStateChange: handler}
 	_ = realtime.ClientOptions{OnStateChange: handler}
 

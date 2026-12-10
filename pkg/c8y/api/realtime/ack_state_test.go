@@ -334,7 +334,7 @@ func TestReconnect_ServiceUnavailableKeepsRetrying(t *testing.T) {
 // One handler serves the realtime client and a Notification 2.0 client: the
 // state type is one type.
 func TestState_OneTypeForBothClients(t *testing.T) {
-	var handler func(stream.State, error) = func(stream.State, error) {}
+	handler := func(stream.State, error) {}
 	_, err := NewClient(nil, ClientOptions{Host: "http://localhost:1", OnStateChange: handler})
 	require.NoError(t, err)
 	_ = notification2.ConnectionOptions{OnStateChange: handler}

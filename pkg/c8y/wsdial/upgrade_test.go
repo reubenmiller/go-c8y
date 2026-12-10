@@ -13,27 +13,27 @@ func respond(status int, body string) *http.Response {
 	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body))}
 }
 
-func TestUpgradeFailure(t *testing.T) {
-	status, message := UpgradeFailure(respond(403, `{"error":"general/internalError","message":"Access denied"}`))
+func Testfailure(t *testing.T) {
+	status, message := failure(respond(403, `{"error":"general/internalError","message":"Access denied"}`))
 	assert.Equal(t, 403, status)
 	assert.Equal(t, "Access denied", message)
 
-	status, message = UpgradeFailure(respond(502, "  <html>bad gateway</html> \n"))
+	status, message = failure(respond(502, "  <html>bad gateway</html> \n"))
 	assert.Equal(t, 502, status)
 	assert.Equal(t, "<html>bad gateway</html>", message, "a body that is not JSON is kept as text")
 
-	_, message = UpgradeFailure(respond(500, strings.Repeat("x", 1000)))
+	_, message = failure(respond(500, strings.Repeat("x", 1000)))
 	assert.Len(t, message, 200)
 
-	status, message = UpgradeFailure(respond(404, ""))
+	status, message = failure(respond(404, ""))
 	assert.Equal(t, 404, status)
 	assert.Empty(t, message)
 
-	status, message = UpgradeFailure(&http.Response{StatusCode: 401})
+	status, message = failure(&http.Response{StatusCode: 401})
 	assert.Equal(t, 401, status)
 	assert.Empty(t, message)
 
-	status, message = UpgradeFailure(nil)
+	status, message = failure(nil)
 	assert.Zero(t, status)
 	assert.Empty(t, message)
 }

@@ -206,6 +206,7 @@ func TestRealtime_FailUpgrades(t *testing.T) {
 	require.NotNil(t, resp)
 	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
 	assert.Contains(t, string(body), "injected upgrade failure")
 
 	// only the next upgrade failed
