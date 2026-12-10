@@ -69,7 +69,17 @@ func nextItem(t *testing.T, s *stream.Stream[StreamData[jsondoc.JSONDoc]]) error
 
 // The client starts no goroutine before the first connect.
 func TestClient_StartsNothingBeforeConnect(t *testing.T) {
+	// goroutines of an earlier test may still be winding down: wait until the
+	// count is stable, so the baseline is not one of them
 	baseline := goroutines.Count()
+	for range 50 {
+		time.Sleep(20 * time.Millisecond)
+		if now := goroutines.Count(); now == baseline {
+			break
+		} else {
+			baseline = now
+		}
+	}
 	c, _ := newFakeClient(t, time.Second)
 	assert.Equal(t, baseline, goroutines.Count())
 	require.NoError(t, c.Close()) // nothing to stop
