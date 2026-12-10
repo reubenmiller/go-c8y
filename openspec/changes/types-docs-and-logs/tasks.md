@@ -26,8 +26,8 @@ This change is third and last in round 9 (openspec/config.yaml). PR 9f can run i
 
 ## 9g (CLI). v2.59.0 log text (CLI PR 9g, size S)
 
-- [ ] 9g.6 Pin go-c8y to the 9g head; map `Retrying`, `Establishing connection` (`url`) and the notification2 `Subscribing` in pkg/cmdutil/wslog.go; keep "Channel has been closed" at Info for the notification2 handler (design.md D6)
-- [ ] 9g.7 Tests: a wslog_test.go case per new mapping; subscribe_parity.yaml and the notification2 offline tests pass unchanged; `c8y realtime subscribe --verbose` after a dropped websocket prints `Retrying in 1s`. No entry in BREAKING_CHANGE_CANDIDATES.md
+- [x] 9g.6 Pin go-c8y to the 9g head; map `Retrying`, `Establishing connection` (`url`) and the notification2 `Subscribing` in pkg/cmdutil/wslog.go; keep "Channel has been closed" at Info for the notification2 handler (design.md D6)
+- [x] 9g.7 Tests: a wslog_test.go case per new mapping; subscribe_parity.yaml and the notification2 offline tests pass unchanged; `c8y realtime subscribe --verbose` after a dropped websocket prints `Retrying in 1s`. No entry in BREAKING_CHANGE_CANDIDATES.md
 
 ## Close
 
