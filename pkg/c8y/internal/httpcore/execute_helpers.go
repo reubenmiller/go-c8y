@@ -185,7 +185,8 @@ func withRequestMetadata[T any](ctx context.Context, result op.Result[T], req *T
 		}
 	}
 	if result.Err != nil && result.Status == op.StatusFailed {
-		result.Retryable = retryrule.Resendable(result.Err, result.Idempotent || req.attempts == 0)
+		// A request whose upload reader cannot be read again is not resendable
+		result.Retryable = !req.upload.IsOneShot() && retryrule.Resendable(result.Err, result.Idempotent || req.attempts == 0)
 	}
 	return result
 }
