@@ -133,6 +133,10 @@ type Client struct {
 	// retryNonIdempotent is RetryOptions.RetryNonIdempotent.
 	retryNonIdempotent bool
 
+	// retryDial is true when RetryOptions.Count is above 0: only then a refused
+	// connection or an unknown host is retried.
+	retryDial bool
+
 	// auth are the static credentials of the client.
 	auth authentication.AuthOptions
 
@@ -422,7 +426,8 @@ const defaultRetryAfterMax = 2 * time.Minute
 //
 //   - GET, HEAD, OPTIONS, PUT and DELETE are retried on a network error (except
 //     TLS certificate errors, too many redirects and an invalid URL scheme or
-//     header), on 429 and on 5xx except 501.
+//     header), on 429 and on 5xx except 501. With the default Count, a refused
+//     connection and an unknown host are not retried (see Count).
 //   - POST and PATCH are retried only on 429 and on 503 with a Retry-After
 //     header, which say that the server did not process the request. With
 //     RetryNonIdempotent they follow the rule of GET.
@@ -443,6 +448,12 @@ type RetryOptions struct {
 	// Count is the maximum number of retries after the first attempt. 0 keeps
 	// the default (3 retries). Use [RetryNone] (or any negative value) to send
 	// every request once.
+	//
+	// The default does not retry a connection that is refused or a host name
+	// that does not resolve: the call fails at once with the dial error, so a
+	// program that talks to a host which is down does not wait for 14 s or more.
+	// An explicit count above 0 retries them like any other network error, for
+	// example while a local platform starts.
 	Count int
 
 	// WaitMin is the time to wait before the first retry. 0 keeps the default (2s).
@@ -947,6 +958,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 		auth:            opts.Auth,
 
 		retryNonIdempotent: opts.Retry != nil && opts.Retry.RetryNonIdempotent,
+		retryDial:          opts.Retry != nil && opts.Retry.Count > 0,
 		retryAfterMax:      retryAfterMax(opts.Retry),
 		retryDelay:         newRetryDelay(opts.Retry),
 
@@ -2234,7 +2246,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Network errors (no response)
 		if res.RawResponse == nil {
-			return shouldRetry(res, err, c.retryNonIdempotent, c.retryAfterMax)
+			return shouldRetry(res, err, c.retryNonIdempotent, c.retryDial, c.retryAfterMax)
 		}
 
 		if !res.IsStatusFailure() {
@@ -2313,7 +2325,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Server errors (5xx) and rate limiting (429) by the method rule; never
 		// client errors (4xx) like 404, 400 or 403.
-		return shouldRetry(res, err, c.retryNonIdempotent, c.retryAfterMax)
+		return shouldRetry(res, err, c.retryNonIdempotent, c.retryDial, c.retryAfterMax)
 	}
 
 }

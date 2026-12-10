@@ -48,8 +48,8 @@ The maintainer set the goal of 10/10 before v2.0.0 on 2026-12-10. Round 9 takes 
 
 - [ ] A realtime `SubscribeStream` that returns when the subscription is active and fails when it is rejected; the resubscribe after a reconnect is checked (realtime-readiness, PRs 9a to 9c; was "a ready signal for a realtime subscription", round 8, 8z).
 - [ ] A connection state callback on the realtime client (Q1), and one `stream.State` type that `api/notification2` re-exports (realtime-readiness, PR 9b; was "realtime state callback", round 8, and "the Notification 2.0 `State` values in `api/notification2`", round 8, 8z).
-- [ ] Strict name lookups by default, with a first-match mode that go-c8y-cli sets (Q2; lookups-and-fast-failure, PR 9d; was "opt-in strict name lookups", round 8). Breaking, so it is no longer additive.
-- [ ] A refused connection or an unknown host is not retried with the default retry count (Q4; lookups-and-fast-failure, PR 9e). Reopens the dropped round 7 item below.
+- [x] Strict name lookups by default, with a first-match mode that go-c8y-cli sets (Q2; lookups-and-fast-failure, PR 9d, shipped; was "opt-in strict name lookups", round 8). Breaking, so it is no longer additive.
+- [x] A refused connection or an unknown host is not retried with the default retry count (Q4; lookups-and-fast-failure, PR 9e, shipped). Reopens the dropped round 7 item below.
 - [ ] Measurement values in the create options (Q3), items the pipeline never read reported with `ReportUnread`, the scope of `bygroupid` (direct children, from a live probe) in the docs and the fake, the partial outcome of `CreateMany`, and recipes for chunking and create-unless-open (types-docs-and-logs, PR 9f; were "the scope of `bygroupid`" and "docs: items `ForEach` never read, and the partial outcome", round 8, 8z).
 - [ ] Constant log messages with attributes, durations as text, and no Info record on a normal close or a dry run (types-docs-and-logs, PR 9g; was "small log fixes", round 8, 8z).
 - [ ] Task 9z: a fresh-eyes usability test with 3 to 5 new apps and the five old ones; the target is 9 or 10 for every app.

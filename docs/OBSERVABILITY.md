@@ -105,6 +105,8 @@ level=DEBUG msg=retry method=GET path=/alarm/alarms status=503 attempt=1 wait=2s
 
 Without `Debug` the client logs no retry, but `Result.Attempts` says how often a request was sent: more than 1 means it was retried. `RetryOptions{Count: api.RetryNone}` sends every request once, so no `retry` record appears.
 
+A refused connection or an unknown host is not retried with the default options, so a call against a host which is down fails at once with the dial error (`dial tcp 127.0.0.1:8080: connect: connection refused`), `Result.Attempts` is 1 and `Result.Retryable` is true. To wait for a platform which is starting, set an explicit count, for example `RetryOptions{Count: 10, WaitMin: time.Second, WaitMax: 5 * time.Second}`: each retry then logs a `retry` record. A reset connection or a dial timeout keeps the default retries.
+
 When the context of a call ends while the client waits before a retry (a deadline on a server which is down), the error keeps the failure which caused the retry: `context deadline exceeded (last attempt: dial tcp 127.0.0.1:8080: connect: connection refused)`. `errors.Is` matches `context.DeadlineExceeded` and the cause, so a log line can tell a slow server from a dead one.
 
 ## See the state of a websocket connection
