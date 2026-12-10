@@ -447,7 +447,6 @@ func probeClassify(doc gjson.Result) string {
 }
 
 func (p *probe) probeGroupScope(prefix string, labels map[string]string, groupID, sg1, sg2 string) {
-	t := p.t
 	p.sum("\n## (a) Typed list scope with empty options\n")
 
 	// wait for the index: every object of the probe is found by the name prefix
