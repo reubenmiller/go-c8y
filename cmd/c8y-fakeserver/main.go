@@ -19,6 +19,9 @@
 // about 130 ms; a publication during the delay is not delivered. Use it to
 // test code that must not create events before its subscription is active.
 //
+// Control endpoint: POST requests under /_fake/ drop and refuse websockets and
+// fail token requests on demand (no credentials, no flag). See -help.
+//
 // Notification 2.0 is live: a REST write of an alarm, event, measurement,
 // operation or managed object is sent to the connected consumers whose
 // subscription matches, and a message which was not acknowledged is sent again
@@ -28,6 +31,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
@@ -40,6 +44,7 @@ func main() {
 	addr := flag.String("addr", "127.0.0.1:0", "address to listen on (host:port); port 0 picks a free port")
 	useTLS := flag.Bool("tls", false, "serve https with a self-signed certificate (like a real tenant); clients must accept it, e.g. C8Y_SETTINGS_DEFAULTS_INSECURE=true")
 	subscribeDelay := flag.Duration("realtime-subscribe-delay", 0, "delay of the answer to a realtime /meta/subscribe (the channel is active only after it), like the platform's ~130 ms; 0 answers at once")
+	flag.Usage = usage
 	flag.Parse()
 
 	newServer := fakeserver.NewServer
@@ -61,4 +66,50 @@ func main() {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	<-sig
 	fmt.Fprintln(os.Stderr, "shutting down")
+}
+
+// usageText is the help of the binary after the flags.
+const usageText = `
+Default tenant and credentials:
+  tenant t12345, user admin, password admin-pass.
+  Any non-empty basic auth works on the normal endpoints.
+
+Seed data:
+  Managed objects  TestDevice001 (c8y_Linux) and three thin-edge.io devices
+                   (thin-edge-device-001 to 003, with c8y_Agent)
+  Applications     cockpit, devicemanagement, administration, reporting and
+                   11 microservice applications
+  User groups      admins, devices
+  Alarms           2 active alarms (WARNING and MAJOR)
+  Also             tenant options, system options, a 90-day retention rule,
+                   login options (BASIC) and a trusted CA certificate
+
+Control endpoint (POST only, no credentials; do not expose the server):
+  /_fake/realtime/drop
+      close every realtime websocket (the client sees a lost connection)
+  /_fake/realtime/rejectUpgrades?status=403&count=1&message=Access%20Denied
+      refuse the next realtime upgrades with a JSON error
+  /_fake/notification2/drop[?subscription=name]
+      close the Notification 2.0 websockets of every subscription or of one
+  /_fake/notification2/rejectUpgrades?status=403&count=1&message=...&format=html|json
+      refuse the next Notification 2.0 upgrades (format html is the default)
+  /_fake/notification2/failTokens?status=404&count=1
+      fail the next requests to /notification2/token
+  count is how many requests fail: -1 for every request, 0 to clear, 1 if omitted.
+
+Example:
+  curl -X POST "$C8Y_HOST/_fake/notification2/drop"
+
+More: docs/OFFLINE_TESTING.md and docs/maintainers/FAKESERVER_COVERAGE.md.
+`
+
+// usage prints the flags, the credentials, the seed data and the control endpoint.
+func usage() { writeUsage(flag.CommandLine.Output(), flag.CommandLine) }
+
+func writeUsage(w io.Writer, fl *flag.FlagSet) {
+	fmt.Fprintf(w, "c8y-fakeserver runs a stateful in-memory fake of the Cumulocity REST API for offline tests.\n")
+	fmt.Fprintf(w, "It prints the line C8Y_HOST=<url> on stdout and runs until interrupted.\n\n")
+	fmt.Fprintf(w, "Usage:\n  c8y-fakeserver [flags]\n\nFlags:\n")
+	fl.PrintDefaults()
+	fmt.Fprint(w, usageText)
 }

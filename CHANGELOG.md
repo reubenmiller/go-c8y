@@ -4,6 +4,21 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Fake server: series values, token lifetime, filters and a control endpoint
+
+Part 10a of the change `openspec/changes/fake-series-and-hooks` (round 10). The fake server (`internal/pkg/fakeserver`, binary `c8y-fakeserver`) is internal; there is no public API change and nothing to migrate in an application. A test that relied on the old answers sees the platform's now:
+
+| Before | After |
+|---|---|
+| The series endpoint answered empty value lists keyed by series | `values` keyed by time, one entry per series, with the unit, buckets and functions; `aggregationInterval=MINUTELY` is 422, an unknown `aggregationType` is 400 |
+| `/notification2/token` ignored `expiresInMinutes` (1 hour) | The lifetime is `expiresInMinutes` (1440 without it); `SetTokenLifetime` still wins |
+| A refused Notification 2.0 token was a JSON 401 | The HTML error page of the platform: 401 for a malformed or expired token, 400 for an empty one |
+| `typeFilter`, `alarmsWithChildren` and `eventsWithChildren` were ignored | They are applied; an unsupported `typeFilter` expression is 422 on create |
+| A separate process could not drop or refuse a websocket | `POST /_fake/realtime/drop`, `/_fake/realtime/rejectUpgrades`, `/_fake/notification2/drop`, `/_fake/notification2/rejectUpgrades` and `/_fake/notification2/failTokens` |
+| `c8y-fakeserver -help` listed the flags only | It lists the credentials, the seed data and the control endpoint |
+
+New in-process methods: `Notification2.DropConnections(subscription)`, `Notification2.FailUpgradesWithMessage` and `Realtime.FailUpgradesWithMessage`. Docs: docs/OFFLINE_TESTING.md, docs/maintainers/FAKESERVER_COVERAGE.md.
+
 ### Realtime: SubscribeStream waits for the acknowledgement
 
 Part 9c of the change `openspec/changes/realtime-readiness` (round 9).

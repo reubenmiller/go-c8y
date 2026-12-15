@@ -255,6 +255,11 @@ func (fs *FakeServer) handler() http.Handler {
 	// Some endpoints are public (no auth required).
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
+		if strings.HasPrefix(p, controlPrefix) {
+			// Not a platform path: it needs no credentials and is not recorded.
+			fs.handleControl(w, r)
+			return
+		}
 		public := strings.HasPrefix(p, "/tenant/loginOptions") ||
 			strings.HasPrefix(p, "/tenant/oauth") ||
 			p == "/user/passwordReset" ||
