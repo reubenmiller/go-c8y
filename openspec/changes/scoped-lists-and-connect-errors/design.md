@@ -88,7 +88,11 @@
 
 - 10b after 10a (its HTML test uses the fake's page). 10c is independent of 10b. Each SDK PR has a CLI PR pinned to its head (10b CLI with changes, 10c CLI check and pin), merged after the SDK PR.
 
-## Open Questions
+## Decisions (answered 2026-12-16)
 
 - Q1 (proposal.md): default scope and the agents parameter.
 - Q4 (proposal.md): which small API items.
+
+Answer (2026-12-16): (a) Recommended. An empty `Query` becomes the service's scope and agents use `query`; the CLI keeps `q` for `c8y agents list` through `Devices.ListAll`.
+
+Answer (2026-12-16): (a) Recommended. `Agents.GetOrCreate` takes `ext:`, `notification2.CreateOptions.Source` becomes a string, and `notification2.DescriptionSource` follows after L1 confirms the header format.

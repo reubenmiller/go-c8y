@@ -90,6 +90,10 @@
 
 - 10d can start after 10a (its recipes and the example run against the fake in tests) and in parallel with 10b and 10c, but merges after 10b, because its godoc describes the scoped lists. L1 runs as soon as Q3 is answered. 10e after L1. The CLI pin after 10e. 10z last.
 
-## Open Questions
+## Decisions (answered 2026-12-16)
 
 - Q3 and Q5 (proposal.md).
+
+Answer (2026-12-16): (a) Recommended. The maintainer grants `ROLE_NOTIFICATION_2_ADMIN` to the CI user, or adds the credentials of a test user with that role as CI secrets, so L1 runs. No agent creates an identity.
+
+Answer (2026-12-16): (a) Recommended. Each app gets two scores, and the C9 and C10 findings are listed separately as deferred by decision.

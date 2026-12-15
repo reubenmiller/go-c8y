@@ -38,12 +38,14 @@ Not in this change: what the platform does with the sockets of a deleted subscri
 - Public API: none. Compile cost: none (internal and a command; `TestCompiledFunctionBudget` measures a package that uses `api.Client`: 2,101 of 2,150 functions, 318,128 of 330,000 bytes on arm64 at 105cd531).
 - go-c8y-cli v3 (origin/v3 at b9481849) builds `c8y-fakeserver` from the pinned go-c8y for its offline suites (tests/run-offline.sh:40-43). Its series test is a dry run (tests/auto/measurements/tests/measurements_getSeries.yaml), so it does not read the fake's answer. Its Notification 2.0 tests use Python stubs for rejections (tests/offline/notification2/reject_reconnect_stub.py), not the fake's token answer. The CLI PR is a check: run the offline suites against the new binary; a CLI PR only if a test needs a change, and no CLI request or output changes.
 
-## Decisions
+## Decisions (answered 2026-12-16)
 
 ### Q2. How does a separate process drive the fake's websocket hooks?
 
 - (a) Recommended: an HTTP control endpoint under the reserved prefix `/_fake/` on every fake server (no flag), next to the existing Go methods: `POST /_fake/realtime/drop`, `POST /_fake/notification2/drop`, `POST /_fake/notification2/rejectUpgrades?status=403&count=1&message=...`, `POST /_fake/notification2/failTokens?status=404&count=1`. A shell script or a Go test of an app calls it with curl or `http.Post`; no app needs its own proxy. The prefix is not a Cumulocity path (no `/_` path in docs/c8y-oas.yml), so it cannot hide a platform route. Documented in docs/OFFLINE_TESTING.md and `-help`.
-- (b) Flags only, for example `--notification2-reject-after 2`. Cheap, but not on demand: a test cannot drop the socket at the moment it needs, which is what device-agent and alarm-escalation did with their proxies.
-- (c) As (a), but only with a `--control` flag. Safer if the fake were ever exposed, but it is a test tool on loopback by default (`-addr 127.0.0.1:0`), and one more flag to find.
+- (b) Alternative not taken: Flags only, for example `--notification2-reject-after 2`. Cheap, but not on demand: a test cannot drop the socket at the moment it needs, which is what device-agent and alarm-escalation did with their proxies.
+- (c) Alternative not taken: As (a), but only with a `--control` flag. Safer if the fake were ever exposed, but it is a test tool on loopback by default (`-addr 127.0.0.1:0`), and one more flag to find.
 
 Tasks 10a.5 and 10a.6 depend on Q2. With (b) they become flags of `c8y-fakeserver`; with (c) 10a.6 adds the flag.
+
+Answer (2026-12-16): (a) Recommended. Every fake server has the always-on `/_fake/` control endpoint, with no flag.

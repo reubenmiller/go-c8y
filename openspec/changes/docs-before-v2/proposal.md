@@ -48,15 +48,15 @@ Each item was checked on origin/v2 at 105cd531. Platform facts come from the liv
 - Compile cost: 10d changes no exported code. 10e adds one non-generic function. `TestCompiledFunctionBudget` must not rise.
 - go-c8y-cli v3: no CLI-visible path changes in 10d or 10e. The realtime log records keep their texts and levels (only the doc lists one more). The microservice package is not imported by the CLI (grep on b9481849). One CLI PR pins go-c8y to the head after 10e and runs the offline suites (check only), before 10z.
 
-## Decisions
+## Decisions (answered 2026-12-16)
 
 ### Q3. How are the Notification 2.0 facts settled that the round 10 probe could not see?
 
 The probe's CI user has no `ROLE_NOTIFICATION_2_*` role, so every subscription and token call got 403. Open facts: what a group subscription delivers (C7), the header format of a message (C6), what happens to the sockets and the token of a deleted subscription (C8), and the answer to an expired token.
 
 - (a) Recommended: the maintainer gives the CI user `ROLE_NOTIFICATION_2_ADMIN` (or adds the credentials of a dedicated test user with that role as CI secrets). L1 then runs as a probe PR (closed unmerged) in the test-live job, and 10e follows what it records. No identity is created by an agent.
-- (b) The maintainer approves that the probe creates a temporary user with that role and deletes it at the end. Same facts; it changes tenant identities during a CI run, which the live suite avoids today (user tests are `SkipLive`).
-- (c) No live check before v2.0.0. 10e writes C6 and C7 from the OAS and the SDK parser, the fake keeps its conventions (marked "not checked live" in docs/maintainers/FAKESERVER_COVERAGE.md), and `DescriptionSource` moves to the roadmap. The docs may be wrong about a platform detail in v2.0.0.
+- (b) Alternative not taken: The maintainer approves that the probe creates a temporary user with that role and deletes it at the end. Same facts; it changes tenant identities during a CI run, which the live suite avoids today (user tests are `SkipLive`).
+- (c) Alternative not taken: No live check before v2.0.0. 10e writes C6 and C7 from the OAS and the SDK parser, the fake keeps its conventions (marked "not checked live" in docs/maintainers/FAKESERVER_COVERAGE.md), and `DescriptionSource` moves to the roadmap. The docs may be wrong about a platform detail in v2.0.0.
 
 Tasks L1.1 to L1.3 and 10e.1 to 10e.4 depend on Q3.
 
@@ -65,7 +65,11 @@ Tasks L1.1 to L1.3 and 10e.1 to 10e.4 depend on Q3.
 Typed identity bodies with get-or-create (C9) and typed series reads (C10) stay after v2.0.0 by decision (2026-12-11). Apps that copy users or export raw values will hit them again.
 
 - (a) Recommended: each app gets two scores, as built and without the findings that need C9 or C10. The pass bar (9 or 10 for every app, no confirmed high or medium finding) uses the second score, and the findings that need C9 or C10 are listed separately as "deferred by decision" with the apps that hit them. The maintainer sees both.
-- (b) One score with everything. The bar cannot be met by an app that needs C9 or C10, whatever round 10 does.
-- (c) One score, and findings that need C9 or C10 are dropped from the report. Hides evidence the maintainer may want for the after-v2 plan.
+- (b) Alternative not taken: Alternative not taken: One score with everything. The bar cannot be met by an app that needs C9 or C10, whatever round 10 does.
+- (c) Alternative not taken: Alternative not taken: One score, and findings that need C9 or C10 are dropped from the report. Hides evidence the maintainer may want for the after-v2 plan.
 
 Task 10z.4 depends on Q5.
+
+Answer (2026-12-16): (a) Recommended. The maintainer grants `ROLE_NOTIFICATION_2_ADMIN` to the CI user, or adds the credentials of a test user with that role as CI secrets, so L1 runs. No agent creates an identity.
+
+Answer (2026-12-16): (a) Recommended. Each app gets two scores, and the C9 and C10 findings are listed separately as deferred by decision.

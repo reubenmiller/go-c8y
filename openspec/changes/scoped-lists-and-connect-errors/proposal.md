@@ -51,20 +51,24 @@ Each item was checked on origin/v2 at 105cd531 with an offline probe against the
   - `notification2.CreateOptions.Source`, `Agents.GetOrCreate` and `Attempts` are not used by the CLI (it passes `Body`; grep on b9481849).
   - CLI PRs: 10b CLI (agents list through `Devices.ListAll` if Q1 (a), the first-connect text, the realtime record "Failed to get advice from server", the candidates page) and 10c CLI (pin and check only).
 
-## Decisions
+## Decisions (answered 2026-12-16)
 
 ### Q1. What do the typed inventory lists return with empty options, and which parameter do agents use?
 
 - (a) Recommended: scope by default, and move agents to `query`. An empty `Query` becomes the service's scope (the probe's scoped queries return exactly the kind), a non-empty one is sent as it is, so a caller who builds a query (the CLI) keeps full control and its request. Agents use `query` for lists and lookups, so an agent without `c8y_IsDevice` is found (probe: 17 of 2,381 are missed with `q`). The CLI keeps `q` for `c8y agents list` through `Devices.ListAll`.
-- (b) Scope by default, keep `q` for agents. The CLI needs no change, but `Agents.List`, `ListAll` and name lookups keep missing agents without `c8y_IsDevice`, silently.
-- (c) Docs only: the package docs and `ListOptions` say that an empty query lists every managed object. No behavior change, but `client.DeviceGroups.ListAll(ctx, devicegroups.ListOptions{})` stays a list of the whole inventory, which tenant-migrator hit and nothing flagged.
+- (b) Alternative not taken: Scope by default, keep `q` for agents. The CLI needs no change, but `Agents.List`, `ListAll` and name lookups keep missing agents without `c8y_IsDevice`, silently.
+- (c) Alternative not taken: Docs only: the package docs and `ListOptions` say that an empty query lists every managed object. No behavior change, but `client.DeviceGroups.ListAll(ctx, devicegroups.ListOptions{})` stays a list of the whole inventory, which tenant-migrator hit and nothing flagged.
 
 Tasks 10b.1 to 10b.3 and 10b.9 depend on Q1. With (b), 10b.2 and the agents part of 10b.9 are left out. With (c), 10b.1 to 10b.3 become a doc task in 10d and 10b.9 is a check only.
 
 ### Q4. Which small API items of C16, C17 and C18 go into v2.0.0?
 
 - (a) Recommended: in 10c, `ext:` for `Agents.GetOrCreate` (C16; a six-line delegation that devices already has) and `notification2.CreateOptions.Source` as a reference string (C17; breaking, so before v2.0.0 or never). In 10e, `notification2.DescriptionSource` if the live check L1 confirms the header format (docs-before-v2). Docs and recipes for the rest (docs-before-v2, 10d). On the roadmap with reasons: `DeviceGroups.ListMembers` or a tree walk helper, a create body built from a managed object, `Identity.Ensure`, a typed accessor for `Meta["found"]`.
-- (b) As (a), and the four helpers too, in one more SDK PR (size M). Each is additive and can ship in a minor release; doing them now adds API to freeze and compile cost for little gain over the recipes.
-- (c) Docs only: no `Source` type change and no `ext:` for agents. `Source any` stays in v2 for good, and device-agent keeps its hand-written fragments.
+- (b) Alternative not taken: Alternative not taken: As (a), and the four helpers too, in one more SDK PR (size M). Each is additive and can ship in a minor release; doing them now adds API to freeze and compile cost for little gain over the recipes.
+- (c) Alternative not taken: Alternative not taken: Docs only: no `Source` type change and no `ext:` for agents. `Source any` stays in v2 for good, and device-agent keeps its hand-written fragments.
 
 Tasks 10c.1 to 10c.4 depend on Q4 (and 10e.3 in docs-before-v2). With (b), a task 10c.7 adds the helpers; with (c), 10c.1 to 10c.4 are left out and 10c.5 is a pin only.
+
+Answer (2026-12-16): (a) Recommended. An empty `Query` becomes the service's scope and agents use `query`; the CLI keeps `q` for `c8y agents list` through `Devices.ListAll`.
+
+Answer (2026-12-16): (a) Recommended. `Agents.GetOrCreate` takes `ext:`, `notification2.CreateOptions.Source` becomes a string, and `notification2.DescriptionSource` follows after L1 confirms the header format.

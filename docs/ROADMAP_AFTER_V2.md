@@ -188,10 +188,15 @@ Round 9 (2026-12-10) asked five questions in its proposals, answered by the main
 - Q5 which after-v2 items get an openspec change now (typed-identity-bodies; recommended (a): identity bodies and `CreateManyStream` as changes, series reads and create-unless-open as roadmap entries).
   - Answer (2026-12-10): (a) Recommended.
 
-Round 10 (2026-12-11) asks five questions in its proposals, not answered yet; the dependent tasks are marked in each tasks.md:
+Round 10 (2026-12-11) asked five questions in its proposals, answered by the maintainer on 2026-12-16 with "Yes, use defaults" (Q1 to Q5 all (a)); the dependent tasks are marked in each tasks.md:
 
 - Q1 what the typed inventory lists return with empty options, and which parameter agents use (scoped-lists-and-connect-errors; recommended (a): scope an empty query, agents on `query`, go-c8y-cli keeps `q` through `Devices.ListAll`).
+  - Answer (2026-12-16): (a) Recommended. An empty `Query` becomes the service's scope and agents use `query`; the CLI keeps `q` for `c8y agents list` through `Devices.ListAll`.
 - Q2 how tests drop and refuse websockets on the `c8y-fakeserver` binary (fake-series-and-hooks; recommended (a): an always-on control endpoint under `/_fake/`).
+  - Answer (2026-12-16): (a) Recommended. Every fake server has the always-on `/_fake/` control endpoint, with no flag.
 - Q3 how the Notification 2.0 facts are settled that the round 10 probe could not see (docs-before-v2; recommended (a): the maintainer grants `ROLE_NOTIFICATION_2_ADMIN` to the CI user, then the live check L1).
+  - Answer (2026-12-16): (a) Recommended. The maintainer grants `ROLE_NOTIFICATION_2_ADMIN` to the CI user, or adds the credentials of a test user with that role as CI secrets, so L1 runs. No agent creates an identity.
 - Q4 which small API items go into v2.0.0 (scoped-lists-and-connect-errors; recommended (a): `ext:` for `Agents.GetOrCreate`, the subscription source as a reference, `DescriptionSource` after L1; the helpers stay on the list above).
+  - Answer (2026-12-16): (a) Recommended. `Agents.GetOrCreate` takes `ext:`, `notification2.CreateOptions.Source` becomes a string, and `notification2.DescriptionSource` follows after L1 confirms the header format.
 - Q5 how 10z counts findings that need typed identity bodies or typed series reads (docs-before-v2; recommended (a): two scores per app, those findings listed separately).
+  - Answer (2026-12-16): (a) Recommended. Each app gets two scores, and the C9 and C10 findings are listed separately as deferred by decision.

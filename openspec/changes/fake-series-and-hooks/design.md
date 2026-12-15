@@ -70,7 +70,9 @@
 
 - 10a lands first in round 10. The CLI check runs the offline suites (tests/run-offline.sh with `C8Y_OFFLINE_SUITE` auto, offline and go) against the new binary before the SDK PR merges.
 
-## Open Questions
+## Decisions (answered 2026-12-16)
 
 - Q2 (proposal.md): the control endpoint.
 - The deleted subscription and the expired token wait for L1 (docs-before-v2, Q3).
+
+Answer (2026-12-16): (a) Recommended. Every fake server has the always-on `/_fake/` control endpoint, with no flag.
