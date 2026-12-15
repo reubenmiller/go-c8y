@@ -65,7 +65,7 @@ Round 10 (2026-12-11) takes these 9z items into v2.0.0; the order and the PRs ar
 
 - [ ] Fake server series values in the platform's shape, the Notification 2.0 token lifetime, the HTML page of a refused upgrade, `typeFilter` and the child APIs, websocket drops and refusals on demand, and `c8y-fakeserver -help` (fake-series-and-hooks, PR 10a; were "fake server series values" and "fake server Notification 2.0 and websocket fidelity" of 9z, and the series half of "fake server speed and aggregates", round 8).
 - [ ] Typed inventory lists scoped by default, agents on `query` (Q1), the first-connect rejection text of Notification 2.0 with the message of an HTML page, and `Attempts` of a get-or-create (scoped-lists-and-connect-errors, PR 10b).
-- [ ] `Agents.GetOrCreate` with `ext:` and `notification2.CreateOptions.Source` as a reference string (Q4; scoped-lists-and-connect-errors, PR 10c). The source type is breaking, so it is now or never.
+- [x] `Agents.GetOrCreate` with `ext:` and `notification2.CreateOptions.Source` as a reference string (Q4; scoped-lists-and-connect-errors, PR 10c). The source type is breaking, so it is now or never.
 - [ ] The doc fixes of 9z, the device-agent example, the notification2-microservice example, the group tree recipe, and Debug for a missing application.properties (docs-before-v2, PR 10d).
 - [ ] What a Notification 2.0 subscription on a group delivers, what a deleted subscription does, and the message header format, from a live check (Q3; docs-before-v2, L1 and PR 10e).
 - [ ] Task 10z: a fresh-eyes usability test with four new apps and the nine earlier ones; the target is 9 or 10 for every app, with findings that need typed identity bodies or typed series reads counted as Q5 says.
