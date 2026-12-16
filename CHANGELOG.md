@@ -4,6 +4,24 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Docs before v2.0.0: install, dry run, get-or-create, series, Notification 2.0, group trees
+
+Part 10d of the change `openspec/changes/docs-before-v2` (round 10). Docs and examples, with one log level change. Sources of the platform statements: the live probe of PR 324 and docs/c8y-oas.yml; what a Notification 2.0 subscription on a group delivers, what a deleted subscription does and the format of `Description` follow in 10e after the live check.
+
+* **Behavior (log level):** `Microservice.InitConfiguration` logs a missing application.properties at Debug (with the directory it searched), not at Warn. A file which exists but cannot be read or parsed is still a Warn record, now with the attribute `file`. The defaults apply in both cases.
+* README: the section "Before v2.0.0" says how to depend on a commit of the `v2` branch (a pseudo-version, no `@v2`, the Go 1.27 toolchain download). The tag PR removes it. The dry-run sentence says what a dry run really does (a create returns a value with `core.DryRunID`, a list yields nothing). The ten examples with their own go.mod link to GitHub, with the sentence that they are not in the module download.
+* Godoc: `RetryOptions.Count` (3 retries a refused connection too); the 12 `GetOrCreate` methods which set `Meta["found"]` (statuses, a `bool`, the dry-run id) and the four which do not (certificate authority, DTM assets, sub-assets and definitions); `identity.Service.Create` and `IgnoreConflict`; `measurements.ListSeriesOptions` (`AggregationInterval` takes `1h`, `60s`, `5m` and a unit, `MINUTELY` is 422, it wins over `AggregationType`) and the shape of the `ListSeries` answer; the fields of `notification2.StreamData` and `notification2.Message`; `SubscriptionFilter.TypeFilter` and the note on own writes; the group tree facts in the childassets and devicegroups package docs.
+* Docs: docs/GROUP_TREES.md (a `package main` recipe: a tree walk with `bygroupid`, a seen-set and the three tests of a group, a subgroup and a device); docs/OBSERVABILITY.md (the rejected subscription step, the Ctrl-C pattern, `Failed to send JSON message` in the list of records of a lost connection).
+* Examples: `examples/device-agent` lists the pending operations again on `StateConnected` after `StateReconnecting` and stops cleanly on Ctrl-C; `examples/microservice/notification2-microservice` has a README, a `TypeFilter` for the type it reads, a summary event for each one, and takes its listen address from `server.port` (`SERVER_PORT=8080` works locally); its manifest is `MULTI_TENANT` and asks for `ROLE_EVENT_ADMIN`; `examples/measurement-series` names the units in the help of `-interval`.
+* Tests: doc tests for the README, the godoc, OBSERVABILITY.md and the example READMEs; the contract of the 11 `GetOrCreate` methods of the inventory family and the repository; a dry-run `ListAll` that sends no request; the device-agent against a dropped websocket, the group tree recipe and the own-writes test of the notification2-microservice example, all offline; the two configuration log levels.
+
+| Before | After |
+|---|---|
+| `InitConfiguration` without an application.properties: a Warn record `Could not read application.properties file` | A Debug record `No application.properties file, using the defaults and the environment` with `searched`; no record at Info |
+| The README said a dry run returns no data | A dry run lists nothing, sends the lookups of references and of a `GetOrCreate`, and a create returns `ID() == core.DryRunID` |
+| `AggregationInterval` documented as `"MINUTELY"` | `"1h"`, `"60s"`, `"5m"`, `"7d"` (a number from 1 to 999 and a unit); `MINUTELY` is for `AggregationType` only |
+| `go get .../pkg/c8y/api@latest` before the tag (fails) | `go get .../pkg/c8y/api@<commit>` of the `v2` branch |
+
 ### Fake server: series values, token lifetime, filters and a control endpoint
 
 Part 10a of the change `openspec/changes/fake-series-and-hooks` (round 10). The fake server (`internal/pkg/fakeserver`, binary `c8y-fakeserver`) is internal; there is no public API change and nothing to migrate in an application. A test that relied on the old answers sees the platform's now:

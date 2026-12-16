@@ -573,14 +573,26 @@ type ListSeriesOptions struct {
 
 	DateTo time.Time `url:"dateTo,omitzero"`
 
-	// AggregationFunction are the functions to compute for each series, for
-	// example min, max and avg.
+	// AggregationFunction are the functions to compute for each series (min,
+	// max, avg, sum, count, stdDevPop and stdDevSamp). When it is empty, the
+	// platform returns min and max. The platform documents it for
+	// AggregationInterval only (it answers 400 otherwise); one probe got values
+	// with AggregationType too, but do not rely on that. Use it with
+	// AggregationInterval.
 	AggregationFunction []types.MeasurementAggregationFunction `url:"aggregationFunction,omitempty"`
 
-	// AggregationInterval is the size of the time buckets, for example "MINUTELY".
+	// AggregationInterval is the size of the time buckets: a number from 1 to
+	// 999 and a unit, which is one of s (seconds), m (minutes), h (hours), d
+	// (days), w (weeks), M (months), q (quarters) and y (years). For example
+	// "1m", "60s", "5m", "1h" and "7d". Any other value, "MINUTELY" included,
+	// is answered with 422. Each bucket is keyed by its start in UTC (a "5m"
+	// interval gives 15:10 and 15:15, "1h" gives 15:00). When both are set,
+	// AggregationInterval wins over AggregationType.
 	AggregationInterval string `url:"aggregationInterval,omitempty"`
 
-	// AggregationType is the kind of aggregation the platform applies.
+	// AggregationType is the legacy form of the aggregation: DAILY, HOURLY or
+	// MINUTELY (the platform answers 400 for other values). Prefer
+	// AggregationInterval, which also ignores this field when both are set.
 	AggregationType types.MeasurementAggregationType `url:"aggregationType,omitempty"`
 
 	// Series are the series to return, as "fragment.series" (for example
@@ -594,6 +606,14 @@ type ListSeriesOptions struct {
 // ListSeries returns measurement series for a given source and variables.
 // The response includes helper methods to transform the column-based API data
 // into a row-based tabular format that's easier to work with.
+//
+// The answer has the values keyed by time (the start of each bucket, in UTC),
+// one object per requested series, in the order of the series, with the
+// min and max of the bucket (or the keys of the AggregationFunction); the unit
+// of each series is in the series list. Read one series with
+// [jsonmodels.MeasurementSeries.GetValuesForSeriesByName] (a map from the time
+// to the values) and all of them as table rows with
+// [jsonmodels.MeasurementSeries.ToFlatRows].
 //
 // The Source field supports resolver strings:
 //   - "12345" - direct ID

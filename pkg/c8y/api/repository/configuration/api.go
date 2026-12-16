@@ -651,16 +651,21 @@ func (s *Service) find(ref string) repoitem.Find[jsonmodels.Configuration] {
 
 // GetOrCreate returns the configuration which ref names and creates it from opt
 // when there is none. The ref is an id or a resolver form: ByName(name,
-// configurationType) or ByQuery(query). The result has Meta["found"] set.
+// configurationType) or ByQuery(query).
 //
 //	client.Repository.Configuration.GetOrCreate(ctx,
 //	    configuration.ByName("agent", "tedge"),
 //	    configuration.CreateOptions{Name: "agent", ConfigurationType: "tedge"})
 //
+// The result has Status [op.StatusCreated] when it created the object and
+// [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
+// found one).
+//
 // Only a not found result creates: any other lookup error (401, 500, a timeout)
 // ends the call with that error, and nothing is created. In a dry run the lookup
-// and the read of the found object are sent for real; only the create is a
-// dry-run request.
+// and the read of the found object are sent for real; the create is not sent,
+// and its result has ID() == core.DryRunID, so test Result.DryRun before you
+// use the id.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Configuration] {
 	return repoitem.GetOrCreate(ctx, "getOrCreate", s.find(ref), func(ctx context.Context) op.Result[jsonmodels.Configuration] {
 		return s.Create(ctx, opt)

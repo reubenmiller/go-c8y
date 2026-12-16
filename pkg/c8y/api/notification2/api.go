@@ -136,8 +136,18 @@ type CreateOptions struct {
 // SubscriptionFilter limits which notifications a subscription delivers: the
 // APIs it covers (alarms, events, measurements, ...) and a type filter.
 type SubscriptionFilter struct {
-	APIs       []string `json:"apis,omitempty"`
-	TypeFilter string   `json:"typeFilter,omitempty"`
+	// APIs are the APIs the subscription covers: alarms, alarmsWithChildren,
+	// events, eventsWithChildren, managedobjects, measurements and operations
+	// for the context mo, or "*" for all of them.
+	APIs []string `json:"apis,omitempty"`
+
+	// TypeFilter limits the notifications to items of some types. It is the
+	// type as a string ("c8y_Temperature", with or without quotes), or an
+	// "or" list of quoted types ("'c8y_Temperature' or 'c8y_Pressure'"). The
+	// platform allows no other operator (the OAS says only "or" is allowed).
+	// A service which writes items of the APIs it reads should filter its own
+	// types, or it reads its own writes.
+	TypeFilter string `json:"typeFilter,omitempty"`
 }
 
 // UnsubscribeResponse is the answer of the platform to an unsubscribe request.

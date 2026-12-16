@@ -97,3 +97,13 @@
 Answer (2026-12-16): (a) Recommended. The maintainer grants `ROLE_NOTIFICATION_2_ADMIN` to the CI user, or adds the credentials of a test user with that role as CI secrets, so L1 runs. No agent creates an identity.
 
 Answer (2026-12-16): (a) Recommended. Each app gets two scores, and the C9 and C10 findings are listed separately as deferred by decision.
+
+## Implementation notes (PR 10d)
+
+- The group tree recipe is in docs/GROUP_TREES.md, not in a package doc. The doc snippet gate skips a block with a package clause in a doc comment, and the code-block job builds `package main` blocks of Markdown files only. The childassets and devicegroups package docs hold the facts and link to the page. The recipe test extracts the program from the page and builds it, so the page cannot drift from the test.
+- The tests of the examples with their own go.mod (device-agent) and of the recipe build and run the program as a process, in `internal/pkg/exampletests` of the root module: a nested module cannot import `internal/pkg/fakeserver` without new test dependencies, and CI runs `go build` and `go vet` only in the example modules. The tests skip with `-short`.
+- `examples/measurement-series` got a `run(ctx, flagSet, args, out)` function, so a test can call it. Its behavior is the same.
+- `examples/device-agent` also stops cleanly on Ctrl-C now: `Items` ends with `context.Canceled` and `run` returned it as an error, which `log.Fatal` printed. The recipe in OBSERVABILITY.md says to treat it as a clean stop.
+- The manifest of the notification2-microservice example said `PER_TENANT` and asked for no event role, while main.go says MULTI_TENANT and now writes events. It is `MULTI_TENANT` with `ROLE_EVENT_ADMIN`.
+- What a dry run returns for the four `GetOrCreate` methods without `Meta["found"]` (checked by the offline probe and by reading the code; the fake server has no DTM endpoints): `dtm Assets.GetOrCreate` returns the dry-run create with `core.DryRunID`; `dtm Definitions.GetOrCreate` returns a skipped dry-run create without an id; `dtm SubAssets.GetOrCreate` fails with the not found error of the read which follows the create (nothing was created); `CertificateAuthority.GetOrCreate` returns the lookup, so the not found error when the tenant has none. The last two are existing behavior and are documented as it is. They are candidates for a fix after v2.0.0 (a dry-run create should not be followed by a read).
+- `firmwarepatches.GetOrCreate` in a dry run fails with the not found error of the firmware lookup when the firmware does not exist (the firmware versions and the other repository services return the dry-run create). Documented.

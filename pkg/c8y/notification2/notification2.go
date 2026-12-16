@@ -205,12 +205,28 @@ type ClientSubscription struct {
 	Disabled bool
 }
 
-// Message is the type delivered to subscribers.
+// Message is the type delivered to subscribers. The platform sends a message
+// as three header lines, an empty line and the payload; the fields are those
+// parts.
 type Message struct {
-	Identifier  string `json:"identifier"`
+	// Identifier is the first header line: the id of the message. Pass it to
+	// [Client.SendMessageAck] (or Stream.AcknowledgeMessage) when the message
+	// is processed; the platform sends a message again when it is not
+	// acknowledged.
+	Identifier string `json:"identifier"`
+
+	// Description is the second header line. It names the source of the
+	// notification. The platform has not documented the exact form of the text,
+	// so treat it as text.
 	Description string `json:"description"`
-	Action      string `json:"action"`
-	Payload     []byte `json:"data,omitempty"`
+
+	// Action is the third header line: the action of the change (create,
+	// update or delete).
+	Action string `json:"action"`
+
+	// Payload is the JSON of the item as the REST API returns it, reduced to
+	// the fragments of FragmentsToCopy when the subscription sets them.
+	Payload []byte `json:"data,omitempty"`
 }
 
 // JSON returns the payload of the message parsed as JSON.

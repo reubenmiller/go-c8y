@@ -174,10 +174,16 @@ func (s *Service) createB(opt CreateOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req)
 }
 
-// GetOrCreate gets or creates a certificate authority
+// GetOrCreate gets or creates a certificate authority.
 // If the certificate does not exist it will be created, with the settings of
 // opt as Create applies them. The certificate authority of opt.Tenant is
-// returned.
+// returned. The result does not set Meta["found"]: it is the certificate
+// authority as Get returns it, so its Status is op.StatusOK also when the
+// call created it.
+//
+// In a dry run the create is not sent and the result is the lookup of the
+// certificate authority, so it is the not found error when the tenant has none.
+// The value never has the id core.DryRunID.
 func (s *Service) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.TrustedCertificate] {
 	result := s.Create(ctx, opt)
 	if result.Err != nil && !core.ErrHasStatus(result.Err, http.StatusConflict) {

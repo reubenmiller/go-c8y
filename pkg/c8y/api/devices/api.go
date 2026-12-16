@@ -247,10 +247,15 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 // reference forms), and a device which is created gets the c8y_IsDevice
 // fragment.
 //
+// The result has Status [op.StatusCreated] when it created the object and
+// [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
+// found one).
+//
 // Only a not found result creates: any other lookup error (401, 500, a timeout)
 // ends the call with that error, and nothing is created. In a dry run the lookup
-// and the read of the found object are sent for real; only the create is a
-// dry-run request.
+// and the read of the found object are sent for real; the create is not sent,
+// and its result has ID() == core.DryRunID, so test Result.DryRun before you
+// use the id.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	opt.Fragments = append(slices.Clone(opt.Fragments), model.Frag(FragmentIsDevice, map[string]any{}))
 	return s.managedObjects.GetOrCreate(ctx, ref, opt)

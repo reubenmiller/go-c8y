@@ -41,6 +41,11 @@ type CreateOptions struct {
 // Create creates a new external identity for a managed object. id is the id
 // of the managed object. A 409 (the external id exists) is an error; add .IgnoreConflict()
 // to treat it as a duplicate.
+//
+// IgnoreConflict also accepts an external id which is bound to another managed
+// object, because the 409 is the same. To make sure the external id is bound to
+// the managed object id, read it with [Service.Get] and compare its
+// ManagedObjectID() with id.
 func (s *Service) Create(ctx context.Context, id string, opt CreateOptions) op.Result[jsonmodels.Identity] {
 	return httpcore.Execute(ctx, s.createB(id, IdentityOptions(opt)), jsonmodels.NewIdentity)
 }

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"log"
+	"io"
 	"log/slog"
 	"os"
 	"strconv"
@@ -18,25 +18,36 @@ import (
 )
 
 func main() {
-	outputFormat := flag.String("output", "csv", "Output format: csv or json")
-	debug := flag.Bool("debug", false, "Enable debug logging")
+	if err := run(context.Background(), flag.CommandLine, os.Args[1:], os.Stdout); err != nil {
+		slog.Error("The series example failed", "err", err)
+		os.Exit(1)
+	}
+}
 
-	source := flag.String("source", "ext:c8y_Serial:rmi_demo_param", "Source device: direct ID, name:<name>, ext:<type>:<id>, or query:<query>")
-	dateFrom := flag.String("date-from", "", "Start of time range (RFC3339, e.g. 2026-03-01T00:00:00Z). Defaults to 20 days ago")
-	dateTo := flag.String("date-to", "", "End of time range (RFC3339). Defaults to now")
-	interval := flag.String("interval", "1h", "Aggregation interval (e.g. 1h, 30m, 1d)")
-	aggFunctions := flag.String("agg", "avg,min,max", "Comma-separated aggregation functions (avg,min,max,count,sum,stdDevPop,stdDevSamp)")
-	series := flag.String("series", "cgroup-mosquitto.memory,cgroup-mosquitto.percent-cpu", "Comma-separated series to filter (e.g. c8y_Temperature.T)")
-	revert := flag.Bool("revert", false, "Return results in reverse chronological order")
+// run reads the flags in args, requests the series and writes the rows to out.
+func run(ctx context.Context, fs *flag.FlagSet, args []string, out io.Writer) error {
+	outputFormat := fs.String("output", "csv", "Output format: csv or json")
+	debug := fs.Bool("debug", false, "Enable debug logging")
 
-	flag.Parse()
+	source := fs.String("source", "ext:c8y_Serial:rmi_demo_param", "Source device: direct ID, name:<name>, ext:<type>:<id>, or query:<query>")
+	dateFrom := fs.String("date-from", "", "Start of time range (RFC3339, e.g. 2026-03-01T00:00:00Z). Defaults to 20 days ago")
+	dateTo := fs.String("date-to", "", "End of time range (RFC3339). Defaults to now")
+	interval := fs.String("interval", "1h", "Aggregation interval: a number from 1 to 999 and a unit (s, m, h, d, w, M, q, y), for example 60s, 5m, 1h or 7d. MINUTELY is refused with 422")
+	aggFunctions := fs.String("agg", "avg,min,max", "Comma-separated aggregation functions (avg,min,max,count,sum,stdDevPop,stdDevSamp)")
+	series := fs.String("series", "cgroup-mosquitto.memory,cgroup-mosquitto.percent-cpu", "Comma-separated series to filter (e.g. c8y_Temperature.T)")
+	revert := fs.Bool("revert", false, "Return results in reverse chronological order")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	// Create the client from the following environment variables
 	// C8Y_HOST, C8Y_TENANT, C8Y_USER, C8Y_PASSWORD
 	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
 	if err != nil {
-		log.Fatalf("Could not create the client: %v", err)
+		return fmt.Errorf("could not create the client: %w", err)
 	}
+	defer client.Close()
 
 	if *debug {
 		client.SetDebugWithAuth(true)
@@ -47,8 +58,7 @@ func main() {
 		var err error
 		from, err = time.Parse(time.RFC3339, *dateFrom)
 		if err != nil {
-			slog.Error("Invalid --date-from value", "err", err)
-			os.Exit(1)
+			return fmt.Errorf("invalid --date-from value: %w", err)
 		}
 	}
 
@@ -57,8 +67,7 @@ func main() {
 		var err error
 		to, err = time.Parse(time.RFC3339, *dateTo)
 		if err != nil {
-			slog.Error("Invalid --date-to value", "err", err)
-			os.Exit(1)
+			return fmt.Errorf("invalid --date-to value: %w", err)
 		}
 	}
 
@@ -76,12 +85,11 @@ func main() {
 		opts.Series = strings.Split(*series, ",")
 	}
 
-	seriesResult := client.Measurements.ListSeries(context.Background(), opts)
+	seriesResult := client.Measurements.ListSeries(ctx, opts)
 
 	// Always check for errors
 	if seriesResult.Err != nil {
-		slog.Error("Could not get measurement series", "err", seriesResult.Err)
-		os.Exit(1)
+		return fmt.Errorf("could not get measurement series: %w", seriesResult.Err)
 	}
 
 	slog.Info("Response", "status", seriesResult.HTTPStatus, "duration", seriesResult.Duration)
@@ -89,14 +97,14 @@ func main() {
 	switch *outputFormat {
 	case "json":
 		// JSON Lines output - one JSON object per timestamp
-		enc := json.NewEncoder(os.Stdout)
+		enc := json.NewEncoder(out)
 		for _, obj := range seriesResult.Data.ToJSONRows() {
 			enc.Encode(obj)
 		}
 	default:
 		// CSV output - each stat column is "<type>.<name>.<stat>"
 		columns, flatRows := seriesResult.Data.ToFlatRows()
-		fmt.Println("time,source.id,source.name," + strings.Join(columns, ","))
+		fmt.Fprintln(out, "time,source.id,source.name,"+strings.Join(columns, ","))
 		for _, row := range flatRows {
 			vals := make([]string, len(row.Values))
 			for i, v := range row.Values {
@@ -104,7 +112,8 @@ func main() {
 					vals[i] = strconv.FormatFloat(*v, 'f', -1, 64)
 				}
 			}
-			fmt.Printf("%s,%s,%s,%s\n", row.Time.Format(time.RFC3339), row.DeviceID, row.DeviceName, strings.Join(vals, ","))
+			fmt.Fprintf(out, "%s,%s,%s,%s\n", row.Time.Format(time.RFC3339), row.DeviceID, row.DeviceName, strings.Join(vals, ","))
 		}
 	}
+	return nil
 }

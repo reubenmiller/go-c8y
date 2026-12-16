@@ -40,7 +40,13 @@ func (s *SubAssetService) createB(parentID string, body any) *httpcore.TryReques
 // in one request; an existing asset is assigned (the server ignores a repeat
 // assignment) but not updated. result.Data is the sub-asset.
 //
-// Status: StatusCreated (new) or StatusOK (existed).
+// Status: op.StatusCreated (new) or op.StatusOK (existed). The result does not
+// set Meta["found"]; Meta["existing"] is true when the asset existed.
+//
+// A dry run sends the lookups. For an asset which does not exist the create is
+// not sent, so the read of the new asset which follows it fails with the not
+// found error: the result of a dry run is that error, not a value with
+// core.DryRunID.
 func (s *SubAssetService) GetOrCreate(ctx context.Context, parent, externalID string, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	return deferrable(ctx, "getOrCreateSubAsset", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinAsset] {
 		body, err := opt.assetBody(externalID, true)

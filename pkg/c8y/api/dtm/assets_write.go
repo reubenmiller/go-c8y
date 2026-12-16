@@ -188,9 +188,15 @@ func (o CreateOptions) assetBody(externalID string, withAnnotations bool) (map[s
 // GetOrCreate returns the asset with the external id externalID, creating it
 // from opt.Body when it does not exist. It never updates an existing asset.
 //
-// Status: StatusCreated (new) or StatusOK (existed, no write).
+// Status: op.StatusCreated (new) or op.StatusOK (existed, no write). The
+// result does not set Meta["found"]; Meta["existing"] is true when the asset
+// existed.
 //
 // opt.Annotations are merged into the body when the asset is created.
+//
+// In a dry run the lookup is sent for real. When the asset is not found, the
+// create is not sent and its result has ID() == core.DryRunID, so test
+// Result.DryRun before you use the id.
 func (s *AssetService) GetOrCreate(ctx context.Context, externalID string, opt CreateOptions) op.Result[jsonmodels.DigitalTwinAsset] {
 	return deferrable(ctx, "getOrCreate", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinAsset] {
 		body, err := opt.assetBody(externalID, true)

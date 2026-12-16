@@ -96,7 +96,12 @@ The realtime client, the Notification 2.0 client, `pkg/microservice` and `pkg/re
 | `Proxying traffic` | Info | `remote`, `via`, `client` | remote access |
 | `DRY RUN`, `DRY RUN headers`, `DRY RUN subscribe` | Debug | see [REQUEST_INSPECTION.md](./REQUEST_INSPECTION.md) | all |
 
-A normal close is quiet. Closing a stream, closing a client or canceling the context of a stream logs nothing above Debug: `ws ReadJSON`, `Connection has been closed by the client`, `Context cancelled, unsubscribing`, `Context cancelled before subscription completed`, `Successfully disconnected with server`, `websocket error` (after the client was closed), `Channel has been closed`, `Worker is shutting down` and `unsubscribing`. A lost connection is still logged at Info or above: `ws ReadJSON` with the error, `Handling connection error. You need to reconnect`, and `Retrying`.
+A normal close is quiet. Closing a stream, closing a client or canceling the context of a stream logs nothing above Debug: `ws ReadJSON`, `Connection has been closed by the client`, `Context cancelled, unsubscribing`, `Context cancelled before subscription completed`, `Successfully disconnected with server`, `websocket error` (after the client was closed), `Channel has been closed`, `Worker is shutting down` and `unsubscribing`. A lost connection is still logged at Info or above. The records are:
+
+- `ws ReadJSON` with the error (the read which found the connection lost);
+- `Handling connection error. You need to reconnect`;
+- `Failed to send JSON message` with the error (Info; a write on a connection that is already lost, for example a ping or a subscribe sent while the connection drops. It is kept at Info because go-c8y-cli v2.59.0 prints it and maps it in `pkg/cmdutil/wslog.go`);
+- `Retrying` with `retryIn`, before each new attempt.
 
 A dry run logs at Debug only, with or without a dry-run handler. To see the requests of a dry run, register a handler with `api.WithDryRunHandler`, read `Result.Request`, or use a logger at Debug level.
 
@@ -196,7 +201,49 @@ func main() {
 2. List the operations which are pending now, once. They were created before the subscription was active.
 3. Read the stream. On `StateConnected` after `StateReconnecting`, list the pending operations again, because the platform does not replay what it published while the client reconnected. Keep the state callback short: start the list in a goroutine.
 
-An operation can arrive twice (listed and streamed), so keep the ids you handled. The program `examples/device-agent` follows this recipe in full.
+An operation can arrive twice (listed and streamed), so keep the ids you handled. The program `examples/device-agent` follows this recipe in full: it sets a flag on `StateReconnecting` and lists again in a goroutine on the next `StateConnected`, and it keeps the set of handled ids.
+
+When the subscription is rejected (`realtime.ErrSubscriptionRejected`), the device id no longer exists. Check with `Get` and `api.IsNotFound`, register the device again (`Devices.GetOrCreate` with an `ext:` reference), and subscribe again with the new id:
+
+```go
+// device is the id which the subscription rejected
+if got := client.Devices.Get(ctx, device, devices.GetOptions{}); api.IsNotFound(got.Err) {
+	registered := client.Devices.GetOrCreate(ctx, "ext:c8y_Serial:my-device-001", devices.CreateOptions{Name: "my-device-001"})
+	if registered.Err != nil {
+		return registered.Err
+	}
+	device = registered.Data.ID()
+	// subscribe again, list the pending operations again, and read the stream
+}
+```
+
+To stop on Ctrl-C, take the context from `signal.NotifyContext`, range over `Items` of the stream, and treat `context.Canceled` as a clean stop. Send the final reports with `context.WithoutCancel(ctx)` and a timeout, so the report of the operation in progress is not canceled with the rest. Do not start a goroutine that closes the stream: canceling the context ends `Items` and `defer stream.Close()` releases it.
+
+```go
+ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+defer stop()
+
+subscription := client.Operations.SubscribeStream(ctx, device, operations.SubscribeStreamOptions{})
+if subscription.Err != nil {
+	return subscription.Err
+}
+defer subscription.Data.Close()
+
+for message, err := range subscription.Data.Items() {
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			break // Ctrl-C: a clean stop
+		}
+		return err
+	}
+	_ = message // handle it
+}
+
+// final reports: the context of the run is canceled, so use one of its own
+reportCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+defer cancel()
+_ = reportCtx
+```
 
 ```go
 package main

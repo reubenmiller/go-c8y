@@ -452,8 +452,8 @@ type RetryOptions struct {
 	// The default does not retry a connection that is refused or a host name
 	// that does not resolve: the call fails at once with the dial error, so a
 	// program that talks to a host which is down does not wait for 14 s or more.
-	// An explicit count above 0 retries them like any other network error, for
-	// example while a local platform starts.
+	// An explicit count above 0, also 3 (the default number), retries them like
+	// any other network error, for example while a local platform starts.
 	Count int
 
 	// WaitMin is the time to wait before the first retry. 0 keeps the default (2s).

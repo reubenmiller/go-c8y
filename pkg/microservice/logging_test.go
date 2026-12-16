@@ -34,10 +34,10 @@ func TestConfigurationLogsToItsLogger(t *testing.T) {
 
 	var buf bytes.Buffer
 	cfg := NewConfiguration()
-	cfg.Logger = slog.New(slog.NewTextHandler(&buf, nil))
+	cfg.Logger = slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	cfg.InitConfiguration()
 
-	assert.Contains(t, buf.String(), "Could not read application.properties file")
+	assert.Contains(t, buf.String(), "No application.properties file")
 	assert.Contains(t, buf.String(), "Setting proxy")
 	assert.Empty(t, global.String(), "nothing is logged through the global logger")
 	assert.Equal(t, "http://proxy.example:3128", os.Getenv("HTTP_PROXY"))
@@ -61,12 +61,12 @@ func TestNewPassesItsLoggerToTheConfiguration(t *testing.T) {
 	global := globalLog(t)
 
 	var buf bytes.Buffer
-	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	ms, err := New(Options{Logger: logger})
 	require.NoError(t, err)
 
 	assert.Same(t, logger, ms.Config.Logger)
-	assert.Contains(t, buf.String(), "Could not read application.properties file")
+	assert.Contains(t, buf.String(), "No application.properties file")
 	assert.Empty(t, global.String(), "nothing is logged through the global logger")
 }
 
