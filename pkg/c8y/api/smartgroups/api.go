@@ -3,9 +3,14 @@
 // the c8y_IsDynamicGroup fragment and a c8y_DeviceQueryString, so this service
 // wraps the managed-objects API and scopes reads and name resolution to that
 // type — a plain managed-object lookup would also match ordinary devices.
+//
+// List and ListAll with an empty ListOptions.Query list only smart groups: the
+// query is [ScopeToSmartGroups]("") (the type c8y_DynamicGroup). A query of the
+// caller is sent as it is and is not scoped, so add [ScopeToSmartGroups] to it.
 package smartgroups
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
@@ -65,8 +70,8 @@ func ByID(id string) string { return id }
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters smart groups. The Query field is the fully-built inventory
-// query expression (e.g. from model.InventoryQuery); restrict it to smart groups
-// with ScopeToSmartGroups when the caller has not already done so.
+// query expression (e.g. from model.InventoryQuery). An empty Query lists only
+// smart groups ([ScopeToSmartGroups]("")); a query of the caller is not scoped.
 //
 // With a Query, Type and FragmentType are folded into it as conditions: the
 // platform ignores them as separate parameters then.
@@ -76,24 +81,24 @@ type ListOptions struct {
 	// The inventory query goes in the "query" parameter (the Cumulocity query
 	// language), not "q": the real platform ignores "q" for managed-object
 	// filtering, so a name lookup silently returns nothing. (Some fake servers
-	// accept either, which hid this.)
+	// accept either, which hid this.) Empty: only smart groups.
 	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of managed objects matching opt's query. It is thin (the
-// query is passed through as-is, like devices.List); the resolver and
-// ScopeToSmartGroups are responsible for restricting results to smart groups.
+// List returns a page of smart groups. An empty opt.Query lists the objects of
+// type c8y_DynamicGroup; a query of the caller is sent as it is.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToSmartGroups("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
 // ListAll returns an iterator over every smart group matching opt. By default
 // it uses the _id keyset optimisation; set ListOptions.Strategy to override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	opt.Query = cmp.Or(opt.Query, ScopeToSmartGroups(""))
 	return managedobjects.ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
 		o := opt
 		o.PaginationOptions, o.Query = paging, query

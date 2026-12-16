@@ -3,9 +3,15 @@
 // c8y_IsDevice), so this service wraps the managed-objects API and scopes reads
 // and name resolution to that fragment — a plain managed-object lookup would
 // also match ordinary devices.
+//
+// List and ListAll with an empty ListOptions.Query list only agents: the query
+// is [ScopeToAgents]("") (the agent fragment), sent as the query parameter, so
+// an agent which is not a device is listed too. A query of the caller is sent
+// as it is and is not scoped, so add [ScopeToAgents] to it.
 package agents
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -67,35 +73,36 @@ func ByID(id string) string { return id }
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters agents. The Query field is the fully-built inventory
-// query (e.g. from model.InventoryQuery). It is sent as the `q` parameter, like
-// go-c8y-cli does, not as `query`. Restrict it to agents with ScopeToAgents when
-// the caller has not already done so.
+// query (e.g. from model.InventoryQuery), sent as the `query` parameter, which
+// finds every agent. An empty Query lists only agents ([ScopeToAgents]("")); a
+// query of the caller is not scoped. For the agents which are devices, use
+// Devices.List with a device query (q).
 type ListOptions struct {
 	// Type filters by managed object type. With a Query it is folded into the
 	// query as "(type eq '<Type>')", because the platform ignores the type
-	// parameter when q is set.
+	// parameter next to a query.
 	Type string `url:"type,omitempty"`
 	// FragmentType filters by fragment. With a Query it is folded into the
 	// query as "has(<FragmentType>)".
 	FragmentType string `url:"fragmentType,omitempty"`
-	Query        string `url:"q,omitempty"`
+	Query        string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of managed objects matching opt's query. The query is
-// passed through as it is, except that Type and FragmentType are folded into
-// it (the platform ignores them next to q); the resolver and ScopeToAgents are
-// responsible for restricting results to agents.
+// List returns a page of agents. An empty opt.Query lists the objects with the
+// agent fragment; a query of the caller is sent as it is, with Type and
+// FragmentType folded into it.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToAgents("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
 // ListAll returns an iterator over every agent matching opt. By default it uses
 // the _id keyset optimisation; set ListOptions.Strategy to override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	opt.Query = cmp.Or(opt.Query, ScopeToAgents(""))
 	return managedobjects.ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
 		o := opt
 		o.PaginationOptions, o.Query = paging, query

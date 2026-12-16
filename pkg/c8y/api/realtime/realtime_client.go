@@ -381,9 +381,20 @@ type ConnectError struct {
 	Message string
 }
 
-// Error returns "realtime: failed to connect to <url>: <cause>".
+// Error returns "realtime: failed to connect to <url>: <cause>". When the
+// server answered the upgrade (StatusCode is not 0), it goes on with ": the
+// websocket upgrade was answered with status <code>" and " (<message>)" when
+// there is a message.
 func (e *ConnectError) Error() string {
-	return fmt.Sprintf("realtime: failed to connect to %s: %v", e.URL, e.Err)
+	text := fmt.Sprintf("realtime: failed to connect to %s: %v", e.URL, e.Err)
+	if e.StatusCode == 0 {
+		return text
+	}
+	text += ": the websocket upgrade was answered with status " + strconv.Itoa(e.StatusCode)
+	if e.Message != "" {
+		text += " (" + e.Message + ")"
+	}
+	return text
 }
 
 // Unwrap returns the cause, so errors.Is matches e.g. a context error.
@@ -1069,7 +1080,7 @@ func (c *Client) reconnect(l *lifecycle, cause error) {
 // nil for any other failure, which the reconnect loop retries (a dropped
 // connection, a timeout, a 5xx). The error wraps ErrHandshakeFailed and the
 // *ConnectError, and its text has the HTTP status and the message of the
-// platform.
+// platform (the text of the *ConnectError, once).
 func rejectedUpgrade(err error) error {
 	var connErr *ConnectError
 	if !errors.As(err, &connErr) {
@@ -1080,11 +1091,7 @@ func rejectedUpgrade(err error) error {
 	default:
 		return nil
 	}
-	reason := strconv.Itoa(connErr.StatusCode)
-	if connErr.Message != "" {
-		reason += " (" + connErr.Message + ")"
-	}
-	return fmt.Errorf("%w: the websocket upgrade was answered with status %s: %w", ErrHandshakeFailed, reason, connErr)
+	return fmt.Errorf("%w: %w", ErrHandshakeFailed, connErr)
 }
 
 // connect opens a websocket to cumulocity and sends the handshake.

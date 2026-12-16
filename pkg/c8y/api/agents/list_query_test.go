@@ -12,8 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The inventory query is sent as `q` (not `query`), like go-c8y-cli does.
-func TestList_SendsQueryAsQ(t *testing.T) {
+// The inventory query is sent as `query` (not `q`), so an agent which is not a
+// device is found too.
+func TestList_SendsQueryAsQuery(t *testing.T) {
 	client, stop := examplesetup.New()
 	defer stop()
 
@@ -24,10 +25,11 @@ func TestList_SendsQueryAsQ(t *testing.T) {
 	result := client.Agents.List(ctx, agents.ListOptions{Query: agents.ScopeToAgents("(name eq 'a')")})
 	require.NoError(t, result.Err)
 	require.NotNil(t, got)
-	assert.Equal(t, agents.ScopeToAgents("(name eq 'a')"), got.URL.Query().Get("q"))
-	assert.False(t, got.URL.Query().Has("query"))
+	assert.Equal(t, agents.ScopeToAgents("(name eq 'a')"), got.URL.Query().Get("query"))
+	assert.False(t, got.URL.Query().Has("q"))
 
 	got = nil
 	require.NoError(t, client.Agents.List(ctx, agents.ListOptions{}).Err)
-	assert.False(t, got.URL.Query().Has("q"), "no empty q parameter")
+	assert.Equal(t, agents.ScopeToAgents(""), got.URL.Query().Get("query"), "an empty query is scoped to agents")
+	assert.False(t, got.URL.Query().Has("q"))
 }
