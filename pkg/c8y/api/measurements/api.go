@@ -568,10 +568,15 @@ type ListSeriesOptions struct {
 	// an id or a resolver form (name:, ext:, query:).
 	Source string `url:"source,omitempty"`
 
-	// DateFrom and DateTo bound the time range (inclusive).
-	DateFrom time.Time `url:"dateFrom,omitzero"`
+	// DateFrom and DateTo bound the time range (inclusive). The platform
+	// documents both as required for the series request, so set both. A zero
+	// value is not sent at all (it is never sent as 0001-01-01T00:00:00Z), and
+	// the platform then applies its own default range or answers with an error.
+	DateFrom time.Time `url:"dateFrom,omitempty,omitzero"`
 
-	DateTo time.Time `url:"dateTo,omitzero"`
+	// DateTo is the end of the time range (inclusive). See DateFrom for an
+	// unset value.
+	DateTo time.Time `url:"dateTo,omitempty,omitzero"`
 
 	// AggregationFunction are the functions to compute for each series (min,
 	// max, avg, sum, count, stdDevPop and stdDevSamp). When it is empty, the

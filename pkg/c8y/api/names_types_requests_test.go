@@ -62,6 +62,12 @@ func TestNamesTypes_TypedFiltersSendTheSameQuery(t *testing.T) {
 				AggregationFunction: []types.MeasurementAggregationFunction{types.MeasurementAggregationMin, types.MeasurementAggregationStdDevPop},
 			}).Err
 		}, "GET /measurement/measurements/series?aggregationFunction=min&aggregationFunction=stdDevPop&dateFrom=2026-03-01T00%3A00%3A00Z&dateTo=2026-03-02T00%3A00%3A00Z&source=7 | ct= | accept=application/json | "},
+		{"series without dates", func(c *Client) error {
+			return c.Measurements.ListSeries(ctx, measurements.ListSeriesOptions{
+				Source: "7",
+				Series: []string{"c8y_Temperature.T"},
+			}).Err
+		}, "GET /measurement/measurements/series?series=c8y_Temperature.T&source=7 | ct= | accept=application/json | "},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
