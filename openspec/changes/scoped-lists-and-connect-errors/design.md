@@ -97,3 +97,7 @@
 Answer (2026-12-16): (a) Recommended. An empty `Query` becomes the service's scope and agents use `query`; the CLI keeps `q` for `c8y agents list` through `Devices.ListAll`.
 
 Answer (2026-12-16): (a) Recommended. `Agents.GetOrCreate` takes `ext:`, `notification2.CreateOptions.Source` becomes a string, and `notification2.DescriptionSource` follows after L1 confirms the header format.
+
+## Implementation note (round 10 fix F1: series dates)
+
+`measurements.ListSeriesOptions.DateFrom` and `DateTo` had the tag `url:"...,omitzero"` without `omitempty`. go-querystring only skips a `time.Time` when both are set, so an unset date went out as `0001-01-01T00:00:00Z` and a `ListSeries` call without dates got an empty answer (found offline by 10a). The tags are `omitempty,omitzero` now, as in the other options structs. A scan of every `url:` tag under `pkg/c8y/api` found no other field of this kind (the always-sent `Revert`, `devices.ListOptions.Query` and `dtm` `Parents` are intentional and handled in code). The OAS marks both dates as required for the series request, so the godoc tells callers to set both. go-c8y-cli sets both with defaults (`-7d`, `0s`), so the request is unchanged and the CLI needs the pin only. Test: `TestNamesTypes_TypedFiltersSendTheSameQuery` case "series without dates".
