@@ -12,13 +12,25 @@ import (
 // The Action field indicates what triggered the realtime notification:
 // stream.ActionCreate, stream.ActionUpdate or stream.ActionDelete.
 type StreamData[T any] struct {
+	// Identifier is the first header line of the message: the id which the
+	// platform gave it. Pass it to [Stream.AcknowledgeMessage] when the message
+	// is processed. The platform sends a message again when it is not
+	// acknowledged.
 	Identifier string
 
+	// Description is the second header line of the message. It names the source
+	// of the notification. The platform has not documented the exact form of
+	// the text yet, so treat it as text; the format is added here once it is
+	// checked live.
 	Description string
 
+	// Action is the third header line of the message: the action of the change
+	// (stream.ActionCreate, stream.ActionUpdate or stream.ActionDelete).
 	Action string
 
-	// Data contains the typed payload of the realtime message
+	// Data contains the typed payload of the realtime message: the JSON of the
+	// item as the REST API returns it, reduced to the fragments of
+	// FragmentsToCopy when the subscription sets them.
 	Data T
 }
 

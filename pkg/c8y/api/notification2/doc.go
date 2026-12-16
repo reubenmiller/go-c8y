@@ -19,6 +19,21 @@
 //	})
 //	fmt.Println(created.Err)
 //
+// # Do not read your own writes
+//
+// A service which writes items of the APIs it reads (for example it creates a
+// summary event for every event it gets) gets its own writes back, and can
+// loop. Give the subscription a SubscriptionFilter.TypeFilter that names the
+// types you read, so the types you write are not delivered. TypeFilter is a
+// type, or an "or" list of quoted types, for example
+// "'c8y_Temperature' or 'c8y_Pressure'"; the platform allows no other operator.
+// The example examples/microservice/notification2-microservice shows it.
+//
+//	notification2.SubscriptionFilter{
+//		APIs:       []string{"events"},
+//		TypeFilter: "c8y_Application_Event",
+//	}
+//
 // A stream whose subscription the platform rejected ends with an error for
 // which errors.Is(err, [ErrSubscriptionRejected]) is true, and a call on a
 // closed client returns [ErrClientClosed]. Both names and [Client] are the

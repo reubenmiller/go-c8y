@@ -17,6 +17,18 @@ go get github.com/reubenmiller/go-c8y/v2/pkg/c8y/api@latest
 
 The module path `github.com/reubenmiller/go-c8y/v2` has no package of its own, so `go get` of the bare path fails. Get the client package as above. After the first import in your code, run `go mod tidy` to add the other packages you use.
 
+### Before v2.0.0
+
+v2.0.0 is not tagged yet, so `@latest` does not find the module. Depend on a commit of the `v2` branch instead:
+
+```sh
+go get github.com/reubenmiller/go-c8y/v2/pkg/c8y/api@<commit>
+```
+
+Use the full or the short commit hash of the head of the [`v2` branch](https://github.com/reubenmiller/go-c8y/commits/v2). Go writes a pseudo-version (`v2.0.0-<date>-<commit>`) into your go.mod, as go-c8y-cli does. A branch name such as `@v2` does not work. Once v2.0.0 is tagged, `@latest` works and this section is removed.
+
+The module needs Go 1.27. With an older `go` command and the default `GOTOOLCHAIN=auto`, `go get` downloads the 1.27 toolchain and raises the `go` directive of your go.mod.
+
 `github.com/reubenmiller/go-c8y/v2/pkg/c8y/api` is the client, and each service has a package under `pkg/c8y/api` (for example `.../pkg/c8y/api/alarms`). The packages you import next to it:
 
 | Import path (below `github.com/reubenmiller/go-c8y/v2/pkg/c8y`) | What it holds |
@@ -97,7 +109,7 @@ created := client.Measurements.Create(ctx, measurements.CreateOptions{
 
 Every call returns an `op.Result[T]` with the data, the error, the HTTP status, and request metadata: `Duration`, `Attempts` (the first attempt included), `Idempotent`, `Retryable` (for a failed request: sending it again is safe and may succeed; see the error table below) and `RequestID` (the `X-Request-ID` response header, when the server sends one). A call that sends several requests (a get-or-create) reports the `Attempts` of its last request: the create, or the read of the found object.
 
-A response which is not 2xx is always an error: `Delete` of something missing returns the 404, `Create` of something that exists returns the 409. To make a call idempotent, say so at the call site: `client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()` (or `.IgnoreConflict()`, or `op.IgnoreStatusCodes(result, 404, 422)` for other statuses). `Result` keeps a small set of methods; the rest are functions of `op` (`op.IsSuccess(result)`, `op.IsDeferred(result)`, `op.Seq(result)`), and the error is the field: `result.Err != nil`, `api.IsNotFound(result.Err)`. A dry run (`api.WithDryRun`) sends no request which changes data and returns a `Skipped` result with no data and `DryRun == true`; the GET requests which look up a reference, and the lookup and read of a `GetOrCreate`, are still sent. Mock data needs `api.WithMockResponses`.
+A response which is not 2xx is always an error: `Delete` of something missing returns the 404, `Create` of something that exists returns the 409. To make a call idempotent, say so at the call site: `client.Events.Delete(ctx, id, events.DeleteOptions{}).IgnoreNotFound()` (or `.IgnoreConflict()`, or `op.IgnoreStatusCodes(result, 404, 422)` for other statuses). `Result` keeps a small set of methods; the rest are functions of `op` (`op.IsSuccess(result)`, `op.IsDeferred(result)`, `op.Seq(result)`), and the error is the field: `result.Err != nil`, `api.IsNotFound(result.Err)`. A dry run (`api.WithDryRun`) sends no request which changes data and returns a `Skipped` result with `DryRun == true`. The GET requests which look up a reference, and the lookup and read of a `GetOrCreate`, are still sent. A `List` or `ListAll` sends nothing and yields nothing. A create returns a value with `ID() == core.DryRunID` and the fields of the body; do not pass that id to another call, and test `result.DryRun` before you use an id. Mock data needs `api.WithMockResponses`.
 
 A `List` returns one page: the `Data` of its result is the page as a JSON array, not an item (`result.Data.ID()` is empty). Read the page with `result.Items()` or `result.Collect()`, and use `ListAll` for every page. `Iterator.Collect()` reads a `ListAll` into a slice and returns the items read before the first error together with that error; `Iterator.Seq()` stops at the first error, so check `Err()` after the loop.
 
@@ -137,13 +149,13 @@ Set the credentials in code with one call of package `authentication` per kind o
 | `authentication.Basic(tenant, user, password)` | `Authorization: Basic` on every request, with no token request | Tests, and tenants that allow Basic auth |
 | `authentication.Bearer(token)` | `Authorization: Bearer` with a fixed token | A token you already have |
 | `authentication.Certificate(certFile, keyFile)` | A token that the client gets with a device certificate (a path or PEM content) | Devices |
-| `authentication.FromTokenSource(ts)` | A bearer token from your `TokenSource`, renewed by it | OAuth2, see [oauth2-client-credentials](./examples/oauth2-client-credentials) |
+| `authentication.FromTokenSource(ts)` | A bearer token from your `TokenSource`, renewed by it | OAuth2, see [oauth2-client-credentials](https://github.com/reubenmiller/go-c8y/tree/v2/examples/oauth2-client-credentials) |
 
-`Password` and `Basic` look alike: `Basic` never asks for a token, `Password` does. For a two-factor login, see [tfa-login](./examples/tfa-login).
+`Password` and `Basic` look alike: `Basic` never asks for a token, `Password` does. For a two-factor login, see [tfa-login](https://github.com/reubenmiller/go-c8y/tree/v2/examples/tfa-login).
 
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 
-Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). Bulk requests (`CreateBulk`, `UpdateBulk`, `Measurements.CreateMany`) follow the POST rule; a response with a `bulkRequest` error is never sent again, and a bulk registration (a multipart request) is sent once. With the default count, a refused connection and an unknown host are not retried: the call fails at once with the dial error. Set `Count` above 0 to retry them, for example while a local platform starts. A field of `RetryOptions` which is 0 keeps its default (`RetryOptions{}` retries like no options). `RetryOptions{Count: api.RetryNone}` turns retries off (see below), and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
+Other client settings are fields of `ClientOptions`: `UserAgent` (default `go-c8y/<version> (<go version>; <os>/<arch>)`), `Retry` (default: 3 retries, 2 s to 30 s between them, no circuit breaker; POST and PATCH are retried only on 429 and on 503 with `Retry-After`, unless `RetryOptions.RetryNonIdempotent` is set) and `Timeout` (default: none, so set a context deadline for a limit on the whole call). Bulk requests (`CreateBulk`, `UpdateBulk`, `Measurements.CreateMany`) follow the POST rule; a response with a `bulkRequest` error is never sent again, and a bulk registration (a multipart request) is sent once. With the default count, a refused connection and an unknown host are not retried: the call fails at once with the dial error. Set `Count` above 0 (3 too) to retry them, for example while a local platform starts. A field of `RetryOptions` which is 0 keeps its default (`RetryOptions{}` retries like no options). `RetryOptions{Count: api.RetryNone}` turns retries off (see below), and `RetryOptions.RetryAfterMax` (default 2 minutes, negative for no cap) is the longest `Retry-After` the client waits for. See "Retry and Idempotency" in [API_DESIGN.md](./docs/API_DESIGN.md).
 
 To send every request once, for example when your code does its own retries:
 
@@ -353,6 +365,7 @@ The v1 module (`github.com/reubenmiller/go-c8y`, `v0.x` tags) is a separate modu
 - [API_DESIGN.md](./docs/API_DESIGN.md): API architecture and usage patterns
 - [V2.md](./docs/V2.md): feature overview
 - [MICROSERVICE_TENANT_CONTEXT.md](./docs/MICROSERVICE_TENANT_CONTEXT.md): multi-tenant microservices
+- [GROUP_TREES.md](./docs/GROUP_TREES.md): device groups, subgroups and devices, and a program which reads the devices below a group
 - [MICROSERVICE_LOCAL.md](./docs/MICROSERVICE_LOCAL.md): run a microservice on your machine, with the fake server or a real tenant
 - [DEFERRED_EXECUTION.md](./docs/DEFERRED_EXECUTION.md): confirmation prompts before a request runs
 - [DEVICE_RESOLVER_PATTERN.md](./docs/DEVICE_RESOLVER_PATTERN.md): device resolution
@@ -382,19 +395,19 @@ Every public package has a package comment, and every exported identifier has a 
 - [realtime under dry run](./pkg/c8y/api/example_websocket_test.go)
 - [authentication](./pkg/c8y/api/example_oauth2_test.go)
 
-Complete programs are under the [examples](./examples) folder. Start with the first three:
+Complete programs are under the [examples](https://github.com/reubenmiller/go-c8y/tree/v2/examples) folder of the repository. Ten examples have their own `go.mod`, and their links below point to GitHub. These examples are in the repository, not in the module download, so the module zip and `go doc` do not have them. Clone the repository to read or run them. Start with the first three:
 
-- [create-measurement](./examples/create-measurement): send one measurement for a device (an id or a `name:` reference), with `-dry-run`
-- [list-devices-by-query](./examples/list-devices-by-query): list the devices which match an inventory query with `ListAll`
-- [device-agent](./examples/device-agent): receive the operations of a device with `SubscribeStream` and report `EXECUTING`, then `SUCCESSFUL` or `FAILED` (the caller side is `client.Operations.Wait`)
+- [create-measurement](https://github.com/reubenmiller/go-c8y/tree/v2/examples/create-measurement): send one measurement for a device (an id or a `name:` reference), with `-dry-run`
+- [list-devices-by-query](https://github.com/reubenmiller/go-c8y/tree/v2/examples/list-devices-by-query): list the devices which match an inventory query with `ListAll`
+- [device-agent](https://github.com/reubenmiller/go-c8y/tree/v2/examples/device-agent): receive the operations of a device with `SubscribeStream` and report `EXECUTING`, then `SUCCESSFUL` or `FAILED` (the caller side is `client.Operations.Wait`); it also lists the pending operations again after a reconnect
 - [client-quickstart](./examples/client-quickstart): a tour of lists, iterators, a concurrent pipeline and a binary upload
 - [realtime-client-simple](./examples/realtime-client-simple) and [notification2-client-cli](./examples/notification2-client-cli): realtime and Notification 2.0 streams
 - [dry-run](./examples/dry-run), [pipeline](./examples/pipeline), [cached-client](./examples/cached-client) and [measurement-series](./examples/measurement-series): one feature each
-- [alarms-cli](./examples/alarms-cli): a [cobra](https://github.com/spf13/cobra) CLI whose flags come from the SDK option structs
-- [certificate-login](./examples/certificate-login), [cli-login-preference](./examples/cli-login-preference) and [device-enrollment](./examples/device-enrollment): login and enrollment
-- [oauth2-client-credentials](./examples/oauth2-client-credentials) and [tfa-login](./examples/tfa-login): an OAuth2 token source, and a login with a TOTP code
-- [software-uploader](./examples/software-uploader) and [tenant-sync](./examples/tenant-sync): larger tools
-- [microservice](./examples/microservice): three microservices
+- [alarms-cli](https://github.com/reubenmiller/go-c8y/tree/v2/examples/alarms-cli): a [cobra](https://github.com/spf13/cobra) CLI whose flags come from the SDK option structs
+- [certificate-login](./examples/certificate-login), [cli-login-preference](https://github.com/reubenmiller/go-c8y/tree/v2/examples/cli-login-preference) and [device-enrollment](https://github.com/reubenmiller/go-c8y/tree/v2/examples/device-enrollment): login and enrollment
+- [oauth2-client-credentials](https://github.com/reubenmiller/go-c8y/tree/v2/examples/oauth2-client-credentials) and [tfa-login](https://github.com/reubenmiller/go-c8y/tree/v2/examples/tfa-login): an OAuth2 token source, and a login with a TOTP code
+- [software-uploader](https://github.com/reubenmiller/go-c8y/tree/v2/examples/software-uploader) and [tenant-sync](https://github.com/reubenmiller/go-c8y/tree/v2/examples/tenant-sync): larger tools
+- [microservice](./examples/microservice): three microservices, one of which ([notification2-microservice](./examples/microservice/notification2-microservice)) consumes Notification 2.0 with a `TypeFilter`
 
 An example with its own `go.mod` points at this checkout with a `replace` directive; `task check-examples` builds all of them and checks that their `go.mod` and `go.sum` are tidy (CI runs it).
 

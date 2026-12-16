@@ -1,9 +1,11 @@
 package microservice
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
@@ -34,16 +36,29 @@ func (c *Configuration) log() *slog.Logger {
 	return slog.Default()
 }
 
-// InitConfiguration initialises the configuration (i.e. reads from file / environment variables)
+// InitConfiguration initializes the configuration (i.e. reads from file / environment variables).
+//
+// It looks for application.properties in the working directory. A missing file
+// is logged at Debug, with the directory it searched, and a file which exists
+// but cannot be read or parsed is logged at Warn with its name and the error.
+// The defaults (server.port 80, application.name and the others) apply in both
+// cases.
 func (c *Configuration) InitConfiguration() {
 	config := c.viper
 	config.SetConfigName("application")
 	config.AddConfigPath(".")
 
-	err := config.ReadInConfig()
-
-	if err != nil {
-		c.log().Warn("Could not read application.properties file", "err", err)
+	// application.properties is optional: a missing file is normal (the
+	// defaults below and the environment apply), so it is logged at Debug. A
+	// file which exists but cannot be read or parsed is a mistake: Warn.
+	if err := config.ReadInConfig(); err != nil {
+		var notFound viper.ConfigFileNotFoundError
+		if errors.As(err, &notFound) {
+			searched, _ := filepath.Abs(".")
+			c.log().Debug("No application.properties file, using the defaults and the environment", "searched", searched)
+		} else {
+			c.log().Warn("Could not read application.properties file", "file", config.ConfigFileUsed(), "err", err)
+		}
 	}
 
 	// Set default settings

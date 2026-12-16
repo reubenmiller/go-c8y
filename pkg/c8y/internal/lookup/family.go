@@ -78,8 +78,13 @@ func (f Family) Create(ctx context.Context, opt managedobjects.CreateOptions, de
 
 // GetOrCreate returns the managed object a reference names and creates one
 // from opt, with the defaults of the kind of resource, when the reference finds
-// nothing. Only a not found error creates; any other error ends the call. The
-// result has Meta["found"], and Status Created when it was created.
+// nothing. Only a not found error creates; any other error ends the call.
+//
+// The result has Status [op.StatusCreated] when it created the object and
+// [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
+// found one). In a dry run the lookup and the read are sent and the create is
+// not: its result has ID() == core.DryRunID, so test Result.DryRun before you
+// use the id.
 //
 // The lookup and the create are two requests, so two callers which look up the
 // same name at the same time can both create one.

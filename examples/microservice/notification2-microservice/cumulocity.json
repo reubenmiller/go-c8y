@@ -7,9 +7,10 @@
         "domain": "http://new-company.com",
         "support": "support@new-company.com"
     },
-    "isolation": "PER_TENANT",
+    "isolation": "MULTI_TENANT",
     "requiredRoles": [
-        "ROLE_NOTIFICATION_2_ADMIN"
+        "ROLE_NOTIFICATION_2_ADMIN",
+        "ROLE_EVENT_ADMIN"
     ],
     "replicas": 1,
     "resources": {

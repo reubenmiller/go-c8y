@@ -14,7 +14,14 @@
 // managed objects in one request. The query lists the direct children of the
 // group, which are its child assets, child additions and child devices, and not
 // the children of those. Add has(c8y_IsDevice) to keep the devices, or walk the
-// tree level by level for a subtree:
+// tree level by level for a subtree. To tell the children apart: a device group
+// has the fragment c8y_IsDeviceGroup, a subgroup made by the UI has the type
+// c8y_DeviceSubgroup, and a device has c8y_IsDevice. The platform does not add
+// c8y_IsDeviceGroup to an object of the type c8y_DeviceSubgroup, so a subgroup
+// made by hand may lack it. The page docs/GROUP_TREES.md of the repository
+// (https://github.com/reubenmiller/go-c8y/blob/v2/docs/GROUP_TREES.md) has a
+// program which walks a tree level by level, with a guard against cycles. One
+// level looks like this:
 //
 //	for mo, err := range client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: "bygroupid(12345)"}).Items() {
 //		if err != nil {

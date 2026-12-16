@@ -4,14 +4,23 @@
 // to that fragment — a plain managed-object lookup would also match ordinary
 // devices.
 //
+// A device group has c8y_IsDeviceGroup ([Service.Create] adds it, and the type
+// c8y_DeviceGroup). A subgroup made by the Cumulocity UI has the type
+// c8y_DeviceSubgroup ([TypeDeviceSubGroup]) and the fragment. The platform
+// does not add c8y_IsDeviceGroup to an object of the type c8y_DeviceSubgroup,
+// so a subgroup made by hand may lack it. A device has c8y_IsDevice.
+//
 // List and ListAll with an empty ListOptions.Query list only device groups: the
 // query is [ScopeToGroups]("") (the c8y_IsDeviceGroup fragment). A query of the
 // caller is sent as it is and is not scoped, so add [ScopeToGroups] to it. A
-// subgroup made by hand with the type c8y_DeviceSubgroup and without the
-// c8y_IsDeviceGroup fragment is not listed by default; to list those, set
-// Type to [TypeDeviceSubGroup] with a query of your own, for example
-// "$filter=type eq 'c8y_DeviceSubgroup'". Subgroups made by the UI or by
-// [Service.Create] have the fragment.
+// subgroup without the c8y_IsDeviceGroup fragment is not listed by default; to
+// list those, set Type to [TypeDeviceSubGroup] with a query of your own, for
+// example "$filter=type eq 'c8y_DeviceSubgroup'".
+//
+// To read the devices below a group, list one level at a time with the
+// inventory query bygroupid(<id>); the page docs/GROUP_TREES.md of the
+// repository (https://github.com/reubenmiller/go-c8y/blob/v2/docs/GROUP_TREES.md)
+// has a program which does it, with a guard against cycles.
 package devicegroups
 
 import (
@@ -158,16 +167,20 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // defaults of [Service.Create], when there is none. The lookup is scoped to
 // this kind of resource: "name:" and "query:" references only find a device group,
 // so a device or another kind of group with the same name is not returned.
-// The result has Meta["found"], and Status Created when it was created.
 //
 // An "ext:" reference is not supported, as for [Service.Get]. The lookup and the
 // create are two requests, so two callers which use the same name at the same
 // time can both create one.
 //
+// The result has Status [op.StatusCreated] when it created the object and
+// [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
+// found one).
+//
 // Only a not found result creates: any other lookup error (401, 500, a timeout)
 // ends the call with that error, and nothing is created. In a dry run the lookup
-// and the read of the found object are sent for real; only the create is a
-// dry-run request.
+// and the read of the found object are sent for real; the create is not sent,
+// and its result has ID() == core.DryRunID, so test Result.DryRun before you
+// use the id.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.groups().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }

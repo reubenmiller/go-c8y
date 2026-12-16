@@ -146,16 +146,20 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // defaults of [Service.Create], when there is none. The lookup is scoped to
 // this kind of resource: "name:" and "query:" references only find a device profile,
 // so a device or another kind of group with the same name is not returned.
-// The result has Meta["found"], and Status Created when it was created.
 //
 // An "ext:" reference is not supported, as for [Service.Get]. The lookup and the
 // create are two requests, so two callers which use the same name at the same
 // time can both create one.
 //
+// The result has Status [op.StatusCreated] when it created the object and
+// [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
+// found one).
+//
 // Only a not found result creates: any other lookup error (401, 500, a timeout)
 // ends the call with that error, and nothing is created. In a dry run the lookup
-// and the read of the found object are sent for real; only the create is a
-// dry-run request.
+// and the read of the found object are sent for real; the create is not sent,
+// and its result has ID() == core.DryRunID, so test Result.DryRun before you
+// use the id.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.profiles().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }

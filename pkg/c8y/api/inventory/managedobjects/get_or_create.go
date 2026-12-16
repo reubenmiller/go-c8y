@@ -22,8 +22,12 @@ import (
 const defaultExternalIDType = "c8y_Serial"
 
 // GetOrCreate returns the managed object which ref names and creates one from
-// opt when there is none. The result has Meta["found"] set, and Status
-// Created when the managed object was created.
+// opt when there is none.
+//
+// The result has Status [op.StatusCreated] when it created the managed object
+// and [op.StatusOK] when it found one (the Status is [op.StatusDuplicate] in
+// the 409 case of an "ext:" reference, below), and Meta["found"] is a bool
+// (true when it found one).
 //
 // The ref is an id or a resolver form:
 //   - "name:dev01" (see ByName) looks the managed object up by name. A
@@ -53,8 +57,9 @@ const defaultExternalIDType = "c8y_Serial"
 // names the reference, and nothing is created.
 //
 // In a dry run ([api.WithDryRun]) the lookup and the read of the found object
-// are sent for real, so the result says what a real run would do; only the
-// create is a dry-run request.
+// are sent for real, so the result says what a real run would do. The create
+// is not sent, and its result has ID() == core.DryRunID, so test Result.DryRun
+// before you use the id.
 //
 //	result := client.ManagedObjects.GetOrCreate(ctx,
 //	    managedobjects.ByName("dev01"),

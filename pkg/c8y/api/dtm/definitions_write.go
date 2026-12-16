@@ -228,7 +228,12 @@ func (s *DefinitionService) find(ctx context.Context, identifier string, context
 // definitions, the contexts) of body, creating it when it does not exist.
 // It never updates an existing definition.
 //
-// Status: StatusCreated (new) or StatusOK (existed, no write).
+// Status: op.StatusCreated (new) or op.StatusOK (existed, no write). The
+// result does not set Meta["found"]; Meta["existing"] is true when the
+// definition existed.
+//
+// In a dry run the lookup is sent for real. When the definition is not found,
+// the create is not sent and the result is Skipped with DryRun true.
 func (s *DefinitionService) GetOrCreate(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.DigitalTwinDefinition] {
 	return deferrable(ctx, "getOrCreate", func(ctx context.Context) op.Result[jsonmodels.DigitalTwinDefinition] {
 		m, err := toMap(opt.Body)

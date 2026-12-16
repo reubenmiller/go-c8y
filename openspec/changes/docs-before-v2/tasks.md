@@ -2,16 +2,16 @@ This change is third and last in round 10 (openspec/config.yaml). It has two SDK
 
 ## 10d. Docs, examples and recipes (SDK PR 10d, size M)
 
-- [ ] 10d.1 README "Before v2.0.0" install section (design.md D1); prepare-v2-release task 4.4 gets the sub-item "remove the section in the tag PR"
-- [ ] 10d.2 README dry-run sentence; `RetryOptions.Count`; the godoc of the 12 `GetOrCreate` methods that set `Meta["found"]`, `lookup.Family`, and a check of the other four; `Identity.Create` and `IgnoreConflict` (design.md D2). Source: the offline probe of round 10 on 105cd531
-- [ ] 10d.3 `ListSeriesOptions` godoc and the `ListSeries` answer shape; the flag help of examples/measurement-series (default `1h`, already valid) names the units (design.md D3). Source: the live probe of PR #324 and docs/c8y-oas.yml lines 16549-16596 and 25384-25411, cited in the PR body
-- [ ] 10d.4 Notification 2.0 field docs of `StreamData` and `Message`, `TypeFilter` and the own-writes note in the api/notification2 package doc (design.md D4, first part). Source: the parser (notification2.go:635-672) and the OAS lines 32300-32400
-- [ ] 10d.5 examples/device-agent re-lists on `StateConnected` after `StateReconnecting`; OBSERVABILITY.md: the rejected-subscription step, the Ctrl-C pattern, `Failed to send JSON message` in the list of records (design.md D5)
-- [ ] 10d.6 Absolute links for the ten examples with their own go.mod and the sentence about the module download; the notification2-microservice README and its configurable listen address (design.md D6)
-- [ ] 10d.7 Subgroup, device and group tree recipe in the childassets and devicegroups docs (design.md D7). Source: the live probe of PR #324 (the platform does not add `c8y_IsDeviceGroup` to a `c8y_DeviceSubgroup`)
-- [ ] 10d.8 `InitConfiguration` logs a missing application.properties at Debug, an unreadable one at Warn (design.md D8)
-- [ ] 10d.9 Offline tests, one per scenario of the public-surface and microservice-tenant-lifecycle deltas: doc tests for the README, the godoc (go/doc), OBSERVABILITY.md and the example READMEs; the dry-run `ListAll` test; the series example and the recipe against the fake server; the device-agent drop test with the control endpoint of 10a (Q2 (a); with another answer, `fakeserver.Realtime.DropConnections` in an in-process test); the own-writes test of the notification2-microservice example; the two configuration tests
-- [ ] 10d.10 The doc gate of round 8 and the code-block job of prepare-v2-release task 3.2 pass; `TestCompiledFunctionBudget` unchanged; CHANGELOG row for the log level
+- [x] 10d.1 README "Before v2.0.0" install section (design.md D1); prepare-v2-release task 4.4 gets the sub-item "remove the section in the tag PR"
+- [x] 10d.2 README dry-run sentence; `RetryOptions.Count`; the godoc of the 12 `GetOrCreate` methods that set `Meta["found"]`, `lookup.Family`, and a check of the other four; `Identity.Create` and `IgnoreConflict` (design.md D2). Source: the offline probe of round 10 on 105cd531
+- [x] 10d.3 `ListSeriesOptions` godoc and the `ListSeries` answer shape; the flag help of examples/measurement-series (default `1h`, already valid) names the units (design.md D3). Source: the live probe of PR #324 and docs/c8y-oas.yml lines 16549-16596 and 25384-25411, cited in the PR body
+- [x] 10d.4 Notification 2.0 field docs of `StreamData` and `Message`, `TypeFilter` and the own-writes note in the api/notification2 package doc (design.md D4, first part). Source: the parser (notification2.go:635-672) and the OAS lines 32300-32400
+- [x] 10d.5 examples/device-agent re-lists on `StateConnected` after `StateReconnecting`; OBSERVABILITY.md: the rejected-subscription step, the Ctrl-C pattern, `Failed to send JSON message` in the list of records (design.md D5)
+- [x] 10d.6 Absolute links for the ten examples with their own go.mod and the sentence about the module download; the notification2-microservice README and its configurable listen address (design.md D6)
+- [x] 10d.7 Subgroup, device and group tree recipe in the childassets and devicegroups docs (design.md D7). Source: the live probe of PR #324 (the platform does not add `c8y_IsDeviceGroup` to a `c8y_DeviceSubgroup`)
+- [x] 10d.8 `InitConfiguration` logs a missing application.properties at Debug, an unreadable one at Warn (design.md D8)
+- [x] 10d.9 Offline tests, one per scenario of the public-surface and microservice-tenant-lifecycle deltas: doc tests for the README, the godoc (go/doc), OBSERVABILITY.md and the example READMEs; the dry-run `ListAll` test; the series example and the recipe against the fake server; the device-agent drop test with the control endpoint of 10a (Q2 (a); with another answer, `fakeserver.Realtime.DropConnections` in an in-process test); the own-writes test of the notification2-microservice example; the two configuration tests
+- [x] 10d.10 The doc gate of round 8 and the code-block job of prepare-v2-release task 3.2 pass; `TestCompiledFunctionBudget` unchanged; CHANGELOG row for the log level
 
 ## L1. Live check of Notification 2.0 (probe PR, closed unmerged)
 
