@@ -75,7 +75,7 @@ func createAlarmSubscription(t *testing.T, client *api.Client, name, deviceID st
 	res := client.Notification2.Create(context.Background(), notif.CreateOptions{
 		Context:            "mo",
 		Subscription:       name,
-		Source:             map[string]any{"id": deviceID},
+		Source:             deviceID,
 		SubscriptionFilter: notif.SubscriptionFilter{APIs: []string{"alarms"}},
 	})
 	require.NoError(t, res.Err)
@@ -238,7 +238,7 @@ func TestFakeFidelity_Notification2_DuplicateSubscription(t *testing.T) {
 		return client.Notification2.Create(ctx, notif.CreateOptions{
 			Context:            "mo",
 			Subscription:       "alarmsOfDevice",
-			Source:             map[string]any{"id": source},
+			Source:             source,
 			SubscriptionFilter: notif.SubscriptionFilter{APIs: []string{"alarms"}},
 		}).Err
 	}

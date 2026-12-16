@@ -79,7 +79,7 @@ func TestNotification2Offline_CreateSubscription(t *testing.T) {
 	created := client.Notification2.Create(ctx, notif.CreateOptions{
 		Context:      "mo",
 		Subscription: "myTestSub",
-		Source:       map[string]any{"id": "12345"},
+		Source:       "12345",
 		SubscriptionFilter: notif.SubscriptionFilter{
 			APIs: []string{"measurements"},
 		},
