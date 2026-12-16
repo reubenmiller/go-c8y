@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"slices"
 	"sync"
 	"testing"
@@ -237,6 +238,36 @@ func TestState_DropAndReconnect(t *testing.T) {
 	states.waitFor(t, StateConnected, StateReconnecting, StateConnected)
 	assert.Error(t, states.get(1).err, "the cause of the drop")
 	assert.True(t, states.get(2).subscribed, "the second connected came after the answer to the subscribe")
+}
+
+// A drop requested by another process through the /_fake/ control endpoint of
+// the fake server reports reconnecting and connected, and an operation sent
+// after the reconnect reaches the stream.
+func TestState_DropFromTheControlEndpoint(t *testing.T) {
+	c, srv, states, _ := newStateClient(t, 50*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	require.NoError(t, c.ConnectContext(ctx))
+	s := newJSONStream(t, ctx, c, Operations("*"))
+	defer s.Close()
+	first := waitConn(t, srv, "/operations/*")
+	states.waitFor(t, StateConnected)
+
+	resp, err := http.Post(srv.URL()+"/_fake/realtime/drop", "", nil)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	states.waitFor(t, StateConnected, StateReconnecting, StateConnected)
+
+	require.Eventually(t, func() bool {
+		for _, conn := range srv.Realtime.Connections() {
+			if conn != first && slices.Contains(conn.Subscriptions(), "/operations/*") {
+				return conn.PushData("/operations/1", "CREATE", map[string]any{"id": "1"}) == nil
+			}
+		}
+		return false
+	}, 5*time.Second, 10*time.Millisecond)
+	require.NoError(t, nextItem(t, s))
 }
 
 // A rejected handshake after a drop reports reconnecting and rejected.
