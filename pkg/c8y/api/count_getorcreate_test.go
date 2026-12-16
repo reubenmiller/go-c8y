@@ -16,6 +16,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
@@ -156,13 +157,40 @@ func TestGetOrCreateFamily(t *testing.T) {
 	}
 }
 
-func TestGetOrCreateExternalIDFailsBeforeARequest(t *testing.T) {
+func TestGetOrCreateExternalIDOnAgents(t *testing.T) {
 	client, stop := examplesetup.New()
 	defer stop()
-	res := client.Agents.GetOrCreate(context.Background(), "ext:c8y_Serial:A1", agents.CreateOptions{})
+	ctx := context.Background()
+	ref := "ext:c8y_Serial:A1"
+
+	first := client.Agents.GetOrCreate(ctx, ref, agents.CreateOptions{Name: "A1"})
+	require.NoError(t, first.Err)
+	assert.Equal(t, op.StatusCreated, first.Status)
+	id := first.Data.ID()
+	require.NotEmpty(t, id)
+
+	created := client.ManagedObjects.Get(ctx, id, managedobjects.GetOptions{})
+	require.NoError(t, created.Err)
+	assert.True(t, created.Data.Get(agents.FragmentIsDevice).Exists(), created.Data.String())
+	assert.True(t, created.Data.Get(agents.FragmentIsAgent).Exists(), created.Data.String())
+
+	bound := client.Identity.Get(ctx, "c8y_Serial", "A1", identity.GetOptions{})
+	require.NoError(t, bound.Err)
+	assert.Equal(t, id, bound.Data.ManagedObjectID())
+
+	second := client.Agents.GetOrCreate(ctx, ref, agents.CreateOptions{Name: "A1"})
+	require.NoError(t, second.Err)
+	assert.Equal(t, id, second.Data.ID())
+	assert.Equal(t, true, second.Meta["found"])
+}
+
+func TestGetOrCreateExternalIDFailsBeforeARequestOnOtherFamilies(t *testing.T) {
+	client, stop := examplesetup.New()
+	defer stop()
+	res := client.DeviceGroups.GetOrCreate(context.Background(), "ext:c8y_Serial:G1", devicegroups.CreateOptions{})
 	require.Error(t, res.Err)
 	assert.False(t, core.IsNotFound(res.Err))
-	assert.Contains(t, res.Err.Error(), "unknown agent resolver scheme")
+	assert.Contains(t, res.Err.Error(), "unknown device group resolver scheme")
 }
 
 func pageOpts(size, page int) pagination.PaginationOptions {

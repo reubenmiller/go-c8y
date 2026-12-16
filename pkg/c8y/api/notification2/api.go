@@ -121,9 +121,14 @@ type CreateOptions struct {
 	// the device id. Without a Body the typed fields are the request body.
 	Body any `json:"-"`
 
-	Context            string             `json:"context,omitempty"`
-	FragmentsToCopy    []string           `json:"fragmentsToCopy,omitempty"`
-	Source             any                `json:"source,omitempty"`
+	Context         string   `json:"context,omitempty"`
+	FragmentsToCopy []string `json:"fragmentsToCopy,omitempty"`
+	// Source is the device the subscription is for, as a reference: an id,
+	// "name:<name>" (wildcards allowed), "ext:<type>:<externalId>" or
+	// "query:<inventory query>". It is resolved with the device resolver and
+	// sent as "source": {"id": "<id>"}, over a "source" of Body. An id is sent as
+	// it is, so a dry run sends no lookup for it.
+	Source             string             `json:"-"`
 	Subscription       string             `json:"subscription,omitempty"`
 	SubscriptionFilter SubscriptionFilter `json:"subscriptionFilter,omitempty"`
 }
@@ -271,21 +276,30 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 }
 
 // Create creates a subscription. A 409 (the subscription exists) is an
-// error; add .IgnoreConflict() to treat it as a duplicate. With opt.Body, the request body is the body with the typed fields
-// written over it, and a device reference in "source.id" that is not an id
-// (e.g. "dev01", "name:dev01") is resolved to the device id first.
+// error; add .IgnoreConflict() to treat it as a duplicate. With opt.Body, the
+// request body is the body with the typed fields written over it, and a device
+// reference in "source.id" that is not an id (e.g. "dev01", "name:dev01") is
+// resolved to the device id first. opt.Source is resolved the same way and wins
+// over the "source" of Body.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Notification2Subscription] {
 	var body any = opt
-	if opt.Body != nil {
-		var err error
-		body, err = bodydoc.Apply(opt.Body, []bodydoc.Value{
+	if opt.Body != nil || opt.Source != "" {
+		values := []bodydoc.Value{
 			{Path: "context", Value: opt.Context},
 			{Path: "fragmentsToCopy", Value: opt.FragmentsToCopy},
-			{Path: "source", Value: opt.Source},
 			{Path: "subscription", Value: opt.Subscription},
 			{Path: "subscriptionFilter", Value: opt.SubscriptionFilter},
-		}, nil)
-		if err == nil {
+		}
+		if opt.Source != "" {
+			id, err := s.resolveSource(ctx, opt.Source)
+			if err != nil {
+				return httpcore.FailedBefore[jsonmodels.Notification2Subscription](err)
+			}
+			values = append(values, bodydoc.Value{Path: "source", Value: map[string]any{"id": id}})
+		}
+		var err error
+		body, err = bodydoc.Apply(opt.Body, values, nil)
+		if err == nil && opt.Source == "" {
 			body, err = s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
 		}
 		if err != nil {

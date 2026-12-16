@@ -8,6 +8,8 @@ package agents
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -142,15 +144,25 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // so a device or another kind of group with the same name is not returned.
 // The result has Meta["found"], and Status Created when it was created.
 //
-// An "ext:" reference is not supported, as for [Service.Get]. The lookup and the
-// create are two requests, so two callers which use the same name at the same
-// time can both create one.
+// An "ext:" reference works as for Devices.GetOrCreate: the external
+// id is looked up, and when it is not found an agent (c8y_IsDevice and
+// com_cumulocity_model_Agent) is created and the external id is bound to it.
+// The object an external id names is returned as it is, also when it is not an
+// agent. "ext:" is for GetOrCreate only: [Service.Get] and the other methods
+// do not take it. The lookup and the create are two requests, so two callers
+// which use the same name at the same time can both create one.
 //
 // Only a not found result creates: any other lookup error (401, 500, a timeout)
 // ends the call with that error, and nothing is created. In a dry run the lookup
 // and the read of the found object are sent for real; only the create is a
 // dry-run request.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
+	if strings.HasPrefix(ref, "ext:") {
+		opt.Fragments = append(slices.Clone(opt.Fragments),
+			model.Frag(FragmentIsDevice, map[string]any{}),
+			model.Frag(FragmentIsAgent, map[string]any{}))
+		return s.managedObjects.GetOrCreate(ctx, ref, opt)
+	}
 	return s.agents().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }
 

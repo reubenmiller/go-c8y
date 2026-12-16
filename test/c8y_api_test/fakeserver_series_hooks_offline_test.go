@@ -355,7 +355,7 @@ func TestFakeNotification2_AlarmsWithChildren(t *testing.T) {
 	require.NoError(t, device.Err)
 
 	res := client.Notification2.Create(ctx, notif.CreateOptions{
-		Context: "mo", Subscription: "childrenSub", Source: map[string]any{"id": group.Data.ID()},
+		Context: "mo", Subscription: "childrenSub", Source: group.Data.ID(),
 		SubscriptionFilter: notif.SubscriptionFilter{APIs: []string{"alarmsWithChildren", "measurements"}},
 	})
 	require.NoError(t, res.Err)

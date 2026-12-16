@@ -67,3 +67,42 @@ func TestCreateAddsAgentFragments(t *testing.T) {
 		}
 	}
 }
+
+// GetOrCreate with an ext: reference looks the external id up and, when it is
+// not found, creates an agent (device and agent fragments) and binds the id.
+func TestGetOrCreateExternalIDCreatesAnAgent(t *testing.T) {
+	var created map[string]any
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/identity/externalIds/c8y_Serial/A1":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"error":"general/internalError","message":"not found"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/inventory/managedObjects":
+			_ = json.NewDecoder(r.Body).Decode(&created)
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"id":"7","name":"A1"}`))
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+	}))
+	defer ts.Close()
+	svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
+
+	res := svc.GetOrCreate(context.Background(), "ext:c8y_Serial:A1", CreateOptions{Name: "A1"})
+	if res.Err != nil {
+		t.Fatalf("GetOrCreate: %v", res.Err)
+	}
+	if res.Data.ID() != "7" {
+		t.Errorf("id = %q, want 7", res.Data.ID())
+	}
+	for _, fragment := range []string{FragmentIsDevice, FragmentIsAgent} {
+		if _, ok := created[fragment]; !ok {
+			t.Errorf("created body %v has no %s", created, fragment)
+		}
+	}
+	if ids, _ := created["externalIds"].([]any); len(ids) != 1 {
+		t.Errorf("created body %v does not bind the external id", created)
+	}
+}
