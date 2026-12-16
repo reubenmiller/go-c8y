@@ -85,16 +85,11 @@ func TestGroupTreeRecipe(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.go"), []byte(blocks[0]), 0o600))
-	bin := filepath.Join(t.TempDir(), "grouptree")
-	build := exec.Command("go", "build", "-o", bin, ".")
-	build.Dir = dir
-	build.Env = append(withoutEnv(os.Environ(), "GOFLAGS", "GOWORK"), "GOWORK=off")
-	out, err := build.CombinedOutput()
-	require.NoError(t, err, string(out))
+	bin := buildIn(t, dir)
 
 	run := exec.Command(bin, group.Data.ID())
 	run.Env = clientEnv(fs.URL())
-	out, err = run.CombinedOutput()
+	out, err := run.CombinedOutput()
 	require.NoError(t, err, string(out))
 
 	var names []string

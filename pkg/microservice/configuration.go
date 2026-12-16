@@ -36,7 +36,7 @@ func (c *Configuration) log() *slog.Logger {
 	return slog.Default()
 }
 
-// InitConfiguration initialises the configuration (i.e. reads from file / environment variables).
+// InitConfiguration initializes the configuration (i.e. reads from file / environment variables).
 //
 // It looks for application.properties in the working directory. A missing file
 // is logged at Debug, with the directory it searched, and a file which exists

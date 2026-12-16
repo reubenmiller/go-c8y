@@ -33,19 +33,32 @@ func repoFile(t *testing.T, rel string) string {
 
 // parsePackage parses the non-test files of the package in dir (a path from
 // the root of the repository).
-func parsePackage(t *testing.T, dir string) (*token.FileSet, *ast.Package) {
+func parsePackage(t *testing.T, dir string) (*token.FileSet, []*ast.File) {
 	t.Helper()
 	fset := token.NewFileSet()
 	full := filepath.Join("..", "..", "..", filepath.FromSlash(dir))
-	pkgs, err := parser.ParseDir(fset, full, func(fi os.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, parser.ParseComments)
+	entries, err := os.ReadDir(full)
 	require.NoError(t, err)
-	require.Len(t, pkgs, 1, dir)
-	for _, p := range pkgs {
-		return fset, p
+	var files []*ast.File
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(full, e.Name()), nil, parser.ParseComments)
+		require.NoError(t, err)
+		files = append(files, f)
 	}
-	return nil, nil
+	require.NotEmpty(t, files, dir)
+	return fset, files
+}
+
+// packageDoc returns the doc of the package in dir.
+func packageDoc(t *testing.T, dir string) *doc.Package {
+	t.Helper()
+	fset, files := parsePackage(t, dir)
+	d, err := doc.NewFromFiles(fset, files, dir, doc.AllDecls|doc.AllMethods)
+	require.NoError(t, err)
+	return d
 }
 
 // flat joins the lines of a doc comment, so a phrase which wraps is found.
@@ -54,9 +67,7 @@ func flat(s string) string { return strings.Join(strings.Fields(s), " ") }
 // methodDoc returns the doc comment of the method of the type in the package.
 func methodDoc(t *testing.T, dir, typeName, method string) string {
 	t.Helper()
-	_, pkg := parsePackage(t, dir)
-	d := doc.New(pkg, dir, doc.AllDecls|doc.AllMethods)
-	for _, typ := range d.Types {
+	for _, typ := range packageDoc(t, dir).Types {
 		if typ.Name != typeName {
 			continue
 		}
@@ -73,10 +84,10 @@ func methodDoc(t *testing.T, dir, typeName, method string) string {
 // fieldDoc returns the doc comment of the field of the struct type.
 func fieldDoc(t *testing.T, dir, typeName, field string) string {
 	t.Helper()
-	_, pkg := parsePackage(t, dir)
+	_, files := parsePackage(t, dir)
 	var found string
 	var seen bool
-	for _, f := range pkg.Files {
+	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			ts, ok := n.(*ast.TypeSpec)
 			if !ok || ts.Name.Name != typeName {
@@ -237,10 +248,9 @@ func TestNotification2FieldDocs(t *testing.T) {
 	filter := fieldDoc(t, "pkg/c8y/api/notification2", "SubscriptionFilter", "TypeFilter")
 	assert.Contains(t, filter, "reads its own writes")
 	assert.Contains(t, filter, "or")
-	_, pkg := parsePackage(t, "pkg/c8y/api/notification2")
-	d := doc.New(pkg, "pkg/c8y/api/notification2", 0)
-	assert.Contains(t, flat(d.Doc), "TypeFilter")
-	assert.Contains(t, flat(d.Doc), "read your own writes")
+	pkgDoc := flat(packageDoc(t, "pkg/c8y/api/notification2").Doc)
+	assert.Contains(t, pkgDoc, "TypeFilter")
+	assert.Contains(t, pkgDoc, "read your own writes")
 }
 
 func TestObservabilityListsTheRecordsOfALostConnection(t *testing.T) {
@@ -294,8 +304,7 @@ func TestNotification2MicroserviceREADME(t *testing.T) {
 
 func TestGroupTreeDocs(t *testing.T) {
 	for _, dir := range []string{"pkg/c8y/api/inventory/managedobjects/childassets", "pkg/c8y/api/devicegroups"} {
-		_, pkg := parsePackage(t, dir)
-		d := flat(doc.New(pkg, dir, 0).Doc)
+		d := flat(packageDoc(t, dir).Doc)
 		for _, want := range []string{"c8y_IsDeviceGroup", "c8y_DeviceSubgroup", "c8y_IsDevice", "GROUP_TREES.md"} {
 			assert.Contains(t, d, want, dir)
 		}

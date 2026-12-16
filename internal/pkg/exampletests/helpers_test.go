@@ -63,12 +63,19 @@ func skipShort(t *testing.T) {
 // its own go.mod builds read-only, as the examples job does.
 func goBuild(t *testing.T, dir string) string {
 	t.Helper()
+	return buildIn(t, filepath.Join(repoRoot(t), dir))
+}
+
+// buildIn builds the package in the directory dir (an absolute path) and
+// returns the path of the binary.
+func buildIn(t *testing.T, dir string) string {
+	t.Helper()
 	bin := filepath.Join(t.TempDir(), "program")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
 	cmd := exec.Command("go", "build", "-o", bin, ".")
-	cmd.Dir = filepath.Join(repoRoot(t), dir)
+	cmd.Dir = dir
 	cmd.Env = append(withoutEnv(os.Environ(), "GOFLAGS", "GOWORK"), "GOWORK=off")
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, "go build in %s:\n%s", dir, out)
