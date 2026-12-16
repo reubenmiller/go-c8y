@@ -4,6 +4,20 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Small API items: Agents.GetOrCreate with ext:, a subscription source as a reference
+
+Part 10c of the change `openspec/changes/scoped-lists-and-connect-errors` (round 10).
+
+* **Breaking:** `notification2.CreateOptions.Source` is a `string` reference, not `any`. It takes an id, `name:`, `ext:` or `query:`, is resolved with the device resolver and sent as `"source": {"id": "<id>"}` over the `source` of `Body`. An id is sent as it is, so a dry run sends no lookup for it. The `source.id` of `Body` is resolved as before.
+* New: `Agents.GetOrCreate` takes an `ext:<type>:<id>` reference, as `Devices.GetOrCreate` does. A new agent gets `c8y_IsDevice` and `com_cumulocity_model_Agent` and the external id is bound to it. The object an external id names is returned as it is. `ext:` works for `GetOrCreate` only; `Agents.Get` and the other methods still refuse it, as do the other scoped services.
+* Tests: an agent created and found again by external id, the external id on `DeviceGroups.GetOrCreate` failing before any request, a subscription source by name and by id in a dry run.
+
+| Before | After |
+|---|---|
+| `notification2.CreateOptions{Source: map[string]any{"id": "12345"}}` | `notification2.CreateOptions{Source: "12345"}` |
+| `notification2.CreateOptions{Body: map[string]any{"source": map[string]any{"id": "name:dev01"}}}` | unchanged, or `Source: "name:dev01"` |
+| `Agents.GetOrCreate(ctx, "ext:c8y_Serial:A1", ...)` failed with `unknown agent resolver scheme` | creates or returns the agent of that external id |
+
 ### Realtime: SubscribeStream waits for the acknowledgement
 
 Part 9c of the change `openspec/changes/realtime-readiness` (round 9).

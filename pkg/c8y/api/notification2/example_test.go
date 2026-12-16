@@ -31,7 +31,7 @@ func Example() {
 	created := client.Notification2.Create(ctx, notification2.CreateOptions{
 		Context:            "mo",
 		Subscription:       "meter-alarms",
-		Source:             map[string]any{"id": device.Data.ID()},
+		Source:             device.Data.ID(),
 		SubscriptionFilter: notification2.SubscriptionFilter{APIs: []string{"alarms"}},
 	})
 	if created.Err != nil {
