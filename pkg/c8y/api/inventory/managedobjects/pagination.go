@@ -107,8 +107,9 @@ var foldedFilterParams = map[string]bool{"type": true, "fragmentType": true, "ow
 // hasPlainFilters reports whether the list options encode a plain filter
 // parameter which the _id keyset would drop. With a query, type, fragmentType
 // and owner are folded into it, and a "q" with the same text is the query
-// itself (the device lists send it as q): the keyset wraps both. Without a
-// query every plain parameter counts.
+// itself (the device lists send it as q, with no "query" parameter): the
+// keyset wraps both. A q next to a "query" parameter is not wrapped, so it
+// counts. Without a query every plain parameter counts.
 func hasPlainFilters(query string, opts any) bool {
 	if opts == nil {
 		return false
@@ -119,7 +120,7 @@ func hasPlainFilters(query string, opts any) bool {
 		if v == "" {
 			continue
 		}
-		if query != "" && (foldedFilterParams[name] || (name == "q" && v == query)) {
+		if query != "" && (foldedFilterParams[name] || (name == "q" && v == query && params.Get("query") == "")) {
 			continue
 		}
 		return true

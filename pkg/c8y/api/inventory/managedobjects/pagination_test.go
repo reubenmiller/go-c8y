@@ -40,6 +40,7 @@ func TestResolveListStrategy(t *testing.T) {
 		{"explicit id with a device query which is the query -> id keyset", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", struct {
 			Q string `url:"q"`
 		}{Q: "$filter=(name eq 'x')"}, wantID},
+		{"explicit id with the same text as query and device query -> error (q is not wrapped)", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", ListOptions{Query: "$filter=(name eq 'x')", DeviceQuery: "$filter=(name eq 'x')"}, wantErr},
 		{"explicit id with a device query next to another query -> error", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", ListOptions{Query: "$filter=(name eq 'x')", DeviceQuery: "$filter=(name eq 'y')"}, wantErr},
 	}
 
