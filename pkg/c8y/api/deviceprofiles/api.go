@@ -3,6 +3,11 @@
 // and c8y_Filter fragments, so this service wraps the managed-objects API and
 // scopes reads and name resolution to that type — a plain managed-object lookup
 // would also match ordinary devices.
+//
+// List and ListAll with an empty ListOptions.Query list only device profiles:
+// the query is [ScopeToDeviceProfiles]("") (the type c8y_Profile). A query of
+// the caller is sent as it is and is not scoped, so add [ScopeToDeviceProfiles]
+// to it.
 package deviceprofiles
 
 import (

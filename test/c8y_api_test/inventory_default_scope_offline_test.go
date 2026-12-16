@@ -156,8 +156,8 @@ func TestDeviceGroups_CallersQueryIsNotScoped(t *testing.T) {
 	}
 	reqs := inventoryRequests(srv)
 	require.NotEmpty(t, reqs)
-	// the keyset wraps the query of the caller; the query itself is not widened
-	assert.Contains(t, lastQuery(t, reqs[0].RawQuery).Get("query"), "has(c8y_IsDeviceGroup)", reqs[0].RawQuery)
+	// the order by name makes ListAll page by offset, so the query is sent unchanged
+	assert.Equal(t, query, lastQuery(t, reqs[0].RawQuery).Get("query"), reqs[0].RawQuery)
 
 	res := client.DeviceGroups.List(api.WithDryRun(ctx, true), devicegroups.ListOptions{Query: "$filter=name eq 'x'"})
 	require.NoError(t, res.Err)

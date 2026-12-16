@@ -307,8 +307,9 @@ func (c *Client) Connect() error {
 // ConnectContext is like Connect, and cancelling ctx (or its deadline passing)
 // aborts connecting. When the platform refuses the upgrade with a 4xx status
 // other than 408 and 429, the error wraps [ErrSubscriptionRejected], names the
-// status and the platform message, and errors.As finds the [*UpgradeError]. Automatic reconnects use the values of ctx but not its
-// cancellation, so a short-lived ctx can be used to connect.
+// status and the platform message, and errors.As finds the [*UpgradeError].
+// Automatic reconnects use the values of ctx but not its cancellation, so a
+// short-lived ctx can be used to connect.
 //
 // Dry run: when the connector is in dry run (api.WithDryRun) nothing is connected
 // and ConnectContext returns an error for which errors.Is(err,

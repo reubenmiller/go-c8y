@@ -35,6 +35,7 @@
 - The scope is the one the name lookups already use (`NameQuery` and `ScopeQuery` of each service), so a list and a lookup agree.
 - Device groups: the fragment `c8y_IsDeviceGroup` (probe: 14 groups; `type=c8y_DeviceGroup` found 10 and `type=c8y_DeviceSubgroup` 5, so a type scope would miss subgroups). A subgroup without the fragment is not listed; the package doc says how to find it (`Type: devicegroups.TypeDeviceSubGroup` with a query of the caller's).
 - Effect on a caller that set only `Type` or `FragmentType`: before, the plain parameter was sent and the whole inventory was filtered by it; now the filter is folded into the scope. `ListAll` then uses the `_id` keyset instead of offset paging (a query, no plain filter, `ResolveListStrategy`, managedobjects/pagination.go:50-70).
+- Implementation note (10b review): `ListAll` resolves the strategy from the options before `List` folds `Type` and `FragmentType`, as every inventory `ListAll` does (devices and managed objects too), so `Auto` with only `Type` or `FragmentType` set pages by offset with the folded query (same items), and the strategy `id` is refused for it. The `_id` keyset applies to an empty `ListOptions`. Folding in `ListAll` would differ from the other inventory services; it is not done.
 - Alternative (b): D1 without D2. Alternative (c): no code change; the doc text of D1 says "an empty query lists every managed object".
 
 ### D2 Agents use `query` (Q1)
