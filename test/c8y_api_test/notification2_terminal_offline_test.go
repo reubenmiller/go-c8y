@@ -242,9 +242,10 @@ func TestNotification2Offline_SubscribeStreamDryRunUnchanged(t *testing.T) {
 	assert.Nil(t, srv.Notification2.WaitForConnection(200*time.Millisecond), "no websocket is opened")
 }
 
-// The first connect fails with the error it always had (the text is the one of
-// the websocket dialer), and it matches ErrSubscriptionRejected for a 4xx
-// status, so a caller can tell a refusal from a network error.
+// The first connect of a refused upgrade returns the same error as a refused
+// reconnect: it wraps ErrSubscriptionRejected for a 4xx status, names the status
+// and the message, and keeps the dial error. SubscribeStream marks it Retryable
+// false for a rejection and true for a 5xx.
 func TestNotification2Offline_FirstConnectRejected(t *testing.T) {
 	if !testcore.IsOffline() {
 		t.Skip("offline-only test")
@@ -252,21 +253,26 @@ func TestNotification2Offline_FirstConnectRejected(t *testing.T) {
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	opts := notif.ClientOptions{
+		Consumer: "firstConsumer",
+		Options:  notif.CreateTokenOptions{Subscription: "firstSub"},
+	}
 
 	srv.Notification2.FailUpgrades(403, -1)
-	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
-		Consumer: "firstConsumer",
-		Options:  notif.CreateTokenOptions{Subscription: "firstSub"},
-	}})
+	res := client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: opts})
 	require.Error(t, res.Err)
 	assert.ErrorIs(t, res.Err, notification2.ErrSubscriptionRejected)
-	assert.Equal(t, "websocket: bad handshake", res.Err.Error())
+	assert.Contains(t, res.Err.Error(), "status 403 (injected upgrade failure)")
+	assert.Contains(t, res.Err.Error(), "websocket: bad handshake", "the dial error stays")
+	assert.False(t, res.Retryable, "a rejection would fail again")
+	var ue *notification2.UpgradeError
+	require.ErrorAs(t, res.Err, &ue)
+	assert.Equal(t, 403, ue.Status)
 
 	srv.Notification2.FailUpgrades(503, -1)
-	res = client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: notif.ClientOptions{
-		Consumer: "firstConsumer",
-		Options:  notif.CreateTokenOptions{Subscription: "firstSub"},
-	}})
+	res = client.Notification2.SubscribeStream(ctx, notif.SubscribeStreamOptions{ClientOptions: opts})
 	require.Error(t, res.Err)
 	assert.NotErrorIs(t, res.Err, notification2.ErrSubscriptionRejected)
+	assert.Equal(t, "websocket: bad handshake", res.Err.Error(), "a 5xx keeps the error of the dialer")
+	assert.True(t, res.Retryable, "a 5xx may pass on the next try")
 }

@@ -136,9 +136,11 @@ type CreateOptions struct {
 // SubscriptionFilter limits which notifications a subscription delivers: the
 // APIs it covers (alarms, events, measurements, ...) and a type filter.
 type SubscriptionFilter struct {
-	// APIs are the APIs the subscription covers: alarms, alarmsWithChildren,
-	// events, eventsWithChildren, managedobjects, measurements and operations
-	// for the context mo, or "*" for all of them.
+	// APIs are the APIs the subscription covers. For the context mo: alarms,
+	// alarmsWithChildren, events, eventsWithChildren, managedobjects,
+	// measurements and operations. For the context tenant: alarms, events,
+	// managedobjects (new managed objects only), measurements and operations.
+	// "*" alone covers all of them, except measurements in the context tenant.
 	APIs []string `json:"apis,omitempty"`
 
 	// TypeFilter limits the notifications to items of some types. It is the
@@ -616,6 +618,13 @@ type SubscribeStreamOptions struct {
 // opt, connects it and returns the stream of its messages. Close the stream (or
 // cancel ctx) to unsubscribe and stop the client. Items and Documents keep only
 // the messages with one of opt.Actions and end after opt.MaxMessages.
+//
+// A failed connect has Retryable false when the platform rejected the
+// subscription (an upgrade answered with a 4xx status other than 408 and 429;
+// the error wraps [notification2.ErrSubscriptionRejected] and names the status
+// and the message of the platform) or ctx is done, and Retryable true for a
+// 5xx, 408 or 429 answer and for an error without an HTTP answer: a connect
+// creates nothing, so sending it again is safe.
 func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOptions) op.Result[*MessageStream] {
 	client, err := s.CreateClient(ctx, opt.ClientOptions)
 	if err != nil {
@@ -633,10 +642,22 @@ func (s *Service) SubscribeStream(ctx context.Context, opt SubscribeStreamOption
 			return dry
 		}
 		_ = client.Close()
-		return op.Failed[*MessageStream](err, false)
+		return op.Failed[*MessageStream](err, connectRetryable(err))
 	}
 
 	return op.OK(st)
+}
+
+// connectRetryable reports whether a failed first connect may succeed when it
+// is tried again. A resend is safe, because a connect creates nothing. A
+// rejection of the platform (a 4xx status other than 408 and 429, which wraps
+// [notification2.ErrSubscriptionRejected]) and a canceled or expired context
+// would fail again. A 5xx, 408 or 429 answer, or an error without an HTTP
+// answer (a network error), may pass.
+func connectRetryable(err error) bool {
+	return !errors.Is(err, notification2.ErrSubscriptionRejected) &&
+		!errors.Is(err, context.Canceled) &&
+		!errors.Is(err, context.DeadlineExceeded)
 }
 
 // StreamClient returns the stream of the messages of client, which the caller

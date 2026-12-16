@@ -3,9 +3,15 @@
 // and c8y_Filter fragments, so this service wraps the managed-objects API and
 // scopes reads and name resolution to that type — a plain managed-object lookup
 // would also match ordinary devices.
+//
+// List and ListAll with an empty ListOptions.Query list only device profiles:
+// the query is [ScopeToDeviceProfiles]("") (the type c8y_Profile). A query of
+// the caller is sent as it is and is not scoped, so add [ScopeToDeviceProfiles]
+// to it.
 package deviceprofiles
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
@@ -67,26 +73,25 @@ func ByID(id string) string { return id }
 func ByName(name string) string { return "name:" + name }
 
 // ListOptions filters device profiles. The Query field is the fully-built q
-// expression (e.g. from model.InventoryQuery); restrict it to device profiles
-// with ScopeToDeviceProfiles when the caller has not already done so.
+// expression (e.g. from model.InventoryQuery). An empty Query lists only device
+// profiles ([ScopeToDeviceProfiles]("")); a query of the caller is not scoped.
 //
 // With a Query, Type and FragmentType are folded into it as conditions: the
 // platform ignores them as separate parameters then.
 type ListOptions struct {
 	Type         string `url:"type,omitempty"`
 	FragmentType string `url:"fragmentType,omitempty"`
-	Query        string `url:"query,omitempty"`
+	// Query empty: only device profiles. A query of the caller is sent as it is.
+	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of managed objects matching opt's query. It is thin (the
-// query is passed through as-is, like devices.List); the resolver and
-// ScopeToDeviceProfiles are responsible for restricting results to device
-// profiles.
+// List returns a page of device profiles. An empty opt.Query lists the objects
+// of type c8y_Profile; a query of the caller is sent as it is.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToDeviceProfiles("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
@@ -94,6 +99,7 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 // default it uses the _id keyset optimisation; set ListOptions.Strategy to
 // override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	opt.Query = cmp.Or(opt.Query, ScopeToDeviceProfiles(""))
 	return managedobjects.ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
 		o := opt
 		o.PaginationOptions, o.Query = paging, query

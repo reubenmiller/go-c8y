@@ -166,7 +166,7 @@ func TestApplications_ListByTenantAndOwnerKeepTheTenantOutOfTheQuery(t *testing.
 	}
 }
 
-func TestGroups_EmptyQueryIsNotSent(t *testing.T) {
+func TestGroups_EmptyQueryIsScoped(t *testing.T) {
 	rec := &safetyRecorder{}
 	c := newShapeClient(t, rec.handler)
 	ctx := context.Background()
@@ -176,7 +176,7 @@ func TestGroups_EmptyQueryIsNotSent(t *testing.T) {
 	reqs := rec.all()
 	require.Len(t, reqs, 3)
 	for _, r := range reqs {
-		assert.NotContains(t, r.rawQuery, "query=", r.path)
+		assert.Contains(t, r.rawQuery, "query=", r.path)
 	}
 	_ = c.DeviceGroups.List(ctx, devicegroups.ListOptions{Query: "$filter=(has(c8y_IsDeviceGroup))"})
 	assert.Contains(t, rec.all()[3].rawQuery, "query=")

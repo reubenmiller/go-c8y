@@ -220,8 +220,9 @@ type Message struct {
 	// so treat it as text.
 	Description string `json:"description"`
 
-	// Action is the third header line: the action of the change (create,
-	// update or delete).
+	// Action is the third header line: the action of the change (CREATE,
+	// UPDATE or DELETE, the constants stream.ActionCreate, ActionUpdate and
+	// ActionDelete).
 	Action string `json:"action"`
 
 	// Payload is the JSON of the item as the REST API returns it, reduced to
@@ -321,8 +322,11 @@ func (c *Client) Connect() error {
 }
 
 // ConnectContext is like Connect, and cancelling ctx (or its deadline passing)
-// aborts connecting. Automatic reconnects use the values of ctx but not its
-// cancellation, so a short-lived ctx can be used to connect.
+// aborts connecting. When the platform refuses the upgrade with a 4xx status
+// other than 408 and 429, the error wraps [ErrSubscriptionRejected], names the
+// status and the platform message, and errors.As finds the [*UpgradeError].
+// Automatic reconnects use the values of ctx but not its cancellation, so a
+// short-lived ctx can be used to connect.
 //
 // Dry run: when the connector is in dry run (api.WithDryRun) nothing is connected
 // and ConnectContext returns an error for which errors.Is(err,
@@ -335,9 +339,8 @@ func (c *Client) ConnectContext(ctx context.Context) error {
 		c.mtx.Lock()
 		c.reconnectCtx = context.WithoutCancel(ctx)
 		c.mtx.Unlock()
-		err := c.connect(ctx)
-		if err != nil {
-			return err
+		if err := c.connect(ctx); err != nil {
+			return rejectedError(err)
 		}
 	}
 	return nil
@@ -555,6 +558,22 @@ func rejectedUpgrade(resp *http.Response, err error) error {
 	return err
 }
 
+// rejectedError names the status and the message of a refused websocket upgrade
+// in the error of a client: it wraps ErrSubscriptionRejected and the
+// *UpgradeError, so errors.Is and errors.As find both. An error which is not an
+// *UpgradeError with a rejecting status is returned as it is.
+func rejectedError(err error) error {
+	var ue *UpgradeError
+	if !errors.As(err, &ue) || !rejectedStatus(ue.Status) {
+		return err
+	}
+	reason := strconv.Itoa(ue.Status)
+	if ue.Message != "" {
+		reason += " (" + ue.Message + ")"
+	}
+	return fmt.Errorf("%w: the websocket upgrade was answered with status %s: %w", ErrSubscriptionRejected, reason, ue)
+}
+
 // reconnect connects again until it succeeds, the client is closed or the
 // platform rejects the subscription. cause is why the connection dropped.
 func (c *Client) reconnect(cause error) error {
@@ -578,14 +597,7 @@ func (c *Client) reconnect(cause error) error {
 		if err != nil {
 			if isRejection(err) {
 				// Retrying would be refused again: stop the client and tell why.
-				var ue *UpgradeError
-				if errors.As(err, &ue) {
-					reason := strconv.Itoa(ue.Status)
-					if ue.Message != "" {
-						reason += " (" + ue.Message + ")"
-					}
-					err = fmt.Errorf("%w: the websocket upgrade was answered with status %s: %w", ErrSubscriptionRejected, reason, ue)
-				}
+				err = rejectedError(err)
 				c.log().Warn("Subscription rejected, giving up", "err", err)
 				c.mtx.Lock()
 				rejected := !c.isClosed()

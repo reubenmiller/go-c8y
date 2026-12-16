@@ -483,12 +483,14 @@ func withBatchOffset(err error, offset int) error {
 // marks the state as a duplicate.
 func (st *externalIDState) loadExisting(ctx context.Context) error {
 	lookup := st.service.identityService.Get(ctx, st.externalIDType, st.externalID, identity.GetOptions{})
+	st.attempts = lookup.Attempts
 	if lookup.Err != nil {
 		st.err = fmt.Errorf("external ID already bound, but failed to look it up: %w", lookup.Err)
 		st.httpStatus = lookup.HTTPStatus
 		return st.err
 	}
 	got := st.service.Get(ctx, lookup.Data.ManagedObjectID(), GetOptions{})
+	st.attempts = got.Attempts
 	if got.Err != nil {
 		st.err = fmt.Errorf("external ID already bound, but failed to get the managed object: %w", got.Err)
 		st.httpStatus = got.HTTPStatus
