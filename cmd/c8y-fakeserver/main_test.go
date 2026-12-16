@@ -82,12 +82,13 @@ func TestBinary_Help(t *testing.T) {
 	}
 }
 
-func post(t *testing.T, url string) *http.Response {
+// post sends a POST request without a body and returns the status.
+func post(t *testing.T, url string) int {
 	t.Helper()
 	resp, err := http.Post(url, "", nil)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = resp.Body.Close() })
-	return resp
+	defer resp.Body.Close()
+	return resp.StatusCode
 }
 
 func realtimeHandshake(t *testing.T, host string) (*websocket.Conn, *http.Response, error) {
@@ -112,7 +113,7 @@ func TestBinary_ControlEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	defer ws.Close()
 
-	assert.Equal(t, http.StatusNoContent, post(t, host+"/_fake/realtime/drop").StatusCode)
+	assert.Equal(t, http.StatusNoContent, post(t, host+"/_fake/realtime/drop"))
 	_ = ws.SetReadDeadline(time.Now().Add(3 * time.Second))
 	_, _, err = ws.ReadMessage()
 	require.Error(t, err, "the server closed the socket")
@@ -122,7 +123,7 @@ func TestBinary_ControlEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	again.Close()
 
-	assert.Equal(t, http.StatusNoContent, post(t, host+"/_fake/realtime/rejectUpgrades?status=403&count=1&message=Access%20Denied").StatusCode)
+	assert.Equal(t, http.StatusNoContent, post(t, host+"/_fake/realtime/rejectUpgrades?status=403&count=1&message=Access%20Denied"))
 	_, resp, err := realtimeHandshake(t, host)
 	require.Error(t, err)
 	require.NotNil(t, resp)
@@ -136,6 +137,6 @@ func TestBinary_ControlEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	ok.Close()
 
-	assert.Equal(t, http.StatusBadRequest, post(t, host+"/_fake/realtime/rejectUpgrades").StatusCode)
-	assert.Equal(t, http.StatusNotFound, post(t, host+"/_fake/nothing").StatusCode)
+	assert.Equal(t, http.StatusBadRequest, post(t, host+"/_fake/realtime/rejectUpgrades"))
+	assert.Equal(t, http.StatusNotFound, post(t, host+"/_fake/nothing"))
 }
