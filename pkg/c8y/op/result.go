@@ -73,7 +73,7 @@ type Result[T any] struct {
 	Meta       Meta // Additional metadata (collection statistics: see the Meta accessors)
 
 	// Operation tracking
-	Attempts  int           // Times the request was sent, the first attempt included (3 after two retries); 0 when not sent (dry run)
+	Attempts  int           // Times the request was sent, the first attempt included (3 after two retries); 0 when not sent (dry run). A get-or-create reports the Attempts of its last request (the create, or the read of the found object)
 	Duration  time.Duration // Total operation duration
 	RequestID string        // The X-Request-ID response header; empty when the server sent none
 	Timestamp time.Time     // When the operation completed

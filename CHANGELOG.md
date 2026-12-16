@@ -19,6 +19,29 @@ Part 10a of the change `openspec/changes/fake-series-and-hooks` (round 10). The 
 
 New in-process methods: `Notification2.DropConnections(subscription)`, `Notification2.FailUpgradesWithMessage` and `Realtime.FailUpgradesWithMessage`. Docs: docs/OFFLINE_TESTING.md, docs/maintainers/FAKESERVER_COVERAGE.md.
 
+### Scoped lists, connect errors and attempts
+
+Part 10b of the change `openspec/changes/scoped-lists-and-connect-errors` (round 10).
+
+* **Breaking (behavior):** `List` and `ListAll` of `devicegroups`, `agents`, `smartgroups` and `deviceprofiles` with an empty `Query` list only objects of their kind. The query becomes `ScopeToGroups("")` (`has(c8y_IsDeviceGroup)`), `ScopeToAgents("")` (`has(com_cumulocity_model_Agent)`), `ScopeToSmartGroups("")` (type `c8y_DynamicGroup`) or `ScopeToDeviceProfiles("")` (type `c8y_Profile`), with `Type` and `FragmentType` folded into it. Before, an empty `ListOptions` returned the whole inventory (the live probe: 2,381 agents for the fragment, and the whole inventory for the others). A query of the caller is sent as it is and is not scoped. A device subgroup made by hand with the type `c8y_DeviceSubgroup` and without the `c8y_IsDeviceGroup` fragment is not listed by default; use `Type: devicegroups.TypeDeviceSubGroup` with a query of your own. Subgroups made by the UI or by `DeviceGroups.Create` have the fragment.
+* **Breaking (behavior):** `agents.ListOptions.Query` is sent as `query`, not `q`, by the lists and the name lookup. `q` matches only objects with `c8y_IsDevice` (2,364 of 2,381 agents in the probe); `query` finds every agent. To list only the agents which are devices, use `Devices.List` with `ScopeToAgents`.
+* **Breaking (behavior):** the first connect of a Notification 2.0 client (`ConnectContext`, `SubscribeStream`, the create-again path of `microservice.SubscribeNotifications`) which the platform refuses with a 4xx status other than 408 and 429 returns the error of a refused reconnect: it wraps `notification2.ErrSubscriptionRejected` and names the status and the platform message, and `errors.As` finds the `*notification2.UpgradeError`. The text of the dial error (`websocket: bad handshake`) is at its end, and the log record "Failed to establish connection" keeps it as its `err`.
+* **Breaking (behavior):** `Notification2.SubscribeStream` sets `Retryable` of a failed connect from its cause: false for a rejection or a done context, true for a 5xx, 408 or 429 answer and for an error without an HTTP answer. Before it was always false.
+* **Breaking (behavior):** the text of `realtime.ConnectError` names the status and the message when the server answered the upgrade (`...: websocket: bad handshake: the websocket upgrade was answered with status 403 (Access Denied)`); a reconnect which is rejected names them once. `ConnectError.Err` is unchanged.
+* **Breaking (behavior):** `Attempts` of a get-or-create is the `Attempts` of its last request (the create, or the read of the found object). Before, a get-or-create by external id returned 0.
+* `wsdial.UpgradeFailure` reads the message of the HTML error page of the platform (the `<title>`, else the first `<h2>`, without `Error <status>` or `HTTP ERROR <status>`, entities decoded) and keeps at most 300 bytes (was 200). The refused upgrade of the live probe is such a page.
+* Tests: the scoped requests of all four lists (`List`, `ListAll`, `Type` without a query, a query of the caller, an agent that is not a device), the first connect with the HTML page (401 and 400), `Retryable` for 403 and 503, the reconnect with an HTML page, the record of the microservice helper, the realtime first connect and reconnect text, `UpgradeFailure` with the two probe pages, and the `Attempts` of a get-or-create (created, found after a 503, dry run, family and repository services).
+
+| Before | After |
+|---|---|
+| `DeviceGroups.ListAll(ctx, devicegroups.ListOptions{})` returned every managed object | Only the device groups. Pass `Query: "$filter=..."` for other objects |
+| `Agents`, `SmartGroups` and `DeviceProfiles` `List` with empty options returned every managed object | Only agents, smart groups or device profiles |
+| `Agents.List` sent `q` | `Agents.List` sends `query`; `Devices.List(ctx, devices.ListOptions{Query: agents.ScopeToAgents("")})` keeps the old set (`q`) |
+| `ConnectContext` of a refused first connect returned `websocket: bad handshake` | `notification2: subscription rejected: the websocket upgrade was answered with status 401 (<message>): websocket: bad handshake`; `errors.Is(err, websocket.ErrBadHandshake)` and `errors.As(err, &ue)` still work |
+| `SubscribeStream` of a failed connect had `Retryable` false | `Retryable` is true for a 5xx, 408, 429 or a network error |
+| `realtime.ConnectError` text: `realtime: failed to connect to <url>: <cause>` | The same, then `: the websocket upgrade was answered with status <code> (<message>)` when the server answered |
+| `Devices.GetOrCreate(ctx, "ext:...", ...)` had `Attempts` 0 | `Attempts` of the last request (1 without a retry) |
+
 ### Small API items: Agents.GetOrCreate with ext:, a subscription source as a reference
 
 Part 10c of the change `openspec/changes/scoped-lists-and-connect-errors` (round 10).

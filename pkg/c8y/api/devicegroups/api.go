@@ -3,9 +3,19 @@
 // service wraps the managed-objects API and scopes reads and name resolution
 // to that fragment — a plain managed-object lookup would also match ordinary
 // devices.
+//
+// List and ListAll with an empty ListOptions.Query list only device groups: the
+// query is [ScopeToGroups]("") (the c8y_IsDeviceGroup fragment). A query of the
+// caller is sent as it is and is not scoped, so add [ScopeToGroups] to it. A
+// subgroup made by hand with the type c8y_DeviceSubgroup and without the
+// c8y_IsDeviceGroup fragment is not listed by default; to list those, set
+// Type to [TypeDeviceSubGroup] with a query of your own, for example
+// "$filter=type eq 'c8y_DeviceSubgroup'". Subgroups made by the UI or by
+// [Service.Create] have the fragment.
 package devicegroups
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strconv"
@@ -68,32 +78,37 @@ func ByID(id string) string { return id }
 // Set ClientOptions.NameLookup or api.WithNameLookup to api.NameLookupFirstMatch to take the first match.
 func ByName(name string) string { return "name:" + name }
 
-// ListOptions filters device groups. The Query field is the fully-built q
-// expression (e.g. from model.InventoryQuery); restrict it to device groups
-// with ScopeToGroups when the caller has not already done so.
+// ListOptions filters device groups.
 //
-// With a Query, Type and FragmentType are folded into it as conditions: the
-// platform ignores them as separate parameters then.
+// Type and FragmentType are folded into the query as conditions: the platform
+// ignores them as separate parameters next to a query.
 type ListOptions struct {
 	Type         string `url:"type,omitempty"`
 	FragmentType string `url:"fragmentType,omitempty"`
-	Query        string `url:"query,omitempty"`
+	// Query is the fully-built inventory query (e.g. from model.InventoryQuery),
+	// sent as the query parameter. When it is empty, it is
+	// [ScopeToGroups]("") and only device groups are listed. A query of the
+	// caller is sent as it is and is not scoped: add [ScopeToGroups] to list
+	// only device groups.
+	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of managed objects matching opt's query. It is thin (the
-// query is passed through as-is, like devices.List); the resolver and
-// ScopeToGroups are responsible for restricting results to device groups.
+// List returns a page of device groups. With an empty opt.Query it lists the
+// groups with the c8y_IsDeviceGroup fragment. A query of the caller is passed
+// through as it is, except that Type and FragmentType are folded into it, so
+// add [ScopeToGroups] to restrict it to device groups.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
-	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(opt.Query, opt.Type, opt.FragmentType)
+	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToGroups("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)
 }
 
 // ListAll returns an iterator over every device group matching opt. By default
 // it uses the _id keyset optimisation; set ListOptions.Strategy to override.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.ManagedObject] {
+	opt.Query = cmp.Or(opt.Query, ScopeToGroups(""))
 	return managedobjects.ListAllByCursor(ctx, opt, opt.Strategy, opt.Query, opt.PaginationOptions, func(paging pagination.PaginationOptions, query string) op.Result[jsonmodels.ManagedObject] {
 		o := opt
 		o.PaginationOptions, o.Query = paging, query

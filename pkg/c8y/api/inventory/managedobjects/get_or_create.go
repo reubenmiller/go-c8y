@@ -121,6 +121,7 @@ func (s *Service) getOrCreateWithQuery(ctx context.Context, ref string, body any
 		result := op.OK(jsonmodels.NewManagedObject(item.Bytes()))
 		result.HTTPStatus = listResult.HTTPStatus
 		result.RequestID = listResult.RequestID
+		result.Attempts = listResult.Attempts
 		result.Meta["query"] = query
 		result.Meta["found"] = true
 		return result
@@ -193,6 +194,10 @@ type externalIDState struct {
 	// Error tracking
 	err        error
 	httpStatus int
+
+	// attempts is the Attempts of the last request which the call sent: the
+	// read of the found object, or the create or the identity request.
+	attempts int
 }
 
 // executeGetOrCreateByExternalID looks up the managed object bound to the
@@ -234,6 +239,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		ref := "ext:" + st.externalIDType + ":" + st.externalID
 		identResult := st.service.identityService.Get(lookupCtx, st.externalIDType, st.externalID, identity.GetOptions{})
 
+		st.attempts = identResult.Attempts
 		if identResult.Err != nil {
 			if core.IsNotFound(identResult.Err) {
 				// No identity yet: the next step creates it
@@ -248,6 +254,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		// Identity exists, get the managed object
 		moID := identResult.Data.ManagedObjectID()
 		getResult := st.service.Get(lookupCtx, moID, GetOptions{})
+		st.attempts = getResult.Attempts
 		if getResult.Err != nil {
 			st.err = lookupFailed(ref, getResult).Err
 			st.httpStatus = getResult.HTTPStatus
@@ -271,6 +278,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 			Type:       st.externalIDType,
 			ExternalID: st.externalID,
 		})})
+		st.attempts = createResult.Attempts
 		if createResult.Err == nil && createResult.DryRun {
 			// Nothing was created, so there is no identity to assign.
 			createResult.Meta = withFound(createResult.Meta, false)
@@ -295,6 +303,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 		// bind the identity in a separate request (assignIdentity step).
 		if externalIDsUnsupported(createResult.Err) {
 			createResult = st.service.Create(ctx, CreateOptions{Body: st.body})
+			st.attempts = createResult.Attempts
 			if createResult.Err == nil {
 				st.managedObject = createResult.Data
 				st.created = true
@@ -323,6 +332,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 			Type:       st.externalIDType,
 		})
 
+		st.attempts = identResult.Attempts
 		if identResult.Err == nil {
 			// Success
 			return st, nil
@@ -336,6 +346,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 
 			// Fetch the existing managed object
 			lookupResult := st.service.identityService.Get(ctx, st.externalIDType, st.externalID, identity.GetOptions{})
+			st.attempts = lookupResult.Attempts
 			if lookupResult.Err != nil {
 				st.err = fmt.Errorf("identity conflict but failed to retrieve existing managed object: %w", identResult.Err)
 				return st, st.err
@@ -343,6 +354,7 @@ func (s *Service) executeGetOrCreateByExternalID(
 
 			existingMOID := lookupResult.Data.ManagedObjectID()
 			getResult := st.service.Get(ctx, existingMOID, GetOptions{})
+			st.attempts = getResult.Attempts
 			if getResult.Err != nil {
 				st.err = fmt.Errorf("identity conflict but failed to retrieve existing managed object: %w", getResult.Err)
 				return st, st.err
@@ -373,13 +385,19 @@ func (s *Service) executeGetOrCreateByExternalID(
 
 	// Convert state to Result
 	if finalState.err != nil {
-		return op.WithMeta(op.WithMeta(op.WithHTTPStatus(httpcore.FailedBefore[jsonmodels.ManagedObject](finalState.err), finalState.httpStatus), "externalID", finalState.externalID), "externalIDType", finalState.externalIDType)
+		return op.WithAttempts(op.WithMeta(op.WithMeta(op.WithHTTPStatus(httpcore.FailedBefore[jsonmodels.ManagedObject](finalState.err), finalState.httpStatus), "externalID", finalState.externalID), "externalIDType", finalState.externalIDType), finalState.attempts)
 	}
 
 	if finalState.dryRun != nil {
 		return *finalState.dryRun
 	}
 
+	// The result reports the Attempts of the last request the call sent.
+	return op.WithAttempts(finalResult(finalState), finalState.attempts)
+}
+
+// finalResult is the result of a finished call which did not fail or dry-run.
+func finalResult(finalState *externalIDState) op.Result[jsonmodels.ManagedObject] {
 	if finalState.duplicate {
 		return op.WithHTTPStatus(op.Duplicate(finalState.managedObject, map[string]any{
 			"externalID":      finalState.externalID,

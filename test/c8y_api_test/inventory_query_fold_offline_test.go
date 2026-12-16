@@ -30,15 +30,17 @@ func TestAgentsList_FoldsTypeAndFragmentTypeIntoQuery(t *testing.T) {
 	res := client.Agents.List(ctx, agents.ListOptions{Query: "$filter=(name eq 'a*')", Type: "myType", FragmentType: "c8y_X"})
 	require.NoError(t, res.Err)
 	q := res.Request.URL.Query()
-	assert.Equal(t, "$filter=((name eq 'a*')) and (type eq 'myType') and has(c8y_X)", q.Get("q"))
+	assert.Equal(t, "$filter=((name eq 'a*')) and (type eq 'myType') and has(c8y_X)", q.Get("query"))
 	assert.False(t, q.Has("type"))
 	assert.False(t, q.Has("fragmentType"))
+	assert.False(t, q.Has("q"))
 
-	// without a query nothing is folded and the parameters are sent as they are
+	// without a query the filter is folded into the scope of agents
 	res = client.Agents.List(ctx, agents.ListOptions{Type: "myType"})
 	require.NoError(t, res.Err)
 	q = res.Request.URL.Query()
-	assert.Equal(t, "myType", q.Get("type"))
+	assert.Equal(t, "$filter=(has(com_cumulocity_model_Agent)) and (type eq 'myType')", q.Get("query"))
+	assert.False(t, q.Has("type"))
 	assert.False(t, q.Has("q"))
 }
 
@@ -204,12 +206,12 @@ func TestGroupLists_FoldTypeAndFragmentTypeIntoQuery(t *testing.T) {
 		assert.False(t, q.Has("type"), name)
 		assert.False(t, q.Has("fragmentType"), name)
 
-		// without a query the parameters are sent as they are
+		// without a query the filters are folded into the scope of the service
 		res = list("")
 		require.NoError(t, res.Err, name)
 		q = res.Request.URL.Query()
-		assert.Equal(t, "myType", q.Get("type"), name)
-		assert.Equal(t, "c8y_X", q.Get("fragmentType"), name)
-		assert.False(t, q.Has("query"), name)
+		assert.Contains(t, q.Get("query"), "(type eq 'myType') and has(c8y_X)", name)
+		assert.False(t, q.Has("type"), name)
+		assert.False(t, q.Has("fragmentType"), name)
 	}
 }
