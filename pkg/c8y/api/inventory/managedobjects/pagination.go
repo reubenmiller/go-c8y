@@ -51,7 +51,8 @@ func ListAllByCursor(
 // (managed objects, devices, device groups — all backed by /inventory/managedObjects).
 //
 //   - Auto (default): the _id keyset, unless the caller supplied a non-_id
-//     $orderby or a plain filter parameter, in which case offset is used.
+//     $orderby or a plain filter parameter which the query cannot carry, in
+//     which case offset is used.
 //   - id: the _id keyset; an error if a conflicting $orderby or a plain filter
 //     parameter is present.
 //   - offset: classic currentPage paging.
@@ -61,10 +62,12 @@ func ListAllByCursor(
 // for a conflicting $orderby. opts is the entity's list options, inspected for
 // plain filter parameters (type, fragmentType, owner, ...): the platform ignores
 // those when a query is sent, so the keyset cursor (which is a query) would
-// silently drop them.
+// silently drop them. With a non-empty query the lists fold type, fragmentType
+// and owner into it, so those do not count; the device query (q) counts only
+// when it is not query itself.
 func ResolveListStrategy(kind pagination.StrategyKind, query string, opts any) (pagination.Strategy, error) {
 	conflict := model.QueryHasConflictingOrder(query)
-	filtered := hasPlainFilters(opts)
+	filtered := hasPlainFilters(query, opts)
 	switch kind {
 	case pagination.StrategyOffset:
 		return pagination.OffsetStrategy{}, nil
@@ -90,23 +93,36 @@ func ResolveListStrategy(kind pagination.StrategyKind, query string, opts any) (
 
 // plainFilterParams are the inventory list parameters the platform ignores once
 // a query is present. The device query (q) is included: it is a separate query
-// language that cannot be combined with the keyset's query.
+// language, unless it is the query which the keyset wraps (see hasPlainFilters).
 var plainFilterParams = []string{
 	"type", "fragmentType", "text", "owner", "onlyRoots",
 	"childAdditionId", "childAssetId", "childDeviceId", "ids", "q",
 }
 
-// hasPlainFilters reports whether the list options encode any plain filter
-// parameter.
-func hasPlainFilters(opts any) bool {
+// foldedFilterParams are the plain filters which every inventory list folds
+// into its query when it has one (see ListOptions.withQueryFilters), so the
+// keyset query keeps them.
+var foldedFilterParams = map[string]bool{"type": true, "fragmentType": true, "owner": true}
+
+// hasPlainFilters reports whether the list options encode a plain filter
+// parameter which the _id keyset would drop. With a query, type, fragmentType
+// and owner are folded into it, and a "q" with the same text is the query
+// itself (the device lists send it as q): the keyset wraps both. Without a
+// query every plain parameter counts.
+func hasPlainFilters(query string, opts any) bool {
 	if opts == nil {
 		return false
 	}
 	params := httpcore.QueryParameters(opts)
 	for _, name := range plainFilterParams {
-		if params.Get(name) != "" {
-			return true
+		v := params.Get(name)
+		if v == "" {
+			continue
 		}
+		if query != "" && (foldedFilterParams[name] || (name == "q" && v == query)) {
+			continue
+		}
+		return true
 	}
 	return false
 }

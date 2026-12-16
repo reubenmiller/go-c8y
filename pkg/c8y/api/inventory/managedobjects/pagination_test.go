@@ -34,6 +34,13 @@ func TestResolveListStrategy(t *testing.T) {
 		{"auto with fragmentType filter -> offset", "", "", ListOptions{FragmentType: "c8y_IsDevice"}, wantOffset},
 		{"auto with query-only filter -> id keyset", "", "$filter=(name eq 'x')", ListOptions{Query: "$filter=(name eq 'x')"}, wantID},
 		{"explicit id with type filter -> error", pagination.StrategyIDKeyset, "", ListOptions{Type: "x"}, wantErr},
+		{"explicit id with type filter and a query -> id keyset (type is folded)", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", ListOptions{Type: "x", Query: "$filter=(name eq 'x')"}, wantID},
+		{"auto with fragmentType filter and a query -> id keyset", "", "$filter=(name eq 'x')", ListOptions{FragmentType: "c8y_X", Query: "$filter=(name eq 'x')"}, wantID},
+		{"explicit id with text filter and a query -> error", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", ListOptions{Text: "x", Query: "$filter=(name eq 'x')"}, wantErr},
+		{"explicit id with a device query which is the query -> id keyset", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", struct {
+			Q string `url:"q"`
+		}{Q: "$filter=(name eq 'x')"}, wantID},
+		{"explicit id with a device query next to another query -> error", pagination.StrategyIDKeyset, "$filter=(name eq 'x')", ListOptions{Query: "$filter=(name eq 'x')", DeviceQuery: "$filter=(name eq 'y')"}, wantErr},
 	}
 
 	for _, tc := range cases {

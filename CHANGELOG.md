@@ -4,6 +4,19 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Fix: ListAll with filters pages by the _id keyset
+
+Round 10 fix-up F2. A v3 regression of go-c8y-cli against `v2.59.0`: `c8y devices list --name x --includeAll` failed with exit 101 (`pagination strategy "id" cannot be combined with plain filter parameters`), because `managedobjects.ResolveListStrategy` counted the device query `q` and the folded `Type`, `FragmentType` and `Owner` as plain filters. The keyset already wraps the query, so with a non-empty query they no longer count.
+
+| Before | After |
+|---|---|
+| `Devices.ListAll` with a `Query` and `Strategy: StrategyIDKeyset` fails with `cannot be combined with plain filter parameters` | It pages by `_id` inside `q`: `$filter=(_id gt '<last id>' and (<query>)) $orderby=_id asc` |
+| `Devices.ListAll` with a `Query` and the strategy `auto` pages by offset | It pages by `_id` (the same items, in id order) |
+| `Agents.ListAll`, `DeviceGroups.ListAll`, `SmartGroups.ListAll` and `DeviceProfiles.ListAll` with a `Type` or `FragmentType`: offset with `auto`, an error with `id` | The `_id` keyset, with the type folded into the query |
+| `Text`, `OnlyRoots`, child references and `IDs`, and a query without a query to fold into | Unchanged: offset with `auto`, an error with `id` |
+
+Single-page `List` calls and the offset strategy send the same requests. Tests: `TestListAll_QueryPagesByKeyset`, `TestListAll_TypeAndFragmentTypeStayInTheKeysetQuery`, `TestListAll_TypeKeepsTheKeyset`, `TestResolveListStrategy`.
+
 ### Docs before v2.0.0: install, dry run, get-or-create, series, Notification 2.0, group trees
 
 Part 10d of the change `openspec/changes/docs-before-v2` (round 10). Docs and examples, with one log level change. Sources of the platform statements: the live probe of PR 324 and docs/c8y-oas.yml; what a Notification 2.0 subscription on a group delivers, what a deleted subscription does and the format of `Description` follow in 10e after the live check.
