@@ -14,7 +14,7 @@ This change is first in round 10 (openspec/config.yaml), because the tests of sc
 
 ## 10a (CLI). Check (no CLI PR unless a test needs one)
 
-- [ ] 10a.10 Build `c8y-fakeserver` from the 10a head and run go-c8y-cli tests/run-offline.sh with `C8Y_OFFLINE_SUITE` auto, offline and go against it; no CLI request, output or exit code changes. A CLI PR (test setup only) only if a test relied on the empty series answer, the fixed token lifetime or the JSON body of a refused token; the PR body of 10a records the result
+- [x] 10a.10 Build `c8y-fakeserver` from the 10a head and run go-c8y-cli tests/run-offline.sh with `C8Y_OFFLINE_SUITE` auto, offline and go against it; no CLI request, output or exit code changes. A CLI PR (test setup only) only if a test relied on the empty series answer, the fixed token lifetime or the JSON body of a refused token; the PR body of 10a records the result
 
 ## Close
 
