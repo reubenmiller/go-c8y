@@ -72,33 +72,28 @@ func ByID(id string) string { return id }
 // Set ClientOptions.NameLookup or api.WithNameLookup to api.NameLookupFirstMatch to take the first match.
 func ByName(name string) string { return "name:" + name }
 
-// ListOptions filters agents.
+// ListOptions filters agents. The Query field is the fully-built inventory
+// query (e.g. from model.InventoryQuery), sent as the `query` parameter, which
+// finds every agent. An empty Query lists only agents ([ScopeToAgents]("")); a
+// query of the caller is not scoped. For the agents which are devices, use
+// Devices.List with a device query (q).
 type ListOptions struct {
-	// Type filters by managed object type. It is folded into the query as
-	// "(type eq '<Type>')", because the platform ignores the type parameter
-	// next to a query.
+	// Type filters by managed object type. With a Query it is folded into the
+	// query as "(type eq '<Type>')", because the platform ignores the type
+	// parameter next to a query.
 	Type string `url:"type,omitempty"`
-	// FragmentType filters by fragment. It is folded into the query as
-	// "has(<FragmentType>)".
+	// FragmentType filters by fragment. With a Query it is folded into the
+	// query as "has(<FragmentType>)".
 	FragmentType string `url:"fragmentType,omitempty"`
-	// Query is the fully-built inventory query (e.g. from
-	// model.InventoryQuery), sent as the query parameter. It finds every object
-	// with the agent fragment. When it is empty, it is [ScopeToAgents]("") and
-	// only agents are listed. A query of the caller is sent as it is and is not
-	// scoped: add [ScopeToAgents] to list only agents. To list only the agents
-	// which are devices (c8y_IsDevice), use Devices.List with a device query
-	// (the q parameter) and [ScopeToAgents].
-	Query string `url:"query,omitempty"`
+	Query        string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of agents. With an empty opt.Query it lists the objects
-// with the com_cumulocity_model_Agent fragment. A query of the caller is passed
-// through as it is, except that Type and FragmentType are folded into it (the
-// platform ignores them next to a query), so add [ScopeToAgents] to restrict it
-// to agents.
+// List returns a page of agents. An empty opt.Query lists the objects with the
+// agent fragment; a query of the caller is sent as it is, with Type and
+// FragmentType folded into it.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToAgents("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)

@@ -43,6 +43,7 @@ func (f *failOnce) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func TestGetOrCreate_AttemptsOfTheCreate(t *testing.T) {
+	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 
 	res := client.Devices.GetOrCreate(context.Background(), "ext:c8y_Serial:SN-1", devices.CreateOptions{Name: "SN-1"})
@@ -58,6 +59,7 @@ func TestGetOrCreate_AttemptsOfTheCreate(t *testing.T) {
 }
 
 func TestGetOrCreate_AttemptsOfTheReadAfterARetry(t *testing.T) {
+	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 	created := client.Devices.GetOrCreate(context.Background(), "ext:c8y_Serial:SN-2", devices.CreateOptions{Name: "SN-2"})
 	require.NoError(t, created.Err)
@@ -77,6 +79,7 @@ func TestGetOrCreate_AttemptsOfTheReadAfterARetry(t *testing.T) {
 }
 
 func TestGetOrCreate_DryRunCreateKeepsZeroAttempts(t *testing.T) {
+	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 
 	res := client.Devices.GetOrCreate(api.WithDryRun(context.Background(), true), "ext:c8y_Serial:SN-3", devices.CreateOptions{Name: "SN-3"})
@@ -88,6 +91,7 @@ func TestGetOrCreate_DryRunCreateKeepsZeroAttempts(t *testing.T) {
 
 // The other get-or-create paths keep the attempts of their create and read.
 func TestGetOrCreate_FamilyAndRepositoryKeepAttempts(t *testing.T) {
+	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 	ctx := context.Background()
 

@@ -78,28 +78,24 @@ func ByID(id string) string { return id }
 // Set ClientOptions.NameLookup or api.WithNameLookup to api.NameLookupFirstMatch to take the first match.
 func ByName(name string) string { return "name:" + name }
 
-// ListOptions filters device groups.
+// ListOptions filters device groups. The Query field is the fully-built q
+// expression (e.g. from model.InventoryQuery). An empty Query lists only device
+// groups ([ScopeToGroups]("")); a query of the caller is not scoped.
 //
-// Type and FragmentType are folded into the query as conditions: the platform
-// ignores them as separate parameters next to a query.
+// With a Query, Type and FragmentType are folded into it as conditions: the
+// platform ignores them as separate parameters then.
 type ListOptions struct {
 	Type         string `url:"type,omitempty"`
 	FragmentType string `url:"fragmentType,omitempty"`
-	// Query is the fully-built inventory query (e.g. from model.InventoryQuery),
-	// sent as the query parameter. When it is empty, it is
-	// [ScopeToGroups]("") and only device groups are listed. A query of the
-	// caller is sent as it is and is not scoped: add [ScopeToGroups] to list
-	// only device groups.
+	// Query empty: only device groups. A query of the caller is sent as it is.
 	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of device groups. With an empty opt.Query it lists the
-// groups with the c8y_IsDeviceGroup fragment. A query of the caller is passed
-// through as it is, except that Type and FragmentType are folded into it, so
-// add [ScopeToGroups] to restrict it to device groups.
+// List returns a page of device groups. An empty opt.Query lists the groups with
+// the c8y_IsDeviceGroup fragment; a query of the caller is sent as it is.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToGroups("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)

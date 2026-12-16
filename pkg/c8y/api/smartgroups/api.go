@@ -69,29 +69,27 @@ func ByID(id string) string { return id }
 // Set ClientOptions.NameLookup or api.WithNameLookup to api.NameLookupFirstMatch to take the first match.
 func ByName(name string) string { return "name:" + name }
 
-// ListOptions filters smart groups.
+// ListOptions filters smart groups. The Query field is the fully-built inventory
+// query expression (e.g. from model.InventoryQuery). An empty Query lists only
+// smart groups ([ScopeToSmartGroups]("")); a query of the caller is not scoped.
 //
-// Type and FragmentType are folded into the query as conditions: the platform
-// ignores them as separate parameters next to a query.
+// With a Query, Type and FragmentType are folded into it as conditions: the
+// platform ignores them as separate parameters then.
 type ListOptions struct {
 	Type         string `url:"type,omitempty"`
 	FragmentType string `url:"fragmentType,omitempty"`
-	// Query is the fully-built inventory query (e.g. from
-	// model.InventoryQuery). It goes in the "query" parameter (the Cumulocity
-	// query language), not "q". When it is empty, it is
-	// [ScopeToSmartGroups]("") and only smart groups are listed. A query of the
-	// caller is sent as it is and is not scoped: add [ScopeToSmartGroups] to
-	// list only smart groups.
+	// The inventory query goes in the "query" parameter (the Cumulocity query
+	// language), not "q": the real platform ignores "q" for managed-object
+	// filtering, so a name lookup silently returns nothing. (Some fake servers
+	// accept either, which hid this.) Empty: only smart groups.
 	Query string `url:"query,omitempty"`
 
 	managedobjects.GetOptions
 	pagination.PaginationOptions
 }
 
-// List returns a page of smart groups. With an empty opt.Query it lists the
-// objects of type c8y_DynamicGroup. A query of the caller is passed through as
-// it is, except that Type and FragmentType are folded into it, so add
-// [ScopeToSmartGroups] to restrict it to smart groups.
+// List returns a page of smart groups. An empty opt.Query lists the objects of
+// type c8y_DynamicGroup; a query of the caller is sent as it is.
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.ManagedObject] {
 	opt.Query, opt.Type, opt.FragmentType = inventoryfold.FoldTypeAndFragmentType(cmp.Or(opt.Query, ScopeToSmartGroups("")), opt.Type, opt.FragmentType)
 	return httpcore.ExecuteCollection(ctx, s.listB(opt), httpcore.ResultPropertyManagedObjects, types.ResponseFieldStatistics, jsonmodels.NewManagedObject)

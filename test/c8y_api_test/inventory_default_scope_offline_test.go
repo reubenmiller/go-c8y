@@ -2,10 +2,11 @@ package api_test
 
 import (
 	"context"
-	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
 	"iter"
 	"net/url"
 	"testing"
+
+	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/agents"
@@ -65,6 +66,7 @@ func seedKinds(t *testing.T, client *api.Client) {
 }
 
 func TestDeviceGroups_EmptyOptionsListGroupsOnly(t *testing.T) {
+	testcore.SkipLive(t)
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	seedKinds(t, client)
 	ctx := context.Background()
@@ -91,6 +93,7 @@ func TestDeviceGroups_EmptyOptionsListGroupsOnly(t *testing.T) {
 }
 
 func TestTypedLists_EmptyOptionsAreScoped(t *testing.T) {
+	testcore.SkipLive(t)
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	seedKinds(t, client)
 	ctx := context.Background()
@@ -130,6 +133,7 @@ func TestTypedLists_EmptyOptionsAreScoped(t *testing.T) {
 }
 
 func TestDeviceGroups_TypeWithoutQueryIsFoldedIntoScope(t *testing.T) {
+	testcore.SkipLive(t)
 	client, _ := testcore.CreateTestClientWithFakeServer(t)
 	ctx := api.WithDryRun(context.Background(), true)
 
@@ -141,6 +145,7 @@ func TestDeviceGroups_TypeWithoutQueryIsFoldedIntoScope(t *testing.T) {
 }
 
 func TestDeviceGroups_CallersQueryIsNotScoped(t *testing.T) {
+	testcore.SkipLive(t)
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	ctx := context.Background()
 
@@ -160,6 +165,7 @@ func TestDeviceGroups_CallersQueryIsNotScoped(t *testing.T) {
 }
 
 func TestAgents_NotADeviceIsListedAndFound(t *testing.T) {
+	testcore.SkipLive(t)
 	client, srv := testcore.CreateTestClientWithFakeServer(t)
 	seedKinds(t, client)
 	ctx := context.Background()
