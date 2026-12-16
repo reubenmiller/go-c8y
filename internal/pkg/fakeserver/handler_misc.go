@@ -16,15 +16,27 @@ import (
 
 // newToken returns a token signed with the key of the server (HS256), whose
 // claims hold the subscriber, the subscription and the expiry derived from the
-// inbound request body, as the SDK's token-renewal path expects. It also creates
+// inbound request body, as the SDK's token-renewal path expects. A lifetime
+// above 0 (SetTokenLifetime) wins; otherwise expiresInMinutes of the body
+// decides, 1440 minutes when it has none. It also creates
 // the queue of the subscriber, so messages are kept while it is not connected.
 func (s *notification2State) newToken(body json.RawMessage, lifetime time.Duration) string {
 	var req struct {
 		Subscriber   string `json:"subscriber"`
 		Subscription string `json:"subscription"`
 		Shared       bool   `json:"shared"`
+		// ExpiresInMinutes is the lifetime of the token, 1440 (OAS default)
+		// without it.
+		ExpiresInMinutes int64 `json:"expiresInMinutes"`
 	}
 	_ = json.Unmarshal(body, &req)
+	if lifetime <= 0 {
+		minutes := req.ExpiresInMinutes
+		if minutes <= 0 {
+			minutes = 1440
+		}
+		lifetime = time.Duration(minutes) * time.Minute
+	}
 	if req.Subscriber == "" {
 		req.Subscriber = "goc8y"
 	}
@@ -281,6 +293,11 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 		body, err := readBody(r)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
+			return
+		}
+		if _, ok := parseTypeFilter(getJSONPath(body, "subscriptionFilter.typeFilter")); !ok {
+			writeError(w, http.StatusUnprocessableEntity, "notification2/Invalid Data",
+				"Unsupported typeFilter: use a type or quoted types joined with or, for example 'a' or 'b'")
 			return
 		}
 		if fs.notification2SubscriptionExists(body) {

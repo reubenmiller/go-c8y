@@ -4,7 +4,9 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -102,7 +104,7 @@ func (q *n2Queue) push(m n2Message) {
 func (q *n2Queue) attach(conn *Notification2Connection) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if conn.isClosed() {
+	if conn.Closed() {
 		q.conn = nil
 		return
 	}
@@ -185,6 +187,7 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 	if err != nil {
 		return
 	}
+	itemType, _ := doc["type"].(string)
 	description := "/" + fakeTenant + "/" + api + "/" + sourceID
 	for _, q := range queues {
 		named, ok := subs[q.subscription]
@@ -193,7 +196,9 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 			fs.Notification2.delivery.drop(q)
 			continue
 		}
-		if !slices.ContainsFunc(named, func(sub json.RawMessage) bool { return notification2Matches(sub, api, sourceID) }) {
+		if !slices.ContainsFunc(named, func(sub json.RawMessage) bool {
+			return notification2Matches(sub, api, sourceID, itemType, fs.isDescendant)
+		}) {
 			continue
 		}
 		q.push(n2Message{
@@ -208,37 +213,78 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 // fakeTenant is the tenant of the fake server.
 const fakeTenant = "t12345"
 
+// notification2Subscription is the part of a subscription the delivery needs.
+type notification2Subscription struct {
+	Context string `json:"context"`
+	Source  struct {
+		ID string `json:"id"`
+	} `json:"source"`
+	SubscriptionFilter struct {
+		APIs       []string `json:"apis"`
+		TypeFilter string   `json:"typeFilter"`
+	} `json:"subscriptionFilter"`
+}
+
 // notification2Matches reports whether the subscription covers the item: a
 // subscription of the tenant context whose API filter holds the API or "*", or
 // a subscription of the mo context for the source of the item whose API filter
-// matches (an empty filter matches every API).
-func notification2Matches(sub json.RawMessage, api, sourceID string) bool {
-	var s struct {
-		Context string `json:"context"`
-		Source  struct {
-			ID string `json:"id"`
-		} `json:"source"`
-		SubscriptionFilter struct {
-			APIs []string `json:"apis"`
-		} `json:"subscriptionFilter"`
-	}
+// matches (an empty filter matches every API). With alarmsWithChildren or
+// eventsWithChildren the mo context covers the alarms or events of the
+// descendants of its source too; below tells whether id is the root or one of
+// its descendants. A typeFilter limits the delivery to the items of those types.
+func notification2Matches(sub json.RawMessage, api, sourceID, itemType string, below func(root, id string) bool) bool {
+	var s notification2Subscription
 	if json.Unmarshal(sub, &s) != nil {
 		return false
 	}
+	if types, ok := parseTypeFilter(s.SubscriptionFilter.TypeFilter); !ok || (types != nil && !slices.Contains(types, itemType)) {
+		return false
+	}
 	apis := s.SubscriptionFilter.APIs
-	holds := false
+	holds, withChildren := false, false
 	for _, a := range apis {
 		if a == "*" || strings.EqualFold(a, api) {
 			holds = true
+		}
+		if (api == "alarms" || api == "events") && strings.EqualFold(a, api+"WithChildren") {
+			withChildren = true
 		}
 	}
 	switch s.Context {
 	case "tenant":
 		return holds
 	case "mo":
-		return s.Source.ID == sourceID && (len(apis) == 0 || holds)
+		if s.Source.ID == sourceID && (len(apis) == 0 || holds || withChildren) {
+			return true
+		}
+		return withChildren && below != nil && below(s.Source.ID, sourceID)
 	}
 	return false
+}
+
+// typeFilterPattern is a type filter: quoted types joined with "or".
+var typeFilterPattern = regexp.MustCompile(`^'[^']+'(\s+(or|OR)\s+'[^']+')*$`)
+
+var typeFilterItem = regexp.MustCompile(`'([^']+)'`)
+
+// parseTypeFilter returns the types of a typeFilter expression: a single type
+// (quoted or not) or quoted types joined with "or". No expression gives a nil
+// list. ok is false for an expression the fake does not support.
+func parseTypeFilter(expr string) (types []string, ok bool) {
+	expr = strings.TrimSpace(expr)
+	if expr == "" {
+		return nil, true
+	}
+	if typeFilterPattern.MatchString(expr) {
+		for _, m := range typeFilterItem.FindAllStringSubmatch(expr, -1) {
+			types = append(types, m[1])
+		}
+		return types, true
+	}
+	if !strings.ContainsAny(expr, "' \t") {
+		return []string{expr}, true
+	}
+	return nil, false
 }
 
 // signNotification2Token signs the claims with the key of the server (HS256).
@@ -270,12 +316,57 @@ func (s *notification2State) parseToken(raw string) (subscriber, subscription st
 	return subscriber, subscription, nil
 }
 
-// answerInvalidToken answers 401 to a token this server did not sign.
-func answerInvalidToken(w http.ResponseWriter, err error) {
-	writeError(w, http.StatusUnauthorized, "security/Unauthorized", "Token is invalid: "+err.Error()) //nolint:misspell
+// answerInvalidToken answers a refused token like the platform does: with the
+// Jetty error page, 400 for an empty token and 401 for one the server cannot
+// verify (a malformed or an expired one).
+func answerInvalidToken(w http.ResponseWriter, r *http.Request, token string, err error) {
+	if token == "" {
+		writeJettyPage(w, r, http.StatusBadRequest, "Invalid query params: JWT String argument cannot be null or empty.")
+		return
+	}
+	ending := token
+	if len(ending) > 10 {
+		ending = ending[len(ending)-10:]
+	}
+	cause := strings.NewReplacer("\n", " ", "\r", " ").Replace(err.Error())
+	writeJettyPage(w, r, http.StatusUnauthorized,
+		"Failed to create producer/consumer: Exception when verifying claims of Notifications 2.0 token ending "+ending+" : "+cause)
+}
+
+// writeJettyPage answers with the HTML error page of the platform's Jetty: the
+// status and the message are in the title and in the h2 heading.
+func writeJettyPage(w http.ResponseWriter, r *http.Request, status int, message string) {
+	msg := html.EscapeString(message)
+	page := fmt.Sprintf(`<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1"/>
+<title>Error %[1]d %[2]s</title>
+</head>
+<body><h2>HTTP ERROR %[1]d %[2]s</h2>
+<table>
+<tr><th>URI:</th><td>%[3]s</td></tr>
+<tr><th>STATUS:</th><td>%[1]d</td></tr>
+<tr><th>MESSAGE:</th><td>%[2]s</td></tr>
+<tr><th>SERVLET:</th><td>-</td></tr>
+</table>
+<hr><a href="https://jetty.org/">Powered by Jetty://</a><hr/>
+
+</body>
+</html>
+`, status, msg, html.EscapeString(r.URL.Path))
+	w.Header().Set("Content-Type", "text/html;charset=iso-8859-1")
+	w.Header().Set("Cache-Control", "must-revalidate,no-cache,no-store")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(page))
 }
 
 // notification2TokenLeeway is the time a token may be past its expiry for the
 // upgrade. It is the leeway of the SDK, which keeps using a token that expired
 // less than five seconds ago.
 const notification2TokenLeeway = 5 * time.Second
+
+// isDescendant reports whether id is root or below it: a child asset, child
+// device or child addition, through every level.
+func (fs *FakeServer) isDescendant(root, id string) bool {
+	return fs.descendants(root, []map[string][]string{fs.ChildAssets, fs.ChildDevices, fs.ChildAdditions})[id]
+}

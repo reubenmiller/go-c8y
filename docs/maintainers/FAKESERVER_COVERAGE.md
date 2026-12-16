@@ -414,9 +414,11 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 
 <payload>`.
 * A message is kept for the subscriber (the subscriber of the token) until it is acknowledged, also while no consumer is connected, and is sent again when the subscriber connects again. `Notification2.Pending` says how many wait.
-* Tokens are signed with HS256 and a key per server (`Notification2.SigningKey`). The consumer endpoint answers 401 to a token of another server or an expired one (5 seconds of leeway, as the SDK has).
+* Tokens are signed with HS256 and a key per server (`Notification2.SigningKey`). The lifetime is the `expiresInMinutes` of the token request (1440 minutes without it), unless a test set one with `SetTokenLifetime`. A refused upgrade is answered with the HTML error page of the platform (`Content-Type: text/html;charset=iso-8859-1`, the message in `<title>` and `<h2>`): 401 for a token of another server, a malformed one or an expired one (5 seconds of leeway, as the SDK has), 400 for an empty token. That an expired token gets the 401 page of a malformed one is a convention of the fake (not probed).
+* `typeFilter` limits the delivery to the items of a type: one type, quoted or not, or quoted types joined with `or`. Another expression fails the subscription create with 422 (a convention of the fake). In the `mo` context, `alarmsWithChildren` and `eventsWithChildren` deliver the alarms and events of the source and of every descendant (child assets, child devices and child additions, through all levels); the other APIs deliver the source only.
 * A second subscription with the same name, context and source answers 409. One name may have a subscription per source; a token of that name gets the messages of all of them.
-* The test hooks stay: `PushMessage`, `FailUpgrades`, `FailTokens`, `SetTokenLifetime`.
+* The test hooks: `PushMessage`, `FailUpgrades` (JSON body), `FailUpgradesWithMessage` (a message and a JSON or HTML body), `FailTokens`, `SetTokenLifetime` and `DropConnections(subscription)`. The realtime state has `DropConnections`, `FailUpgrades` and `FailUpgradesWithMessage`.
+* A separate process drives the same hooks with `POST` requests under `/_fake/` (no credentials, no flag): `realtime/drop`, `realtime/rejectUpgrades`, `notification2/drop`, `notification2/rejectUpgrades` and `notification2/failTokens`. See docs/OFFLINE_TESTING.md.
 
 **Alarms and events**
 
@@ -435,10 +437,12 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 
 * A measurement collection with an item without `source.id`, `type` or `time` fails with 422 and `bulkRequest.failedIndex` (the position of the first such item), and writes nothing.
 
+* `/measurement/measurements/series` computes the platform's shape from the stored measurements: `values` keyed by time (RFC 3339 with milliseconds), one entry per series, the `unit` of the measurements, `truncated` after 5,000 keys. `aggregationInterval` (which wins) and `aggregationType` give buckets in UTC, `aggregationFunction` picks the functions (min and max by default), and a wrong interval is 422 and a wrong type 400. Facts of the live probe (round 10): the key shape, the buckets of `s`, `m`, `h` and `d` (multiples since the Unix epoch), both errors, the precedence of the interval, and a function with `MINUTELY`. Conventions of the fake (not probed): the order of `series` without the parameter (sorted by type and name), the series of the parameter which have no value (left out), the alignment of `w`, `M`, `q` and `y` (Monday, the first of the month, the quarter and the year), a 422 for an unknown function, `stdDevSamp` 0 for one value, and the ignored `revert`.
+
 **What the fake server does not do yet**
 
-* Notification 2.0: `typeFilter`, `fragmentsToCopy`, shared subscriptions (every subscriber gets every message), and a message for an item changed by a bulk request (alarm bulk update or delete, measurement delete by filter).
-* The values of aggregated series (`/measurement/measurements/series`).
+* Notification 2.0: `fragmentsToCopy`, shared subscriptions (every subscriber gets every message), and a message for an item changed by a bulk request (alarm bulk update or delete, measurement delete by filter).
+* The platform's answer to an expired token and to the sockets of a deleted subscription (they wait for the live check L1).
 * `withSourceChildren` and `withSourceAdditions`.
 
 ## Known gaps

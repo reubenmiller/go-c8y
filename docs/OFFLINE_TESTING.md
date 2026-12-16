@@ -97,7 +97,9 @@ internal/pkg/fakeserver/
 ├── handler_alarm.go       # /alarm/alarms (CRUD + count + bulk update/delete)
 ├── handler_event.go       # /event/events (CRUD + binary attachments)
 ├── handler_operation.go   # /devicecontrol/operations + /bulkoperations
-├── handler_measurement.go # /measurement/measurements (CRUD + series)
+├── handler_measurement.go # /measurement/measurements (CRUD)
+├── measurement_series.go  # /measurement/measurements/series (values, buckets, functions)
+├── control.go             # /_fake/ control endpoint (drop and refuse websockets, fail tokens)
 ├── handler_inventory.go   # /inventory/managedObjects (CRUD + children + CQL queries)
 ├── handler_identity.go    # /identity/ (external IDs: create, get, delete)
 ├── handler_application.go # /application/ (CRUD + versions + subscriptions)
@@ -148,6 +150,31 @@ The fake answers a realtime `/meta/subscribe` like the platform does:
 
 - **Delay.** `FakeServer.Realtime.SetSubscribeDelay(d)` (or `c8y-fakeserver --realtime-subscribe-delay 150ms`) sends the answer after `d`. The channel is active only from the answer on, so an event, operation or alarm created during the delay is not delivered to that subscriber. A rejection is answered after `d` too, and an unsubscribe during the delay keeps the channel inactive. The platform takes about 130 ms. The default is 0. Use a delay to test code that must wait until its subscription is active.
 - **Rejection.** `FakeServer.Realtime.RejectSubscriptions(reject)` is on by default. A subscribe to `/alarms/`, `/alarmsWithChildren/`, `/events/`, `/managedobjects/`, `/measurements/` or `/operations/` with an id that is not `*` and not a stored managed object is answered with `successful: false`, no error text and empty data. Other channel names are accepted. Create the object first, or call `RejectSubscriptions(false)` for a test that subscribes before it creates the object.
+
+### Series, tokens, filters and websocket hooks
+
+- **Series.** `GET /measurement/measurements/series` answers like the platform from the stored measurements: `values` keyed by time with one entry per series (`{"min":v,"max":v}`, or `null` for a series without a value at that key), the `series` list with the unit, and `truncated`. `aggregationInterval` (for example `1m`, `60s`, `5m`, `1h`; it wins) and `aggregationType` (`MINUTELY`, `HOURLY`, `DAILY`) make buckets; `aggregationFunction` picks `min`, `max`, `avg`, `sum`, `count`, `stdDevPop` or `stdDevSamp`. `aggregationInterval=MINUTELY` is 422 and an unknown `aggregationType` is 400, as on the platform. Test it with `client.Measurements.ListSeries` and `jsonmodels.MeasurementSeries`. Which facts come from the platform and which are conventions of the fake is in docs/maintainers/FAKESERVER_COVERAGE.md.
+- **Notification 2.0 tokens and filters.** `/notification2/token` honors `expiresInMinutes` (1440 without it); `Notification2.SetTokenLifetime` wins when a test needs a short token. A refused upgrade (a malformed, expired or empty token) is the HTML error page of the platform (401 or 400, the message in the title). `typeFilter` and `alarmsWithChildren` and `eventsWithChildren` of a subscription are applied.
+- **Dropping and refusing websockets.** In a Go test, use `Realtime.DropConnections`, `Realtime.FailUpgrades`, `Notification2.DropConnections(subscription)`, `Notification2.FailUpgrades` and `FailTokens`. From another process, for example a script that runs the `c8y-fakeserver` binary, use the control endpoint (`POST` only, no credentials, no flag):
+
+```bash
+# close every realtime websocket; the client reconnects
+curl -X POST "$C8Y_HOST/_fake/realtime/drop"
+
+# close the Notification 2.0 websockets of one subscription (omit it for all)
+curl -X POST "$C8Y_HOST/_fake/notification2/drop?subscription=mySub"
+
+# refuse every Notification 2.0 upgrade with 403 and a JSON error; 0 clears it
+curl -X POST "$C8Y_HOST/_fake/notification2/rejectUpgrades?status=403&count=-1&message=Access%20Denied&format=json"
+
+# refuse the next realtime upgrade
+curl -X POST "$C8Y_HOST/_fake/realtime/rejectUpgrades?status=403&message=Access%20Denied"
+
+# fail the next token request with 404
+curl -X POST "$C8Y_HOST/_fake/notification2/failTokens?status=404&count=1"
+```
+
+  `count` is how many requests fail: `-1` every request, `0` clears the fault, `1` when omitted. `format` is `html` (the default, the page of the platform) or `json`. The endpoint needs no credentials, so do not expose the binary: it listens on `127.0.0.1` unless `-addr` says otherwise. `c8y-fakeserver -help` lists the endpoint, the flags, the credentials and the seed data.
 
 ### Collection Response Envelope
 

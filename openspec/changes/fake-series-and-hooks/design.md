@@ -76,3 +76,10 @@
 - The deleted subscription and the expired token wait for L1 (docs-before-v2, Q3).
 
 Answer (2026-12-16): (a) Recommended. Every fake server has the always-on `/_fake/` control endpoint, with no flag.
+
+## Implementation note (10a)
+
+- A series named by `series` which has no value in the range is left out of `series` and of `values`, so the position of an entry is the position in the answer's `series` list. The platform's answer for such a series was not probed; this is a convention of the fake (FAKESERVER_COVERAGE.md).
+- `Notification2Connection.Closed()` is exported (it was the private `isClosed`), so a test can check that a drop closed a socket.
+- The in-process methods are `Realtime.FailUpgradesWithMessage(status, count, message)` and `Notification2.FailUpgradesWithMessage(status, count, message, format)`. The control endpoint of the realtime state has no `format`: its refusal is always JSON.
+- Found while testing, not changed here: `measurements.ListSeriesOptions` has `url:"dateFrom,omitzero"` without `omitempty`, so an unset `DateFrom` and `DateTo` are sent as `0001-01-01T00:00:00Z` and the answer is empty. Other option structs use `omitempty,omitzero`. It belongs to the docs-before-v2 PR (10d), which edits the same options.

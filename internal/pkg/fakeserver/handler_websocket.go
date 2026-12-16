@@ -122,9 +122,8 @@ type realtimeState struct {
 	logMu            sync.Mutex
 	unsubscribes     []string
 
-	// upgradeStatus and upgradeCount are the injected upgrade failures of
-	// FailUpgrades, guarded by mu.
-	upgradeStatus, upgradeCount int
+	// upgrade is the injected upgrade failure of FailUpgrades, guarded by mu.
+	upgrade upgradeFault
 }
 
 // FailUpgrades makes the next count websocket upgrades of /cep/realtime fail
@@ -134,15 +133,22 @@ type realtimeState struct {
 // count below 0 fails every upgrade; 0 clears the fault. Together with
 // DropConnections it makes a client meet a refused upgrade on its reconnect.
 func (r *realtimeState) FailUpgrades(status, count int) {
+	r.FailUpgradesWithMessage(status, count, "")
+}
+
+// FailUpgradesWithMessage is FailUpgrades with the message of the platform
+// error body (empty keeps "injected upgrade failure"), for example
+// "Access Denied".
+func (r *realtimeState) FailUpgradesWithMessage(status, count int, message string) {
 	r.mu.Lock()
-	r.upgradeStatus, r.upgradeCount = status, count
+	r.upgrade = upgradeFault{status: status, count: count, message: message}
 	r.mu.Unlock()
 }
 
-func (r *realtimeState) nextUpgradeFault() int {
+func (r *realtimeState) nextUpgradeFault() (upgradeFault, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return nextFault(r.upgradeStatus, &r.upgradeCount)
+	return r.upgrade.next()
 }
 
 // Handshakes returns how many /meta/handshake messages the server received.
@@ -243,8 +249,8 @@ func (r *realtimeState) Connections() []*RealtimeConnection {
 // just enough of the Bayeux protocol used by Cumulocity for client tests to
 // connect, subscribe, receive pushed frames and disconnect.
 func (fs *FakeServer) handleRealtime(w http.ResponseWriter, r *http.Request) {
-	if status := fs.Realtime.nextUpgradeFault(); status != 0 {
-		writeError(w, status, "general/internalError", "injected upgrade failure")
+	if fault, ok := fs.Realtime.nextUpgradeFault(); ok {
+		fault.write(w, r)
 		return
 	}
 	ws, err := wsUpgrader.Upgrade(w, r, nil)
@@ -359,6 +365,8 @@ type Notification2Connection struct {
 	ws       *websocket.Conn
 	consumer string
 	token    string
+	// subscription is the subscription name of the token.
+	subscription string
 
 	acksMu sync.Mutex
 	acks   []string
@@ -379,7 +387,9 @@ func (nc *Notification2Connection) PushMessage(identifier, description, action s
 	return nc.ws.WriteMessage(websocket.TextMessage, []byte(frame))
 }
 
-func (nc *Notification2Connection) isClosed() bool {
+// Closed reports whether the connection was closed, by the client, by Close or
+// by a drop.
+func (nc *Notification2Connection) Closed() bool {
 	nc.mu.Lock()
 	defer nc.mu.Unlock()
 	return nc.closed
@@ -422,29 +432,29 @@ type notification2State struct {
 
 	// faults make the next upgrades or token requests fail, see FailUpgrades
 	// and FailTokens.
-	upgradeStatus, upgradeCount int
-	tokenStatus, tokenCount     int
-	tokenLifetime               time.Duration
+	upgrade                 upgradeFault
+	tokenStatus, tokenCount int
+	tokenLifetime           time.Duration
 
 	delivery *notification2Delivery
 }
 
-// SetTokenLifetime sets how long the tokens of /notification2/token are valid
-// (default 1 hour). A short lifetime makes the client renew the token on the
-// next reconnect.
+// SetTokenLifetime sets how long the tokens of /notification2/token are valid.
+// It wins over the expiresInMinutes of the token request, which is the default
+// (1440 minutes without it). A short lifetime makes the client renew the token
+// on the next reconnect.
 func (s *notification2State) SetTokenLifetime(d time.Duration) {
 	s.mu.Lock()
 	s.tokenLifetime = d
 	s.mu.Unlock()
 }
 
+// lifetime returns the lifetime set with SetTokenLifetime, or 0 when the
+// request decides.
 func (s *notification2State) lifetime() time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.tokenLifetime <= 0 {
-		return time.Hour
-	}
-	return s.tokenLifetime
+	return max(s.tokenLifetime, 0)
 }
 
 // FailUpgrades makes the next count websocket upgrades of the consumer
@@ -452,9 +462,38 @@ func (s *notification2State) lifetime() time.Duration {
 // subscription or 503 for a restarting platform). A count below 0 fails every
 // upgrade; 0 clears the fault.
 func (s *notification2State) FailUpgrades(status, count int) {
+	s.FailUpgradesWithMessage(status, count, "", UpgradeFormatJSON)
+}
+
+// UpgradeFormat is the body of a refused upgrade.
+type UpgradeFormat string
+
+const (
+	// UpgradeFormatJSON is the platform error body {"error":...,"message":...}.
+	UpgradeFormatJSON UpgradeFormat = "json"
+	// UpgradeFormatHTML is the Jetty error page of the platform's websocket
+	// endpoints, with the message in the title and in the h2 heading.
+	UpgradeFormatHTML UpgradeFormat = "html"
+)
+
+// FailUpgradesWithMessage is FailUpgrades with the message of the answer (empty
+// keeps "injected upgrade failure" for JSON and the status text for HTML) and
+// the body format.
+func (s *notification2State) FailUpgradesWithMessage(status, count int, message string, format UpgradeFormat) {
 	s.mu.Lock()
-	s.upgradeStatus, s.upgradeCount = status, count
+	s.upgrade = upgradeFault{status: status, count: count, message: message, html: format == UpgradeFormatHTML}
 	s.mu.Unlock()
+}
+
+// DropConnections closes the open consumer websockets of the subscription (every
+// subscription when it is empty) without a close frame, as a lost network
+// connection does. The server keeps listening, so the clients can reconnect.
+func (s *notification2State) DropConnections(subscription string) {
+	for _, c := range s.Connections() {
+		if subscription == "" || c.subscription == subscription {
+			c.Close()
+		}
+	}
 }
 
 // FailTokens makes the next count requests to /notification2/token fail with
@@ -464,6 +503,40 @@ func (s *notification2State) FailTokens(status, count int) {
 	s.mu.Lock()
 	s.tokenStatus, s.tokenCount = status, count
 	s.mu.Unlock()
+}
+
+// upgradeFault is an injected failure of a websocket upgrade.
+type upgradeFault struct {
+	status, count int
+	message       string
+	html          bool
+}
+
+// next returns the fault to apply to this upgrade and uses one of its count.
+func (f *upgradeFault) next() (upgradeFault, bool) {
+	status := nextFault(f.status, &f.count)
+	if status == 0 {
+		return upgradeFault{}, false
+	}
+	out := *f
+	out.status = status
+	return out, true
+}
+
+// write answers the upgrade request with the fault.
+func (f upgradeFault) write(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case f.html:
+		message := f.message
+		if message == "" {
+			message = http.StatusText(f.status)
+		}
+		writeJettyPage(w, r, f.status, message)
+	case f.message != "":
+		writeError(w, f.status, "general/internalError", f.message)
+	default:
+		writeError(w, f.status, "general/internalError", "injected upgrade failure")
+	}
 }
 
 // nextFault returns the status of an injected failure and uses one of its count.
@@ -477,10 +550,10 @@ func nextFault(status int, count *int) int {
 	return status
 }
 
-func (s *notification2State) nextUpgradeFault() int {
+func (s *notification2State) nextUpgradeFault() (upgradeFault, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return nextFault(s.upgradeStatus, &s.upgradeCount)
+	return s.upgrade.next()
 }
 
 func (s *notification2State) nextTokenFault() int {
@@ -532,13 +605,13 @@ func (s *notification2State) WaitForConnection(timeout time.Duration) *Notificat
 // /notification2/consumer/ and implements the minimal notification2 protocol
 // used by the Cumulocity notification2 client.
 func (fs *FakeServer) handleNotification2Stream(w http.ResponseWriter, r *http.Request) {
-	if status := fs.Notification2.nextUpgradeFault(); status != 0 {
-		writeError(w, status, "general/internalError", "injected upgrade failure")
+	if fault, ok := fs.Notification2.nextUpgradeFault(); ok {
+		fault.write(w, r)
 		return
 	}
 	subscriber, subscription, err := fs.Notification2.parseToken(r.URL.Query().Get("token"))
 	if err != nil {
-		answerInvalidToken(w, err)
+		answerInvalidToken(w, r, r.URL.Query().Get("token"), err)
 		return
 	}
 	ws, err := wsUpgrader.Upgrade(w, r, nil)
@@ -550,6 +623,7 @@ func (fs *FakeServer) handleNotification2Stream(w http.ResponseWriter, r *http.R
 		ws:           ws,
 		token:        r.URL.Query().Get("token"),
 		consumer:     r.URL.Query().Get("consumer"),
+		subscription: subscription,
 		unsubscribed: make(chan struct{}),
 	}
 	fs.Notification2.add(conn)
