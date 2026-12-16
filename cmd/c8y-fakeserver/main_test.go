@@ -91,17 +91,27 @@ func post(t *testing.T, url string) int {
 	return resp.StatusCode
 }
 
-func realtimeHandshake(t *testing.T, host string) (*websocket.Conn, *http.Response, error) {
+// realtimeHandshake opens a realtime websocket and does the handshake. A
+// refused upgrade returns the error with the HTTP status and body.
+func realtimeHandshake(t *testing.T, host string) (ws *websocket.Conn, status int, body string, err error) {
 	t.Helper()
 	ws, resp, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(host, "http")+"/cep/realtime", nil)
+	if resp != nil {
+		defer resp.Body.Close()
+		status = resp.StatusCode
+		if err != nil {
+			b, _ := io.ReadAll(resp.Body)
+			body = string(b)
+		}
+	}
 	if err != nil {
-		return nil, resp, err
+		return nil, status, body, err
 	}
 	require.NoError(t, ws.WriteJSON([]any{map[string]any{"channel": "/meta/handshake", "version": "1.0"}}))
 	var reply []map[string]any
 	require.NoError(t, ws.ReadJSON(&reply))
 	assert.Equal(t, true, reply[0]["successful"])
-	return ws, resp, nil
+	return ws, status, "", nil
 }
 
 // TestBinary_ControlEndpoint drives the realtime hooks of a separate process
@@ -109,7 +119,7 @@ func realtimeHandshake(t *testing.T, host string) (*websocket.Conn, *http.Respon
 func TestBinary_ControlEndpoint(t *testing.T) {
 	host := startBinary(t, buildBinary(t))
 
-	ws, _, err := realtimeHandshake(t, host)
+	ws, _, _, err := realtimeHandshake(t, host)
 	require.NoError(t, err)
 	defer ws.Close()
 
@@ -119,21 +129,18 @@ func TestBinary_ControlEndpoint(t *testing.T) {
 	require.Error(t, err, "the server closed the socket")
 
 	// The server keeps listening: a new connection works.
-	again, _, err := realtimeHandshake(t, host)
+	again, _, _, err := realtimeHandshake(t, host)
 	require.NoError(t, err)
 	again.Close()
 
 	assert.Equal(t, http.StatusNoContent, post(t, host+"/_fake/realtime/rejectUpgrades?status=403&count=1&message=Access%20Denied"))
-	_, resp, err := realtimeHandshake(t, host)
+	_, status, body, err := realtimeHandshake(t, host)
 	require.Error(t, err)
-	require.NotNil(t, resp)
-	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
-	body, _ := io.ReadAll(resp.Body)
-	assert.Contains(t, string(body), "Access Denied")
-	_ = resp.Body.Close()
+	assert.Equal(t, http.StatusForbidden, status)
+	assert.Contains(t, body, "Access Denied")
 
 	// count 1: the next upgrade works.
-	ok, _, err := realtimeHandshake(t, host)
+	ok, _, _, err := realtimeHandshake(t, host)
 	require.NoError(t, err)
 	ok.Close()
 
