@@ -193,7 +193,7 @@ func (p *n2probe) subscribe(name, source string, filter map[string]any) (id stri
 }
 
 func (p *n2probe) token(name string, minutes int) (token string, status int, body string) {
-	req := map[string]any{"subscriber": "l1" + p.prefix, "subscription": name}
+	req := map[string]any{"subscriber": "l1" + strings.ReplaceAll(p.prefix, "_", ""), "subscription": name}
 	if minutes > 0 {
 		req["expiresInMinutes"] = minutes
 	}
