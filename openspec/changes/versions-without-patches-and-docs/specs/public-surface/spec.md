@@ -38,7 +38,7 @@ The README realtime section and the godoc of `microservice.SubscribeNotification
 - **THEN** each says that an alarm UPDATE has no `source.name`
 
 ### Requirement: Repository writes say what happens to the binary
-The godoc of `Upsert` of `firmwareversions`, `softwareversions` and `firmwarepatches` SHALL say that a `File` is always uploaded as a new binary, also when its bytes are the same, which updates are skipped, and when the old binary is deleted. The godoc of `Delete` of these three services and of `firmwareitems` and `softwareitems` SHALL say that the uploaded binary is a separate managed object which the delete leaves, also with `ForceCascade`, and how to delete it.
+The godoc of `Upsert` of `firmwareversions`, `softwareversions` and `firmwarepatches` SHALL say that a `File` is always uploaded as a new binary, also when its bytes are the same, which updates are skipped, and when the old binary is deleted. The godoc of `Delete` of these three services and of `firmwareitems` and `softwareitems` SHALL say that the binary uploaded for a version or a patch is a separate managed object which the delete leaves, also with `ForceCascade`, and how to delete it.
 
 #### Scenario: Upsert godoc
 - **WHEN** a test reads the doc comment of the three `Upsert` methods with go/doc
@@ -53,11 +53,11 @@ The godoc of `Upsert` of `firmwareversions`, `softwareversions` and `firmwarepat
 - **THEN** each names `Binaries.Delete`
 
 ### Requirement: Small docs of round 11 are in place
-The binaries package doc SHALL have a `Download` example. The godoc of `op.Meta.HasNextPage` SHALL say that the platform sends a next link with every full page, so it is true on a full last page. docs/GROUP_TREES.md SHALL have a recipe for the alarms and the operations of a group tree that says operations have no group filter on the platform. The godoc of `realtime.Client.SetOnStateChange` SHALL say that a call replaces the earlier function.
+The binaries package doc SHALL have a `Download` example. The godoc of `op.Meta.HasNextPage` SHALL say that it reports only a next link, which the platform sends also with the last page, so it is true on the last page, and that the last page is the first one with fewer items than the page size, or an empty one. docs/GROUP_TREES.md SHALL have a recipe for the alarms and the operations of a group tree that says operations have no group filter on the platform. The godoc of `realtime.Client.SetOnStateChange` SHALL say that a call replaces the earlier function.
 
 #### Scenario: Doc checks
 - **WHEN** the doc test reads the package doc of `pkg/c8y/api/binaries`, the doc comments of `Meta.HasNextPage` and `SetOnStateChange`, and docs/GROUP_TREES.md
-- **THEN** they have `Download(`, `full last page`, `replaces` and a section on alarms and operations with `DeviceID`
+- **THEN** they have `Download(`, `last page`, `fewer items`, `replaces` and a section on alarms and operations with `DeviceID`
 
 #### Scenario: A full last page
 - **WHEN** the fake server has exactly 4 alarms and a test lists page 2 with page size 2
