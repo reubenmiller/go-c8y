@@ -7,6 +7,11 @@
 //
 // Reach it from a client with client.Repository.Firmware.Patches.
 //
+// A patch and its uploaded binary are two objects tied together by the url of
+// the patch. Delete removes the patch and leaves the binary, whatever
+// ForceCascade says. client.Binaries.Delete with the id at the end of the url
+// deletes the binary.
+//
 // Example, with a client and ctx in scope:
 //
 //	result := client.Repository.Firmware.Patches.List(ctx, firmwarepatches.ListOptions{})

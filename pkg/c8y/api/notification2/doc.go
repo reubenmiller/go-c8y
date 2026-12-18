@@ -72,6 +72,24 @@
 // parse it. A managed object which is created is not seen by a subscription on
 // that object (the first message is an UPDATE).
 //
+// The payload of an alarm UPDATE has source.id and source.self but no
+// source.name. The payload of an alarm CREATE, of an event CREATE and of an
+// event UPDATE has source.name (checked live, run 50282116952). To get the name
+// of the source of an alarm UPDATE, keep it from the CREATE or read the managed
+// object from the inventory.
+//
+// # A long-running consumer in a microservice
+//
+// For a consumer which must run for days, use microservice.SubscribeNotifications
+// of package github.com/reubenmiller/go-c8y/v2/pkg/microservice and not a bare
+// stream. It reconnects with a fresh token and a back-off, creates the
+// subscription again when NotificationOptions.Subscription is set, and
+// acknowledges a message after the handler returns nil. A multi-tenant service
+// starts one call per tenant in WatchSubscriptions. A service with one tenant
+// (C8Y_MICROSERVICE_ISOLATION=PER_TENANT) gets its tenant from C8Y_TENANT,
+// C8Y_USER and C8Y_PASSWORD: after Bootstrap, GetServiceUser("") returns its
+// one service user, whose Tenant is the tenant to pass.
+//
 // # Deleted subscriptions and expired tokens
 //
 // Checked live (run 50282116952):

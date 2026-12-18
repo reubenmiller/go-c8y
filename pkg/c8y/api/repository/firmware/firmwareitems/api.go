@@ -495,7 +495,8 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmware)
 }
 
-// Delete a firmware
+// Delete a firmware. It leaves the binaries of its versions and patches, also
+// with ForceCascade; client.Binaries.Delete removes one (the id ends its url).
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 

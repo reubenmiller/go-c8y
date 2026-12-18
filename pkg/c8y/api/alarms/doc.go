@@ -9,6 +9,10 @@
 //
 // Reach it from a client with client.Alarms.
 //
+// To read the alarms of a device group and its subgroups, see the section
+// "Alarms and operations of a group tree" of docs/GROUP_TREES.md in the
+// repository.
+//
 // Example, with a client and ctx in scope:
 //
 //	created := client.Alarms.Create(ctx, alarms.CreateOptions{

@@ -15,4 +15,14 @@
 //		Name:   "notes.txt",
 //	})
 //	fmt.Println(result.Data.ID(), result.Err)
+//
+// Download returns the content as a stream. Close it when you are done:
+//
+//	download := client.Binaries.Download(ctx, "12345", binaries.DownloadOptions{})
+//	if download.Err != nil {
+//		return download.Err
+//	}
+//	defer download.Data.Close()
+//	content, err := io.ReadAll(download.Data.Reader())
+//	fmt.Println(string(content), err)
 package binaries

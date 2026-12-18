@@ -36,6 +36,11 @@ type StreamData[T any] struct {
 	// FragmentsToCopy when the subscription sets them. The payload of a DELETE
 	// is not JSON (the platform sends a Java object string), so Data holds no
 	// usable document for it: read the source id from Description.
+	//
+	// The payload of an alarm UPDATE has source.id and source.self but no
+	// source.name. The CREATE of an alarm or an event and the UPDATE of an
+	// event have source.name. Read the name from the CREATE or from the
+	// inventory.
 	Data T
 }
 

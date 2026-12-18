@@ -213,7 +213,8 @@ type DeleteOptions struct {
 	ForceCascade *bool `url:"forceCascade,omitempty"`
 }
 
-// Delete deletes a firmware patch
+// Delete deletes a firmware patch. It leaves the uploaded binary, also with
+// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -472,10 +473,17 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOp
 }
 
 // Upsert updates the firmware patch which ref names with opt and creates it
-// when there is none (see GetOrCreate for the ref). The update replaces the
-// binary when opt has a File (a path or a reader) or a URL: the new one is
-// uploaded, and after the update succeeded the old binary is deleted when it is
-// hosted on the tenant and the url changed. The result has Meta["found"] set.
+// when there is none (see GetOrCreate for the ref).
+//
+// An existing patch is always written again (version and dependency), so this
+// call never skips. A File in opt is uploaded as a new binary each time, also
+// for identical bytes, and the new url is stored; a URL in opt wins over a
+// File, which is then not uploaded.
+//
+// After the write succeeded, the previous binary of the patch is deleted when
+// the tenant hosts it and its url differs from the new one (File path, File
+// reader or URL alike). When the upload or the write fails, it is kept. The
+// result has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
 		return s.CreatePatch(ctx, opt)

@@ -234,6 +234,11 @@ type Message struct {
 	// payload of a DELETE is not JSON: the platform sends a Java object
 	// string such as "com.cumulocity.notification.service.RealtimeDeletedObject$1@7fa711a4".
 	// Read the id from Description, and do not parse the payload of a DELETE.
+	//
+	// The payload of an alarm UPDATE has source.id and source.self but no
+	// source.name. The CREATE of an alarm or an event and the UPDATE of an
+	// event have source.name. Read the name from the CREATE or from the
+	// inventory.
 	Payload []byte `json:"data,omitempty"`
 }
 

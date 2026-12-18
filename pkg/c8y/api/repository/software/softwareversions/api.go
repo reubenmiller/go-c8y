@@ -430,7 +430,8 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftwareVersion)
 }
 
-// Delete a software version
+// Delete a software version. It leaves the uploaded binary, also with
+// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "version:1.0.0:software:12345" - lookup by version and software ID
@@ -563,12 +564,17 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 }
 
 // Upsert updates the software version which ref names with opt and creates it
-// when there is none (see GetOrCreate for the ref). The update replaces the
-// binary when opt has a File (a path or a reader) or a URL: the new one is
-// uploaded, and after the update succeeded the old binary is deleted when it is
-// hosted on the tenant and the url changed. An update which would not
-// change the version is skipped; the annotations never trigger an update by
-// themselves. The result has Meta["found"] set.
+// when there is none (see GetOrCreate for the ref).
+//
+// A software version that gets a File always receives a fresh upload and the
+// url of that upload, even if the bytes did not change, unless opt also has a
+// URL: the URL is then written and the File is not uploaded. A call without a
+// File changes nothing when version and url match (annotations never count).
+//
+// Once the update has succeeded, the binary that the version pointed to before
+// is removed, provided the tenant hosts it and the url is a different one. That
+// holds for a File path, a File reader and a URL. If the upload or the update
+// fails, that binary stays. The result has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.SoftwareVersion] {
 		return s.CreateVersion(ctx, opt)

@@ -111,7 +111,12 @@ func (m Meta) PageSize() int64 {
 	return v
 }
 
-// HasNextPage reports whether the server indicated a next page is available.
+// HasNextPage reports whether the answer has a next link. It is not a check
+// that another page exists: the OpenAPI spec calls the link "a potential next
+// page", and the platform sends it also with the last page, so HasNextPage is
+// true on the last page and the next page is empty. The last page is the first
+// one with fewer items than the page size, or an empty one. ListAll stops at the
+// empty page.
 func (m Meta) HasNextPage() bool {
 	next, _ := m["next"].(string)
 	return next != ""

@@ -52,6 +52,10 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 //   - "name:deviceName" - lookup by device name
 //   - "ext:c8y_Serial:ABC123" - lookup by external ID
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
+//
+// A DeviceID or AgentID which does not exist gives an empty list, not an error:
+// the list is a filtered query, not a lookup of the id. (A name:, ext: or
+// query: reference which matches nothing is an error of the lookup.)
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Operation] {
 	opt, err := s.resolveDevices(ctx, opt)
 	if err != nil {
@@ -84,7 +88,8 @@ func (s *Service) resolveDevices(ctx context.Context, opt ListOptions) (ListOpti
 
 // ListAll returns an iterator for all operations. By default it uses the
 // time-window keyset optimisation (cursoring on creationTime); set
-// ListOptions.Strategy to override.
+// ListOptions.Strategy to override. A DeviceID or AgentID which does not exist
+// gives an empty iterator, not an error.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Operation] {
 	// Resolve references once for the whole walk, not once per page.
 	if opt.DeviceID != "" && s.deviceResolver != nil {

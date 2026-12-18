@@ -13,6 +13,11 @@
 //
 // Reach it from a client with client.Repository.Software.Versions.
 //
+// A software version points at its uploaded binary through the url only, and
+// the binary is a managed object by itself. Deleting the version does not
+// delete it (nor does ForceCascade). To get rid of it, pass the id from the
+// end of the url to client.Binaries.Delete.
+//
 // Example, with a client and ctx in scope:
 //
 //	result := client.Repository.Software.Versions.List(ctx, softwareversions.ListOptions{})

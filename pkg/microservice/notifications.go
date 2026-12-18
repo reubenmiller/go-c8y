@@ -53,12 +53,19 @@ type NotificationOptions struct {
 // with the tenant. When ctx is canceled it unsubscribes, stops the client, and
 // returns nil. It returns nil only then.
 //
-// When the platform rejects the subscription (for example because it was
-// deleted; see [notification2api.ErrSubscriptionRejected]) and opts.Subscription
-// is nil, the call returns an error for which errors.Is(err,
+// When the platform rejects the connection (a websocket upgrade or a token
+// request answered with a 4xx status; see
+// [notification2api.ErrSubscriptionRejected]) and opts.Subscription is nil, the
+// call returns an error for which errors.Is(err,
 // notification2api.ErrSubscriptionRejected) is true. When opts.Subscription is
 // set, the helper creates the subscription again and reconnects; if creating it
-// fails, the call returns that error. To see the connection state, for example
+// fails, the call returns that error. A deleted subscription is not such a
+// rejection: the stream stays open and goes quiet, and a token request for its
+// name still answers 200 (see the "Deleted subscriptions and expired tokens"
+// section of the package doc of pkg/c8y/api/notification2). With
+// opts.Subscription set, the subscription is created again only after a
+// rejection, so a service which must notice a deleted subscription has to list
+// its subscriptions now and then. To see the connection state, for example
 // for a health check, set opts.OnStateChange.
 //
 // Typical use with WatchSubscriptions: start it in OnTenantAdded with a

@@ -393,7 +393,8 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftware)
 }
 
-// Delete a software item
+// Delete a software item. It leaves the binaries of its versions, also with
+// ForceCascade; client.Binaries.Delete removes one (the id ends its url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name

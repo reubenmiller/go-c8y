@@ -92,3 +92,104 @@ func main() {
 ```
 
 To keep only the devices of the first level, run one `bygroupid` list with `has(c8y_IsDevice)` added to the query. For a very large tree, process each level as a stream (`pipeline.ForEach`) instead of collecting the devices.
+
+## Alarms and operations of a group tree
+
+Both lists filter by one source, so the exact form is to find the devices of the tree (the recipe above) and list per device.
+
+- Alarms have the filter `Source`. `alarms.ListOptions` also has `WithSourceAssets` and `WithSourceDevices`: with a group as `Source`, the OpenAPI spec says that with them "alarms for related source assets will also be included", and the same for devices. How deep the platform follows the tree was not checked live, so the recipe below is the exact form.
+- Operations have no group filter on the platform. Its only source filters are `deviceId` and `agentId` (`operations.ListOptions.DeviceID` and `AgentID`), so list per device.
+- A `Source` or `DeviceID` which does not exist gives an empty list, not an error.
+
+The program reads the connection from the environment (see the README) and takes the id of the group. It prints the type of each alarm and the description of each operation of every device below the group. It has the `isGroup` function of the first recipe, and `deviceIDsBelow` is its `devicesBelow` walk shortened to the device ids.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devicegroups"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/operations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+)
+
+// deviceIDsBelow walks the tree of the group rootID level by level and returns
+// the id of every device once (the same walk as devicesBelow above).
+func deviceIDsBelow(ctx context.Context, client *api.Client, rootID string) ([]string, error) {
+	seen := map[string]bool{rootID: true}
+	var ids []string
+	level := []string{rootID}
+	for len(level) > 0 {
+		var next []string
+		for _, groupID := range level {
+			children := client.ManagedObjects.ListAll(ctx, managedobjects.ListOptions{Query: "bygroupid(" + groupID + ")"})
+			for mo, err := range children.Items() {
+				if err != nil {
+					return nil, err
+				}
+				if seen[mo.ID()] {
+					continue
+				}
+				seen[mo.ID()] = true
+				switch {
+				case isGroup(mo):
+					next = append(next, mo.ID())
+				case mo.Exists("c8y_IsDevice"):
+					ids = append(ids, mo.ID())
+				}
+			}
+		}
+		level = next
+	}
+	return ids, nil
+}
+
+// isGroup is true for a device group and for a subgroup which lacks the fragment.
+func isGroup(mo jsonmodels.ManagedObject) bool {
+	return mo.Exists(devicegroups.FragmentIsDeviceGroup) || mo.Type() == devicegroups.TypeDeviceSubGroup
+}
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: grouptree-alarms <group id>")
+		os.Exit(2)
+	}
+	ctx := context.Background()
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "could not create the client:", err)
+		os.Exit(1)
+	}
+	defer client.Close()
+
+	ids, err := deviceIDsBelow(ctx, client, os.Args[1])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "could not read the tree:", err)
+		os.Exit(1)
+	}
+	for _, id := range ids {
+		for alarm, err := range client.Alarms.ListAll(ctx, alarms.ListOptions{Source: id}).Items() {
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "could not list the alarms:", err)
+				os.Exit(1)
+			}
+			fmt.Println("alarm", alarm.Type(), id)
+		}
+		for operation, err := range client.Operations.ListAll(ctx, operations.ListOptions{DeviceID: id}).Items() {
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "could not list the operations:", err)
+				os.Exit(1)
+			}
+			fmt.Println("operation", operation.Description(), id)
+		}
+	}
+}
+```
+
+The alarms and operations of the group and of its subgroups themselves are not in the output: add their ids to the list of sources to include them.

@@ -60,6 +60,10 @@ func newService(common *httpcore.Service, moService *managedobjects.Service) *Se
 //   - "name:deviceName" - lookup by device name
 //   - "ext:c8y_Serial:ABC123" - lookup by external ID
 //   - "query:type eq 'c8y_Device'" - lookup by inventory query
+//
+// A Source id which does not exist gives an empty list, not an error: the list
+// is a filtered query, not a lookup of the id. (A name:, ext: or query:
+// reference which matches nothing is an error of the lookup.)
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.Alarm] {
 	// Resolve Source if it contains a resolver scheme
 	if opt.Source != "" && s.deviceResolver != nil {
@@ -77,7 +81,8 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 
 // ListAll returns an iterator for all alarms. By default it uses the time-window
 // keyset optimisation (newest first; the alarm API has no revert option); set
-// ListOptions.Strategy to override.
+// ListOptions.Strategy to override. A Source id which does not exist gives an
+// empty iterator, not an error.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Alarm] {
 	// Resolve references once for the whole walk, not once per page.
 	if opt.Source != "" && s.deviceResolver != nil {
