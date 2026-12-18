@@ -245,8 +245,8 @@ func jwtClaims(token string) string {
 
 func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > 400 {
-		s = s[:400] + "..."
+	if len(s) > 900 {
+		s = s[:900] + "..."
 	}
 	return s
 }
@@ -523,6 +523,15 @@ func (p *n2probe) factDeletedSubscription(short string, logf func(string, ...any
 	_, nst, nbody := p.token(name, 0)
 	logf("token request for the deleted name -> %d %s", nst, oneLine(nbody))
 
+	// the first consumer is still connected (exclusive consumer), so close it and try again
+	c.conn.Close()
+	time.Sleep(5 * time.Second)
+	_, ust2, ubody2 := p.dial(tok, "c"+short+"del3")
+	logf("after closing the first consumer: upgrade with the old token -> %d %s", ust2, oneLine(ubody2))
+	tok2, _, _ := p.token(name, 0)
+	_, ust3, ubody3 := p.dial(tok2, "c"+short+"del4")
+	logf("after closing the first consumer: upgrade with a new token for the deleted name -> %d %s", ust3, oneLine(ubody3))
+
 	var sb strings.Builder
 	sb.WriteString("### Fact 3: subscription deleted while a consumer is connected\n\n| what | observation |\n|---|---|\n")
 	sb.WriteString(fmt.Sprintf("| delete request | %d `%s` |\n", dst2, cell(dbody2)))
@@ -530,7 +539,9 @@ func (p *n2probe) factDeletedSubscription(short string, logf func(string, ...any
 	sb.WriteString(fmt.Sprintf("| close code and text | %d `%s` (error `%s`) |\n", code, cell(text), cell(errText)))
 	sb.WriteString(fmt.Sprintf("| messages before / after the delete | %d / %d |\n", before, after))
 	sb.WriteString(fmt.Sprintf("| upgrade with the old token | %d `%s` |\n", ust, cell(ubody)))
-	sb.WriteString(fmt.Sprintf("| token request for the deleted name | %d `%s` |\n\n", nst, cell(nbody)))
+	sb.WriteString(fmt.Sprintf("| token request for the deleted name | %d `%s` |\n", nst, cell(nbody)))
+	sb.WriteString(fmt.Sprintf("| after closing the first consumer: upgrade with the old token | %d `%s` |\n", ust2, cell(ubody2)))
+	sb.WriteString(fmt.Sprintf("| after closing the first consumer: upgrade with a new token for the deleted name | %d `%s` |\n\n", ust3, cell(ubody3)))
 	return sb.String()
 }
 
