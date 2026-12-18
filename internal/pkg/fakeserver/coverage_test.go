@@ -685,6 +685,12 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 * The test hooks: ` + "`PushMessage`" + `, ` + "`FailUpgrades`" + ` (JSON body), ` + "`FailUpgradesWithMessage`" + ` (a message and a JSON or HTML body), ` + "`FailTokens`" + `, ` + "`SetTokenLifetime`" + ` and ` + "`DropConnections(subscription)`" + `. The realtime state has ` + "`DropConnections`" + `, ` + "`FailUpgrades`" + ` and ` + "`FailUpgradesWithMessage`" + `.
 * A separate process drives the same hooks with ` + "`POST`" + ` requests under ` + "`/_fake/`" + ` (no credentials, no flag): ` + "`realtime/drop`" + `, ` + "`realtime/rejectUpgrades`" + `, ` + "`notification2/drop`" + `, ` + "`notification2/rejectUpgrades`" + ` and ` + "`notification2/failTokens`" + `. See docs/OFFLINE_TESTING.md.
 
+**Firmware and software versions and patches**
+
+* A version or a patch created through ` + "`POST /inventory/managedObjects/{id}/childAdditions`" + ` is stored as sent and is a child addition of the item. A patch is a ` + "`c8y_FirmwareBinary`" + ` with the same ` + "`c8y_Firmware`" + ` fragment as a version plus ` + "`c8y_Patch: {dependency}`" + `; the fragment ` + "`c8y_Patch`" + ` is the only marker. Under ` + "`bygroupid(<item>)`" + ` the queries ` + "`type eq`" + `, ` + "`not(has(c8y_Patch))`" + `, ` + "`has(c8y_Patch)`" + `, ` + "`c8y_Patch.dependency eq`" + ` and ` + "`c8y_Firmware.version eq`" + ` give the sets of the live probe (go-c8y PR #336, run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792), 2026-12-18). The offline test is ` + "`Test_Repository_FakeServer_StoresPatchesAsThePlatformDoes`" + ` in test/c8y_api_test; the platform side is ` + "`TestLive_RepositoryVersionsWithoutPatches`" + `.
+* An uploaded binary is a separate managed object linked only by the ` + "`url`" + ` of the version or patch. It is not a child addition, and a delete of the item with ` + "`forceCascade=true`" + ` leaves it (probe facts of the same run). Delete it with ` + "`Binaries.Delete`" + `.
+* A software version with ` + "`c8y_Patch`" + ` is accepted, as on the platform. The form ` + "`not has(c8y_Patch)`" + ` without parentheses is not parsed (the SDK does not send it).
+
 **Alarms and events**
 
 * ` + "`withSourceAssets=true`" + ` includes the items of the child assets of ` + "`source`" + `, and ` + "`withSourceDevices=true`" + ` those of its child devices, through all levels. They apply to the alarm list, count, update and delete and to the event list and delete. Without ` + "`source`" + ` they are ignored.
