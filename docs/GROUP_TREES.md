@@ -97,11 +97,11 @@ To keep only the devices of the first level, run one `bygroupid` list with `has(
 
 Both lists filter by one source, so the exact form is to find the devices of the tree (the recipe above) and list per device.
 
-- Alarms have the filter `Source`. `alarms.ListOptions` also has `WithSourceAssets` and `WithSourceDevices`: with a group as `Source`, the OpenAPI spec describes them as "also alarms for related source assets" and devices. How deep the platform follows the tree was not checked live, so the recipe below is the exact form.
-- Operations have no group filter on the platform. The collection takes `deviceId` and `agentId` only (`operations.ListOptions.DeviceID` and `AgentID`), so list per device.
+- Alarms have the filter `Source`. `alarms.ListOptions` also has `WithSourceAssets` and `WithSourceDevices`: with a group as `Source`, the OpenAPI spec says that with them "alarms for related source assets will also be included", and the same for devices. How deep the platform follows the tree was not checked live, so the recipe below is the exact form.
+- Operations have no group filter on the platform. Its only source filters are `deviceId` and `agentId` (`operations.ListOptions.DeviceID` and `AgentID`), so list per device.
 - A `Source` or `DeviceID` which does not exist gives an empty list, not an error.
 
-The program reads the connection from the environment (see the README) and takes the id of the group. It prints the type of each alarm and the description of each operation of every device below the group. It has the `isGroup` and `devicesBelow` functions of the first recipe, shortened to the devices.
+The program reads the connection from the environment (see the README) and takes the id of the group. It prints the type of each alarm and the description of each operation of every device below the group. It has the `isGroup` function of the first recipe, and `deviceIDsBelow` is its `devicesBelow` walk shortened to the device ids.
 
 ```go
 package main
