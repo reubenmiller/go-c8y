@@ -25,6 +25,9 @@ import (
 
 const resultProperty = "managedObjects"
 
+// resourcePatch is the resource name of a not found error of a lookup.
+const resourcePatch = "firmware patch"
+
 func newService(s *httpcore.Service) *Service {
 	service := &Service{
 		svc:            *s,
@@ -273,7 +276,7 @@ func ByVersionAndDependency(version, dependency, firmwareID string) string {
 //   - "version:1.0.1:name:MyFirmware" - by version and firmware name
 //   - "version:1.0.1:dependency:1.0.0:firmware:12345" - by version, dependency and firmware ID
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware patch", identifier, resolveErr) }()
+	defer func() { resolveErr = core.WrapLookup(resourcePatch, identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
 	}
@@ -369,14 +372,14 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 		return "", fmt.Errorf("failed to lookup patch: %w", listResult.Err)
 	}
 
-	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware patch", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, resourcePatch, version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
 	if dependency != "" {
-		return "", core.ErrNotFound("patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
+		return "", core.NewNameNotFoundError(resourcePatch, version, "patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
 	}
-	return "", core.ErrNotFound("patch not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError(resourcePatch, version, "patch not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, dependency, firmwareName string) (string, error) {
@@ -470,7 +473,9 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOp
 
 // Upsert updates the firmware patch which ref names with opt and creates it
 // when there is none (see GetOrCreate for the ref). The update replaces the
-// binary when opt has a File or a URL. The result has Meta["found"] set.
+// binary when opt has a File (a path or a reader) or a URL: the new one is
+// uploaded, and after the update succeeded the old binary is deleted when it is
+// hosted on the tenant and the url changed. The result has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
 		return s.CreatePatch(ctx, opt)
@@ -480,10 +485,6 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions
 // updater updates an existing firmware patch to the desired state of opt.
 func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
-		if opt.File.FilePath != "" || opt.URL != "" {
-			repoitem.DeleteBinaryAt(ctx, s.binaries, s.svc.Log(), existing.Data.URL())
-		}
-
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
@@ -504,6 +505,12 @@ func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Resul
 		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
 		if updateResult.Err != nil {
 			return updateResult
+		}
+
+		// The update succeeded: delete the old binary of a replaced url. A file
+		// (path or reader) or a url replaces it; an unchanged url keeps it.
+		if !opt.File.IsZero() || opt.URL != "" {
+			repoitem.DeleteReplacedBinary(ctx, s.binaries, s.svc.Log(), existing.Data.URL(), url)
 		}
 		return updateResult
 	}
