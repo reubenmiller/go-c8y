@@ -277,6 +277,17 @@ func DeleteBinaryAt(ctx context.Context, bins *binaries.Service, log *slog.Logge
 	}
 }
 
+// DeleteReplacedBinary deletes the old binary of an item after an update wrote
+// a new url, as the cleanup of an item which got a new file or url. It does
+// nothing when the url did not change, so an update that writes the url the
+// item already has keeps its binary.
+func DeleteReplacedBinary(ctx context.Context, bins *binaries.Service, log *slog.Logger, oldURL, newURL string) {
+	if oldURL == newURL {
+		return
+	}
+	DeleteBinaryAt(ctx, bins, log, oldURL)
+}
+
 // Writer writes the Body of the create options of an item.
 type Writer struct {
 	// MO links an uploaded binary to the item.

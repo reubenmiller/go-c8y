@@ -118,11 +118,19 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
-// ListOptions filter software versions
+// ListOptions filter software versions. Patches (managed objects with
+// c8y_Patch) are always left out: the query holds not(has(c8y_Patch)).
 type ListOptions struct {
+	// SoftwareID is the id or the name of the software item. Empty lists the
+	// versions of all software.
 	SoftwareID string `url:"-"`
-	Version    string `url:"-"`
-	Query      string `url:"-"`
+	// Version limits the list to the versions with this number.
+	Version string `url:"-"`
+	// Query is added to the filter as it is, joined with "and" and without
+	// parentheses, so a Query with "or" must be wrapped in parentheses, or its
+	// "or" also matches patches and other types. It does not remove the patch
+	// term.
+	Query string `url:"-"`
 
 	// GetOptions controls the managed-object detail returned (withParents,
 	// withChildren, ...). withParents is needed to populate the parent software
@@ -133,7 +141,9 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// List software versions
+// List software versions of a software item. Objects with c8y_Patch are left
+// out. The request holds the type term, then not(has(c8y_Patch)), then Version,
+// Query and bygroupid(SoftwareID).
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.SoftwareVersion] {
 	// Resolve a software name to its ID. A plain numeric id is used directly,
 	// and an empty software means "all versions" (no bygroupid scoping): both
@@ -156,6 +166,7 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	listOpts := managedobjects.ListOptions{
 		Query: model.NewInventoryQuery().
 			AddFilterEqStr("type", "c8y_SoftwareBinary").
+			AddFilterPart("not(has(c8y_Patch))").
 			AddFilterEqStr("c8y_Software.version", opt.Version).
 			AddFilterPart(opt.Query).
 			ByGroupID(opt.SoftwareID).
@@ -176,7 +187,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// ListAll returns an iterator for all software versions
+// ListAll returns an iterator for all software versions of the options. It
+// leaves out patches, as [Service.List] does.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.SoftwareVersion] {
 	return pagination.Paginate(
 		ctx,
@@ -211,13 +223,15 @@ func ByID(id string) string {
 	return id
 }
 
-// ByVersion constructs a version-based reference using software ID
+// ByVersion constructs a version-based reference using software ID. The lookup
+// leaves out objects with c8y_Patch.
 // Example: ByVersion("1.0.0", "12345") -> "version:1.0.0:software:12345"
 func ByVersion(version, softwareID string) string {
 	return "version:" + version + ":software:" + softwareID
 }
 
-// ByVersionAndName constructs a version-based reference using software name with optional type
+// ByVersionAndName constructs a version-based reference using software name with optional type.
+// The lookup leaves out objects with c8y_Patch.
 // Examples:
 //   - ByVersionAndName("1.0.0", "MySoftware") -> "version:1.0.0:name:MySoftware"
 //   - ByVersionAndName("1.0.0", "MySoftware", "application") -> "version:1.0.0:name:MySoftware:application"
@@ -505,7 +519,9 @@ func (s *Service) find(ref string) repoitem.Find[jsonmodels.SoftwareVersion] {
 // GetOrCreate returns the software version which ref names and creates it from
 // opt when there is none. The ref is an id or a resolver form: ByVersion(version, id)
 // or ByVersionAndName(version, name). opt is what CreateVersion would send
-// (it names the software item, the version and the binary).
+// (it names the software item, the version and the binary). The lookup leaves
+// out objects with c8y_Patch, so a ref with the number of one creates a version
+// and leaves that object.
 //
 // The result has Status [op.StatusCreated] when it created the object and
 // [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
@@ -545,8 +561,9 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 
 // Upsert updates the software version which ref names with opt and creates it
 // when there is none (see GetOrCreate for the ref). The update replaces the
-// binary when opt has a File or a URL: the old binary is deleted when it is
-// hosted on the tenant, and the new one is uploaded. An update which would not
+// binary when opt has a File (a path or a reader) or a URL: the new one is
+// uploaded, and after the update succeeded the old binary is deleted when it is
+// hosted on the tenant and the url changed. An update which would not
 // change the version is skipped; the annotations never trigger an update by
 // themselves. The result has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion] {
@@ -578,11 +595,6 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 			}
 		}
 
-		// Delete old binary if we're uploading a new one
-		if opt.File.FilePath != "" || opt.URL != "" {
-			repoitem.DeleteBinaryAt(ctx, s.binaries, s.svc.Log(), existing.Data.URL())
-		}
-
 		// Upload new binary if needed
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 		if err != nil {
@@ -608,6 +620,12 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
 		if updateResult.Err != nil {
 			return updateResult
+		}
+
+		// The update succeeded: delete the old binary of a replaced url. A file
+		// (path or reader) or a url replaces it; an unchanged url keeps it.
+		if !opt.File.IsZero() || opt.URL != "" {
+			repoitem.DeleteReplacedBinary(ctx, s.binaries, s.svc.Log(), existing.Data.URL(), url)
 		}
 		return updateResult
 	}
