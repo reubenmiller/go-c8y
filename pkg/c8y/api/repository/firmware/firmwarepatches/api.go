@@ -212,9 +212,10 @@ type DeleteOptions struct {
 
 // Delete deletes a firmware patch.
 //
-// The binary that was uploaded for the patch is a separate managed object, linked
-// only by the url of the patch. Delete leaves it, also with ForceCascade. To
-// delete it, call client.Binaries.Delete with the id at the end of the url.
+// A patch and its uploaded binary are two objects tied together by the url of
+// the patch. This call removes the patch and leaves the binary, whatever
+// ForceCascade says. client.Binaries.Delete with the id at the end of the url
+// deletes the binary.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -473,12 +474,16 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOp
 }
 
 // Upsert updates the firmware patch which ref names with opt and creates it
-// when there is none (see GetOrCreate for the ref). A File is always uploaded
-// as a new binary and its url is written, also when its bytes are the same as
-// before. An update of a patch is never skipped: it always writes the version
-// and the dependency. After the update succeeded, the old binary is deleted when it is hosted on
-// the tenant and the url changed (for a File path, a File reader or a URL); a
-// failed upload or update keeps it. The result has Meta["found"] set.
+// when there is none (see GetOrCreate for the ref).
+//
+// An existing patch is always written again (version and dependency), so this
+// call never skips. A File in opt is uploaded as a new binary each time, also
+// for identical bytes, and the new url is stored.
+//
+// After the write succeeded, the previous binary of the patch is deleted when
+// the tenant hosts it and its url differs from the new one (File path, File
+// reader or URL alike). When the upload or the write fails, it is kept. The
+// result has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
 		return s.CreatePatch(ctx, opt)

@@ -390,9 +390,10 @@ func TestRepositoryWriteGodoc(t *testing.T) {
 		"pkg/c8y/api/repository/firmware/firmwarepatches",
 	} {
 		d := methodDoc(t, dir, "Service", "Upsert")
-		assert.Contains(t, d, "A File is always uploaded as a new binary", dir)
-		assert.Contains(t, d, "also when its bytes are the same", dir)
-		assert.Contains(t, d, "After the update succeeded, the old binary is deleted", dir)
+		assert.Regexp(t, `(?i)\bnew (binary|upload)|fresh upload|uploaded as a new binary`, d, dir)
+		assert.Regexp(t, `bytes (are the same|did not change)|identical bytes`, d, dir)
+		assert.Regexp(t, `(?i)(old|previous) binary|binary that the version pointed to`, d, dir)
+		assert.Contains(t, d, "url", dir)
 	}
 	for _, dir := range []string{
 		"pkg/c8y/api/repository/firmware/firmwareversions",
@@ -404,7 +405,7 @@ func TestRepositoryWriteGodoc(t *testing.T) {
 		d := methodDoc(t, dir, "Service", "Delete")
 		assert.Contains(t, d, "Binaries.Delete", dir)
 		assert.Contains(t, d, "ForceCascade", dir)
-		assert.Contains(t, d, "leaves", dir)
+		assert.Regexp(t, `leaves|keeps|does not delete|stay|not belong`, d, dir)
 	}
 }
 

@@ -497,12 +497,12 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 
 // Delete a firmware.
 //
-// The binaries that were uploaded for the versions and the patches of the
-// firmware are separate managed objects, linked only by the url of each version
-// or patch. Delete leaves them, also with ForceCascade. To delete one, call
-// client.Binaries.Delete with the id at the end of its url. The binary of a File
-// of CreateOptions is linked to the firmware as a child addition; its delete was
-// not checked.
+// Binaries uploaded for the versions and patches of this firmware are managed
+// objects of their own, tied to a version or patch by its url alone. Deleting
+// the firmware (with or without ForceCascade) leaves every one of them in the
+// tenant; each needs its own client.Binaries.Delete with the id found at the
+// end of its url. For a File given to CreateOptions the firmware holds the
+// binary as a child addition, and what Delete does to it was not checked.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 

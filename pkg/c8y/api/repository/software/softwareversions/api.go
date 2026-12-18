@@ -420,9 +420,10 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "version:1.0.0:name:MySoftware" - lookup by version and software name
 //   - "version:1.0.0:name:MySoftware:application" - lookup by version, software name and type
 //
-// The binary that was uploaded for the version is a separate managed object, linked
-// only by the url of the version. Delete leaves it, also with ForceCascade. To
-// delete it, call client.Binaries.Delete with the id at the end of the url.
+// A software version points at its uploaded binary through the url only, and
+// the binary is a managed object by itself. Deleting the version does not
+// delete it (nor does ForceCascade). To get rid of it, pass the id from the
+// end of the url to client.Binaries.Delete.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "version:1.0.0:software:12345", "version:1.0.0:name:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
@@ -548,13 +549,16 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 }
 
 // Upsert updates the software version which ref names with opt and creates it
-// when there is none (see GetOrCreate for the ref). A File is always uploaded
-// as a new binary and its url is written, also when its bytes are the same as
-// before. Without a File, an update which would not change the version and the url is
-// skipped; the annotations never trigger an update by themselves.
-// After the update succeeded, the old binary is deleted when it is hosted on
-// the tenant and the url changed (for a File path, a File reader or a URL); a
-// failed upload or update keeps it. The result has Meta["found"] set.
+// when there is none (see GetOrCreate for the ref).
+//
+// A software version that gets a File always receives a fresh upload and the
+// url of that upload, even if the bytes did not change. A call without a File
+// changes nothing when version and url match (annotations never count).
+//
+// Once the update has succeeded, the binary that the version pointed to before
+// is removed, provided the tenant hosts it and the url is a different one. That
+// holds for a File path, a File reader and a URL. If the upload or the update
+// fails, that binary stays. The result has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.SoftwareVersion] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.SoftwareVersion] {
 		return s.CreateVersion(ctx, opt)

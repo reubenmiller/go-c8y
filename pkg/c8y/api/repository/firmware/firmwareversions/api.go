@@ -398,9 +398,10 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
 //
-// The binary that was uploaded for the version is a separate managed object, linked
-// only by the url of the version. Delete leaves it, also with ForceCascade. To
-// delete it, call client.Binaries.Delete with the id at the end of the url.
+// The file uploaded for a firmware version is an object of its own that the
+// version references by url only. Delete leaves that file behind, with
+// ForceCascade as well. Remove it with client.Binaries.Delete and the id at the
+// end of the url.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "version:1.0.0:firmware:12345", "version:1.0.0:name:MyFirmware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
@@ -523,13 +524,17 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 }
 
 // Upsert updates the firmware version which ref names with opt and creates it
-// when there is none (see GetOrCreate for the ref). A File is always uploaded
-// as a new binary and its url is written, also when its bytes are the same as
-// before. Without a File, an update which would not change the version and the url is
-// skipped; the annotations never trigger an update by themselves.
-// After the update succeeded, the old binary is deleted when it is hosted on
-// the tenant and the url changed (for a File path, a File reader or a URL); a
-// failed upload or update keeps it. The result has Meta["found"] set.
+// when there is none (see GetOrCreate for the ref).
+//
+// With a File, the file is uploaded as a new binary on every call and its url
+// is written, also when its bytes are the same as before. With no File, the
+// update is skipped when the version and the url already match; annotations
+// alone never cause an update.
+//
+// The update succeeds first. Then the old binary is deleted, if the tenant hosts
+// it and the url changed, whether the new content came as a File path, a File
+// reader or a URL. A failed upload or update keeps the old binary. The result
+// has Meta["found"] set.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {
 		return s.CreateVersion(ctx, opt)
