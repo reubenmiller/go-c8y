@@ -237,5 +237,5 @@ Round 11 (2026-12-18) asks four questions in `openspec/changes/versions-without-
 
 - Q1 whether `GetValuesForSeriesByName` also accepts `fragment.series` now (recommended (a): docs now, the form after v2.0.0).
 - Q2 whether the patch services change (recommended (a): no code change to `firmwarepatches`, pinned by tests; no software patch service).
-- Q3 what round 11 does about binaries left behind (recommended (a): document that a delete leaves the binary, and let `Upsert` with a `File.Reader` delete the old binary as with a path).
+- Q3 what round 11 does about binaries left behind (recommended (a): document that a delete leaves the binary, and let `Upsert` with a `File.Reader` delete the old binary as with a path, after the update and only when the url changed).
 - Q4 how 11z counts the fake server gaps that stay after v2.0.0 (recommended (a): the second score of round 10 Q5 also leaves out N3, N4, N5, N10, N13 and N14).
