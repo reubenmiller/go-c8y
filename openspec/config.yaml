@@ -69,13 +69,14 @@ context: |
   3. docs-before-v2 (docs, one log level; lands last): install before the tag, the dry-run sentence, series parameters, Notification 2.0 fields and group subscriptions, the device-agent example, `RetryOptions.Count`, the `GetOrCreate` godoc, example links, group tree recipe. PR 10d (SDK), the live check L1 (Q3; a probe PR, closed unmerged), PR 10e (SDK, after L1), a CLI pin PR, then 10z: a fresh-eyes usability test with four new apps by new agents and a re-run of the nine earlier apps (Q5 for findings that need the after-v2 items).
   The maintainer answers Q1 to Q5 of the round 10 proposals before the PRs start. After v2.0.0 by decision (2026-12-11), not in round 10: typed identity bodies with get-or-create (C9) and typed series reads (C10).
   Task 10z (2026-12-18) built four new apps (adjusted 7, 9, 7.5, 8; the same without C9 and C10) and re-checked the nine earlier apps by finding (their sources were deleted; 9 for each without C9 and C10; see prepare-v2-release task 4.4). The 9-or-10 target is not met: one high finding (firmware and software versions include patches) and four medium ones (the series name rule, three silent fake server gaps) remain, listed on docs/ROADMAP_AFTER_V2.md under "Round 10 usability test (10z)" with before and after v2.0.0 marks.
-  Round 11 (the before items of 10z, maintainer scope 2026-12-18; in design): one change, versions-without-patches-and-docs.
+  Round 11 (the before items of 10z, maintainer scope 2026-12-18; done and archived 2026-12-18): one change, versions-without-patches-and-docs.
   1. N1 (high, breaking): firmware and software version lists and version lookups leave out patches (`not(has(c8y_Patch))`, live probe of PR #336, run 50333381792); the patch service is pinned by tests (Q2); go-c8y-cli builds the v2.59.0 list queries itself through `ManagedObjects.ListAll` and its version lookups leave out patches again. PR 11a (SDK) and a CLI PR pinned to it.
   2. Docs (no API change): the series name rule of N2 (Q1 for the `fragment.series` form), N6 to N9, N11, N12, and what a delete leaves of a binary (Q3). PR 11b (SDK), in parallel with 11a.
   3. Task 11z: re-run the 10z re-check programs and the N1 scenario against the new v2, re-score the apps (Q4), close and archive the round, pin the CLI.
   After v2.0.0 by decision (2026-12-18), not in round 11: the fake server gaps N3, N4, N5 and N10, the reconnect log levels N13 and the helpers N14 (and C9 and C10, 2026-12-11).
-  The maintainer answers Q1 to Q4 of the round 11 proposal before the PRs start.
-  Remaining before v2.0.0: round 11, then prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
+  The maintainer answered Q1 to Q4 of the round 11 proposal on 2026-12-18 ("Yes, use defaults": all (a)).
+  Task 11z (2026-12-18) re-ran the 10z programs against `434989da` (head of v2 after 11a and 11b) with a new N1 program, and ran the four 10z apps again with the intended API. Every app scores 9 on the second score (Q4 (a): without C9, C10, N3, N4, N5, N10, N13, N14), and no confirmed high or medium finding is open outside that set: the 9-or-10 target is met (see prepare-v2-release task 4.4). No app reaches 10. The open items, all after v2.0.0, are on docs/ROADMAP_AFTER_V2.md under "Round 11 re-check (11z)".
+  Remaining before v2.0.0: prepare-v2-release (task 4.4, tag v2.0.0, is the maintainer's decision).
 
 rules:
   proposal:
