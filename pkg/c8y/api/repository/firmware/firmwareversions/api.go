@@ -351,7 +351,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 		return id, err
 	}
 
-	return "", core.ErrNotFound("version not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError("firmware version", version, "version not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 // resolveByVersionAndFirmwareName resolves by version number and firmware name

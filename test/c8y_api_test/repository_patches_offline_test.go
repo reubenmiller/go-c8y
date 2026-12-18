@@ -153,6 +153,12 @@ func Test_Repository_FirmwareVersionReference_WithTheNumberOfAPatch(t *testing.T
 	assert.True(t, api.IsNotFound(client.Repository.Firmware.Versions.Delete(ctx, ref, firmwareversions.DeleteOptions{}).Err))
 	_, err := client.Repository.Firmware.Versions.ResolveID(ctx, ref, nil)
 	assert.True(t, api.IsNotFound(err))
+	// the error names the version which was not found (go-c8y-cli reports it as
+	// an unresolved name, as v2.59.0 did)
+	resource, name, ok := core.NameNotFound(err)
+	assert.True(t, ok)
+	assert.Equal(t, "firmware version", resource)
+	assert.Equal(t, "1.0.1", name)
 
 	// the patch is unchanged
 	patch := client.Repository.Firmware.Patches.Get(ctx, tree.P1, firmwarepatches.GetOptions{})

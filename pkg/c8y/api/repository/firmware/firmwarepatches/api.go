@@ -374,9 +374,9 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 	}
 
 	if dependency != "" {
-		return "", core.ErrNotFound("patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
+		return "", core.NewNameNotFoundError("firmware patch", version, "patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
 	}
-	return "", core.ErrNotFound("patch not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError("firmware patch", version, "patch not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, dependency, firmwareName string) (string, error) {

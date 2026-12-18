@@ -362,7 +362,7 @@ func (r *resolver) resolveByVersionAndSoftwareID(ctx context.Context, version, s
 		return id, err
 	}
 
-	return "", core.ErrNotFound("version not found: software=%s, version=%s", softwareID, version)
+	return "", core.NewNameNotFoundError("software version", version, "version not found: software=%s, version=%s", softwareID, version)
 }
 
 // resolveByVersionAndSoftwareName resolves by version number and software name (optionally with type)
