@@ -60,6 +60,28 @@ func TestParseTypeFilter_LiveForms(t *testing.T) {
 	}
 }
 
+// The platform answers "and" with its own error type and message (L1 fact 5).
+func TestNotification2_TypeFilterWithAndIsRefusedAsOnThePlatform(t *testing.T) {
+	fs := New(t)
+	device := postJSON(t, fs, "/inventory/managedObjects", `{"name":"d","c8y_IsDevice":{}}`)
+	status, body := doRequest(t, fs, "POST", "/notification2/subscriptions",
+		`{"context":"mo","subscription":"tfand","source":{"id":"`+device+`"},"subscriptionFilter":{"apis":["alarms"],"typeFilter":"'c8y_A' and 'c8y_B'"}}`, jsonAccept)
+	if status != 422 {
+		t.Fatalf("status = %d, want 422: %s", status, body)
+	}
+	var answer struct{ Error, Message string }
+	if err := json.Unmarshal([]byte(body), &answer); err != nil {
+		t.Fatal(err)
+	}
+	if answer.Error != "reliable-notification/Invalid Data" || answer.Message != "Invalid typeFilter expression: Unsupported operator: and : Unsupported operator: and" {
+		t.Errorf("answer = %+v, want the platform's error and message", answer)
+	}
+	errorType, _ := typeFilterRefusal("'c8y_A' 'c8y_B'")
+	if errorType != "notification2/Invalid Data" {
+		t.Errorf("an expression without and gets the fake's answer, got %q", errorType)
+	}
+}
+
 func TestInvalidMeasurement(t *testing.T) {
 	item := func(s string) json.RawMessage { return json.RawMessage(s) }
 	valid := `{"source":{"id":"1"},"type":"t","time":"2026-01-01T00:00:00Z"}`

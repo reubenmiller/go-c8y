@@ -2,7 +2,10 @@ package fakeserver
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -272,7 +275,26 @@ const typeFilterOr = `\s+(?:or|OR)\s+`
 var (
 	typeFilterPattern = regexp.MustCompile(`^` + typeFilterTerm + `(?:` + typeFilterOr + typeFilterTerm + `)*$`)
 	typeFilterItem    = regexp.MustCompile(typeFilterTerm)
+	// typeFilterWithAnd is a typeFilter with "and" between terms, which the
+	// platform refuses with its own message (live check L1, fact 5).
+	typeFilterWithAnd = regexp.MustCompile(`^` + typeFilterTerm + `(?:(?:` + typeFilterOr + `|\s+(?:and|AND)\s+)` + typeFilterTerm + `)*$`)
 )
+
+// validTypeFilter reports whether parseTypeFilter accepts expr.
+func validTypeFilter(expr string) bool {
+	_, ok := parseTypeFilter(expr)
+	return ok
+}
+
+// typeFilterRefusal returns the error type and the message of the 422 answer
+// to a typeFilter which parseTypeFilter refuses: the platform's answer for
+// "and", and a message of the fake for any other expression.
+func typeFilterRefusal(expr string) (errorType, message string) {
+	if typeFilterWithAnd.MatchString(strings.TrimSpace(expr)) {
+		return "reliable-notification/Invalid Data", "Invalid typeFilter expression: Unsupported operator: and : Unsupported operator: and"
+	}
+	return "notification2/Invalid Data", "Unsupported typeFilter: use a type or types joined with or, for example 'a' or 'b'"
+}
 
 // parseTypeFilter returns the types of a typeFilter expression: a type or types
 // joined with "or", each quoted with ' or " or bare. No expression gives a nil
@@ -316,8 +338,12 @@ func (s *notification2State) parseToken(raw string) (subscriber, subscription st
 	// The platform allows no clock skew (live check L1, fact 4).
 	if exp, expErr := claims.GetExpirationTime(); expErr == nil && exp != nil {
 		if now := time.Now(); !now.Before(exp.Time) {
-			return "", "", n2TokenExpired(fmt.Sprintf("JWT expired at %s. Current time: %s, a difference of %d milliseconds. Allowed clock skew: 0 milliseconds.",
-				exp.UTC().Format("2006-01-02T15:04:05Z"), now.UTC().Format("2006-01-02T15:04:05Z"), now.Sub(exp.Time).Milliseconds()))
+			keyHash := sha256.Sum256(s.delivery.key)
+			return "", "", n2TokenExpired{
+				keyHash: hex.EncodeToString(keyHash[:]),
+				message: fmt.Sprintf("JWT expired at %s. Current time: %s, a difference of %d milliseconds. Allowed clock skew: 0 milliseconds.",
+					exp.UTC().Format("2006-01-02T15:04:05Z"), now.UTC().Format("2006-01-02T15:04:05Z"), now.Sub(exp.Time).Milliseconds()),
+			}
 		}
 	}
 	subscriber, _ = claims["sub"].(string)
@@ -333,10 +359,15 @@ func (s *notification2State) parseToken(raw string) (subscriber, subscription st
 	return subscriber, subscription, nil
 }
 
-// n2TokenExpired is the platform's reason for a token past its exp.
-type n2TokenExpired string
+// n2TokenExpired is the platform's reason for a token past its exp. The
+// platform names the SHA256 of its public key in the message (live check L1,
+// fact 4); the fake names the SHA256 of its signing key.
+type n2TokenExpired struct {
+	keyHash string
+	message string
+}
 
-func (e n2TokenExpired) Error() string { return string(e) }
+func (e n2TokenExpired) Error() string { return e.message }
 
 // answerInvalidToken answers a refused token like the platform does: with the
 // Jetty error page, 400 for an empty token and 401 for one the server cannot
@@ -350,9 +381,14 @@ func answerInvalidToken(w http.ResponseWriter, r *http.Request, token string, er
 	if len(ending) > 10 {
 		ending = ending[len(ending)-10:]
 	}
+	prefix := "Failed to create producer/consumer: Exception when verifying claims of Notifications 2.0 token ending " + ending
+	var expired n2TokenExpired
+	if errors.As(err, &expired) {
+		writeJettyPage(w, r, http.StatusUnauthorized, prefix+" (public key SHA256 signature: "+expired.keyHash+"): "+expired.message)
+		return
+	}
 	cause := strings.NewReplacer("\n", " ", "\r", " ").Replace(err.Error())
-	writeJettyPage(w, r, http.StatusUnauthorized,
-		"Failed to create producer/consumer: Exception when verifying claims of Notifications 2.0 token ending "+ending+" : "+cause)
+	writeJettyPage(w, r, http.StatusUnauthorized, prefix+" : "+cause)
 }
 
 // writeJettyPage answers with the HTML error page of the platform's Jetty: the

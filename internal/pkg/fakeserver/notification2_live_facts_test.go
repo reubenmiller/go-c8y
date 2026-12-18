@@ -101,7 +101,8 @@ func TestNotification2_ExpiredTokenIsRefusedOnConnect(t *testing.T) {
 	assert.Contains(t, resp.Header.Get("Content-Type"), "text/html")
 	assert.Contains(t, string(body), "JWT expired at ")
 	assert.Contains(t, string(body), "Allowed clock skew: 0 milliseconds.")
-	assert.Contains(t, string(body), "Notifications 2.0 token ending "+expired[len(expired)-10:])
+	assert.Contains(t, string(body), "Notifications 2.0 token ending "+expired[len(expired)-10:]+" (public key SHA256 signature: ")
+	assert.Regexp(t, `<title>Error 401 Failed to create producer/consumer: Exception when verifying claims of Notifications 2.0 token ending \S{10} \(public key SHA256 signature: [0-9a-f]{64}\): JWT expired at \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\. Current time: \S+, a difference of \d+ milliseconds\. Allowed clock skew: 0 milliseconds\.</title>`, string(body))
 
 	// a token which is still valid connects, and stays connected past its exp
 	short := fs.Notification2.signToken(jwt.MapClaims{
