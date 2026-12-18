@@ -50,7 +50,8 @@
 // For the APIs without a children variant, subscribe once per device (Source is
 // the device id, and a token of one name consumes all subscriptions of that
 // name), or use a subscription of the context tenant and keep the items whose
-// source is a member of the group (read the source id with [DescriptionSource]).
+// source is a member of the group (read the source id with [DescriptionSource],
+// or for a CREATE or UPDATE from source.id of the payload).
 //
 //	created := client.Notification2.Create(ctx, notification2.CreateOptions{
 //		Context:            "mo",
@@ -84,8 +85,8 @@
 //     be connected: a second upgrade answers 409 ("Exclusive consumer is already
 //     connected").
 //   - A token cannot be used to connect after its expiry (401, no clock skew),
-//     but a socket that is already open keeps working past it. The SDK renews
-//     the token before a reconnect.
+//     but a socket that is already open keeps working past it. The client
+//     renews a token which expires within 5 seconds before it connects.
 //   - TypeFilter accepts one type, quoted or not, or two or more types joined
 //     with "or" (single or double quotes, or no quotes). "and" is refused with
 //     422. A "*" wildcard such as "c8y_*" is accepted.

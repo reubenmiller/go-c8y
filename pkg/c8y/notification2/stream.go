@@ -21,8 +21,10 @@ type StreamData[T any] struct {
 	// Description is the second header line of the message. It names the source
 	// of the notification as "/<tenant>/<api>/<sourceId>", for example
 	// /t12345/alarms/391020227 (checked live). Read it with
-	// [DescriptionSource]. With alarmsWithChildren and eventsWithChildren the
-	// id is the one of the item's source, not the one of the group.
+	// [DescriptionSource]. The live check recorded it for a subscription on a
+	// device. For alarmsWithChildren and eventsWithChildren on a group it was
+	// not checked whether the id is the group or the item's source (the
+	// payload's source.id is the item's source).
 	Description string
 
 	// Action is the third header line of the message: the action of the change

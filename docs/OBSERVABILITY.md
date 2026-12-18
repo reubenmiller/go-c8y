@@ -400,7 +400,8 @@ func main() {
 		if message.Action == "DELETE" {
 			fmt.Println(kind, source, "deleted")
 		} else {
-			fmt.Println(kind, source, message.Data.Get("text").String())
+			// the source of the alarm, which may be a device below the group
+			fmt.Println(kind, message.Data.Get("source.id").String(), message.Data.Get("text").String())
 		}
 		if err := res.Data.AcknowledgeMessage(message.Identifier); err != nil {
 			log.Fatal(err)
@@ -414,14 +415,14 @@ func main() {
 Each message has three header lines, then the payload (live check, run 50282116952):
 
 - Line 1 is the identifier, a base64 string such as `CIjXhwMQACAAMAE=`. It is unique and rises per message. The consumer acknowledges by sending it back.
-- Line 2 is the description, `/<tenant>/<api>/<sourceId>`, for example `/t12345/alarms/391020227`. The tenant is the tenant id, and the source is the one of the item.
+- Line 2 is the description, `/<tenant>/<api>/<sourceId>`, for example `/t12345/alarms/391020227`. The tenant is the tenant id. The live check recorded it for a subscription on a device, where the source is that device. For `alarmsWithChildren` and `eventsWithChildren` on a group it did not check whether the id is the group or the item's source; `source.id` of the payload of a `CREATE` or `UPDATE` is the item's source.
 - Line 3 is the action: `CREATE`, `UPDATE` or `DELETE`.
 - The payload of a `CREATE` or `UPDATE` is the full JSON of the item. Some managed objects carry `http://` self links. The payload of a `DELETE` is not JSON but a Java object string such as `com.cumulocity.notification.service.RealtimeDeletedObject$1@7fa711a4`, so do not parse it.
 - A subscription on a device does not see the create of that device. Its first `managedobjects` message is an `UPDATE`.
 
 When a subscription is deleted while a consumer is connected, the platform answers the delete with 204 and does nothing to the socket. The socket stays open, with no close frame, and nothing more arrives (checked for 90 seconds). The stream goes quiet, it does not end. A token request for the deleted name still answers a token, and the token still upgrades once the first consumer is closed. While the first consumer is connected, a second upgrade for the same subscriber answers 409 (`Exclusive consumer is already connected`), which is not a sign of a deletion. So a service that must know about a deletion lists its subscriptions now and then (`client.Notification2.List`), and when its own is gone, closes the stream and creates the subscription again.
 
-A token with `expiresInMinutes=1` has `exp` one minute after `iat`. The platform does not close an open socket at the expiry (still open 70 seconds after the token was issued). A new upgrade with the expired token answers 401 with an HTML page whose title reads `JWT expired at <time>. Current time: <time>, a difference of N milliseconds. Allowed clock skew: 0 milliseconds.`, so there is no skew. The client of the SDK renews the token before it reconnects.
+A token with `expiresInMinutes=1` has `exp` one minute after `iat`. The platform does not close an open socket at the expiry (still open 70 seconds after the token was issued). A new upgrade with the expired token answers 401 with an HTML page whose title reads `JWT expired at <time>. Current time: <time>, a difference of N milliseconds. Allowed clock skew: 0 milliseconds.`, so there is no skew. The client of the SDK renews a token which expires within 5 seconds before it connects (`RenewToken`, also on every reconnect).
 
 The type filter accepts one type, quoted or not, a list of two or more types joined with `or` (with single quotes, double quotes or none), and a wildcard such as `c8y_*`. An expression with `and` is refused with 422. Only the types of the filter are delivered.
 
