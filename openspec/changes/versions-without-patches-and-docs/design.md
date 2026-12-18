@@ -21,8 +21,8 @@
 **Non-Goals:**
 - The fake server gaps N3, N4, N5 and N10, the reconnect log levels N13 and the helpers N14 (after v2.0.0 by decision, 2026-12-18), and C9 and C10 (after v2.0.0 by decision, 2026-12-11).
 - An option that brings patches back into a version list. Patches have their own service; a caller who wants both uses `ManagedObjects.List`.
-- A software patch service (Q2 (b) is the alternative).
-- The `fragment.series` form of `GetValuesForSeriesByName` (Q1 (b) is the alternative).
+- A software patch service (Q2 (b) is the alternative not taken).
+- The `fragment.series` form of `GetValuesForSeriesByName` (Q1 (b) is the alternative not taken).
 - The known v3 differences of the name and version lookups (topic 6: `pageSize=1`, the `$filter=` form, the order). They stay as recorded on the candidates page.
 
 ## Decisions
@@ -89,6 +89,8 @@ One section "Firmware and software versions leave out patches" (round 11, PR 11a
 
 ### D5 Docs (N2, N6 to N9, N11, N12)
 
+Answer (2026-12-18): (a) Q1: 11b documents the name rule of `GetValuesForSeriesByName` now; the `fragment.series` form comes after v2.0.0. Reviewer question (answered 2026-12-18): the missing-id sentence (N12 F7) is in the table below.
+
 Each doc change names its fact. The PR body of 11b lists them again with the source.
 
 | Item | File | Change | Fact it rests on |
@@ -102,6 +104,7 @@ Each doc change names its fact. The PR body of 11b lists them again with the sou
 | N12 | pkg/c8y/api/binaries/doc.go | A `Download` example: `Download`, `defer result.Data.Close()`, `io.ReadAll(result.Data.Reader())` | pkg/c8y/api/binaries/example_test.go:35-41 |
 | N12 | pkg/c8y/op/result_funcs.go (`Meta.HasNextPage`) | It reports only that the answer has a `next` link, which is "a potential next page": the platform sends it also with the last page, so it is true on the last page and the next page is empty. The last page is the first one with fewer items than the page size, or an empty one. `ListAll` stops at the empty page. The godoc does not say that a partial page has no link (the fake server sends one with every page, internal/pkg/fakeserver/pagination.go; the platform was seen with a full last page only) | docs/c8y-oas.yml:32799; the 10z re-check ops-dashboard-F5 (a full last page); the `OffsetStrategy.Advance` stop rule (pkg/c8y/api/pagination/strategy.go) |
 | N12 | docs/GROUP_TREES.md (new section "Alarms and operations of a group tree"), linked from the alarms and operations package docs | Alarms: walk the tree with the recipe and list per device, or use `Source` (the group) with `WithSourceAssets` and `WithSourceDevices`, which the OAS describes as alarms of related source assets and devices (how deep the platform follows is not checked live, so the recipe is the exact form). Operations: the platform has no group filter (`deviceId`, `agentId`), so walk the tree and list per device with `DeviceID` | docs/c8y-oas.yml (the alarm parameters `withSourceAssets`, `withSourceDevices`; the operation collection parameters); the recipe of docs/GROUP_TREES.md (round 10) |
+| N12 (F7) | The godoc of the typed list methods that take a group or device id (alarms, operations, and the child lists of groups and devices), one sentence each | A group or device id that does not exist gives an empty list, not an error (the list is a filtered query, not a lookup of the id) | ops-dashboard F7 of 10z; the platform answers a list with an unknown source or parent with an empty collection |
 | N12 | pkg/c8y/api/realtime/realtime_client.go (`SetOnStateChange`) | A second call replaces the function of the first; nil removes it | The code (realtime_client.go:626-632: one stored function) |
 | Q3 | `Delete` of firmwareversions, softwareversions, firmwarepatches, firmwareitems and softwareitems | The binary uploaded for a version or a patch is a separate managed object linked only by the `url`; deleting the version, the patch or the item (also with `ForceCascade`) does not delete it; delete it with `client.Binaries.Delete` and the id at the end of the `url`. The `firmwareitems` godoc speaks of the binaries of its versions and patches only: a `File` of `firmwareitems.CreateOptions` is linked to the item as a child addition (`AddChildAddition`), as in the configuration service, which the probe did not cover | Probe of PR #336 (run 50333381792): the binaries of V1, P1 and SV1 are not child additions, and a cascade delete of F and S left them |
 
@@ -109,15 +112,21 @@ Each doc change names its fact. The PR body of 11b lists them again with the sou
 
 ### D6 The patch services (Q2)
 
+Answer (2026-12-18): (a) Q2: no code change to `firmwarepatches`; offline tests pin its query; no `softwarepatches` service.
+
 - With Q2 (a): no code change. 11a adds offline tests: `Firmware.Patches.List(F)` returns P1 only; `Get(ByVersion("1.0.0", F))` and `ByVersion("2.0.0", F)` answer not found; `ByVersionAndDependency("1.0.1", "1.0.0", F)` returns P1; dependency 9.9.9 answers not found; the query has `has(c8y_Patch)`. The spec pins it.
 - With Q2 (b): a `softwarepatches` package under pkg/c8y/api/repository/software with `List`, `ListAll`, `Get`, `Create`, `Delete`, `ResolveID` and the `ByVersion` forms, built like `firmwarepatches`; one more SDK PR (size M) and a CLI check. With Q2 (c): `firmwarepatches.listB` drops the type term and puts `bygroupid` first.
 
 ### D7 Binaries left behind (Q3)
 
+Answer (2026-12-18): (a) Q3: the godoc says that a delete leaves the uploaded binary. `Upsert` with any `File` deletes the old binary like a path does, after a successful update and only when the url changed. This timing change is part of the answer, and it is accepted.
+
 - With Q3 (a): the godoc rows of D5, and in the three `Upsert` updaters the condition `opt.File.FilePath != "" || opt.URL != ""` becomes `!opt.File.IsZero() || opt.URL != ""`, so a reader also replaces the old binary. The old binary is deleted after the update succeeded, not before the upload as today (a failed upload or update now leaves the item pointing at a deleted binary), and only when the new url differs from the old one (today an `Upsert` with a `URL` that is the item's own hosted binary deletes that binary and then writes its url; the patch updater never skips, so a patch `Upsert` with its own url always does). Offline tests: `Upsert` with a `File.Reader` twice leaves one binary in the fake; `Upsert` of a patch with its own hosted url keeps the binary; an upload that fails (a reader that returns an error) keeps the old binary and the old url. CHANGELOG **Breaking (behavior)** row: "`Upsert` with a `File.Reader` deletes the old binary, as with a `File.FilePath`; the old binary is deleted after the update, and not when the url stays the same". go-c8y-cli passes a path (pkg/cmd/firmware/versions/create/create.go:142) and does not call `Upsert`, so nothing changes for it.
 - With Q3 (b): the godoc says that a reader leaves the old binary. With Q3 (c): also `DeleteOptions.DeleteBinary`, which reads the object, deletes it, then deletes the binary of its `url`.
 
 ### D8 Task 11z (Q4)
+
+Answer (2026-12-18): (a) Q4: the second score of 11z also leaves out N3, N4, N5, N10, N13 and N14.
 
 - The 10z apps and re-check programs are in the scratch directory of the session (r10-apps, read only). 11z copies `r10-apps/recheck` to a new directory, points its go.mod at the head of `v2` after 11a and 11b (a `replace` in the copy, never committed), builds `c8y-fakeserver` from the same commit, and runs every program again. It adds one program for N1: the probe tree on the fake, then the lists, the lookups, `GetOrCreate` and `Delete` by the number of a patch, and the patch service.
 - One reviewer re-scores repo-sync, ops-dashboard and bulk-onboarding (the apps of 10z below 9), and every other app whose findings changed (alarm-ticket-bridge: N7, N8, N9; ops-dashboard: N2, N12), with the rubric of 8z to 10z, and both scores of Q5 (round 10). With Q4 (a) the second score also leaves out N3, N4, N5, N10, N13 and N14.

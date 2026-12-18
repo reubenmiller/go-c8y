@@ -75,7 +75,7 @@ Round 10 (2026-12-11) takes these 9z items into v2.0.0; the order and the PRs ar
 Round 11 (designed 2026-12-18) takes these 10z items into v2.0.0; the order and the PRs are in `openspec/config.yaml`, and the questions Q1 to Q4 are in `openspec/changes/versions-without-patches-and-docs/proposal.md`. The platform facts of N1 come from the live probe of go-c8y PR #336 (run 50333381792).
 
 - [ ] Firmware and software versions leave out patches in their lists and version lookups; the patch service is pinned by tests; go-c8y-cli builds the v2.59.0 list queries itself and its version lookups leave out patches again (PR 11a and a CLI PR). Breaking, so now or never.
-- [ ] The series name rule of `GetValuesForSeriesByName` (Q1 for the `fragment.series` form), the README import table, the pointers to `microservice.SubscribeNotifications`, the deleted-subscription sentences, `source.name` of an alarm UPDATE, `Upsert` with a `File`, the binaries `Download` example, `Meta.HasNextPage`, a group tree recipe for alarms and operations, `SetOnStateChange` (PR 11b).
+- [ ] The series name rule of `GetValuesForSeriesByName` (Q1 for the `fragment.series` form), the README import table, the pointers to `microservice.SubscribeNotifications`, the deleted-subscription sentences, `source.name` of an alarm UPDATE, `Upsert` with a `File`, the binaries `Download` example, `Meta.HasNextPage`, a group tree recipe for alarms and operations, `SetOnStateChange`, and the empty list of a missing group or device id (PR 11b).
 - [ ] What a delete leaves of an uploaded binary, and `Upsert` with a `File.Reader` (Q3; probe of PR #336).
 - [ ] Task 11z: re-run the 10z re-check programs and the N1 scenario against the new `v2`, re-score repo-sync, ops-dashboard, bulk-onboarding and the apps whose findings changed (Q4), then close the round.
 
@@ -121,7 +121,7 @@ Medium:
 
 Low:
 
-- **Docs** (before; round 11, PR 11b, except the empty list of a missing id): the README import table lacks `api/core` and `api/authentication` (three of the four apps guessed a wrong path); neither the README nor the api/notification2 package doc points to `microservice.SubscribeNotifications` for a long-running consumer, or says how a single-tenant service gets its tenant; the README realtime section and the `SubscribeNotifications` godoc say a deleted subscription is rejected, which the live check L1 does not show (the stream goes quiet); the payload of an alarm UPDATE has no `source.name` (L1); `Upsert` with a `File` always replaces the binary; the binaries package doc has no `Download` example; `Meta.HasNextPage` is true on a full last page; a recipe for the alarms (`Source` with `WithSourceAssets`) and operations (no group filter on the platform) of a group tree; `SetOnStateChange` replaces the earlier function; a missing group or device id gives an empty list.
+- **Docs** (before; round 11, PR 11b, including the empty list of a missing id, which the maintainer took into 11b on 2026-12-18): the README import table lacks `api/core` and `api/authentication` (three of the four apps guessed a wrong path); neither the README nor the api/notification2 package doc points to `microservice.SubscribeNotifications` for a long-running consumer, or says how a single-tenant service gets its tenant; the README realtime section and the `SubscribeNotifications` godoc say a deleted subscription is rejected, which the live check L1 does not show (the stream goes quiet); the payload of an alarm UPDATE has no `source.name` (L1); `Upsert` with a `File` always replaces the binary; the binaries package doc has no `Download` example; `Meta.HasNextPage` is true on a full last page; a recipe for the alarms (`Source` with `WithSourceAssets`) and operations (no group filter on the platform) of a group tree; `SetOnStateChange` replaces the earlier function; a missing group or device id gives an empty list.
 - **Fake server: `source.name`** (after, by decision 2026-12-18). The alarms and events of the fake have no `source.name`, in the REST answer and in the Notification 2.0 CREATE payload; the platform sends it on CREATE (L1).
 - **Reconnect logs** (after). `Error whilst closing connection before connecting` at Info after every drop, and `Existing token` with `Using existing valid token` at Info on each reconnect. Check the log text of go-c8y-cli v2.59.0 before a level changes.
 - **Small helpers** (after): `BinaryID()` on versions and patches; `Annotations` on the patch options; a patch reference by firmware name; `DeviceGroups.GetOrCreatePath`; `model.RequiredAvailability`; `ManagedObject.Availability()`; a register result that tells a new device from an existing one; a per-item report example for `pipeline.Collect`; a shorter dial error. The retry intervals as options and the typed `Meta["found"]` are already on the list above.
@@ -172,7 +172,7 @@ Round 8 (2026-12-09) fixed these findings of the usability test; task 8z re-ran 
 - **Retries logged at Info** (round 8, asked again). They stay at Debug (round 7); `OnRetry` above is the hook.
 - **Merging the two `StreamData` types** (round 8, asked again). Both already have `RealtimeAction` and `GetJSONDoc`; round 8 documents the shared interface.
 
-## Open questions
+## Decisions (answered 2026-12-18)
 
 Round 5 took over the open questions of round 4:
 
@@ -233,9 +233,18 @@ Round 10 (2026-12-11) asked five questions in its proposals, answered by the mai
 - Q5 how 10z counts findings that need typed identity bodies or typed series reads (docs-before-v2; recommended (a): two scores per app, those findings listed separately).
   - Answer (2026-12-16): (a) Recommended. Each app gets two scores, and the C9 and C10 findings are listed separately as deferred by decision.
 
-Round 11 (2026-12-18) asks four questions in `openspec/changes/versions-without-patches-and-docs/proposal.md`; the maintainer answers them before the PRs start:
+Round 11 (2026-12-18) asked four questions in `openspec/changes/versions-without-patches-and-docs/proposal.md`; the maintainer answered them on 2026-12-18:
 
 - Q1 whether `GetValuesForSeriesByName` also accepts `fragment.series` now (recommended (a): docs now, the form after v2.0.0).
 - Q2 whether the patch services change (recommended (a): no code change to `firmwarepatches`, pinned by tests; no software patch service).
 - Q3 what round 11 does about binaries left behind (recommended (a): document that a delete leaves the binary, and let `Upsert` with a `File.Reader` delete the old binary as with a path, after the update and only when the url changed).
 - Q4 how 11z counts the fake server gaps that stay after v2.0.0 (recommended (a): the second score of round 10 Q5 also leaves out N3, N4, N5, N10, N13 and N14).
+
+Round 11 answers (2026-12-18, "Yes, use defaults"; Q1 to Q4 all (a)):
+
+- Q1 Answer (2026-12-18): (a) Recommended. 11b documents the name rule of `GetValuesForSeriesByName` now; the `fragment.series` form comes after v2.0.0.
+- Q2 Answer (2026-12-18): (a) Recommended. No code change to `firmwarepatches`; tests pin its query; no `softwarepatches` service.
+- Q3 Answer (2026-12-18): (a) Recommended. The godoc says that a delete leaves the uploaded binary. `Upsert` with any `File` deletes the old binary like a path does, after a successful update and only when the url changed. This timing change is part of the answer.
+- Q4 Answer (2026-12-18): (a) Recommended. The second score of 11z also leaves out N3, N4, N5, N10, N13 and N14.
+- Reviewer question, Q3 delete timing: accepted under (a).
+- Reviewer question, N12 F7 (a missing group or device id gives an empty list, not an error; ops-dashboard F7): goes into 11b as one godoc sentence (task 11b.7). It is no longer an open item.

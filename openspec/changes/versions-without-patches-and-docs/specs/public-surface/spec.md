@@ -53,7 +53,7 @@ The godoc of `Upsert` of `firmwareversions`, `softwareversions` and `firmwarepat
 - **THEN** each names `Binaries.Delete`
 
 ### Requirement: Small docs of round 11 are in place
-The binaries package doc SHALL have a `Download` example. The godoc of `op.Meta.HasNextPage` SHALL say that it reports only a next link, which the platform sends also with the last page, so it is true on the last page, and that the last page is the first one with fewer items than the page size, or an empty one. docs/GROUP_TREES.md SHALL have a recipe for the alarms and the operations of a group tree that says operations have no group filter on the platform. The godoc of `realtime.Client.SetOnStateChange` SHALL say that a call replaces the earlier function.
+The binaries package doc SHALL have a `Download` example. The godoc of `op.Meta.HasNextPage` SHALL say that it reports only a next link, which the platform sends also with the last page, so it is true on the last page, and that the last page is the first one with fewer items than the page size, or an empty one. docs/GROUP_TREES.md SHALL have a recipe for the alarms and the operations of a group tree that says operations have no group filter on the platform. The godoc of `realtime.Client.SetOnStateChange` SHALL say that a call replaces the earlier function. The godoc of the list methods that take a group or device id SHALL say that a missing id gives an empty list, not an error.
 
 #### Scenario: Doc checks
 - **WHEN** the doc test reads the package doc of `pkg/c8y/api/binaries`, the doc comments of `Meta.HasNextPage` and `SetOnStateChange`, and docs/GROUP_TREES.md
@@ -66,3 +66,7 @@ The binaries package doc SHALL have a `Download` example. The godoc of `op.Meta.
 #### Scenario: The recipe runs
 - **WHEN** the recipe of docs/GROUP_TREES.md for alarms and operations runs as a test against the fake server with a group, a subgroup, two devices with one alarm and one operation each, and a device outside the group
 - **THEN** it returns the two alarms and the two operations of the tree and nothing of the other device
+
+#### Scenario: A missing id
+- **WHEN** a test reads the doc comments of the alarms and operations list methods that take a device or group id with go/doc
+- **THEN** each says that a missing id gives an empty list, not an error

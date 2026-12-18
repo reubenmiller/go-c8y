@@ -16,7 +16,7 @@ Each item was checked on origin/v2 at 10875a8b. The platform facts of N1 come fr
 10. **N8: two sentences contradict L1.** README.md:335 says a token renewal fails "for example after the subscription was deleted". The `SubscribeNotifications` godoc (pkg/microservice/notifications.go:56-57) says the platform rejects the subscription "for example because it was deleted". L1 fact 3: a deleted subscription leaves the socket open and quiet, a token request for its name answers 200, and that token still upgrades. The api/notification2 package doc already says so (doc.go:74-90).
 11. **N9: the payload of an alarm UPDATE has no `source.name`.** L1 fact 2: the CREATE payloads of an alarm and an event carry `source.name`; the alarm UPDATE carries `source` with `id` and `self` only; the event UPDATE carries `source.name`. `Message.Payload` and `StreamData.Data` say the payload is the item "as the REST API returns it" (notification2.go:232, stream.go:35).
 12. **N11: `Upsert` with a `File`.** The firmware version and software version updaters skip the update only when no `File` is given and the version and url match (firmwareversions/api.go:535-554, softwareversions/api.go:560-579). With a `File`, the update always uploads a new binary, even when it has the same bytes. The firmware patch updater never skips (firmwarepatches/api.go:481-500). The godoc of the two version services says "An update which would not change the version is skipped". In all three, the old binary is deleted only for `File.FilePath` or a `URL` (firmwareversions/api.go:557, softwareversions/api.go:582, firmwarepatches/api.go:483); a `File.Reader` uploads a new binary and leaves the old one (code reading).
-13. **N12: four small doc items.** The binaries package doc has no `Download` example (the example file has one). `Meta.HasNextPage` is true on the last page, because the platform sends the `next` link also with the last page (10z recheck ops-dashboard-F5 saw it on a full last page; the OAS calls it "a potential next page", docs/c8y-oas.yml:32799; the fake server sends it with every page). No recipe shows the alarms and operations of a group tree (operations have no group filter on the platform: `deviceId` and `agentId` only). `realtime.Client.SetOnStateChange` does not say that it replaces the earlier function. The fifth N12 item of 10z (a missing group or device id gives an empty list, not an error; ops-dashboard F7) is not in the scope that the maintainer set; it stays open on docs/ROADMAP_AFTER_V2.md.
+13. **N12: four small doc items.** The binaries package doc has no `Download` example (the example file has one). `Meta.HasNextPage` is true on the last page, because the platform sends the `next` link also with the last page (10z recheck ops-dashboard-F5 saw it on a full last page; the OAS calls it "a potential next page", docs/c8y-oas.yml:32799; the fake server sends it with every page). No recipe shows the alarms and operations of a group tree (operations have no group filter on the platform: `deviceId` and `agentId` only). `realtime.Client.SetOnStateChange` does not say that it replaces the earlier function. The fifth N12 item of 10z (a missing group or device id gives an empty list, not an error; ops-dashboard F7) goes into 11b as one godoc sentence (maintainer, 2026-12-18).
 14. **Probe observations outside the 10z list.** An uploaded binary is a separate managed object (`c8y_IsBinary`), linked only by the `url` of the version or patch; it is not a child addition. Deleting a version, a patch, or the firmware or software item with `forceCascade` does not delete it; only `DELETE /inventory/binaries/{id}` does (the probe leaked 9 binaries in three runs). No godoc says so (Q3).
 
 ## What Changes
@@ -49,30 +49,36 @@ Each item was checked on origin/v2 at 10875a8b. The platform facts of N1 come fr
   - docs/proposals/BREAKING_CHANGE_CANDIDATES.md:355 is rewritten: the lookups and the list requests are restored.
   - CLI PRs: 11a CLI (pin to the 11a head, the three list commands, tests, the candidates page) and the 11z pin (check only).
 
-## Open questions
+## Decisions (answered 2026-12-18)
 
-The maintainer answers these before the PRs start. Tasks marked (Q1) to (Q4) depend on them.
+The maintainer answered these on 2026-12-18 with "Yes, use defaults": Q1 to Q4 all (a). Tasks marked (Q1) to (Q4) follow these answers.
 
 ### Q1. Does `GetValuesForSeriesByName` also accept `fragment.series` now?
 
 - (a) Recommended: docs now, the form after v2.0.0. 11b documents the rule (the series name only, the first match wins, use `GetValuesForSeries` with the index of `GetSeries` when two fragments share a name). Accepting `"c8y_Outlet.T"` is additive (today it returns an empty map), so it can come in a minor release, together with the typed series reads of C10.
-- (b) Alternative: docs and the form now. A name with a dot is first compared with `Series.GetSeries()` (`<type>.<name>`), then with the name. A few lines in 11b and one more test. A series name that contains a dot itself would then match by the full form first.
-- (c) Alternative: docs now, and a new method `GetValuesForSeriesByKey(fragment, series)` after v2.0.0. Clearer than parsing a dot, but one more method to learn.
+- (b) Alternative not taken: docs and the form now. A name with a dot is first compared with `Series.GetSeries()` (`<type>.<name>`), then with the name. A few lines in 11b and one more test. A series name that contains a dot itself would then match by the full form first.
+- (c) Alternative not taken: docs now, and a new method `GetValuesForSeriesByKey(fragment, series)` after v2.0.0. Clearer than parsing a dot, but one more method to learn.
+- Answer (2026-12-18): (a) Recommended. 11b documents the name rule of `GetValuesForSeriesByName` now; the `fragment.series` form comes after v2.0.0.
 
 ### Q2. Do the patch services change?
 
 - (a) Recommended: no code change to `firmwarepatches`. The probe shows its query (`has(c8y_Patch)`) returns only patches, and its references find no version. 11a adds offline tests and a spec requirement that pin it. No software patch service: no SDK call and no v2.59.0 command creates a software patch, and the software version service now ignores one.
-- (b) Alternative: as (a), and a `softwarepatches` service (List, Get, Create, Delete) for the patches that the platform accepts. Additive, so it can also come after v2.0.0; doing it now adds API to freeze for a case no app has.
-- (c) Alternative: as (a), and `firmwarepatches.List` sends the v2.59.0 query shape (`bygroupid(<id>) and has(c8y_Patch)`, no type). The same items. No gain for the CLI, which builds its own query (design.md D4).
+- (b) Alternative not taken: as (a), and a `softwarepatches` service (List, Get, Create, Delete) for the patches that the platform accepts. Additive, so it can also come after v2.0.0; doing it now adds API to freeze for a case no app has.
+- (c) Alternative not taken: as (a), and `firmwarepatches.List` sends the v2.59.0 query shape (`bygroupid(<id>) and has(c8y_Patch)`, no type). The same items. No gain for the CLI, which builds its own query (design.md D4).
+- Answer (2026-12-18): (a) Recommended. No code change to `firmwarepatches`; offline tests pin its query; no `softwarepatches` service.
 
 ### Q3. What does round 11 do about binaries left behind?
 
 - (a) Recommended: document it, and fix the `Reader` case. The godoc of `Delete` of firmware and software versions, firmware patches and the firmware and software items says that the binary is not deleted (the configuration service links its binary as a child addition, which the probe did not cover, so its godoc is not changed), and how to delete it (`client.Binaries.Delete` with the id at the end of the `url`). The three `Upsert` updaters delete the old binary for any `File` (path or reader), not only for a `FilePath`, and they delete it after the update succeeded and only when the url changed (today the delete comes before the upload, and an `Upsert` with the item's own hosted url deletes the binary it keeps pointing at; design.md D7). A small behavior fix in 11a, before v2.0.0.
-- (b) Alternative: docs only, for both. The `Reader` case of `Upsert` keeps leaking one binary per update, and the godoc says so.
-- (c) Alternative: as (a), and a `DeleteBinary bool` option on the `Delete` of the version and patch services. Additive, so it can come after v2.0.0; it needs a read before the delete.
+- (b) Alternative not taken: docs only, for both. The `Reader` case of `Upsert` keeps leaking one binary per update, and the godoc says so.
+- (c) Alternative not taken: as (a), and a `DeleteBinary bool` option on the `Delete` of the version and patch services. Additive, so it can come after v2.0.0; it needs a read before the delete.
+- Answer (2026-12-18): (a) Recommended. The godoc says that a delete leaves the uploaded binary. `Upsert` with any `File` deletes the old binary like a path does, after a successful update and only when the url changed. This timing change is part of the answer, and the reviewer question about it is accepted under (a).
 
 ### Q4. How does 11z count the fake server gaps that stay after v2.0.0?
 
 - (a) Recommended: as Q5 of round 10. Each app gets a second score without the findings deferred by decision (C9, C10, and now N3, N4, N5 and N10 of the fake server, N13, N14). The bar is 9 or 10 on that score and no confirmed high or medium finding outside them. ops-dashboard (N3, N4) and bulk-onboarding (N5) can only reach 9 on the second score in round 11.
-- (b) Alternative: count every finding. Round 11 then cannot meet the bar for ops-dashboard and bulk-onboarding, because their fake gaps are out of scope by decision.
-- (c) Alternative: take N3, N4 and N5 into round 11 as a fake server PR. Test infrastructure only, no public API, but it widens the scope the maintainer set.
+- (b) Alternative not taken: count every finding. Round 11 then cannot meet the bar for ops-dashboard and bulk-onboarding, because their fake gaps are out of scope by decision.
+- (c) Alternative not taken: take N3, N4 and N5 into round 11 as a fake server PR. Test infrastructure only, no public API, but it widens the scope the maintainer set.
+- Answer (2026-12-18): (a) Recommended. The second score of 11z also leaves out N3, N4, N5, N10, N13 and N14.
+
+Reviewer questions (answered 2026-12-18): N12 F7 (a missing group or device id gives an empty list, not an error; ops-dashboard F7) goes into 11b as one godoc sentence (task 11b.7, the D5 table and the public-surface spec). The Q3 delete timing (after the update, only when the url changed) is accepted under (a).

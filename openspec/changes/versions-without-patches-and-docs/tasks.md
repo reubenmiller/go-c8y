@@ -29,7 +29,7 @@ This change is round 11 (openspec/config.yaml). It has two SDK PRs into `v2` (11
 - [ ] 11b.4 N8: README.md:335 and the `SubscribeNotifications` godoc follow L1 fact 3
 - [ ] 11b.5 N9: `Message.Payload`, `StreamData.Data` and the api/notification2 package doc say that an alarm UPDATE has no `source.name`
 - [ ] 11b.6 (Q3) N11 and Q3: the `Upsert` godoc of the three services and the `Delete` godoc of the five services (design.md D5, D7)
-- [ ] 11b.7 N12: the binaries `Download` example, `Meta.HasNextPage`, `SetOnStateChange`, and the docs/GROUP_TREES.md section on alarms and operations, linked from the alarms and operations package docs
+- [ ] 11b.7 N12: the binaries `Download` example, `Meta.HasNextPage`, `SetOnStateChange`, and the docs/GROUP_TREES.md section on alarms and operations, linked from the alarms and operations package docs, and one godoc sentence that a missing group or device id gives an empty list, not an error (N12 F7, ops-dashboard F7)
 - [ ] 11b.8 Offline tests, one per scenario of the public-surface delta, in pkg/c8y/api/docs_before_v2_test.go (go/doc and Markdown reads) and test/c8y_api_test (the two series fragments, the single-tenant service user, the `Upsert` with the same file, the full last page, the recipe extracted from docs/GROUP_TREES.md and run against the fake server, as the round 10 recipe test does)
 - [ ] 11b.9 The doc gate of round 8, the code-block job and `TestAPISurfaceRules` pass; no exported API changes; the PR body lists each statement with its source (design.md D5); CHANGELOG section "Docs before v2.0.0 (round 11)"
 - [ ] 11b.10 go-c8y-cli check: 11b changes no code that the CLI calls (comments, Markdown, tests); the 11z pin covers it
