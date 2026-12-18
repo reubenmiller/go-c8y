@@ -63,6 +63,24 @@ func TestLive_RepositoryPatchProbe(t *testing.T) {
 		section("Left over after cleanup", "objects named `"+prefix+"*`: `"+left+"`")
 	})
 
+	// the binaries are not children of the versions: record the ones the delete of the items leaves and remove them
+	t.Cleanup(func() {
+		if query == nil {
+			return
+		}
+		time.Sleep(3 * time.Second)
+		res := client.Request(ctx, api.RequestOptions{Method: "GET", Path: "/inventory/managedObjects", Query: url.Values{"query": {"$filter=(name eq '" + prefix + "*')"}, "pageSize": {"100"}}})
+		var rows []string
+		for _, mo := range res.Data.Get("managedObjects").Array() {
+			rows = append(rows, "- type `"+mo.Get("type").String()+"`, keys "+fmt.Sprint(objectKeys(mo.Map())))
+			client.ManagedObjects.Delete(ctx, mo.Get("id").String(), managedobjects.DeleteOptions{ForceCascade: new(true)}).IgnoreNotFound()
+		}
+		if len(rows) == 0 {
+			rows = []string{"- none"}
+		}
+		section("Objects named `"+prefix+"*` left after the delete of the firmware and the software (removed by the probe)", rows...)
+	})
+
 	hostRe := regexp.MustCompile(`https?://[^/"\s]+`)
 	// redact removes self links and host names, keeps everything else
 	var redact func(v any) any
@@ -143,7 +161,7 @@ func TestLive_RepositoryPatchProbe(t *testing.T) {
 	require.NoError(t, sv2.Err)
 	labels[sv2.Data.ID()] = "SV2"
 	// a raw software patch: the software version body with a c8y_Patch fragment
-	spRes := client.Request(ctx, api.RequestOptions{Method: "POST", Path: "/inventory/managedObjects/" + swID + "/childAdditions", Body: map[string]any{
+	spRes := client.Request(ctx, api.RequestOptions{Method: "POST", Path: "/inventory/managedObjects/" + swID + "/childAdditions", ContentType: "application/vnd.com.nsn.cumulocity.managedobject+json", Body: map[string]any{
 		"type":         "c8y_SoftwareBinary",
 		"c8y_Software": map[string]any{"version": "1.0.1", "url": ""},
 		"c8y_Patch":    map[string]any{"dependency": "1.0.0"},
