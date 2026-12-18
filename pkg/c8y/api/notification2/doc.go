@@ -34,6 +34,63 @@
 //		TypeFilter: "c8y_Application_Event",
 //	}
 //
+// # Subscribe to a group
+//
+// A subscription of the context mo on a device group delivers different items
+// per API. Checked live (run 50282116952 of 2026-12-18, a group G with a
+// subgroup S, a device D in S and a device E directly in G):
+//
+//   - alarmsWithChildren and eventsWithChildren deliver the items of G, S, E
+//     and D, so the whole tree, including the nested subgroup and its device.
+//   - alarms, events and measurements deliver the items of G itself only. There
+//     is no measurements variant with children.
+//   - managedobjects delivers the changes of G itself only.
+//   - operations delivered nothing for G, S, E or D.
+//
+// For the APIs without a children variant, subscribe once per device (Source is
+// the device id, and a token of one name consumes all subscriptions of that
+// name), or use a subscription of the context tenant and keep the items whose
+// source is a member of the group (read the source id with [DescriptionSource],
+// or for a CREATE or UPDATE from source.id of the payload).
+//
+//	created := client.Notification2.Create(ctx, notification2.CreateOptions{
+//		Context:            "mo",
+//		Subscription:       "group-alarms",
+//		Source:             "12345", // the group
+//		SubscriptionFilter: notification2.SubscriptionFilter{APIs: []string{"alarmsWithChildren"}},
+//	})
+//	fmt.Println(created.Err)
+//
+// # What a message looks like
+//
+// Each message has three header lines and the payload. The identifier is a
+// unique, rising string that the consumer sends back to acknowledge. The
+// description is "/<tenant>/<api>/<sourceId>", for example
+// /t12345/alarms/391020227 ([DescriptionSource] splits it). The action is
+// CREATE, UPDATE or DELETE. The payload of a CREATE or UPDATE is the JSON of the
+// item. The payload of a DELETE is not JSON (a Java object string), so do not
+// parse it. A managed object which is created is not seen by a subscription on
+// that object (the first message is an UPDATE).
+//
+// # Deleted subscriptions and expired tokens
+//
+// Checked live (run 50282116952):
+//
+//   - Deleting a subscription while a consumer is connected does not close the
+//     socket. It stays open, and nothing more arrives. The stream goes quiet, it
+//     does not end. A service that must notice the deletion has to compare its
+//     subscriptions with the platform (list them now and then) and connect again.
+//   - A token request for the name of a deleted subscription still answers a
+//     token, and the token still upgrades. Only one consumer per subscriber may
+//     be connected: a second upgrade answers 409 ("Exclusive consumer is already
+//     connected").
+//   - A token cannot be used to connect after its expiry (401, no clock skew),
+//     but a socket that is already open keeps working past it. The client
+//     renews a token which expires within 5 seconds before it connects.
+//   - TypeFilter accepts one type, quoted or not, or two or more types joined
+//     with "or" (single or double quotes, or no quotes). "and" is refused with
+//     422. A "*" wildcard such as "c8y_*" is accepted.
+//
 // A stream whose subscription the platform rejected ends with an error for
 // which errors.Is(err, [ErrSubscriptionRejected]) is true, and a call on a
 // closed client returns [ErrClientClosed]. Both names and [Client] are the

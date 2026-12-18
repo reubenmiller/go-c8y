@@ -216,8 +216,12 @@ type Message struct {
 	Identifier string `json:"identifier"`
 
 	// Description is the second header line. It names the source of the
-	// notification. The platform has not documented the exact form of the text,
-	// so treat it as text.
+	// notification as "/<tenant>/<api>/<sourceId>", for example
+	// /t12345/alarms/391020227 (checked live). Read it with
+	// [DescriptionSource]. The live check recorded it for a subscription on a
+	// device. For alarmsWithChildren and eventsWithChildren on a group it was
+	// not checked whether the id is the group or the item's source (the
+	// payload's source.id is the item's source).
 	Description string `json:"description"`
 
 	// Action is the third header line: the action of the change (CREATE,
@@ -226,7 +230,10 @@ type Message struct {
 	Action string `json:"action"`
 
 	// Payload is the JSON of the item as the REST API returns it, reduced to
-	// the fragments of FragmentsToCopy when the subscription sets them.
+	// the fragments of FragmentsToCopy when the subscription sets them. The
+	// payload of a DELETE is not JSON: the platform sends a Java object
+	// string such as "com.cumulocity.notification.service.RealtimeDeletedObject$1@7fa711a4".
+	// Read the id from Description, and do not parse the payload of a DELETE.
 	Payload []byte `json:"data,omitempty"`
 }
 

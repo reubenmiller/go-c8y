@@ -2,6 +2,7 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -29,6 +30,55 @@ func TestNotification2Matches(t *testing.T) {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// The forms of typeFilter that the platform accepted or refused (live check L1).
+func TestParseTypeFilter_LiveForms(t *testing.T) {
+	ok := map[string][]string{
+		"":                              nil,
+		"c8y_A":                         {"c8y_A"},
+		"'c8y_A'":                       {"c8y_A"},
+		"'c8y_A' or 'c8y_B'":            {"c8y_A", "c8y_B"},
+		"c8y_A or c8y_B":                {"c8y_A", "c8y_B"},
+		"'c8y_A' or 'c8y_B' or 'c8y_C'": {"c8y_A", "c8y_B", "c8y_C"},
+		`"c8y_A" or "c8y_B"`:            {"c8y_A", "c8y_B"},
+		"c8y_*":                         {"c8y_*"},
+		"'c8y_A' OR 'c8y_B'":            {"c8y_A", "c8y_B"},
+		"'type with space' or 'c8y_B'":  {"type with space", "c8y_B"},
+	}
+	for expr, want := range ok {
+		got, valid := parseTypeFilter(expr)
+		if !valid || !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, %v; want %v", expr, got, valid, want)
+		}
+	}
+	for _, expr := range []string{"'c8y_A' and 'c8y_B'", "c8y_A and c8y_B", "'c8y_A' or", "'c8y_A' 'c8y_B'"} {
+		if _, valid := parseTypeFilter(expr); valid {
+			t.Errorf("%q should be refused", expr)
+		}
+	}
+}
+
+// The platform answers "and" with its own error type and message (L1 fact 5).
+func TestNotification2_TypeFilterWithAndIsRefusedAsOnThePlatform(t *testing.T) {
+	fs := New(t)
+	device := postJSON(t, fs, "/inventory/managedObjects", `{"name":"d","c8y_IsDevice":{}}`)
+	status, body := doRequest(t, fs, "POST", "/notification2/subscriptions",
+		`{"context":"mo","subscription":"tfand","source":{"id":"`+device+`"},"subscriptionFilter":{"apis":["alarms"],"typeFilter":"'c8y_A' and 'c8y_B'"}}`, jsonAccept)
+	if status != 422 {
+		t.Fatalf("status = %d, want 422: %s", status, body)
+	}
+	var answer struct{ Error, Message string }
+	if err := json.Unmarshal([]byte(body), &answer); err != nil {
+		t.Fatal(err)
+	}
+	if answer.Error != "reliable-notification/Invalid Data" || answer.Message != "Invalid typeFilter expression: Unsupported operator: and : Unsupported operator: and" {
+		t.Errorf("answer = %+v, want the platform's error and message", answer)
+	}
+	errorType, _ := typeFilterRefusal("'c8y_A' 'c8y_B'")
+	if errorType != "notification2/Invalid Data" {
+		t.Errorf("an expression without and gets the fake's answer, got %q", errorType)
 	}
 }
 

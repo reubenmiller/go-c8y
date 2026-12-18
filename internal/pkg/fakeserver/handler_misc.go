@@ -295,9 +295,9 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 			writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
 			return
 		}
-		if _, ok := parseTypeFilter(getJSONPath(body, "subscriptionFilter.typeFilter")); !ok {
-			writeError(w, http.StatusUnprocessableEntity, "notification2/Invalid Data",
-				"Unsupported typeFilter: use a type or quoted types joined with or, for example 'a' or 'b'")
+		if typeFilter := getJSONPath(body, "subscriptionFilter.typeFilter"); !validTypeFilter(typeFilter) {
+			errorType, message := typeFilterRefusal(typeFilter)
+			writeError(w, http.StatusUnprocessableEntity, errorType, message)
 			return
 		}
 		if fs.notification2SubscriptionExists(body) {

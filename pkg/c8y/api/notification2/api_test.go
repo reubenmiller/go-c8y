@@ -386,3 +386,54 @@ func TestRenewTokenKeepsLifetime(t *testing.T) {
 		})
 	}
 }
+
+// TestRenewTokenNearExpiry verifies a token which expires within 5 seconds, or
+// expired less than 5 seconds ago, is renewed rather than reused. The platform
+// refuses a token from its exp on (no clock skew, live check L1), and a refused
+// upgrade ends the client with ErrSubscriptionRejected.
+func TestRenewTokenNearExpiry(t *testing.T) {
+	tests := []struct {
+		name  string
+		exp   time.Duration
+		reuse bool
+	}{
+		{"valid for an hour", time.Hour, true},
+		{"expires in 2 seconds", 2 * time.Second, false},
+		{"expired 2 seconds ago", -2 * time.Second, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"token":"new"}`))
+			})
+			defer closeFn()
+
+			claims := TokenClaim{
+				Subscriber: "me",
+				Topic:      "t123/dev/mySub",
+				RegisteredClaims: jwt.RegisteredClaims{
+					IssuedAt:  jwt.NewNumericDate(time.Now().Add(-time.Minute)),
+					ExpiresAt: jwt.NewNumericDate(time.Now().Add(tt.exp)),
+				},
+			}
+			old, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte("secret"))
+			if err != nil {
+				t.Fatalf("sign: %v", err)
+			}
+			if got := claims.HasExpired(); got == tt.reuse {
+				t.Errorf("HasExpired = %v, want %v", got, !tt.reuse)
+			}
+			got, err := svc.RenewToken(context.Background(), ClientOptions{
+				Token:   old,
+				Options: CreateTokenOptions{Subscription: "mySub", Subscriber: "me"},
+			})
+			if err != nil {
+				t.Fatalf("RenewToken: %v", err)
+			}
+			if reused := got == old; reused != tt.reuse {
+				t.Errorf("reused = %v, want %v", reused, tt.reuse)
+			}
+		})
+	}
+}

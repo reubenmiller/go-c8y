@@ -19,9 +19,12 @@ type StreamData[T any] struct {
 	Identifier string
 
 	// Description is the second header line of the message. It names the source
-	// of the notification. The platform has not documented the exact form of
-	// the text yet, so treat it as text; the format is added here once it is
-	// checked live.
+	// of the notification as "/<tenant>/<api>/<sourceId>", for example
+	// /t12345/alarms/391020227 (checked live). Read it with
+	// [DescriptionSource]. The live check recorded it for a subscription on a
+	// device. For alarmsWithChildren and eventsWithChildren on a group it was
+	// not checked whether the id is the group or the item's source (the
+	// payload's source.id is the item's source).
 	Description string
 
 	// Action is the third header line of the message: the action of the change
@@ -30,7 +33,9 @@ type StreamData[T any] struct {
 
 	// Data contains the typed payload of the realtime message: the JSON of the
 	// item as the REST API returns it, reduced to the fragments of
-	// FragmentsToCopy when the subscription sets them.
+	// FragmentsToCopy when the subscription sets them. The payload of a DELETE
+	// is not JSON (the platform sends a Java object string), so Data holds no
+	// usable document for it: read the source id from Description.
 	Data T
 }
 
