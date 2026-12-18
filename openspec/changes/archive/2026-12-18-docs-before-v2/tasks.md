@@ -28,12 +28,12 @@ This change is third and last in round 10 (openspec/config.yaml). It has two SDK
 
 ## CLI pin
 
-- [ ] 10e.5 go-c8y-cli PR (check only): pin go-c8y to the head of `v2` after 10e, build `c8y-fakeserver` from the same commit, run the offline suites and the manual tests that need no tenant; no request, output, log text or exit code changes from v2.59.0
+- [x] 10e.5 go-c8y-cli PR (check only; go-c8y-cli PR #925, pinned to `e67e5327`): pin go-c8y to the head of `v2` after 10e, build `c8y-fakeserver` from the same commit, run the offline suites and the manual tests that need no tenant; no request, output, log text or exit code changes from v2.59.0
 
 ## 10z. Fresh-eyes usability test
 
-- [ ] 10z.1 Four new agents (no access to earlier apps, reports or rounds) build four new apps from the docs alone against the head of `v2` after 10e and `c8y-fakeserver` of the same commit (`--realtime-subscribe-delay 150ms`; the control endpoint for drops): a firmware and software repository sync, an alarm-to-ticket bridge on Notification 2.0, an operations dashboard backend with typed series options, and a bulk device onboarding tool (design.md D11). Each builds with `-race` and has offline tests
-- [ ] 10z.2 One reviewer re-runs the four round 9 apps (device-agent, series-export, n2-microservice, tenant-migrator) and the five old ones (fleet-health, firmware-rollout, alarm-escalation, measurement-etl, tenant-as-code), with their workarounds for round 10 items replaced by the intended API
-- [ ] 10z.3 The reviewer checks every high and medium finding and a sample of the low ones against origin/v2 and the fake, and adjusts the scores for agent errors (same rubric as 8z and 9z)
-- [ ] 10z.4 (Q5) Score each app as Q5 says; target: 9 or 10 for every app and no confirmed high or medium finding, except findings that need C9 (typed identity bodies) or C10 (typed series reads), which are listed separately as deferred by decision
-- [ ] 10z.5 Record the table and the findings in prepare-v2-release task 4.4 (as for 8z and 9z); new items on docs/ROADMAP_AFTER_V2.md with before and after v2.0.0 marks; archive the three round 10 changes and update openspec/config.yaml
+- [x] 10z.1 Four new agents (no access to earlier apps, reports or rounds) build four new apps from the docs alone against the head of `v2` after 10e and `c8y-fakeserver` of the same commit (`--realtime-subscribe-delay 150ms`; the control endpoint for drops): a firmware and software repository sync, an alarm-to-ticket bridge on Notification 2.0, an operations dashboard backend with typed series options, and a bulk device onboarding tool (design.md D11). Each builds with `-race` and has offline tests
+- [x] 10z.2 (re-checked by finding, not re-run: the sources of the nine apps were deleted; see design.md, Implementation note (10z)) One reviewer re-runs the four round 9 apps (device-agent, series-export, n2-microservice, tenant-migrator) and the five old ones (fleet-health, firmware-rollout, alarm-escalation, measurement-etl, tenant-as-code), with their workarounds for round 10 items replaced by the intended API
+- [x] 10z.3 The reviewer checks every high and medium finding and a sample of the low ones against origin/v2 and the fake, and adjusts the scores for agent errors (same rubric as 8z and 9z)
+- [x] 10z.4 (Q5) Score each app as Q5 says; target: 9 or 10 for every app and no confirmed high or medium finding, except findings that need C9 (typed identity bodies) or C10 (typed series reads), which are listed separately as deferred by decision
+- [x] 10z.5 Record the table and the findings in prepare-v2-release task 4.4 (as for 8z and 9z); new items on docs/ROADMAP_AFTER_V2.md with before and after v2.0.0 marks; archive the three round 10 changes and update openspec/config.yaml

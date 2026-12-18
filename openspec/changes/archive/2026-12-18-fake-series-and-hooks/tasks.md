@@ -18,4 +18,4 @@ This change is first in round 10 (openspec/config.yaml), because the tests of sc
 
 ## Close
 
-- [ ] 10a.11 10a merged; this change is archived by the 10z PR with the other two
+- [x] 10a.11 10a merged (PR #327); this change is archived by the 10z PR with the other two

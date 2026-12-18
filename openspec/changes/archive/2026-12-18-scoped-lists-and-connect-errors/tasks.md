@@ -23,8 +23,8 @@ This change is second in round 10 (openspec/config.yaml). It has two SDK PRs int
 - [x] 10c.2 (Q4) `notification2.CreateOptions.Source string`, resolved and sent as `{"id": ...}`; package doc example; godoc of the field lists the reference forms (design.md D7)
 - [x] 10c.3 (Q4) Offline tests: "Agent by external id", "External id on the other family services", "Source by name", "Source by id in a dry run"
 - [x] 10c.4 (Q4) CHANGELOG migration row for `Source` (the examples use the `tenant` context or `Body`, so none changes); `TestCompiledFunctionBudget` does not rise
-- [ ] 10c.5 go-c8y-cli check (CLI PR 10c, pin only): pin go-c8y to the 10c head, build and run the offline suites; the CLI passes `Body` to `Notification2.Create` (pkg/cmd/notification2/subscriptions/create_create.go:148) and does not call `Agents.GetOrCreate`, so nothing else changes
+- [x] 10c.5 go-c8y-cli check (CLI PR 10c, pin only; go-c8y-cli PR #919): pin go-c8y to the 10c head, build and run the offline suites; the CLI passes `Body` to `Notification2.Create` (pkg/cmd/notification2/subscriptions/create_create.go:148) and does not call `Agents.GetOrCreate`, so nothing else changes
 
 ## Close
 
-- [ ] 10c.6 10b, 10c and their CLI PRs merged; this change is archived by the 10z PR with the other two
+- [x] 10c.6 10b (PR #328), 10c (PR #326) and their CLI PRs (go-c8y-cli #921, #919) merged; this change is archived by the 10z PR with the other two
