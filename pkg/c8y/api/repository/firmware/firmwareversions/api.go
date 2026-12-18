@@ -392,16 +392,12 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmwareVersion)
 }
 
-// Delete a firmware version
+// Delete a firmware version. It leaves the uploaded binary, also with
+// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
-//
-// The file uploaded for a firmware version is an object of its own that the
-// version references by url only. Delete leaves that file behind, with
-// ForceCascade as well. Remove it with client.Binaries.Delete and the id at the
-// end of the url.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "version:1.0.0:firmware:12345", "version:1.0.0:name:MyFirmware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first

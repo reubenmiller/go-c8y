@@ -210,12 +210,8 @@ type DeleteOptions struct {
 	ForceCascade *bool `url:"forceCascade,omitempty"`
 }
 
-// Delete deletes a firmware patch.
-//
-// A patch and its uploaded binary are two objects tied together by the url of
-// the patch. This call removes the patch and leaves the binary, whatever
-// ForceCascade says. client.Binaries.Delete with the id at the end of the url
-// deletes the binary.
+// Delete deletes a firmware patch. It leaves the uploaded binary, also with
+// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 

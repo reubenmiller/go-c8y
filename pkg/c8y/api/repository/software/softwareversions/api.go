@@ -413,17 +413,13 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftwareVersion)
 }
 
-// Delete a software version
+// Delete a software version. It leaves the uploaded binary, also with
+// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "version:1.0.0:software:12345" - lookup by version and software ID
 //   - "version:1.0.0:name:MySoftware" - lookup by version and software name
 //   - "version:1.0.0:name:MySoftware:application" - lookup by version, software name and type
-//
-// A software version points at its uploaded binary through the url only, and
-// the binary is a managed object by itself. Deleting the version does not
-// delete it (nor does ForceCascade). To get rid of it, pass the id from the
-// end of the url to client.Binaries.Delete.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "version:1.0.0:software:12345", "version:1.0.0:name:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first

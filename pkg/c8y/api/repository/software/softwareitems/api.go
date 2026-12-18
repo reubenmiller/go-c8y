@@ -393,17 +393,13 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftware)
 }
 
-// Delete a software item
+// Delete a software item. It leaves the binaries of its versions, also with
+// ForceCascade; client.Binaries.Delete removes one (the id ends its url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
-//
-// Uploaded version binaries do not belong to the software item as children:
-// each is a separate object that its version names in the url. Delete (with
-// ForceCascade too) therefore leaves them. Call client.Binaries.Delete for each,
-// using the id at the end of the url.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
