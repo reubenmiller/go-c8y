@@ -14,6 +14,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
@@ -58,7 +59,7 @@ func TestLive_RepositoryPatchProbe(t *testing.T) {
 		if query == nil {
 			return
 		}
-		time.Sleep(3 * time.Second)
+		time.Sleep(5 * time.Second)
 		left := query("$filter=(name eq '" + prefix + "*')")
 		section("Left over after cleanup", "objects named `"+prefix+"*`: `"+left+"`")
 	})
@@ -69,11 +70,11 @@ func TestLive_RepositoryPatchProbe(t *testing.T) {
 			return
 		}
 		time.Sleep(3 * time.Second)
-		res := client.Request(ctx, api.RequestOptions{Method: "GET", Path: "/inventory/managedObjects", Query: url.Values{"query": {"$filter=(name eq '" + prefix + "*')"}, "pageSize": {"100"}}})
+		res := client.Request(ctx, api.RequestOptions{Method: "GET", Path: "/inventory/managedObjects", Query: url.Values{"query": {"$filter=(name eq 'ci_r11_*')"}, "pageSize": {"100"}}})
 		var rows []string
 		for _, mo := range res.Data.Get("managedObjects").Array() {
 			rows = append(rows, "- type `"+mo.Get("type").String()+"`, keys "+fmt.Sprint(objectKeys(mo.Map())))
-			client.ManagedObjects.Delete(ctx, mo.Get("id").String(), managedobjects.DeleteOptions{ForceCascade: new(true)}).IgnoreNotFound()
+			client.Binaries.Delete(ctx, mo.Get("id").String(), binaries.DeleteOptions{}).IgnoreNotFound()
 		}
 		if len(rows) == 0 {
 			rows = []string{"- none"}
