@@ -85,9 +85,8 @@ func TestNotification2Offline_RejectedRenewalEndsStream(t *testing.T) {
 	require.NotNil(t, conn)
 	require.NoError(t, nc.Err(), "no error while the client runs")
 
-	// The fake signs its tokens, so the SDK only renews one that has expired
-	// (the SDK allows 5 seconds): wait until the one second token is over.
-	time.Sleep(2 * time.Second)
+	// The SDK renews a token which expires within 5 seconds, so the one second
+	// token is renewed at the reconnect.
 	srv.Notification2.FailTokens(404, -1)
 	conn.Close()
 

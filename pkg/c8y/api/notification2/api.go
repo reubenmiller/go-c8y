@@ -32,6 +32,24 @@ import (
 // creates a token. A shorter ExpiresIn is raised to it.
 const minTokenLifetime = time.Minute
 
+// tokenRenewMargin is how long before its exp a token is renewed. The platform
+// refuses a token from its exp on, with no clock skew (live check L1, run
+// 50282116952), so a token which expires within the margin is not reused.
+const tokenRenewMargin = 5 * time.Second
+
+// validateTokenClaims returns an error when the claims should not be used for
+// a connect: the token expires within tokenRenewMargin, or it is not valid yet
+// (with tokenRenewMargin of leeway for a clock difference).
+func validateTokenClaims(claims jwt.Claims) error {
+	if err := jwt.NewValidator(jwt.WithLeeway(tokenRenewMargin)).Validate(claims); err != nil {
+		return err
+	}
+	if exp, err := claims.GetExpirationTime(); err == nil && exp != nil && !time.Now().Add(tokenRenewMargin).Before(exp.Time) {
+		return jwt.ErrTokenExpired
+	}
+	return nil
+}
+
 var apiSubscriptions = "/notification2/subscriptions"
 var apiSubscription = "/notification2/subscriptions/{id}"
 var apiToken = "/notification2/token"
@@ -193,12 +211,11 @@ func (c *TokenClaim) Subscription() string {
 	return c.Topic[index+1:]
 }
 
-// HasExpired reports whether the token is expired. A token which expired a few
-// seconds ago still counts as valid, to allow for clock differences.
+// HasExpired reports whether the token is expired or expires within the next 5
+// seconds. The platform refuses a token from its exp on, so such a token is
+// renewed before a connect.
 func (c *TokenClaim) HasExpired() bool {
-	var v = jwt.NewValidator(jwt.WithLeeway(5 * time.Second))
-	err := v.Validate(c)
-	return err != nil
+	return validateTokenClaims(c) != nil
 }
 
 // ClientOptions are the options to create a notification client with
@@ -444,8 +461,8 @@ func (s *Service) ParseToken(tokenString string) (*TokenClaim, error) {
 }
 
 // RenewToken returns a token for the subscription and subscriber of opt: the
-// token of opt when it is valid and matches them, and otherwise a new token
-// which it creates. Claims which opt does not set are taken from the token it
+// token of opt when it is valid for 5 more seconds and matches them, and
+// otherwise a new token which it creates. Claims which opt does not set are taken from the token it
 // has. When opt.Options.ExpiresIn is not set and the claims match, the new token
 // gets the lifetime of the old one (rounded up to whole minutes, one minute at
 // the least).
@@ -466,7 +483,7 @@ func (s *Service) RenewToken(ctx context.Context, opt ClientOptions) (string, er
 		if err != nil {
 			s.log(opt).Info("Token is invalid", "err", err)
 			isValid = false
-		} else if err := jwt.NewValidator(jwt.WithLeeway(5 * time.Second)).Validate(token.Claims); err != nil {
+		} else if err := validateTokenClaims(token.Claims); err != nil {
 			s.log(opt).Info("Token is invalid", "err", err)
 			isValid = false
 		}
