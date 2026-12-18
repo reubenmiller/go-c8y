@@ -217,7 +217,7 @@ type Message struct {
 
 	// Description is the second header line. It names the source of the
 	// notification as "/<tenant>/<api>/<sourceId>", for example
-	// "/t12345/alarms/391020227" (checked live). Read it with
+	// /t12345/alarms/391020227 (checked live). Read it with
 	// [DescriptionSource]. With alarmsWithChildren and eventsWithChildren the
 	// id is the one of the item's source, not the one of the group.
 	Description string `json:"description"`

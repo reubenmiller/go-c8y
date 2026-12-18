@@ -65,7 +65,7 @@
 // Each message has three header lines and the payload. The identifier is a
 // unique, rising string that the consumer sends back to acknowledge. The
 // description is "/<tenant>/<api>/<sourceId>", for example
-// "/t12345/alarms/391020227" ([DescriptionSource] splits it). The action is
+// /t12345/alarms/391020227 ([DescriptionSource] splits it). The action is
 // CREATE, UPDATE or DELETE. The payload of a CREATE or UPDATE is the JSON of the
 // item. The payload of a DELETE is not JSON (a Java object string), so do not
 // parse it. A managed object which is created is not seen by a subscription on

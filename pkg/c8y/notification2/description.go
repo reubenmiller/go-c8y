@@ -4,7 +4,7 @@ import "strings"
 
 // DescriptionSource returns the API and the source id of the Description of a
 // message, the second header line. The platform writes it as
-// "/<tenant>/<api>/<sourceId>", for example "/t12345/alarms/391020227" (checked
+// "/<tenant>/<api>/<sourceId>", for example /t12345/alarms/391020227 (checked
 // live: the API is the lower case name of the subscription filter, such as
 // alarms, events, measurements or managedobjects, and the id is the id of the
 // managed object the item belongs to). ok is false for any other text.
