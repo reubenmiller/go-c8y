@@ -276,7 +276,7 @@ func ByVersionAndDependency(version, dependency, firmwareID string) string {
 //   - "version:1.0.1:name:MyFirmware" - by version and firmware name
 //   - "version:1.0.1:dependency:1.0.0:firmware:12345" - by version, dependency and firmware ID
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware patch", identifier, resolveErr) }()
+	defer func() { resolveErr = core.WrapLookup(resourcePatch, identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
 	}
@@ -372,7 +372,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 		return "", fmt.Errorf("failed to lookup patch: %w", listResult.Err)
 	}
 
-	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware patch", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, resourcePatch, version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 

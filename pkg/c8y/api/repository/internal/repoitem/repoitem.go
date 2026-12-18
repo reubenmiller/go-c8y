@@ -288,6 +288,73 @@ func DeleteReplacedBinary(ctx context.Context, bins *binaries.Service, log *slog
 	DeleteBinaryAt(ctx, bins, log, oldURL)
 }
 
+// Version is a firmware or software version as the updater of an Upsert reads
+// it.
+type Version interface {
+	ID() string
+	URL() string
+	Bytes() []byte
+}
+
+// VersionUpdate is the update of an Upsert of a firmware or software version.
+type VersionUpdate[T Version] struct {
+	// Fragment holds the version and the url (c8y_Firmware, c8y_Software).
+	Fragment string
+	// Version and URL are the desired version number and url; File is the file
+	// to upload as the new binary (it wins over URL).
+	Version, URL string
+	File         core.UploadFileOptions
+	// Annotations are written with the update but are not part of the
+	// comparison which skips an update.
+	Annotations []model.Fragment
+	// Upload returns the url of the new binary: URL, or the url of the uploaded File.
+	Upload func(ctx context.Context) (string, error)
+	// Update writes body to the version with the id.
+	Update func(ctx context.Context, id string, body map[string]any) op.Result[T]
+	// Binaries and Log delete the old binary.
+	Binaries *binaries.Service
+	Log      *slog.Logger
+}
+
+// UpdateVersion updates the existing version to the desired state of u. It
+// skips the update (and the binary replacement) when no file is uploaded and
+// the version number and the url already match. Otherwise it uploads the new
+// binary, writes the version and, after the update succeeded, deletes the old
+// binary when a file or a url replaced it and the url changed.
+func UpdateVersion[T Version](ctx context.Context, existing op.Result[T], u VersionUpdate[T]) op.Result[T] {
+	if u.File.IsZero() {
+		desired := map[string]any{"version": u.Version}
+		if u.URL != "" {
+			desired["url"] = u.URL
+		}
+		if op.DesiredStateMatches(map[string]any{u.Fragment: desired}, existing.Data.Bytes()) {
+			result := op.Skipped(existing.Data, "no changes detected")
+			result.HTTPStatus = existing.HTTPStatus
+			return result
+		}
+	}
+
+	url, err := u.Upload(ctx)
+	if err != nil {
+		return httpcore.FailedBefore[T](err)
+	}
+	fragment := map[string]any{"version": u.Version}
+	if url != "" {
+		fragment["url"] = url
+	}
+	body := map[string]any{u.Fragment: fragment}
+	for _, fr := range u.Annotations {
+		if fr != nil {
+			body[fr.FragmentKey()] = fr
+		}
+	}
+	res := u.Update(ctx, existing.Data.ID(), body)
+	if res.Err == nil && (!u.File.IsZero() || u.URL != "") {
+		DeleteReplacedBinary(ctx, u.Binaries, u.Log, existing.Data.URL(), url)
+	}
+	return res
+}
+
 // Writer writes the Body of the create options of an item.
 type Writer struct {
 	// MO links an uploaded binary to the item.

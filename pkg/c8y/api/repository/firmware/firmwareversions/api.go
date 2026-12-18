@@ -272,7 +272,7 @@ func (r *resolver) ByVersionAndName(ctx context.Context, version, firmwareName s
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware version", identifier, resolveErr) }()
+	defer func() { resolveErr = core.WrapLookup(resourceVersion, identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
 	}
@@ -350,7 +350,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 	}
 
 	// Check if any items were found
-	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware version", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, resourceVersion, version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
@@ -558,57 +558,22 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptio
 // updater updates an existing firmware version to the desired state of opt.
 func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
-		// Skip the update (and the binary replacement) when no file is being
-		// uploaded and the desired state already matches, e.g. a URL-only
-		// version whose version and url are unchanged. Annotations are
-		// excluded from the comparison so they never force an update.
-		if opt.File.IsZero() && op.DesiredStateMatches(desiredVersionState(opt), existing.Data.Bytes()) {
-			result := op.Skipped(existing.Data, "no changes detected")
-			result.HTTPStatus = existing.HTTPStatus
-			return result
-		}
-
-		// Upload new binary if needed
-		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
-		}
-
-		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateVersionBody(opt, url)})
-
-		// After a successful update, delete the old binary of a replaced url. A
-		// file (path or reader) or a url replaces it; an unchanged url keeps it.
-		if updateResult.Err == nil && (!opt.File.IsZero() || opt.URL != "") {
-			repoitem.DeleteReplacedBinary(ctx, s.binaries, s.svc.Log(), existing.Data.URL(), url)
-		}
-		return updateResult
+		return repoitem.UpdateVersion(ctx, existing, repoitem.VersionUpdate[jsonmodels.FirmwareVersion]{
+			Fragment:    "c8y_Firmware",
+			Version:     opt.Version,
+			URL:         opt.URL,
+			File:        opt.File,
+			Annotations: opt.Annotations,
+			Upload: func(ctx context.Context) (string, error) {
+				return s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
+			},
+			Update: func(ctx context.Context, id string, body map[string]any) op.Result[jsonmodels.FirmwareVersion] {
+				return s.Update(ctx, id, UpdateOptions{Body: body})
+			},
+			Binaries: s.binaries,
+			Log:      s.svc.Log(),
+		})
 	}
-}
-
-// desiredVersionState is the state an Upsert without a file wants: the version
-// and, when given, the url. Annotations are not part of it.
-func desiredVersionState(opt CreateVersionOptions) map[string]any {
-	fragment := map[string]any{"version": opt.Version}
-	if opt.URL != "" {
-		fragment["url"] = opt.URL
-	}
-	return map[string]any{"c8y_Firmware": fragment}
-}
-
-// updateVersionBody is the body of the update of an Upsert: the version, the url
-// of the new binary when there is one, and the annotations.
-func updateVersionBody(opt CreateVersionOptions, url string) map[string]any {
-	fragment := map[string]any{"version": opt.Version}
-	if url != "" {
-		fragment["url"] = url
-	}
-	body := map[string]any{"c8y_Firmware": fragment}
-	for _, fr := range opt.Annotations {
-		if fr != nil {
-			body[fr.FragmentKey()] = fr
-		}
-	}
-	return body
 }
 
 // uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL
