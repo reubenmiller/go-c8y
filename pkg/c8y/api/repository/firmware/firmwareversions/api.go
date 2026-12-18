@@ -25,6 +25,9 @@ import (
 
 const resultProperty = "managedObjects"
 
+// resourceVersion is the resource name of a not found error of a lookup.
+const resourceVersion = "firmware version"
+
 // FragmentFirmware is the name of the fragment (c8y_Firmware) which holds the
 // name, version and URL of a firmware version.
 const FragmentFirmware = "c8y_Firmware"
@@ -351,7 +354,7 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 		return id, err
 	}
 
-	return "", core.NewNameNotFoundError("firmware version", version, "version not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError(resourceVersion, version, "version not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 // resolveByVersionAndFirmwareName resolves by version number and firmware name
@@ -559,20 +562,10 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 		// uploaded and the desired state already matches, e.g. a URL-only
 		// version whose version and url are unchanged. Annotations are
 		// excluded from the comparison so they never force an update.
-		if opt.File.IsZero() {
-			desired := map[string]any{
-				"c8y_Firmware": map[string]any{
-					"version": opt.Version,
-				},
-			}
-			if opt.URL != "" {
-				desired["c8y_Firmware"].(map[string]any)["url"] = opt.URL
-			}
-			if op.DesiredStateMatches(desired, existing.Data.Bytes()) {
-				result := op.Skipped(existing.Data, "no changes detected")
-				result.HTTPStatus = existing.HTTPStatus
-				return result
-			}
+		if opt.File.IsZero() && op.DesiredStateMatches(desiredVersionState(opt), existing.Data.Bytes()) {
+			result := op.Skipped(existing.Data, "no changes detected")
+			result.HTTPStatus = existing.HTTPStatus
+			return result
 		}
 
 		// Upload new binary if needed
@@ -581,34 +574,41 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
 		}
 
-		// Build update body
-		updateBody := map[string]any{
-			"c8y_Firmware": map[string]any{
-				"version": opt.Version,
-			},
-		}
-		if url != "" {
-			updateBody["c8y_Firmware"].(map[string]any)["url"] = url
-		}
-		for _, fr := range opt.Annotations {
-			if fr != nil {
-				updateBody[fr.FragmentKey()] = fr
-			}
-		}
+		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateVersionBody(opt, url)})
 
-		// Update the version
-		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
-		if updateResult.Err != nil {
-			return updateResult
-		}
-
-		// The update succeeded: delete the old binary of a replaced url. A file
-		// (path or reader) or a url replaces it; an unchanged url keeps it.
-		if !opt.File.IsZero() || opt.URL != "" {
+		// After a successful update, delete the old binary of a replaced url. A
+		// file (path or reader) or a url replaces it; an unchanged url keeps it.
+		if updateResult.Err == nil && (!opt.File.IsZero() || opt.URL != "") {
 			repoitem.DeleteReplacedBinary(ctx, s.binaries, s.svc.Log(), existing.Data.URL(), url)
 		}
 		return updateResult
 	}
+}
+
+// desiredVersionState is the state an Upsert without a file wants: the version
+// and, when given, the url. Annotations are not part of it.
+func desiredVersionState(opt CreateVersionOptions) map[string]any {
+	fragment := map[string]any{"version": opt.Version}
+	if opt.URL != "" {
+		fragment["url"] = opt.URL
+	}
+	return map[string]any{"c8y_Firmware": fragment}
+}
+
+// updateVersionBody is the body of the update of an Upsert: the version, the url
+// of the new binary when there is one, and the annotations.
+func updateVersionBody(opt CreateVersionOptions, url string) map[string]any {
+	fragment := map[string]any{"version": opt.Version}
+	if url != "" {
+		fragment["url"] = url
+	}
+	body := map[string]any{"c8y_Firmware": fragment}
+	for _, fr := range opt.Annotations {
+		if fr != nil {
+			body[fr.FragmentKey()] = fr
+		}
+	}
+	return body
 }
 
 // uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL

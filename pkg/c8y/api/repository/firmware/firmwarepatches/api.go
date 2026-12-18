@@ -25,6 +25,9 @@ import (
 
 const resultProperty = "managedObjects"
 
+// resourcePatch is the resource name of a not found error of a lookup.
+const resourcePatch = "firmware patch"
+
 func newService(s *httpcore.Service) *Service {
 	service := &Service{
 		svc:            *s,
@@ -374,9 +377,9 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 	}
 
 	if dependency != "" {
-		return "", core.NewNameNotFoundError("firmware patch", version, "patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
+		return "", core.NewNameNotFoundError(resourcePatch, version, "patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
 	}
-	return "", core.NewNameNotFoundError("firmware patch", version, "patch not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError(resourcePatch, version, "patch not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, dependency, firmwareName string) (string, error) {
