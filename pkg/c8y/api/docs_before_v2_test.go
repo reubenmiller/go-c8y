@@ -314,3 +314,125 @@ func TestGroupTreeDocs(t *testing.T) {
 	assert.Contains(t, page, "package main")
 	assert.Contains(t, page, "bygroupid(")
 }
+
+// The tests below check the docs of round 11 (PR 11b), openspec/changes/versions-without-patches-and-docs.
+
+// readmeSection returns the part of README.md from the heading to the next
+// heading of the same level.
+func readmeSection(t *testing.T, heading string) string {
+	t.Helper()
+	readme := repoFile(t, "README.md")
+	i := strings.Index(readme, heading)
+	require.GreaterOrEqual(t, i, 0, heading)
+	section := readme[i+len(heading):]
+	if j := strings.Index(section, "\n## "); j >= 0 {
+		section = section[:j]
+	}
+	return section
+}
+
+func TestSeriesNameRuleGodoc(t *testing.T) {
+	d := methodDoc(t, "pkg/c8y/jsonmodels", "MeasurementSeries", "GetValuesForSeriesByName")
+	for _, want := range []string{"Series.Name", "fragment.series", "first", "GetSeries", "GetValuesForSeries"} {
+		assert.Contains(t, d, want)
+	}
+	assert.Contains(t, methodDoc(t, "pkg/c8y/api/measurements", "Service", "ListSeries"), "GetValuesForSeriesByName takes the series name only")
+}
+
+func TestREADMEImportTableHasTheCoreAuthAndMicroservicePackages(t *testing.T) {
+	readme := repoFile(t, "README.md")
+	i := strings.Index(readme, "| Import path")
+	require.GreaterOrEqual(t, i, 0)
+	table := readme[i:]
+	table = table[:strings.Index(table, "\n\n")]
+	for _, want := range []string{"| `api/core` |", "| `api/authentication` |", "core.UploadFileOptions", "core.DryRunID", "authentication.Password"} {
+		assert.Contains(t, table, want)
+	}
+	assert.Contains(t, readme, "github.com/reubenmiller/go-c8y/v2/pkg/microservice")
+}
+
+func TestLongRunningConsumerPointers(t *testing.T) {
+	realtime := readmeSection(t, "## Realtime, Notification 2.0 and remote access")
+	for _, want := range []string{"SubscribeNotifications", "C8Y_TENANT", "GetServiceUser", "PER_TENANT", "WatchSubscriptions"} {
+		assert.Contains(t, realtime, want)
+	}
+	pkgDoc := flat(packageDoc(t, "pkg/c8y/api/notification2").Doc)
+	for _, want := range []string{"SubscribeNotifications", "C8Y_TENANT", `GetServiceUser("")`} {
+		assert.Contains(t, pkgDoc, want)
+	}
+}
+
+func TestDeletedSubscriptionSentences(t *testing.T) {
+	readme := repoFile(t, "README.md")
+	sub := methodDoc(t, "pkg/microservice", "Microservice", "SubscribeNotifications")
+	for name, text := range map[string]string{"README.md": readme, "SubscribeNotifications": sub} {
+		assert.NotContains(t, text, "after the subscription was deleted", name)
+		assert.NotContains(t, text, "because it was deleted", name)
+		assert.Contains(t, text, "quiet", name)
+	}
+	assert.Contains(t, sub, "Deleted subscriptions and expired tokens")
+}
+
+func TestAlarmUpdatePayloadHasNoSourceName(t *testing.T) {
+	for _, d := range []string{
+		fieldDoc(t, "pkg/c8y/notification2", "Message", "Payload"),
+		fieldDoc(t, "pkg/c8y/notification2", "StreamData", "Data"),
+		flat(packageDoc(t, "pkg/c8y/api/notification2").Doc),
+	} {
+		assert.Contains(t, d, "alarm UPDATE has source.id and source.self but no source.name")
+	}
+}
+
+func TestRepositoryWriteGodoc(t *testing.T) {
+	for _, dir := range []string{
+		"pkg/c8y/api/repository/firmware/firmwareversions",
+		"pkg/c8y/api/repository/software/softwareversions",
+		"pkg/c8y/api/repository/firmware/firmwarepatches",
+	} {
+		d := methodDoc(t, dir, "Service", "Upsert")
+		assert.Contains(t, d, "A File is always uploaded as a new binary", dir)
+		assert.Contains(t, d, "also when its bytes are the same", dir)
+		assert.Contains(t, d, "After the update succeeded, the old binary is deleted", dir)
+	}
+	for _, dir := range []string{
+		"pkg/c8y/api/repository/firmware/firmwareversions",
+		"pkg/c8y/api/repository/software/softwareversions",
+		"pkg/c8y/api/repository/firmware/firmwarepatches",
+		"pkg/c8y/api/repository/firmware/firmwareitems",
+		"pkg/c8y/api/repository/software/softwareitems",
+	} {
+		d := methodDoc(t, dir, "Service", "Delete")
+		assert.Contains(t, d, "Binaries.Delete", dir)
+		assert.Contains(t, d, "ForceCascade", dir)
+		assert.Contains(t, d, "leaves", dir)
+	}
+}
+
+func TestSmallDocsOfRound11(t *testing.T) {
+	assert.Contains(t, packageDoc(t, "pkg/c8y/api/binaries").Doc, "Download(")
+	next := methodDoc(t, "pkg/c8y/op", "Meta", "HasNextPage")
+	for _, want := range []string{"last page", "fewer items than the page size", "true on the last page"} {
+		assert.Contains(t, next, want)
+	}
+	assert.Contains(t, methodDoc(t, "pkg/c8y/api/realtime", "Client", "SetOnStateChange"), "replaces the function of the first")
+
+	trees := repoFile(t, "docs/GROUP_TREES.md")
+	section := trees[strings.Index(trees, "## Alarms and operations of a group tree"):]
+	for _, want := range []string{"no group filter", "DeviceID", "WithSourceAssets", "Source"} {
+		assert.Contains(t, section, want)
+	}
+	for _, dir := range []string{"pkg/c8y/api/alarms", "pkg/c8y/api/operations"} {
+		assert.Contains(t, flat(packageDoc(t, dir).Doc), "Alarms and operations of a group tree", dir)
+	}
+}
+
+func TestMissingIDGivesAnEmptyListGodoc(t *testing.T) {
+	for _, m := range []struct{ dir, method string }{
+		{"pkg/c8y/api/alarms", "List"}, {"pkg/c8y/api/alarms", "ListAll"},
+		{"pkg/c8y/api/operations", "List"}, {"pkg/c8y/api/operations", "ListAll"},
+	} {
+		d := methodDoc(t, m.dir, "Service", m.method)
+		assert.Contains(t, d, "does not exist gives an empty", m.dir+" "+m.method)
+		assert.Contains(t, d, "not an error", m.dir+" "+m.method)
+	}
+}

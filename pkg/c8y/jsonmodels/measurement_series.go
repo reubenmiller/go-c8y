@@ -275,7 +275,17 @@ func (m MeasurementSeries) GetValuesForSeries(seriesIndex int) map[time.Time]Ser
 	return result
 }
 
-// GetValuesForSeriesByName returns all aggregated values for a specific series by name
+// GetValuesForSeriesByName returns all aggregated values for the series with
+// the given name.
+//
+// The argument is the series name of the answer ([Series.Name], for example
+// "T"), not the "fragment.series" form that
+// measurements.ListSeriesOptions.Series takes (for example "c8y_Inlet.T"): a
+// name with a fragment matches nothing and the map is empty. When two fragments
+// have a series of the same name, the first one in the series list of the
+// answer wins. To read a particular one, find its index in [MeasurementSeries.GetSeries]
+// ([Series.Type] is the fragment) and call [MeasurementSeries.GetValuesForSeries]
+// with it.
 func (m MeasurementSeries) GetValuesForSeriesByName(seriesName string) map[time.Time]SeriesValue {
 	series := m.GetSeries()
 

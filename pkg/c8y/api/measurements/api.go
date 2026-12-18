@@ -618,7 +618,10 @@ type ListSeriesOptions struct {
 // of each series is in the series list. Read one series with
 // [jsonmodels.MeasurementSeries.GetValuesForSeriesByName] (a map from the time
 // to the values) and all of them as table rows with
-// [jsonmodels.MeasurementSeries.ToFlatRows].
+// [jsonmodels.MeasurementSeries.ToFlatRows]. GetValuesForSeriesByName takes the
+// series name only ("T"), not the "fragment.series" form of
+// ListSeriesOptions.Series; with two fragments that have a series of one name
+// the first wins, so read the other with GetSeries and GetValuesForSeries.
 //
 // The Source field supports resolver strings:
 //   - "12345" - direct ID

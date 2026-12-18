@@ -399,6 +399,11 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "name:MySoftware" - lookup by name
 //   - "name:MySoftware:application" - lookup by name and softwareType
 //   - "query:name eq 'MySoftware'" - custom query
+//
+// The binaries that were uploaded for the versions of the software are separate
+// managed objects, linked only by the url of each version. Delete leaves them,
+// also with ForceCascade. To delete one, call client.Binaries.Delete with the id
+// at the end of its url.
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first

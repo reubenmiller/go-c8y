@@ -623,6 +623,9 @@ func (c *Client) SetLogger(l *slog.Logger) {
 // so a callback may call methods of the client, Close included. Return quickly:
 // the next call waits for it. SubscribeStream reports no state: it returns its
 // error.
+//
+// The client holds one function. A second call replaces the function of the
+// first, and a nil fn removes it.
 func (c *Client) SetOnStateChange(fn func(state State, err error)) {
 	if fn == nil {
 		c.onState.Store(nil)

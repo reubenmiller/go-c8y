@@ -8,6 +8,10 @@
 //
 // Reach it from a client with client.Operations.
 //
+// The platform has no group filter for operations (only DeviceID and AgentID).
+// To read the operations of a device group, see the section "Alarms and
+// operations of a group tree" of docs/GROUP_TREES.md in the repository.
+//
 // Example, with a client and ctx in scope:
 //
 //	created := client.Operations.Create(ctx, operations.CreateOptions{

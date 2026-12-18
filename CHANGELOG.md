@@ -4,6 +4,17 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Docs before v2.0.0 (round 11)
+
+PR 11b of the change `openspec/changes/versions-without-patches-and-docs` (round 11). Docs, doc comments and tests only: no exported API, default or behavior changes, so there is no migration table. The platform facts come from the round 11 live probe (go-c8y PR 336, run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792)) and the live check L1 of round 10 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952)); the PR body lists each statement with its source.
+
+* Docs: `MeasurementSeries.GetValuesForSeriesByName` takes the series name only (`Series.Name`, for example `"T"`), not the `fragment.series` form, and the first series of that name wins; the godoc says how to read another one (`GetSeries`, then `GetValuesForSeries`). The `fragment.series` form comes after v2.0.0.
+* Docs: the README import table lists `api/core`, `api/authentication` and `pkg/microservice`. The README realtime section and the `api/notification2` package doc name `microservice.SubscribeNotifications` for a long-running consumer and say how a service with one tenant gets its tenant (`C8Y_TENANT`, `GetServiceUser("")`).
+* Docs: the README and the `SubscribeNotifications` godoc no longer say that a deleted subscription is rejected. It leaves the stream open and quiet (live check L1). `Message.Payload`, `StreamData.Data` and the `api/notification2` package doc say that the payload of an alarm UPDATE has no `source.name`.
+* Docs: the `Upsert` godoc of `firmwareversions`, `softwareversions` and `firmwarepatches` says that a `File` is always uploaded as a new binary and when the old binary is deleted (as 11a implements it). The `Delete` godoc of these three services and of `firmwareitems` and `softwareitems` says that the uploaded binary is a separate managed object which a delete leaves, also with `ForceCascade`, and that `client.Binaries.Delete` removes it.
+* Docs: a `Download` example in the `binaries` package doc; `Meta.HasNextPage` is true on the last page; `realtime.Client.SetOnStateChange` replaces the earlier function; docs/GROUP_TREES.md has a recipe for the alarms and operations of a group tree (operations have no group filter on the platform); the alarms and operations `List` and `ListAll` say that a missing `Source` or `DeviceID` gives an empty list.
+* Tests: `pkg/c8y/api/docs_before_v2_test.go` reads the docs; `test/c8y_api_test/docs_round11_offline_test.go` runs the series rule, the single-tenant service user, an `Upsert` with the same file, the full last page and the missing ids against the fake server; `internal/pkg/exampletests` builds and runs the new recipe.
+
 ### After the live check: Notification 2.0 group delivery, deleted subscriptions, expired tokens, DescriptionSource
 
 Part 10e of the change `openspec/changes/docs-before-v2` (round 10), after the live check L1 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952), 2026-12-18; the probe PR is closed unmerged). The numbers are in docs/maintainers/FAKESERVER_COVERAGE.md.
