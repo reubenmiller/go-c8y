@@ -15,6 +15,30 @@ PR 11b of the change `openspec/changes/versions-without-patches-and-docs` (round
 * Docs: a `Download` example in the `binaries` package doc; `Meta.HasNextPage` is true on the last page; `realtime.Client.SetOnStateChange` replaces the earlier function; docs/GROUP_TREES.md has a recipe for the alarms and operations of a group tree (operations have no group filter on the platform); the alarms and operations `List` and `ListAll` say that a missing `Source` or `DeviceID` gives an empty list.
 * Tests: `pkg/c8y/api/docs_before_v2_test.go` reads the docs; `test/c8y_api_test/docs_round11_offline_test.go` runs the series rule, the single-tenant service user, an `Upsert` with the same file, the full last page and the missing ids against the fake server; `internal/pkg/exampletests` builds and runs the new recipe.
 
+### Firmware and software versions leave out patches
+
+Round 11, PR 11a of the change `openspec/changes/versions-without-patches-and-docs`. Source: the live probe of go-c8y PR #336 (run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792), 2026-12-18). A firmware patch is a `c8y_FirmwareBinary` with the same `c8y_Firmware` fragment as a version plus `c8y_Patch: {dependency}`; `c8y_Patch` is the only marker. The platform also accepts a software version with `c8y_Patch`, which no SDK call creates.
+
+* **Breaking (behavior):** `firmwareversions` and `softwareversions` leave out patches (managed objects with `c8y_Patch`). `List` and `ListAll` add `not(has(c8y_Patch))` right after the type term of their query, and so does the lookup of `ByVersion` and `ByVersionAndName`, which `Get`, `Update`, `Delete`, `ResolveID`, `GetOrCreate`, `Upsert` and `DeleteAndCreate` use. Before, a firmware patch was listed as a version, and a version reference with the number of a patch returned, updated or deleted the patch; `GetOrCreate` found the patch and created nothing.
+* **Breaking (behavior):** `Upsert` of `firmwareversions`, `softwareversions` and `firmwarepatches` deletes the old binary for any `File`, also a `File.Reader` (before: only a `File.FilePath` or a `URL`). It deletes it after the update succeeded, not before the upload, and only when the url changed (before: also when the new url was the item's own hosted binary, which was deleted and then written). A failed upload or update keeps the old binary and the old url. go-c8y-cli passes a path and does not call `Upsert`, so nothing changes for it.
+* **Behavior:** the not found error of a version or patch lookup (`ByVersion`, `ByVersionAndName`, `ByVersionAndDependency`) is a `core.NameNotFoundError`: `core.NameNotFound(err)` returns the resource (`firmware version`, `software version`, `firmware patch`) and the version. The message and the 404 status are unchanged, and it still unwraps to the 404 `*core.Error`. go-c8y-cli reports it as an unresolved name, as v2.59.0 did.
+* Docs: a delete of a version, a patch or an item leaves the uploaded binary, which is a separate managed object linked only by the `url` (the godoc of `Delete` says so in PR 11b). The godoc of both version packages, `ListOptions`, `List`, `ListAll`, `ByVersion`, `ByVersionAndName` and `GetOrCreate` says that patches are left out and that `Query` is added to the filter as it is.
+* Fake server: no change. The facts of the probe are tested (`Test_Repository_FakeServer_StoresPatchesAsThePlatformDoes`) and listed in docs/maintainers/FAKESERVER_COVERAGE.md.
+* Tests: the exact `query` of every list form and lookup (`patchfilter_test.go` of the three packages); the probe tree on the fake server (`seedPatchTree`) with the lists, `ListAll` with page size 1, `Get`, `Update`, `Delete`, `GetOrCreate` and `Upsert` by the number of a patch, the patch service, the software patch and the `Upsert` binary cases (`Test_Repository_*`); and `TestLive_RepositoryVersionsWithoutPatches`, which deletes its binaries with `Binaries.Delete`.
+* No exported API changes; `TestCompiledFunctionBudget` does not rise.
+
+| Before | After |
+|---|---|
+| `Versions.List(F)` returned versions and patches | Versions only; read patches with `Firmware.Patches.List` |
+| `Versions.Get(ByVersion("1.0.1", F))` returned the patch 1.0.1 | Not found when only a patch has that number |
+| `Versions.GetOrCreate(ByVersion("1.0.1", F), ...)` returned the patch, `Meta["found"]` true | Creates the version 1.0.1 |
+| `Versions.Delete(ByVersion("1.0.1", F))` deleted the patch | Not found; the patch stays |
+| A version and a patch with one number: a strict lookup failed as ambiguous | The version |
+| `Software.Versions.List(S)` listed a software version with `c8y_Patch` | It leaves it out |
+| To list both | `ManagedObjects.List` with `$filter=(type eq 'c8y_FirmwareBinary') and bygroupid(<id>)` |
+| `Upsert` with a `File.Reader` left the old binary | It deletes the old binary, as with a `File.FilePath` |
+| `Upsert` deleted the old binary before the upload | It deletes it after the update succeeded, and only when the url changed |
+
 ### After the live check: Notification 2.0 group delivery, deleted subscriptions, expired tokens, DescriptionSource
 
 Part 10e of the change `openspec/changes/docs-before-v2` (round 10), after the live check L1 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952), 2026-12-18; the probe PR is closed unmerged). The numbers are in docs/maintainers/FAKESERVER_COVERAGE.md.

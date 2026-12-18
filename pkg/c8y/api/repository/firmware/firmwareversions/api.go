@@ -25,6 +25,9 @@ import (
 
 const resultProperty = "managedObjects"
 
+// resourceVersion is the resource name of a not found error of a lookup.
+const resourceVersion = "firmware version"
+
 // FragmentFirmware is the name of the fragment (c8y_Firmware) which holds the
 // name, version and URL of a firmware version.
 const FragmentFirmware = "c8y_Firmware"
@@ -117,11 +120,19 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 	return s.resolver.ResolveID(ctx, ref, meta)
 }
 
-// ListOptions filter firmware versions
+// ListOptions filter firmware versions. Patches are always left out: the
+// query holds not(has(c8y_Patch)); read patches with the firmwarepatches
+// package.
 type ListOptions struct {
+	// FirmwareID is the id or the name of the firmware item.
 	FirmwareID string `url:"-"`
-	Version    string `url:"-"`
-	Query      string `url:"-"`
+	// Version limits the list to the versions with this number.
+	Version string `url:"-"`
+	// Query is added to the filter as it is, joined with "and" and without
+	// parentheses, so a Query with "or" must be wrapped in parentheses, or its
+	// "or" also matches patches and other types. It does not remove the patch
+	// term.
+	Query string `url:"-"`
 
 	// GetOptions controls the managed-object detail returned (withParents,
 	// withChildren, ...). withParents is needed to populate the parent firmware
@@ -132,7 +143,10 @@ type ListOptions struct {
 	pagination.PaginationOptions
 }
 
-// List firmware versions
+// List firmware versions of a firmware item. Patches (managed objects with
+// c8y_Patch) are left out; read them with the firmwarepatches package. The
+// request holds the type term, then not(has(c8y_Patch)), then Version, Query
+// and bygroupid(FirmwareID).
 func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodels.FirmwareVersion] {
 	// Resolve firmware name to ID if needed. A plain numeric id is used directly:
 	// this avoids a redundant GET and, under --dry, keeps the bygroupid filter
@@ -154,6 +168,7 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	listOpts := managedobjects.ListOptions{
 		Query: model.NewInventoryQuery().
 			AddFilterEqStr("type", "c8y_FirmwareBinary").
+			AddFilterPart("not(has(c8y_Patch))").
 			AddFilterEqStr("c8y_Firmware.version", opt.Version).
 			AddFilterPart(opt.Query).
 			ByGroupID(opt.FirmwareID).
@@ -174,7 +189,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	return httpcore.NewTryRequest(s.svc.Client, req, httpcore.ResultPropertyManagedObjects)
 }
 
-// ListAll returns an iterator for all firmware versions
+// ListAll returns an iterator for all firmware versions of the options. It
+// leaves out patches, as [Service.List] does.
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.FirmwareVersion] {
 	return pagination.Paginate(
 		ctx,
@@ -211,12 +227,18 @@ func ByID(id string) string {
 
 // ByVersion constructs a version-based reference using firmware ID
 // Example: ByVersion("1.0.0", "12345") -> "version:1.0.0:firmware:12345"
+//
+// The lookup leaves out patches: a patch with that number is not found, and a
+// version and a patch with one number give the version. Use the firmwarepatches
+// package to name a patch.
 func ByVersion(version, firmwareID string) string {
 	return "version:" + version + ":firmware:" + firmwareID
 }
 
 // ByVersionAndName constructs a version-based reference using firmware name
 // Example: ByVersionAndName("1.0.0", "MyFirmware") -> "version:1.0.0:name:MyFirmware"
+//
+// Like [ByVersion], the lookup leaves out patches.
 func ByVersionAndName(version, firmwareName string) string {
 	return "version:" + version + ":name:" + firmwareName
 }
@@ -250,7 +272,7 @@ func (r *resolver) ByVersionAndName(ctx context.Context, version, firmwareName s
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
 //   - "version:1.0.0:name:MyFirmware" - lookup by version and firmware name
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware version", identifier, resolveErr) }()
+	defer func() { resolveErr = core.WrapLookup(resourceVersion, identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
 	}
@@ -328,11 +350,11 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, f
 	}
 
 	// Check if any items were found
-	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware version", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, resourceVersion, version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
-	return "", core.ErrNotFound("version not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError(resourceVersion, version, "version not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 // resolveByVersionAndFirmwareName resolves by version number and firmware name
@@ -481,7 +503,9 @@ func (s *Service) find(ref string) repoitem.Find[jsonmodels.FirmwareVersion] {
 // GetOrCreate returns the firmware version which ref names and creates it from
 // opt when there is none. The ref is an id or a resolver form: ByVersion(version, id)
 // or ByVersionAndName(version, name). opt is what CreateVersion would send
-// (it names the firmware item, the version and the binary).
+// (it names the firmware item, the version and the binary). The lookup leaves
+// out patches, so a ref with the number of a patch creates a version with that
+// number and leaves the patch.
 //
 // The result has Status [op.StatusCreated] when it created the object and
 // [op.StatusOK] when it found one, and Meta["found"] is a bool (true when it
@@ -522,10 +546,11 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 // Upsert updates the firmware version which ref names with opt and creates it
 // when there is none (see GetOrCreate for the ref).
 //
-// With a File, the file is uploaded as a new binary on every call and its url
-// is written, also when its bytes are the same as before. With no File, the
-// update is skipped when the version and the url already match; annotations
-// alone never cause an update.
+// With a File and no URL, the file is uploaded as a new binary on every call
+// and its url is written, also when its bytes are the same as before (a URL
+// wins over a File, which is then not uploaded). With no File, the update is
+// skipped when the version and the url already match; annotations alone never
+// cause an update.
 //
 // The update succeeds first. Then the old binary is deleted, if the tenant hosts
 // it and the url changed, whether the new content came as a File path, a File
@@ -540,58 +565,21 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptio
 // updater updates an existing firmware version to the desired state of opt.
 func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwareVersion]) op.Result[jsonmodels.FirmwareVersion] {
-		// Skip the update (and the binary replacement) when no file is being
-		// uploaded and the desired state already matches, e.g. a URL-only
-		// version whose version and url are unchanged. Annotations are
-		// excluded from the comparison so they never force an update.
-		if opt.File.IsZero() {
-			desired := map[string]any{
-				"c8y_Firmware": map[string]any{
-					"version": opt.Version,
-				},
-			}
-			if opt.URL != "" {
-				desired["c8y_Firmware"].(map[string]any)["url"] = opt.URL
-			}
-			if op.DesiredStateMatches(desired, existing.Data.Bytes()) {
-				result := op.Skipped(existing.Data, "no changes detected")
-				result.HTTPStatus = existing.HTTPStatus
-				return result
-			}
-		}
-
-		// Delete old binary if we're uploading a new one
-		if opt.File.FilePath != "" || opt.URL != "" {
-			repoitem.DeleteBinaryAt(ctx, s.binaries, s.svc.Log(), existing.Data.URL())
-		}
-
-		// Upload new binary if needed
-		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
-		}
-
-		// Build update body
-		updateBody := map[string]any{
-			"c8y_Firmware": map[string]any{
-				"version": opt.Version,
+		return repoitem.UpdateVersion(ctx, existing, repoitem.VersionUpdate[jsonmodels.FirmwareVersion]{
+			Fragment:    "c8y_Firmware",
+			Version:     opt.Version,
+			URL:         opt.URL,
+			File:        opt.File,
+			Annotations: opt.Annotations,
+			Upload: func(ctx context.Context) (string, error) {
+				return s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 			},
-		}
-		if url != "" {
-			updateBody["c8y_Firmware"].(map[string]any)["url"] = url
-		}
-		for _, fr := range opt.Annotations {
-			if fr != nil {
-				updateBody[fr.FragmentKey()] = fr
-			}
-		}
-
-		// Update the version
-		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
-		if updateResult.Err != nil {
-			return updateResult
-		}
-		return updateResult
+			Update: func(ctx context.Context, id string, body map[string]any) op.Result[jsonmodels.FirmwareVersion] {
+				return s.Update(ctx, id, UpdateOptions{Body: body})
+			},
+			Binaries: s.binaries,
+			Log:      s.svc.Log(),
+		})
 	}
 }
 

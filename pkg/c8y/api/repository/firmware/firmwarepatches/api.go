@@ -25,6 +25,9 @@ import (
 
 const resultProperty = "managedObjects"
 
+// resourcePatch is the resource name of a not found error of a lookup.
+const resourcePatch = "firmware patch"
+
 func newService(s *httpcore.Service) *Service {
 	service := &Service{
 		svc:            *s,
@@ -274,7 +277,7 @@ func ByVersionAndDependency(version, dependency, firmwareID string) string {
 //   - "version:1.0.1:name:MyFirmware" - by version and firmware name
 //   - "version:1.0.1:dependency:1.0.0:firmware:12345" - by version, dependency and firmware ID
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
-	defer func() { resolveErr = core.WrapLookup("firmware patch", identifier, resolveErr) }()
+	defer func() { resolveErr = core.WrapLookup(resourcePatch, identifier, resolveErr) }()
 	if meta == nil {
 		meta = make(map[string]any)
 	}
@@ -370,14 +373,14 @@ func (r *resolver) resolveByVersionAndFirmwareID(ctx context.Context, version, d
 		return "", fmt.Errorf("failed to lookup patch: %w", listResult.Err)
 	}
 
-	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, "firmware patch", version, listResult.Data.Iter()); err != nil || id != "" {
+	if id, err := namelookup.First(ctx, r.service.svc.NameLookup, resourcePatch, version, listResult.Data.Iter()); err != nil || id != "" {
 		return id, err
 	}
 
 	if dependency != "" {
-		return "", core.ErrNotFound("patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
+		return "", core.NewNameNotFoundError(resourcePatch, version, "patch not found: firmware=%s, version=%s, dependency=%s", firmwareID, version, dependency)
 	}
-	return "", core.ErrNotFound("patch not found: firmware=%s, version=%s", firmwareID, version)
+	return "", core.NewNameNotFoundError(resourcePatch, version, "patch not found: firmware=%s, version=%s", firmwareID, version)
 }
 
 func (r *resolver) resolveByVersionAndFirmwareName(ctx context.Context, version, dependency, firmwareName string) (string, error) {
@@ -474,7 +477,8 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOp
 //
 // An existing patch is always written again (version and dependency), so this
 // call never skips. A File in opt is uploaded as a new binary each time, also
-// for identical bytes, and the new url is stored.
+// for identical bytes, and the new url is stored; a URL in opt wins over a
+// File, which is then not uploaded.
 //
 // After the write succeeded, the previous binary of the patch is deleted when
 // the tenant hosts it and its url differs from the new one (File path, File
@@ -489,10 +493,6 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions
 // updater updates an existing firmware patch to the desired state of opt.
 func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
-		if opt.File.FilePath != "" || opt.URL != "" {
-			repoitem.DeleteBinaryAt(ctx, s.binaries, s.svc.Log(), existing.Data.URL())
-		}
-
 		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
@@ -513,6 +513,12 @@ func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Resul
 		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
 		if updateResult.Err != nil {
 			return updateResult
+		}
+
+		// The update succeeded: delete the old binary of a replaced url. A file
+		// (path or reader) or a url replaces it; an unchanged url keeps it.
+		if !opt.File.IsZero() || opt.URL != "" {
+			repoitem.DeleteReplacedBinary(ctx, s.binaries, s.svc.Log(), existing.Data.URL(), url)
 		}
 		return updateResult
 	}

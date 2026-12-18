@@ -113,6 +113,10 @@ Each doc change names its fact. The PR body of 11b lists them again with the sou
 
 - `TestAPISurfaceRules`, the doc gate of round 8 and the code-block job keep passing; the new doc tests are in pkg/c8y/api/docs_before_v2_test.go (go/doc reads of the comments, Markdown reads of README.md and docs/GROUP_TREES.md), as in round 10.
 
+### Implementation note (11a): the not found error of a version lookup names the version
+
+Task 11a.14 asks that `firmware versions get|delete --firmware <F> --id 1.0.1` give the exit code and the text of v2.59.0 against the same fake server. They differed in the text, for any version number that matches nothing (not only a patch number): v2.59.0 printed `commandError: referenceByName: no matching items found. name=1.0.1  ::StatusCode=404`, v3 printed `serverError: version not found: firmware=<F>, version=1.0.1 [404] ...`. The cause: the version and patch resolvers returned a plain 404 [core.Error], while the firmware and software item resolvers return a `core.NameNotFoundError`, which the CLI reports as an unresolved name. The smallest fix is in the four resolver returns (`firmwareversions`, `softwareversions`, `firmwarepatches` with and without a dependency): they return `core.NewNameNotFoundError("firmware version" | "software version" | "firmware patch", <version>, <same message>)`. The message, the 404 status and `api.IsNotFound` do not change (the error unwraps to the 404 `*core.Error`); `core.NameNotFound(err)` now answers with the resource and the version. No CLI code changes: the runner already maps it.
+
 ### D6 The patch services (Q2)
 
 Answer (2026-12-18): (a) Q2: no code change to `firmwarepatches`; offline tests pin its query; no `softwarepatches` service.
