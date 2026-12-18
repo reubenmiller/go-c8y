@@ -4,6 +4,20 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### After the live check: Notification 2.0 group delivery, deleted subscriptions, expired tokens, DescriptionSource
+
+Part 10e of the change `openspec/changes/docs-before-v2` (round 10), after the live check L1 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952), 2026-12-18; the probe PR is closed unmerged). The numbers are in docs/maintainers/FAKESERVER_COVERAGE.md.
+
+* **New:** `notification2.DescriptionSource(description) (api, sourceID string, ok bool)` in `pkg/c8y/notification2`, re-exported in `pkg/c8y/api/notification2`. The platform writes the second header line as `/<tenant>/<api>/<sourceId>`; any other text gives `ok` false.
+* Docs: `StreamData.Description`, `Message.Description` and the payload of a `DELETE` (a Java object string, not JSON); the package doc of `api/notification2` and docs/OBSERVABILITY.md: what a `mo` subscription on a group delivers per API (only `alarmsWithChildren` and `eventsWithChildren` reach the subgroups and devices below the group), a recipe, what a deleted subscription does (the socket stays open and silent), expired tokens and the `typeFilter` forms.
+* **Behavior (fake server):** an expired token is refused with no clock skew (it was 5 seconds), with the message of the platform (`JWT expired at ..., Allowed clock skew: 0 milliseconds.`); `typeFilter` takes `or` lists of bare, single-quoted and double-quoted types, and refuses `and` with 422. A deleted subscription keeps its consumers open and silent (as before; now pinned by a test), the token request of its name answers 200 and the old token still upgrades.
+
+| Before | After |
+|---|---|
+| The fake refused a token 5 seconds after its `exp` | The fake refuses it from `exp` on (the platform allows no skew); the SDK still renews a token 5 seconds before |
+| `typeFilter` `c8y_A or c8y_B` and `"c8y_A" or "c8y_B"` answered 422 in the fake | Accepted, as on the platform |
+| `Description` was documented as "treat it as text" | `/<tenant>/<api>/<sourceId>`, read with `DescriptionSource` |
+
 ### Fix: ListAll with filters pages by the _id keyset
 
 Round 10 fix-up F2. A v3 regression of go-c8y-cli against `v2.59.0`: `c8y devices list --name x --includeAll` failed with exit 101 (`pagination strategy "id" cannot be combined with plain filter parameters`), because `managedobjects.ResolveListStrategy` counted the device query `q` and the folded `Type`, `FragmentType` and `Owner` as plain filters. The keyset already wraps the query, so with a non-empty query they no longer count.

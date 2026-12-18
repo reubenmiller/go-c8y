@@ -30,7 +30,7 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 - **A create body from a managed object** (round 10, C18). A helper that drops the server-managed fields (`id`, `self`, `creationTime`, `lastUpdated`, `owner`, `assetParents` and the other reference lists) so a read object can be created again. Needs the readOnly marks of the OAS and a live list of the fragments the platform adds; tenant-migrator wrote ten lines for it.
 - **`Identity.Ensure`** (round 10, C18). Bind an external id and fail when it is bound to another managed object. Round 10 documents the check with `Identity.Get` on the `IgnoreConflict` godoc; a method is additive.
 - **A typed accessor for `Meta["found"]`** (round 10, C17). For example `op.Found(result) (found, ok bool)`. Round 10 documents that the value is a `bool`; an accessor is additive and would be one more generic function per result type (compile cost).
-- **`notification2.DescriptionSource`** (round 10), only if the live check L1 does not confirm the header format of a message, or Q3 of docs-before-v2 is answered (c). Otherwise it ships in PR 10e.
+- **`notification2.DescriptionSource`** (round 10): shipped in PR 10e, because the live check L1 confirmed the header format (`/<tenant>/<api>/<sourceId>`). Nothing left here.
 
 ## Pulled into v2.0.0 by round 7 (done)
 
@@ -67,7 +67,7 @@ Round 10 (2026-12-11) takes these 9z items into v2.0.0; the order and the PRs ar
 - [ ] Typed inventory lists scoped by default, agents on `query` (Q1), the first-connect rejection text of Notification 2.0 with the message of an HTML page, and `Attempts` of a get-or-create (scoped-lists-and-connect-errors, PR 10b).
 - [x] `Agents.GetOrCreate` with `ext:` and `notification2.CreateOptions.Source` as a reference string (Q4; scoped-lists-and-connect-errors, PR 10c). The source type is breaking, so it is now or never.
 - [x] The doc fixes of 9z, the device-agent example, the notification2-microservice example, the group tree recipe, and Debug for a missing application.properties (docs-before-v2, PR 10d).
-- [ ] What a Notification 2.0 subscription on a group delivers, what a deleted subscription does, and the message header format, from a live check (Q3; docs-before-v2, L1 and PR 10e).
+- [x] What a Notification 2.0 subscription on a group delivers, what a deleted subscription does, and the message header format, from a live check (Q3; docs-before-v2, L1 run 50282116952 and PR 10e). `notification2.DescriptionSource` shipped in 10e.
 - [ ] Task 10z: a fresh-eyes usability test with four new apps and the nine earlier ones; the target is 9 or 10 for every app, with findings that need typed identity bodies or typed series reads counted as Q5 says.
 
 ## Round 9 usability test (9z)

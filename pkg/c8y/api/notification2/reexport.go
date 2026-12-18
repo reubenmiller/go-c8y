@@ -40,3 +40,11 @@ const (
 	// StateClosed means the caller closed the client.
 	StateClosed = notification2.StateClosed
 )
+
+// DescriptionSource returns the API and the source id of the Description of a
+// message: the platform writes it as "/<tenant>/<api>/<sourceId>". ok is false
+// for any other text. It is [notification2.DescriptionSource] of package
+// pkg/c8y/notification2.
+func DescriptionSource(description string) (api, sourceID string, ok bool) {
+	return notification2.DescriptionSource(description)
+}

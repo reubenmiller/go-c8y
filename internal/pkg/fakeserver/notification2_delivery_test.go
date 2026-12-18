@@ -2,6 +2,7 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -29,6 +30,33 @@ func TestNotification2Matches(t *testing.T) {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// The forms of typeFilter that the platform accepted or refused (live check L1).
+func TestParseTypeFilter_LiveForms(t *testing.T) {
+	ok := map[string][]string{
+		"":                              nil,
+		"c8y_A":                         {"c8y_A"},
+		"'c8y_A'":                       {"c8y_A"},
+		"'c8y_A' or 'c8y_B'":            {"c8y_A", "c8y_B"},
+		"c8y_A or c8y_B":                {"c8y_A", "c8y_B"},
+		"'c8y_A' or 'c8y_B' or 'c8y_C'": {"c8y_A", "c8y_B", "c8y_C"},
+		`"c8y_A" or "c8y_B"`:            {"c8y_A", "c8y_B"},
+		"c8y_*":                         {"c8y_*"},
+		"'c8y_A' OR 'c8y_B'":            {"c8y_A", "c8y_B"},
+		"'type with space' or 'c8y_B'":  {"type with space", "c8y_B"},
+	}
+	for expr, want := range ok {
+		got, valid := parseTypeFilter(expr)
+		if !valid || !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, %v; want %v", expr, got, valid, want)
+		}
+	}
+	for _, expr := range []string{"'c8y_A' and 'c8y_B'", "c8y_A and c8y_B", "'c8y_A' or", "'c8y_A' 'c8y_B'"} {
+		if _, valid := parseTypeFilter(expr); valid {
+			t.Errorf("%q should be refused", expr)
+		}
 	}
 }
 

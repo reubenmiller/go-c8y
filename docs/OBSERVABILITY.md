@@ -328,6 +328,103 @@ func main() {
 }
 ```
 
+## Subscribe to a group
+
+A Notification 2.0 subscription of the context `mo` on a device group delivers different items per API. These facts come from a live check (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952), 2026-12-18) with a group G, a subgroup S, a device D in S and a device E directly in G. Each of G, S, E and D got an alarm, an event, a measurement, an update and an operation.
+
+| API | Items that arrived, by source |
+|---|---|
+| `alarmsWithChildren` | G, S, E and D, one each |
+| `eventsWithChildren` | G, S, E and D, one each |
+| `alarms` | G only |
+| `events` | G only |
+| `measurements` | G only (there is no variant with children) |
+| `managedobjects` | G only |
+| `operations` | nothing, for G, S, E or D |
+
+So only the two `WithChildren` APIs reach the whole tree, including the nested subgroup and its device. For measurements, and for the other APIs when you need more than the group itself, create one subscription per device (a token of one name consumes all subscriptions of that name), or create a subscription of the context `tenant` and keep the messages whose source is a member of the group. `notification2.DescriptionSource` reads the source id of a message from its `Description`:
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/notification2"
+)
+
+func main() {
+	ctx := context.Background()
+	client, err := api.NewClient(api.ClientOptions{
+		BaseURL: "https://example.cumulocity.com",
+		Auth:    authentication.Basic("t12345", "alice", "secret"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+
+	// The alarms of the group and of everything below it.
+	created := client.Notification2.Create(ctx, notification2.CreateOptions{
+		Context:            "mo",
+		Subscription:       "group-alarms",
+		Source:             "12345", // the id of the group
+		SubscriptionFilter: notification2.SubscriptionFilter{APIs: []string{"alarmsWithChildren"}},
+	})
+	if created.Err != nil {
+		log.Fatal(created.Err)
+	}
+
+	res := client.Notification2.SubscribeStream(ctx, notification2.SubscribeStreamOptions{ClientOptions: notification2.ClientOptions{
+		Consumer: "group-consumer",
+		Options:  notification2.CreateTokenOptions{Subscription: "group-alarms"},
+	}})
+	if res.Err != nil {
+		log.Fatal(res.Err)
+	}
+	defer res.Data.Close()
+
+	for message, err := range res.Data.Items() {
+		if err != nil {
+			log.Fatal(err)
+		}
+		// The payload of a DELETE is not JSON: read the id from the description.
+		kind, source, ok := notification2.DescriptionSource(message.Description)
+		if !ok {
+			continue
+		}
+		if message.Action == "DELETE" {
+			fmt.Println(kind, source, "deleted")
+		} else {
+			fmt.Println(kind, source, message.Data.Get("text").String())
+		}
+		if err := res.Data.AcknowledgeMessage(message.Identifier); err != nil {
+			log.Fatal(err)
+		}
+	}
+}
+```
+
+## What a message looks like, and what a deleted subscription does
+
+Each message has three header lines, then the payload (live check, run 50282116952):
+
+- Line 1 is the identifier, a base64 string such as `CIjXhwMQACAAMAE=`. It is unique and rises per message. The consumer acknowledges by sending it back.
+- Line 2 is the description, `/<tenant>/<api>/<sourceId>`, for example `/t12345/alarms/391020227`. The tenant is the tenant id, and the source is the one of the item.
+- Line 3 is the action: `CREATE`, `UPDATE` or `DELETE`.
+- The payload of a `CREATE` or `UPDATE` is the full JSON of the item. Some managed objects carry `http://` self links. The payload of a `DELETE` is not JSON but a Java object string such as `com.cumulocity.notification.service.RealtimeDeletedObject$1@7fa711a4`, so do not parse it.
+- A subscription on a device does not see the create of that device. Its first `managedobjects` message is an `UPDATE`.
+
+When a subscription is deleted while a consumer is connected, the platform answers the delete with 204 and does nothing to the socket. The socket stays open, with no close frame, and nothing more arrives (checked for 90 seconds). The stream goes quiet, it does not end. A token request for the deleted name still answers a token, and the token still upgrades once the first consumer is closed. While the first consumer is connected, a second upgrade for the same subscriber answers 409 (`Exclusive consumer is already connected`), which is not a sign of a deletion. So a service that must know about a deletion lists its subscriptions now and then (`client.Notification2.List`), and when its own is gone, closes the stream and creates the subscription again.
+
+A token with `expiresInMinutes=1` has `exp` one minute after `iat`. The platform does not close an open socket at the expiry (still open 70 seconds after the token was issued). A new upgrade with the expired token answers 401 with an HTML page whose title reads `JWT expired at <time>. Current time: <time>, a difference of N milliseconds. Allowed clock skew: 0 milliseconds.`, so there is no skew. The client of the SDK renews the token before it reconnects.
+
+The type filter accepts one type, quoted or not, a list of two or more types joined with `or` (with single quotes, double quotes or none), and a wildcard such as `c8y_*`. An expression with `and` is refused with 422. Only the types of the filter are delivered.
+
 ## Pass a trace header
 
 To send a trace header on a call, set it in a request hook of the context. The hook runs just before each attempt, so a retry carries the header too.

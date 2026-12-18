@@ -262,29 +262,39 @@ func notification2Matches(sub json.RawMessage, api, sourceID, itemType string, b
 	return false
 }
 
-// typeFilterPattern is a type filter: quoted types joined with "or".
-var typeFilterPattern = regexp.MustCompile(`^'[^']+'(\s+(or|OR)\s+'[^']+')*$`)
+// typeFilterTerm is one type of a typeFilter: single-quoted, double-quoted or
+// bare. The platform accepts all three, also mixed (live check L1, fact 5).
+const typeFilterTerm = `(?:'([^']+)'|"([^"]+)"|([^\s'"]+))`
 
-var typeFilterItem = regexp.MustCompile(`'([^']+)'`)
+// typeFilterOr is the "or" of a typeFilter, in either case.
+const typeFilterOr = `\s+(?:or|OR)\s+`
 
-// parseTypeFilter returns the types of a typeFilter expression: a single type
-// (quoted or not) or quoted types joined with "or". No expression gives a nil
-// list. ok is false for an expression the fake does not support.
+var (
+	typeFilterPattern = regexp.MustCompile(`^` + typeFilterTerm + `(?:` + typeFilterOr + typeFilterTerm + `)*$`)
+	typeFilterItem    = regexp.MustCompile(typeFilterTerm)
+)
+
+// parseTypeFilter returns the types of a typeFilter expression: a type or types
+// joined with "or", each quoted with ' or " or bare. No expression gives a nil
+// list. ok is false for an expression the platform refuses (for example one
+// with "and") or the fake does not support.
 func parseTypeFilter(expr string) (types []string, ok bool) {
 	expr = strings.TrimSpace(expr)
 	if expr == "" {
 		return nil, true
 	}
-	if typeFilterPattern.MatchString(expr) {
-		for _, m := range typeFilterItem.FindAllStringSubmatch(expr, -1) {
-			types = append(types, m[1])
+	if !typeFilterPattern.MatchString(expr) {
+		return nil, false
+	}
+	// split on the "or" between terms: a term never holds a space unless quoted
+	for _, m := range typeFilterItem.FindAllStringSubmatch(expr, -1) {
+		if m[3] == "or" || m[3] == "OR" {
+			// a bare "or" between the terms is the operator, not a type
+			continue
 		}
-		return types, true
+		types = append(types, m[1]+m[2]+m[3])
 	}
-	if !strings.ContainsAny(expr, "' \t") {
-		return []string{expr}, true
-	}
-	return nil, false
+	return types, true
 }
 
 // signNotification2Token signs the claims with the key of the server (HS256).
@@ -297,11 +307,18 @@ func (s *notification2State) signToken(claims jwt.MapClaims) string {
 // returns the subscriber and the subscription name of its claims.
 func (s *notification2State) parseToken(raw string) (subscriber, subscription string, err error) {
 	claims := jwt.MapClaims{}
-	_, err = jwt.NewParser(jwt.WithValidMethods([]string{"HS256"}), jwt.WithLeeway(notification2TokenLeeway)).ParseWithClaims(raw, claims, func(*jwt.Token) (any, error) {
+	_, err = jwt.NewParser(jwt.WithValidMethods([]string{"HS256"}), jwt.WithoutClaimsValidation()).ParseWithClaims(raw, claims, func(*jwt.Token) (any, error) {
 		return s.delivery.key, nil
 	})
 	if err != nil {
 		return "", "", err
+	}
+	// The platform allows no clock skew (live check L1, fact 4).
+	if exp, expErr := claims.GetExpirationTime(); expErr == nil && exp != nil {
+		if now := time.Now(); !now.Before(exp.Time) {
+			return "", "", n2TokenExpired(fmt.Sprintf("JWT expired at %s. Current time: %s, a difference of %d milliseconds. Allowed clock skew: 0 milliseconds.",
+				exp.UTC().Format("2006-01-02T15:04:05Z"), now.UTC().Format("2006-01-02T15:04:05Z"), now.Sub(exp.Time).Milliseconds()))
+		}
 	}
 	subscriber, _ = claims["sub"].(string)
 	topic, _ := claims["topic"].(string)
@@ -315,6 +332,11 @@ func (s *notification2State) parseToken(raw string) (subscriber, subscription st
 	}
 	return subscriber, subscription, nil
 }
+
+// n2TokenExpired is the platform's reason for a token past its exp.
+type n2TokenExpired string
+
+func (e n2TokenExpired) Error() string { return string(e) }
 
 // answerInvalidToken answers a refused token like the platform does: with the
 // Jetty error page, 400 for an empty token and 401 for one the server cannot
@@ -359,11 +381,6 @@ func writeJettyPage(w http.ResponseWriter, r *http.Request, status int, message 
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(page))
 }
-
-// notification2TokenLeeway is the time a token may be past its expiry for the
-// upgrade. It is the leeway of the SDK, which keeps using a token that expired
-// less than five seconds ago.
-const notification2TokenLeeway = 5 * time.Second
 
 // isDescendant reports whether id is root or below it: a child asset, child
 // device or child addition, through every level.

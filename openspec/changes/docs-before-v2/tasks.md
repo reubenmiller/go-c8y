@@ -15,16 +15,16 @@ This change is third and last in round 10 (openspec/config.yaml). It has two SDK
 
 ## L1. Live check of Notification 2.0 (probe PR, closed unmerged)
 
-- [ ] L1.1 (Q3) The maintainer grants the role (Q3 (a)) or approves the temporary user (Q3 (b)). With Q3 (c), L1 is left out and 10e follows the OAS
-- [ ] L1.2 (Q3) A `TestLive_` probe in test/c8y_api_test for the five facts of design.md D9; it creates its group tree, devices, subscriptions and tokens with a run-unique prefix and deletes them at the end, also on failure
-- [ ] L1.3 (Q3) Open the probe PR against `v2`; the test-live job of the PR runs it; record the results (with the run URL) in the PR body of 10e and in docs/maintainers/FAKESERVER_COVERAGE.md; close the probe PR unmerged
+- [x] L1.1 (Q3) The maintainer grants the role (Q3 (a)) or approves the temporary user (Q3 (b)). With Q3 (c), L1 is left out and 10e follows the OAS
+- [x] L1.2 (Q3) A `TestLive_` probe in test/c8y_api_test for the five facts of design.md D9; it creates its group tree, devices, subscriptions and tokens with a run-unique prefix and deletes them at the end, also on failure
+- [x] L1.3 (Q3) Open the probe PR against `v2`; the test-live job of the PR runs it; record the results (with the run URL) in the PR body of 10e and in docs/maintainers/FAKESERVER_COVERAGE.md; close the probe PR unmerged
 
 ## 10e. After the live check (SDK PR 10e, size S)
 
-- [ ] 10e.1 (Q3) The fake follows L1 for a deleted subscription, the token of a deleted subscription and an expired token; FAKESERVER_COVERAGE.md cites the run (design.md D10); offline tests for the two scenarios of the fake-server-fidelity delta
-- [ ] 10e.2 (Q3) The api/notification2 package doc and OBSERVABILITY.md: "Subscribe to a group" with the per-API result and a recipe; what a deleted subscription does to a stream; the `Description` format in the field docs (design.md D4). Each statement cites L1 (or, with Q3 (c), the OAS and "not checked live")
-- [ ] 10e.3 (Q3, Q4) `notification2.DescriptionSource` and its re-export, if L1 confirms the format; offline tests for the two scenarios of the realtime-streams delta. Else the roadmap entry
-- [ ] 10e.4 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
+- [x] 10e.1 (Q3) The fake follows L1 for a deleted subscription, the token of a deleted subscription and an expired token; FAKESERVER_COVERAGE.md cites the run (design.md D10); offline tests for the two scenarios of the fake-server-fidelity delta
+- [x] 10e.2 (Q3) The api/notification2 package doc and OBSERVABILITY.md: "Subscribe to a group" with the per-API result and a recipe; what a deleted subscription does to a stream; the `Description` format in the field docs (design.md D4). Each statement cites L1 (or, with Q3 (c), the OAS and "not checked live")
+- [x] 10e.3 (Q3, Q4) `notification2.DescriptionSource` and its re-export, if L1 confirms the format; offline tests for the two scenarios of the realtime-streams delta. Else the roadmap entry
+- [x] 10e.4 `TestCompiledFunctionBudget` does not rise; the PR body gives the numbers
 
 ## CLI pin
 
