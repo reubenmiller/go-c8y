@@ -61,6 +61,7 @@ func (fs *FakeServer) handleOperations(w http.ResponseWriter, r *http.Request) {
 		}
 		body = setDefaultField(body, "status", "PENDING")
 		_, doc := fs.Operations.Create(body, fs.URL()+"/devicecontrol/operations")
+		fs.MQTT.operationCreated(doc)
 		writeJSON(w, http.StatusCreated, doc)
 
 	case http.MethodDelete:

@@ -37,6 +37,9 @@ The module needs Go 1.27. With an older `go` command and the default `GOTOOLCHAI
 | `jsonmodels` | The response views: `ManagedObject`, `Alarm`, `Event`, `Measurement`, `Operation` and the others |
 | `jsondoc` | The JSON document under every view: read by path, decode into your own type |
 | `notification2` | The websocket consumer of a Notification 2.0 subscription (`Client`) |
+| `smartrest` | SmartREST rows of devices: `Row`, `Encode`, `Parse`, functions for common messages and a catalog of the static templates. It does not use the network |
+| `mqtt` | A connection to Core MQTT or the MQTT Service: `Connect`, `Publish`, `Subscribe`, with the login and the network settings of the API client |
+| `mqttmsg` | `Message`, the MQTT message which `smartrest.Message` builds |
 | `api/model` | Request side models: fragments, the inventory query builder, typed enums |
 | `api/pagination` | `Iterator`, the result of every `ListAll`, and the paging options |
 | `api/pipeline` | Helpers for streams of items: `ForEach`, `Collect`, `Batch`, `Merge` |
@@ -156,6 +159,8 @@ Set the credentials in code with one call of package `authentication` per kind o
 | `authentication.FromTokenSource(ts)` | A bearer token from your `TokenSource`, renewed by it | OAuth2, see [oauth2-client-credentials](https://github.com/reubenmiller/go-c8y/tree/v2/examples/oauth2-client-credentials) |
 
 `Password` and `Basic` look alike: `Basic` never asks for a token, `Password` does. For a two-factor login, see [tfa-login](https://github.com/reubenmiller/go-c8y/tree/v2/examples/tfa-login).
+
+When `AuthOptions` holds a token and also a username and password, the client sends the token. It signs in with the password only when the token has expired, when a request with it gets a 401, or when the realtime client reconnects after a lost connection. Set `DisableAutoLogin` to stop the client from ever signing in by itself.
 
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 
@@ -342,8 +347,32 @@ For a long-running consumer in a microservice use `microservice.SubscribeNotific
 
 All three use the TLS, proxy and authentication settings of the client. To give the websocket connections other settings than the HTTP requests, set `ClientOptions.Websocket` (`api.WebsocketOptions`: `InsecureSkipVerify`, `Proxy`, `HandshakeTimeout`, `IgnoreDryRun`), pass the options for one connection to `Client.DialWebsocketWith`, or give one websocket client its own connector with `client.WebsocketConnector(opts)` (for example `client.Realtime().SetConnector(...)`). The setting is called `InsecureSkipVerify` everywhere.
 
+## MQTT
+
+`pkg/c8y/mqtt` connects to Core MQTT (port 8883) or, with `Endpoint: mqtt.Service`, to the MQTT Service (port 9883). `pkg/c8y/smartrest` writes and reads the SmartREST rows. The API client does not import either package, so only programs which use them compile the MQTT libraries.
+
+```go
+conn, err := mqtt.Connect(ctx, client, mqtt.Options{ClientID: "device01"})
+if err != nil {
+	return err
+}
+defer conn.Close()
+
+// s/e has the rows which the platform could not process
+replies := conn.Subscribe(ctx, smartrest.TopicErrors)
+if err := replies.Err(); err != nil {
+	return err
+}
+if err := conn.Publish(ctx, smartrest.Message(smartrest.Temperature(25.5))); err != nil {
+	return err
+}
+```
+
+The login is the username and password of the client. A device uses `mqtt.Password("device_<id>", password)` or a device certificate (`mqtt.CertificateFiles`). A client which has only a token cannot connect: the platform accepts no token over MQTT. Connect one client at a time per client ID and endpoint. The package documentation has complete programs, also a loop for programs which have to run for a long time.
+
 ## Features
 
+- MQTT and SmartREST for devices: `pkg/c8y/mqtt` and `pkg/c8y/smartrest`
 - Typed services for the Cumulocity core API, checked against the published OpenAPI spec in CI: inventory (managed objects, devices, groups, child references; `GetOrCreate` for devices, agents, groups and device profiles), alarms, events, measurements, operations (with `Wait` for a status) and bulk operations, `Count` for events, measurements and operations, binaries, identity, audit records, retention rules
 - Device and software management: device registration, certificate enrollment, the repository (software, firmware and configuration, with versions and patches), device profiles, Device Data Hub, data broker, digital twin (DTM) and data preparation
 - Platform administration: tenants and tenant options, applications and application versions, microservices, UI plugins, users, groups, roles and inventory roles, login options, trusted certificates and the certificate authority, feature toggles, usage statistics

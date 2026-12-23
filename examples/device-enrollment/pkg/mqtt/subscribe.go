@@ -1,12 +1,14 @@
 package mqtt
 
 import (
+	"context"
+	"errors"
 	"fmt"
-	"os"
+	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/reubenmiller/example/pkg/cli"
-	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 )
 
 /*
@@ -17,32 +19,34 @@ type SubscribeCmd struct {
 	Duration time.Duration `name:"duration" short:"W" help:"Time to subscribe to a topic to"`
 }
 
-func (r *SubscribeCmd) Run(ctx *cli.Context) error {
-	certPEM, err := os.ReadFile(ctx.CertFile)
+func (r *SubscribeCmd) Run(c *cli.Context) error {
+	ctx := context.Background()
+	if r.Duration > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, r.Duration)
+		defer cancel()
+	}
+	conn, err := connect(ctx, c)
 	if err != nil {
-		panic(fmt.Errorf("failed to read certificate file. %w", err))
+		return fmt.Errorf("failed to connect to the broker. %w", err)
 	}
+	defer conn.Close()
 
-	cert, err := certutil.ParseCertificatePEM(certPEM)
-	if err != nil {
-		panic(fmt.Errorf("failed to parse certificate. %w", err))
+	// The stream reconnects by itself and ends with the context
+	messages := conn.Subscribe(ctx, r.Topic)
+	if err := messages.Err(); err != nil {
+		return fmt.Errorf("failed to subscribe. %w", err)
 	}
-	fmt.Fprintf(os.Stderr, "\n📣 Using existing device certificate: externalID=%s\n", cert.Subject.CommonName)
-
-	if err := subscribeToBroker(MqttClientOptions{
-		Host:     ctx.Host,
-		Port:     ctx.Port,
-		Topic:    r.Topic,
-		ClientID: cert.Subject.CommonName,
-		Username: cert.Issuer.CommonName,
-		KeyFile:  ctx.KeyFile,
-		CertFile: ctx.CertFile,
-		CAPath:   ctx.CAPath,
-		Duration: r.Duration,
-	}); err != nil {
-		fmt.Fprintf(os.Stderr, "🚫 Failed to subscribe to broker. %s\n", err)
-		os.Exit(1)
+	slog.Info("💪 Subscribed to topics.", "topic", r.Topic)
+	for message, err := range messages.Items() {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		line := strings.Repeat("-", 50)
+		fmt.Printf("%s\ntopic: %s (q%d)\n%s\n%s\n", line, message.Topic, message.QoS, message.Payload, line)
 	}
-
 	return nil
 }

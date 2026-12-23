@@ -191,7 +191,7 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 		return
 	}
 	itemType, _ := doc["type"].(string)
-	description := "/" + fakeTenant + "/" + api + "/" + sourceID
+	description := "/" + fs.tenantID() + "/" + api + "/" + sourceID
 	for _, q := range queues {
 		named, ok := subs[q.subscription]
 		if !ok {
@@ -212,9 +212,6 @@ func (fs *FakeServer) publishNotification2(api, sourceID, action string, doc map
 		})
 	}
 }
-
-// fakeTenant is the tenant of the fake server.
-const fakeTenant = "t12345"
 
 // notification2Subscription is the part of a subscription the delivery needs.
 type notification2Subscription struct {

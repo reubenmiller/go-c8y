@@ -24,6 +24,10 @@ const controlPrefix = "/_fake/"
 // The endpoint needs no credentials, so do not expose the server.
 func (fs *FakeServer) handleControl(w http.ResponseWriter, r *http.Request) {
 	action := strings.TrimPrefix(r.URL.Path, controlPrefix)
+	if mqttAction, ok := strings.CutPrefix(action, "mqtt/"); ok {
+		fs.handleMQTTControl(w, r, mqttAction)
+		return
+	}
 	known := map[string]bool{
 		"realtime/drop": true, "realtime/rejectUpgrades": true,
 		"notification2/drop": true, "notification2/rejectUpgrades": true, "notification2/failTokens": true,

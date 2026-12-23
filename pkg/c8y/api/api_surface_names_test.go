@@ -243,6 +243,8 @@ var surfaceNameExceptions = map[string]string{
 	"pagination.StrategyKind":             "permanent: how the client walks the pages of a collection, a choice of the SDK, not a value of the platform",
 	"dtm.Action":                          "permanent: what Apply or Plan does to an item of an asset model, a result of the SDK, not a value of the platform",
 	"dtm.DefinitionKind":                  "permanent: the path segment of a definition type of the Digital Twin Manager client, a name of the SDK, not a value of a REST field",
+	"c8y/smartrest.Direction":             "permanent: who sends a template, metadata of the catalog of the SDK, not a value of a REST field",
+	"c8y/smartrest.FieldType":             "permanent: how the catalog of the SDK types a value of a row, not a value of the platform",
 	"c8y/op.Status":                       "permanent: the outcome of a call of the SDK (created, duplicate, skipped, ...), not a value of the platform",
 }
 

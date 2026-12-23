@@ -11,8 +11,8 @@ import (
 )
 
 // FilterItems applies standard Cumulocity query parameters to a slice of documents.
-// Supported filters: source, type, status, severity, dateFrom, dateTo, fragmentType, text,
-// deviceId, agentId.
+// Supported filters: source, type, status, severity, dateFrom, dateTo, createdFrom,
+// createdTo, lastUpdatedFrom, lastUpdatedTo, fragmentType, text, deviceId, agentId.
 func FilterItems(r *http.Request, items []json.RawMessage) []json.RawMessage {
 	return filterItemsByQuery(r.URL.Query(), items)
 }
@@ -42,6 +42,19 @@ func filterItemsByQuery(q url.Values, items []json.RawMessage) []json.RawMessage
 	}
 	if v := q.Get("dateTo"); v != "" {
 		filters = append(filters, dateBeforeOrEqual(v))
+	}
+	for _, r := range []struct {
+		param, field string
+		from         bool
+	}{
+		{"createdFrom", "creationTime", true},
+		{"createdTo", "creationTime", false},
+		{"lastUpdatedFrom", "lastUpdated", true},
+		{"lastUpdatedTo", "lastUpdated", false},
+	} {
+		if v := q.Get(r.param); v != "" {
+			filters = append(filters, fieldTime(r.field, v, r.from))
+		}
 	}
 	if v := q.Get("fragmentType"); v != "" {
 		filters = append(filters, hasField(v))
@@ -162,6 +175,22 @@ func dateBeforeOrEqual(raw string) func(json.RawMessage) bool {
 			return true
 		}
 		return !t.Truncate(time.Millisecond).After(threshold)
+	}
+}
+
+// fieldTime builds a predicate for a range of a timestamp field: from the query
+// value on (from), or up to it. A value or a field which is not a time matches.
+func fieldTime(field, raw string, from bool) func(json.RawMessage) bool {
+	threshold, ok := parseQueryTime(raw)
+	return func(doc json.RawMessage) bool {
+		t, found := parseQueryTime(getJSONPath(doc, field))
+		if !ok || !found {
+			return true
+		}
+		if from {
+			return !t.Before(threshold)
+		}
+		return !t.After(threshold)
 	}
 }
 

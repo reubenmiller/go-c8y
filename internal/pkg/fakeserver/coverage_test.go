@@ -674,6 +674,12 @@ const behaviorDoc = `## Behavior
 
 What the fake server does like the platform, so that offline tests of the SDK, the CLI and your own apps see the platform's behavior.
 
+**MQTT**
+
+* The broker answers Core MQTT and the MQTT Service with the versions, logins, reason codes, topic rules, size limits and 's/e' texts seen on the platform (probe of 2026-12-23).
+* Differences: a connection is disconnected ('c8y_Connection') at once and not after about a minute. SmartREST answers come at once. JSON via MQTT is not supported: a publish is answered on 's/e' with '50,,The fake server does not support JSON via MQTT'. Template 408 and others which the fake does not implement are answered with '50,<id>,The fake server does not support this template'. Custom templates ('s/uc') are not supported.
+* Not observed on the platform and therefore guessed: the role of the permission "Mqtt service" ('ROLE_MQTT_SERVICE_ADMIN'), the reason code of a certificate with another common name on MQTT 5, subscribing to 's/ds' on the MQTT Service without a device, the 's/e' texts of required values other than those of 200, 211 and 301, and the fragment of template 150.
+
 **Notification 2.0**
 
 * A created, updated or deleted alarm, event, measurement, operation or managed object (through REST) is sent to every connected consumer whose subscription matches. A subscription of the ` + "`tenant`" + ` context matches when its API filter holds the API or ` + "`*`" + `. A subscription of the ` + "`mo`" + ` context matches the source of the item (the device of an operation, the id of a managed object) when its API filter holds the API (an empty filter matches every API). The frame is ` + "`<identifier>\n/<tenant>/<api>/<source id>\n<action>\n\n<payload>`" + `.

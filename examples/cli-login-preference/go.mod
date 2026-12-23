@@ -7,7 +7,7 @@ replace github.com/reubenmiller/go-c8y/v2 => ../..
 require (
 	github.com/mdp/qrterminal/v3 v3.2.1
 	github.com/reubenmiller/go-c8y/v2 v2.0.0-00010101000000-000000000000
-	golang.org/x/term v0.46.0
+	golang.org/x/term v0.48.0
 )
 
 require (
@@ -24,9 +24,9 @@ require (
 	github.com/tidwall/pretty v1.2.2 // indirect
 	github.com/tidwall/sjson v1.2.5 // indirect
 	github.com/zalando/go-keyring v0.2.8 // indirect
-	golang.org/x/net v0.59.0 // indirect
-	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	resty.dev/v3 v3.0.0-rc.4 // indirect
 	rsc.io/qr v0.2.0 // indirect

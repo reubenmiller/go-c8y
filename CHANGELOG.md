@@ -19,6 +19,36 @@ Found by the production readiness check of go-c8y-cli v3 against go-c8y-cli v2.6
 * **Fixed:** an `Upsert` of a configuration or firmware item no longer writes a `_childAdditionError` fragment to the item, and it uploads a `File` which has only a `Reader` (before: ignored).
 * Fake server: a delete with `forceCascade=true` removes linked binaries.
 
+### MQTT (add-mqtt-and-smartrest, SDK-B)
+
+Everything is new. No existing API, default or behavior changes. The second part of the change `openspec/changes/add-mqtt-and-smartrest`.
+
+* **New:** package `pkg/c8y/mqtt`: `Connect` to Core MQTT or the MQTT Service, `Publish`, `Subscribe` (a `stream.Stream`), `Close`. It reconnects after a lost connection, but not after the platform closed it on purpose. It uses the TLS, proxy and dial settings of the client, and a password or a device certificate.
+* **New:** `stream.Config.Err`, why a stream could not start. `Err` returns it at once, and `Items` and `Documents` yield it once.
+* **Dependencies:** `github.com/eclipse/paho.mqtt.golang` v1.5.2 (MQTT 3.1.1, Core MQTT) and `github.com/eclipse/paho.golang` v0.24.0 (MQTT 5, MQTT Service). Only programs which import `pkg/c8y/mqtt` compile them.
+* Fake server: an MQTT broker for both endpoints with SmartREST (`MQTTCoreURL`, `MQTTServiceURL`, `FakeServer.MQTT`, `/_fake/mqtt/...`). `c8y-fakeserver` prints `MQTT_CORE_URL=` and `MQTT_SERVICE_URL=` and has the flags `--mqtt-core-addr`, `--mqtt-service-addr`, `--tenant` and `--domain`.
+
+### SmartREST (add-mqtt-and-smartrest, SDK-A)
+
+Everything is new. No existing API, default or behavior changes, and the module has no new dependency. It is the first part of the change `openspec/changes/add-mqtt-and-smartrest`; the MQTT connection (`pkg/c8y/mqtt`) follows.
+
+* **New:** package `pkg/c8y/smartrest`: SmartREST rows (`Record`, `Row`, `Encode`, `Parse`), the two quoting rules (normal CSV from a device, `\"` from the platform), `Message`, `Topic`, 13 functions for common messages, `Record.Check` and `Record.MarshalJSON`, and a catalog of the static templates (`Templates`, `LookupTemplate`). It does not use the network.
+* **New:** package `pkg/c8y/mqttmsg`: `Message`, the MQTT message which `smartrest.Message` returns and the MQTT connection will publish.
+
+### A given token is used first; notifications and list pages are not lost
+
+* **Behavior:** a client with `Auth.Token` and a username and password (or a certificate) sends the token. Before, it signed in with the password first and never sent the token. It signs in when the token has expired (its `exp` claim), when a request with it gets a 401, or when the realtime client reconnects after a lost connection. A `POST` or `PATCH` which got the 401 is not sent again, and the next request signs in. `SetToken` now applies to the next request, also on a client with a password.
+* **New:** `AuthOptions.DisableAutoLogin`. The client then never signs in by itself: no token request before a request and none after a 401. `Login` still works.
+* **Behavior:** a client with only a token no longer sends a request again after "Token is terminated", as it has nothing to renew the token with.
+* **Behavior:** a list whose body is not valid JSON fails with `core.ErrInvalidResponse`. Before, a page which was cut off on a connection without a `Content-Length` read as a shorter, complete list. An answer without a body on purpose (a write with `WithNoAccept`, a 204, a `Content-Length` of 0) is not an error.
+* Fix: `NewCachedTransport` does not cache a response which was cut off, and no longer hides the error of the connection. Before, the half response was served as a whole one until the cache expired.
+* Fix (notification2): `SendMessageAck` writes the acknowledgement before it returns, so `Close` cannot drop it. It returns the new `ErrNotConnected` while there is no connection (before: nil, and the acknowledgement was lost).
+* Fix (notification2): a payload over 64 KB arrived empty. A payload of several lines arrives whole (before: the first line).
+* Fix (notification2): data races between a reconnect, the pings and the acknowledgements. A `Close` during a connect closes the new connection too.
+* Behavior (notification2): the log records "websocket error" and "Error whilst closing connection before connecting" are at Debug level (before: Info).
+* Dependencies: toolchain go1.27.5 and `golang.org/x/net` v0.64.0. CI runs govulncheck.
+* Fake server: `createdFrom`, `createdTo`, `lastUpdatedFrom` and `lastUpdatedTo` filter the lists (before: ignored).
+
 ### Docs before v2.0.0 (round 11)
 
 PR 11b of the change `openspec/changes/versions-without-patches-and-docs` (round 11). Docs, doc comments and tests only: no exported API, default or behavior changes, so there is no migration table. The platform facts come from the round 11 live probe (go-c8y PR 336, run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792)) and the live check L1 of round 10 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952)); the PR body lists each statement with its source.

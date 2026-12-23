@@ -27,7 +27,7 @@ package mqttmsg
 type Message struct {
 	Topic   string
 	Payload []byte
-	// QoS to publish with. 0 is the default, QoS 1. See mqtt.AtMostOnce.
+	// QoS to publish with. 0 is the default, QoS 1. A negative value (mqtt.AtMostOnce) is QoS 0.
 	// A received message has the QoS it was delivered with.
 	QoS    int
 	Retain bool
@@ -85,13 +85,13 @@ Writing, downstream (`s/ds`, needed by the fake broker and by the CLI's `encode`
 
 Reading, upstream: outside of quotes a comma ends the field and LF or CRLF ends the row. A quote toggles the quoted state and is dropped; inside quotes `""` is one quote. Spaces are kept. Input that ends inside quotes is an error (`ErrUnclosedQuote`), as on the platform.
 
-Reading, downstream: a field that starts with a quote is quoted. Inside, `\"` is a quote, with one exception: if the quote is the last character of the payload, or is followed by a line break and then by three or more digits and a comma or the end of a line, it closes the field and the backslash is a literal one. `""` is one quote too. Everything else, also a single backslash, is literal. The platform does not escape a backslash, so a field that ends in a backslash and is followed by another field cannot be read safely (`"a\","b"`). The godoc says this. The same payload must never panic or loop.
+Reading, downstream: a field that starts with a quote is quoted. Inside, `\"` is a quote, with one exception: if the quote is the last character of the payload, or is followed by a line break and then by three or more digits and a comma or the end of a line, it closes the field and the backslash is a literal one. `""` is one quote too, except after a backslash when more text of the field follows (`\""b`): the platform writes no quote without a backslash, so that is a backslash and a doubled quote, as `Encode` writes it for an own template. Everything else, also a single backslash, is literal. The platform does not escape a backslash, so a field that ends in a backslash and is followed by another field cannot be read safely (`"a\","b"`). A value with a quote followed by a line break, three or more digits and a comma or another line break looks like the end of a row and cannot be read safely either. An own template with a backslash before a quote at the end of a value or before a comma is not read back. The godoc says this. The same payload must never panic or loop. Input that ends inside a quoted field is `ErrUnclosedQuote` in both directions.
 
-`s/e` rows (IDs 40, 41 and 50) have an unquoted free text with commas. They are read as `<id>,<template>,<rest of the row>`. A `50` text can have line breaks: a following line that does not start with `40,`, `41,` or `50,` belongs to the text.
+`s/e` rows (IDs 40, 41 and 50) have an unquoted free text with commas. `Encode` writes their fields without quotes, as the platform does. They are read as `<id>,<template>,<rest of the row>`. A `50` text can have line breaks: a following line that does not start with `40,`, `41,` or `50,` belongs to the text.
 
 `Parse` returns every row in order. An empty payload gives no rows and no error. With an error, the rows before it are returned too.
 
-`Parse(Encode(r...))` returns the same rows (after dropping trailing empty fields), except for the downstream backslash case above. A fuzz test holds this for both directions, with a seed corpus of the live examples:
+`Parse(Encode(r...))` returns the same rows (after dropping trailing empty fields), except for the cases above which cannot be read safely. A fuzz test holds this for both directions, with a seed corpus of the live examples:
 
 | Direction | On the wire | Value |
 |---|---|---|
@@ -132,7 +132,7 @@ func Templates() []Template                       // sorted by ID, a copy
 func LookupTemplate(idOrName string) (Template, bool) // the name ignores case
 ```
 
-The catalog is a package-level composite literal in `catalog.go`, one line per template where possible, with small unexported helpers for fields (`str`, `req`, ...) only if the compiler still lays it out without an init function of more than trivial cost. No JSON file, no embed, no parsing: the CLI imports this package and must not start slower. Benchmark `BenchmarkLookupTemplate` and a test that `Templates()` returns a copy (changing it does not change the catalog).
+The catalog is a package-level composite literal in `zz_generated_catalog.go`, written by `internal/gencatalog` from `catalog.json` (`go generate`; a test keeps them equal). A hand-written literal of about 100 entries of one shape counts as duplicated code for the SonarCloud gate, and generated files are excluded. The package itself has no JSON file, no embed and no parsing: the CLI imports this package and must not start slower. Benchmark `BenchmarkLookupTemplate` and a test that `Templates()` returns a copy (changing it does not change the catalog).
 
 Catalog. `*` required, `...` repeated, types are string unless given (n number, i integer, b boolean, d date). A repeated group is `name[a, b, c]...`.
 
@@ -162,8 +162,8 @@ Upstream:
 | 123 | getDeviceId | | 124 |
 | 125 | heartbeat | | |
 | 140 | advancedSoftwareList | software[name*, version*, type, url]... | |
-| 141 | appendSoftware | software[name*, version*, type, url]... | |
-| 142 | removeSoftware | software[name*, version*]... | |
+| 141 | appendSoftware | software*[name*, version*, type, url]... | |
+| 142 | removeSoftware | software*[name*, version*]... | |
 | 143 | supportedSoftwareTypes | softwareType... | |
 | 150 | supportedRemoteAccess | protocol... | |
 | 200 | measurement | fragment*, series*, value* n, unit, time d | |
@@ -179,10 +179,10 @@ Upstream:
 | 306 | clearAlarm | type* | |
 | 307 | clearAlarmFragments | type*, fragment*... | |
 | 400 | event | type*, text*, time d | |
-| 401 | locationEvent | latitude n, longitude n, altitude n, accuracy i, time d | |
-| 402 | locationUpdate | latitude n, longitude n, altitude n, accuracy i, time d | |
-| 407 | clearEventFragments | type*, fragment*... | |
-| 408 | parameterUpdate | text, time d, detectChanges b, parameters[path*, type*, value]... | |
+| 401 | locationEvent | latitude n, longitude n, altitude n, accuracy n, time d | |
+| 402 | locationUpdate | latitude n, longitude n, altitude n, accuracy n, time d | |
+| 407 | clearEventFragments | type*, fragment... | |
+| 408 | parameterUpdate | text, time d, detectChanges b (false), parameters*[path*, type*, value]... | |
 | 500 | getPendingOperations | | |
 | 501 | executing | fragment* | |
 | 502 | failed | fragment*, reason | |
@@ -221,13 +221,15 @@ Downstream. The first field of 510 to 532 is `device`, the external ID of the de
 | 527 | setDeviceProfile | device, entry... |
 | 528 | updateSoftware | device, software[name, version, url, action]... |
 | 529 | updateAdvancedSoftware | device, software[name, version, type, url, action]... |
-| 530 | remoteAccessConnect | device, hostname, port, connectionKey |
+| 530 | remoteAccessConnect | device, hostname, port i, connectionKey |
 | 531 | setDeviceProfileTypes | device, entry... |
 | 532 | setParameters | device, parameters[path, type, value]... |
 | 601 | platformVersion | version |
 | 603 | templates | template... |
 
 Rules for the catalog, each held by a test: IDs and names are unique (names without regard to case). No top-level field is named `id`, `template` (except in 40, 41, 50 and 603) or, for downstream templates, `topic`, `payload`, `qos`, `time`, because the CLI puts the fields next to those. No top-level field of an upstream template is named like a global flag of the CLI; the CLI has the test for that. Only the last field is repeated. A required field does not follow an optional one, except in 122, 201 and 408, where the platform has it so. The `Example` of every template is written as `Encode` writes it (the documentation quotes some values that need no quotes, and its example for 529 misses the type), passes `Check`, and `Encode(Parse(example))` gives the example again.
+
+Types and required fields follow the tables of the documentation: `accuracy` is an integer in 112 and a number in 401 and 402, and the fragment is required in 107 and 307 but not in 407. One exception: the documentation marks name and version of 140 as mandatory and does not say what a row without values does, so `Check` accepts 140 without values.
 
 527 and 531 have sections with markers (`$FW`, `$SW`, `$CONF`), so their values stay a plain list. The tenant's reply to 602 lists 130, 131 and 132, which are not documented; they are not in the catalog. 529 is documented but was not in the reply; it is in the catalog. A live test sends 602 (it changes nothing except for its own test device) and reports the differences with `t.Log`, never as a failure.
 
@@ -335,7 +337,7 @@ This is the whole surface. No getters, no `Done`, no options for keep-alive (30 
 | `mqtts://`, `mqtt://` | the given host and port, a missing part is the default of the scheme | same |
 | `wss://`, `ws://` | WebSocket, default path `/mqtt`, default port 443 or 80 | `ErrNotSupported` |
 
-`tls://` and `tcp://` are accepted as other names for `mqtts` and `mqtt`. User information, a query or a fragment in the URL is an error. The port of the client's base URL is not used, because it belongs to HTTP.
+`tls://` and `tcp://` are accepted as other names for `mqtts` and `mqtt`. User information, a query or a fragment in the URL is an error, and no error text shows the URL. The port of the client's base URL is not used, because it belongs to HTTP.
 
 The connection is opened by one internal function from the settings that `client.WebsocketDialer()` returns: TLS config (own CA, `InsecureSkipVerify`), proxy function and dial function. This way MQTT follows `--insecure`, custom certificates and proxies without a new export of `api`. A proxy is used through HTTP CONNECT or SOCKS5. The proxy function gets `https://<host>:<port>`, so `HTTPS_PROXY` and `NO_PROXY` apply. The TLS config is cloned, `ServerName` is set to the host, and `Certificates` holds the client certificate if there is one. A WebSocket uses the subprotocol `mqtt` and sends no Authorization header.
 
@@ -356,7 +358,7 @@ The common name of the certificate is not checked before connecting. It is used 
 
 **Connect** tries once and never retries by itself. Any reason code except 0 is a failure, also codes below 0x80 (Core answers an MQTT 5 connect with 0x01, which paho.golang would accept). Without a deadline in the context, dialing and login together have 30 s. The Service on port 2883 may not answer at all, so this limit is needed.
 
-**Publish** is safe for concurrent use and returns after the acknowledgement (QoS 1 or 2) or after writing (QoS 0). PUBACK reason 0x10 (nobody is subscribed) is success: the Service sends it for SmartREST too. A message is never sent a second time by the SDK. When the connection is lost while a publish waits, it returns `ErrConnectionLost` and the hint says that the message may have arrived. While the connection is being restored, Publish fails at once with `ErrConnectionLost` and the hint says that nothing was sent. Without a deadline it waits at most 30 s for the acknowledgement.
+**Publish** is safe for concurrent use and returns after the acknowledgement (QoS 1 or 2) or after writing (QoS 0). PUBACK reason 0x10 (nobody is subscribed) is success: the Service sends it for SmartREST too. A message is never sent a second time by the SDK. When the connection is lost while a publish waits, it returns `ErrConnectionLost` and the hint says that the message may have arrived. While the connection is being restored, Publish fails at once with `ErrConnectionLost` and the hint says that nothing was sent. Without a deadline it waits at most 30 s for the acknowledgement. A context that ended before the call sends nothing. The end of the context ends a waiting Publish also while the network does not take the bytes: neither library watches the context then, so each request runs in its own goroutine, and the write timeout of Core is 10 s.
 
 Checked before sending, `ErrNotSupported` or an ordinary error:
 
@@ -372,7 +374,7 @@ Topics that Core knows have the first level `s`, `t`, `q`, `c`, `error`, `event`
 
 **Subscribe** asks for QoS 1, waits for the acknowledgement (at most 30 s) and returns the stream. It never returns nil. When it fails, the stream has the error in `Err()` at once, and `Items` yields it once. This needs the new field `stream.Config.Err error`: a stream that starts with an error. No topic, or an invalid filter, is an error. If one of several topics is refused, the stream fails and the granted ones are given up. A stream that closes, or whose context ends, leaves its topics; the last stream of a topic sends UNSUBSCRIBE. A second stream for a topic that is already subscribed does not send SUBSCRIBE again, so it does not cause the platform to send pending operations again. The godoc says that the second one sees only what arrives from then on.
 
-The connection reads messages in one goroutine and gives each message to every stream with a matching filter, in the order of arrival. Each stream has a buffer of 1024 messages. A full buffer ends that stream with `ErrSlowConsumer`; the others and the connection go on. The stream is registered before SUBSCRIBE is sent, so a message that arrives with the acknowledgement is not lost. SUBSCRIBE and UNSUBSCRIBE of one connection run one after the other.
+The connection reads messages in one goroutine and gives each message to every stream with a matching filter, in the order of arrival. Each stream has a buffer of 1024 messages. A full buffer ends that stream with `ErrSlowConsumer`; the others and the connection go on. The stream is registered before SUBSCRIBE is sent, so a message that arrives with the acknowledgement is not lost. SUBSCRIBE and UNSUBSCRIBE of one connection run one after the other, and waiting for the turn ends with the context too. After a canceled SUBSCRIBE the topics are unsubscribed, because the broker may still have granted them and would send operations to nobody.
 
 **Close** sends DISCONNECT, waits at most 2 s, ends every stream without an error, ends a waiting Publish with `ErrClosed`, and returns nil on the second call. No goroutine is left (tested with goleak or the existing goroutine check). The end of the context of `Connect` does not close the connection; the godoc says to call Close.
 
@@ -441,7 +443,7 @@ Library logs can hold a CONNECT packet. A test greps the log output of a login f
 
 ### D13. The fake broker
 
-`internal/pkg/fakeserver` starts it with `fs.StartMQTT()` (in-process: on first use of `fs.MQTTCoreURL()`, `fs.MQTTServiceURL()`; the binary: always) on loopback ports chosen by the system. `mochi-mqtt/server/v2` runs twice, once per endpoint, with one hook type each. No broker state is shared between the endpoints, so one client ID can be connected to both, as on the platform.
+`internal/pkg/fakeserver` starts it with `fs.StartMQTT()` (in-process: on first use of `fs.MQTTCoreURL()`, `fs.MQTTServiceURL()`; the binary: always) on loopback ports chosen by the system. The broker is a small one of the fake server itself, which reads and writes packets with the codecs of paho.mqtt.golang (3.1 and 3.1.1) and paho.golang (5). The design named `mochi-mqtt/server/v2`, but it cannot answer an MQTT 5 CONNECT with 0x01, keys clients by client ID only, so it cannot keep two connections of one ID, and takes a session over at once with another reason code. No state is shared between the endpoints, so one client ID can be connected to both, as on the platform.
 
 Listeners: Core on TCP (TLS when the fake server uses TLS), Core as a WebSocket at `/mqtt` of the HTTP address, and the Service on TCP or TLS. With TLS, a client certificate is requested and checked against the CA of the fake tenant.
 
@@ -501,7 +503,7 @@ A test file with the tag of the live suite, using the CI tenant, creates its own
 - [An orderly close ends the connection although it was only a restart of the platform] → the error says it, and the docs show the loop. A silent fight between two clients is worse.
 - [Two MQTT libraries] → only in programs that import `mqtt`. When Core supports MQTT 5, `core.go` can go without a change of the API.
 - [The catalog gets old] → the live test logs differences to 602, unknown templates still work with `Row`.
-- [mochi-mqtt brings its storage modules into go.mod] → they are in go.sum as indirect modules but are not compiled. If `go mod tidy` adds more than 15 indirect lines, note the number in the PR.
+- [The own fake broker has less of MQTT than a real broker] → it has only what the two client libraries send. The live tests check the platform.
 - [`t12345` literals] → replace them with one accessor in a separate commit, so the review is easy.
 
 ## Migration Plan
