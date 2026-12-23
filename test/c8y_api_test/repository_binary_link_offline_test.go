@@ -94,6 +94,11 @@ func uploadCalls(t *testing.T, client *api.Client) map[string]func(ctx context.C
 			require.NoError(t, created.Err)
 			return outcome(repo.Configuration.Upsert(ctx, created.Data.ID(), configuration.CreateOptions{Name: "c3", ConfigurationType: "x", File: core.UploadFileOptions{FilePath: path}}))
 		},
+		"configuration upsert reader": func(ctx context.Context) linkOutcome {
+			created := repo.Configuration.Create(ctx, configuration.CreateOptions{Name: "c4", ConfigurationType: "x", URL: "https://example.com/c"})
+			require.NoError(t, created.Err)
+			return outcome(repo.Configuration.Upsert(ctx, created.Data.ID(), configuration.CreateOptions{Name: "c4", ConfigurationType: "x", File: file()}))
+		},
 		"firmware": func(ctx context.Context) linkOutcome {
 			return outcome(repo.Firmware.Items.Create(ctx, firmwareitems.CreateOptions{Name: "f1", File: file()}))
 		},
@@ -106,7 +111,7 @@ func uploadCalls(t *testing.T, client *api.Client) map[string]func(ctx context.C
 var uploadCallNames = []string{
 	"software version", "firmware version", "firmware patch",
 	"software version upsert", "firmware version upsert", "firmware patch upsert",
-	"configuration", "configuration body", "configuration upsert", "firmware", "firmware upsert",
+	"configuration", "configuration body", "configuration upsert", "configuration upsert reader", "firmware", "firmware upsert",
 }
 
 // linkTransport records the requests which link an existing object as a child
