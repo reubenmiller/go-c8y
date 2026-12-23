@@ -14,7 +14,7 @@ Rules for both groups: read docs/API_DESIGN.md and the design of this change fir
 
 - [x] 2.1 `stream.Config.Err` with godoc and tests: `Err()` at once, `Items` and `Documents` yield it once, `Close` still runs the cleanup.
 - [x] 2.2 Options, `Endpoint`, address rules (D6) and login (D7), without a network: table tests for URLs, defaults, username completion, token only, redacted text forms.
-- [x] 2.3 The connection logic above the internal interface (D8, D9, D12) with a fake transport: concurrent publish, reference counting, buffers, slow consumer, reconnect table of D9, state order, close during connect and reconnect, no goroutine left.
+- [x] 2.3 The connection logic above the internal interface (D8, D9, D12) tested against the fake broker (done so, not with a fake transport) and as a table for the losses of D9: concurrent publish, reference counting, buffers, slow consumer, reconnect, close during reconnect, cancelled connect, no goroutine left.
 - [x] 2.4 `core.go` with paho.mqtt.golang and `service.go` with paho.golang (D12). TLS, own CA, client certificate, proxy (CONNECT and SOCKS5) and WebSocket.
 - [x] 2.5 Errors and hints (D10), dry run (D11). A test that no secret is in logs or errors.
 - [x] 2.6 Package doc: a complete program for each endpoint, the duplicate client ID, the loop for long-running programs, what a token cannot do. Compiled snippets for README and docs.

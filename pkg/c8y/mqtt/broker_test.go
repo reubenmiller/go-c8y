@@ -6,12 +6,15 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509/pkix"
+	"encoding/binary"
 	"encoding/pem"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -221,6 +224,7 @@ func TestErrorRows(t *testing.T) {
 		{"999,a", "s/e", "40,999,No static template for this message id"},
 		{"100", "s/e", "41,100,Device already existing"},
 		{"101", "s/e", "41,101,requires '1' value: childId"},
+		{"200,a", "s/e", "41,200,requires '3' values: fragment, series, value"},
 		{"211,warm", "s/e", "41,211,value is not a number"},
 		{`400,a,"b`, "s/e", "50,,Error of type: SuperCsvException with message: unexpected end of file while reading quoted column beginning on line 1 and ending on line 1"},
 		{"506,12345678", "s/e", "50,506,Error of type: DeviceControlServiceException with message: Finding device data from database failed"},
@@ -770,4 +774,90 @@ func TestControlEndpoints(t *testing.T) {
 	for _, bad := range []string{"drop", "drop?endpoint=core&mode=x", "refuse?endpoint=core", "keepOlder?count=x"} {
 		assert.Equal(t, http.StatusBadRequest, do(http.MethodPost, bad), bad)
 	}
+}
+
+// socksProxy is a SOCKS5 proxy without a login for one address form.
+func socksProxy(t *testing.T, tunnels chan<- string) *url.URL {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = l.Close() })
+	serve := func(conn net.Conn) {
+		defer conn.Close()
+		header := make([]byte, 2)
+		if _, err := io.ReadFull(conn, header); err != nil {
+			return
+		}
+		if _, err := io.CopyN(io.Discard, conn, int64(header[1])); err != nil {
+			return
+		}
+		_, _ = conn.Write([]byte{5, 0})
+		// version, CONNECT, reserved, IPv4, address and port
+		request := make([]byte, 10)
+		if _, err := io.ReadFull(conn, request); err != nil || request[3] != 1 {
+			return
+		}
+		address := net.JoinHostPort(net.IP(request[4:8]).String(), strconv.Itoa(int(binary.BigEndian.Uint16(request[8:]))))
+		target, err := net.Dial("tcp", address)
+		if err != nil {
+			return
+		}
+		defer target.Close()
+		tunnels <- address
+		_, _ = conn.Write([]byte{5, 0, 0, 1, 0, 0, 0, 0, 0, 0})
+		go func() { _, _ = io.Copy(target, conn) }()
+		_, _ = io.Copy(conn, target)
+	}
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go serve(conn)
+		}
+	}()
+	return &url.URL{Scheme: "socks5", Host: l.Addr().String()}
+}
+
+func TestSOCKSProxy(t *testing.T) {
+	fs, _ := newFake(t)
+	tunnels := make(chan string, 4)
+	proxy := socksProxy(t, tunnels)
+	client := newClient(t, fs.URL(), func(o *api.ClientOptions) {
+		o.Transport = &http.Transport{Proxy: http.ProxyURL(proxy)}
+	})
+	conn := connect(t, fs, client, mqtt.Core, "dev25")
+	publish(t, conn, "s/us", "100")
+	assert.Equal(t, strings.TrimPrefix(fs.MQTTCoreURL(), "mqtt://"), <-tunnels)
+}
+
+// Close and a cancelled Connect leave no goroutine of the connection.
+func TestNoGoroutineLeft(t *testing.T) {
+	fs, client := newFake(t)
+	fs.MQTTCoreURL()
+	// goroutines of the two MQTT libraries and of this package
+	running := func() int {
+		buf := make([]byte, 1<<20)
+		n := 0
+		for _, stack := range strings.Split(string(buf[:runtime.Stack(buf, true)]), "\n\n") {
+			if strings.Contains(stack, "eclipse/paho") || strings.Contains(stack, "pkg/c8y/mqtt.(") {
+				n++
+			}
+		}
+		return n
+	}
+	for _, endpoint := range []mqtt.Endpoint{mqtt.Core, mqtt.Service} {
+		conn := connect(t, fs, client, endpoint, "dev26")
+		publish(t, conn, "s/us", "100")
+		stream := conn.Subscribe(context.Background(), "s/ds")
+		require.NoError(t, stream.Err())
+		require.NoError(t, conn.Close())
+
+		cancelled, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, err := mqtt.Connect(cancelled, client, mqtt.Options{Endpoint: endpoint, ClientID: "dev26", URL: brokerURL(fs, endpoint)})
+		require.Error(t, err)
+	}
+	assert.Eventually(t, func() bool { return running() == 0 }, 10*time.Second, 50*time.Millisecond)
 }
