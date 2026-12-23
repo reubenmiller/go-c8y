@@ -2,13 +2,13 @@ Rules for both groups: read docs/API_DESIGN.md and the design of this change fir
 
 ## 1. SDK-A: smartrest (branch feat/v2-smartrest)
 
-- [ ] 1.1 `pkg/c8y/mqttmsg`: `Message` with `MarshalJSON` (D1), package doc, tests for text, binary payload and time.
-- [ ] 1.2 `pkg/c8y/smartrest`: `Record`, `Row`, `Encode`, `Parse`, `Message`, `Topic`, the topic constants and `ErrUnclosedQuote` (D2). Table tests with the live examples of D2, `FuzzRoundTripUpstream`, `FuzzRoundTripDownstream`, `FuzzParse`.
-- [ ] 1.3 The catalog with `Templates`, `LookupTemplate`, `Field`, `Template` (D3) and the tests for the catalog rules: unique names and IDs, reserved field names, only the last field repeated, valid examples, copy on return.
-- [ ] 1.4 `Record.Check`, `Record.Field`, `Record.String`, `Record.MarshalJSON` and `ErrUnknownTemplate` (D3).
-- [ ] 1.5 The 13 functions for common messages (D4), with one table test for their rows.
-- [ ] 1.6 A test that the package does not import paho or `pkg/c8y/api` (except `api/types`), and that `pkg/c8y/api` imports neither new package.
-- [ ] 1.7 Package doc with the two quoting rules and the backslash limit, a runnable example (`ExampleMessage`, `ExampleParse`), README import table, CHANGELOG, words for cspell.json.
+- [x] 1.1 `pkg/c8y/mqttmsg`: `Message` with `MarshalJSON` (D1), package doc, tests for text, binary payload and time.
+- [x] 1.2 `pkg/c8y/smartrest`: `Record`, `Row`, `Encode`, `Parse`, `Message`, `Topic`, the topic constants and `ErrUnclosedQuote` (D2). Table tests with the live examples of D2, `FuzzRoundTripUpstream`, `FuzzRoundTripDownstream`, `FuzzParse`.
+- [x] 1.3 The catalog with `Templates`, `LookupTemplate`, `Field`, `Template` (D3) and the tests for the catalog rules: unique names and IDs, reserved field names, only the last field repeated, valid examples, copy on return.
+- [x] 1.4 `Record.Check`, `Record.Field`, `Record.String`, `Record.MarshalJSON` and `ErrUnknownTemplate` (D3).
+- [x] 1.5 The 13 functions for common messages (D4), with one table test for their rows.
+- [x] 1.6 A test that the package does not import paho or `pkg/c8y/api` (except `api/types`), and that `pkg/c8y/api` imports neither new package.
+- [x] 1.7 Package doc with the two quoting rules and the backslash limit, a runnable example (`ExampleMessage`, `ExampleParse`), README import table, CHANGELOG, words for cspell.json.
 
 ## 2. SDK-B: mqtt (branch feat/v2-mqtt, after SDK-A is merged)
 

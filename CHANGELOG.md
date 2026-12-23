@@ -4,6 +4,13 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### SmartREST (add-mqtt-and-smartrest, SDK-A)
+
+Everything is new. No existing API, default or behavior changes, and the module has no new dependency. It is the first part of the change `openspec/changes/add-mqtt-and-smartrest`; the MQTT connection (`pkg/c8y/mqtt`) follows.
+
+* **New:** package `pkg/c8y/smartrest`: SmartREST rows (`Record`, `Row`, `Encode`, `Parse`), the two quoting rules (normal CSV from a device, `\"` from the platform), `Message`, `Topic`, 13 functions for common messages, `Record.Check` and `Record.MarshalJSON`, and a catalog of the static templates (`Templates`, `LookupTemplate`). It does not use the network.
+* **New:** package `pkg/c8y/mqttmsg`: `Message`, the MQTT message which `smartrest.Message` returns and the MQTT connection will publish.
+
 ### Docs before v2.0.0 (round 11)
 
 PR 11b of the change `openspec/changes/versions-without-patches-and-docs` (round 11). Docs, doc comments and tests only: no exported API, default or behavior changes, so there is no migration table. The platform facts come from the round 11 live probe (go-c8y PR 336, run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792)) and the live check L1 of round 10 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952)); the PR body lists each statement with its source.

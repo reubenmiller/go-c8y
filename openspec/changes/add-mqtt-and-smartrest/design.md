@@ -27,7 +27,7 @@ package mqttmsg
 type Message struct {
 	Topic   string
 	Payload []byte
-	// QoS to publish with. 0 is the default, QoS 1. See mqtt.AtMostOnce.
+	// QoS to publish with. 0 is the default, QoS 1. A negative value (mqtt.AtMostOnce) is QoS 0.
 	// A received message has the QoS it was delivered with.
 	QoS    int
 	Retain bool
@@ -85,13 +85,13 @@ Writing, downstream (`s/ds`, needed by the fake broker and by the CLI's `encode`
 
 Reading, upstream: outside of quotes a comma ends the field and LF or CRLF ends the row. A quote toggles the quoted state and is dropped; inside quotes `""` is one quote. Spaces are kept. Input that ends inside quotes is an error (`ErrUnclosedQuote`), as on the platform.
 
-Reading, downstream: a field that starts with a quote is quoted. Inside, `\"` is a quote, with one exception: if the quote is the last character of the payload, or is followed by a line break and then by three or more digits and a comma or the end of a line, it closes the field and the backslash is a literal one. `""` is one quote too. Everything else, also a single backslash, is literal. The platform does not escape a backslash, so a field that ends in a backslash and is followed by another field cannot be read safely (`"a\","b"`). The godoc says this. The same payload must never panic or loop.
+Reading, downstream: a field that starts with a quote is quoted. Inside, `\"` is a quote, with one exception: if the quote is the last character of the payload, or is followed by a line break and then by three or more digits and a comma or the end of a line, it closes the field and the backslash is a literal one. `""` is one quote too, except after a backslash when more text of the field follows (`\""b`): the platform writes no quote without a backslash, so that is a backslash and a doubled quote, as `Encode` writes it for an own template. Everything else, also a single backslash, is literal. The platform does not escape a backslash, so a field that ends in a backslash and is followed by another field cannot be read safely (`"a\","b"`). A value with a quote followed by a line break, three or more digits and a comma or another line break looks like the end of a row and cannot be read safely either. An own template with a backslash before a quote at the end of a value or before a comma is not read back. The godoc says this. The same payload must never panic or loop. Input that ends inside a quoted field is `ErrUnclosedQuote` in both directions.
 
-`s/e` rows (IDs 40, 41 and 50) have an unquoted free text with commas. They are read as `<id>,<template>,<rest of the row>`. A `50` text can have line breaks: a following line that does not start with `40,`, `41,` or `50,` belongs to the text.
+`s/e` rows (IDs 40, 41 and 50) have an unquoted free text with commas. `Encode` writes their fields without quotes, as the platform does. They are read as `<id>,<template>,<rest of the row>`. A `50` text can have line breaks: a following line that does not start with `40,`, `41,` or `50,` belongs to the text.
 
 `Parse` returns every row in order. An empty payload gives no rows and no error. With an error, the rows before it are returned too.
 
-`Parse(Encode(r...))` returns the same rows (after dropping trailing empty fields), except for the downstream backslash case above. A fuzz test holds this for both directions, with a seed corpus of the live examples:
+`Parse(Encode(r...))` returns the same rows (after dropping trailing empty fields), except for the cases above which cannot be read safely. A fuzz test holds this for both directions, with a seed corpus of the live examples:
 
 | Direction | On the wire | Value |
 |---|---|---|
