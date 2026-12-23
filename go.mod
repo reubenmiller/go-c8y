@@ -3,6 +3,8 @@ module github.com/reubenmiller/go-c8y/v2
 require (
 	github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de
 	github.com/destel/rill v0.9.0
+	github.com/eclipse/paho.golang v0.24.0
+	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/go-jsonnet v0.22.0
 	github.com/google/go-querystring v1.2.0
