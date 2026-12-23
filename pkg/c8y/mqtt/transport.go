@@ -77,6 +77,7 @@ type libraryLog struct {
 	secret string
 }
 
+// Enabled implements the method of the interface.
 func (h libraryLog) Enabled(ctx context.Context, _ slog.Level) bool {
 	return h.log.Enabled(ctx, slog.LevelDebug)
 }
@@ -88,6 +89,7 @@ func (h libraryLog) redact(s string) string {
 	return strings.ReplaceAll(s, h.secret, "[REDACTED]")
 }
 
+// Handle implements the method of the interface.
 func (h libraryLog) Handle(ctx context.Context, r slog.Record) error {
 	attrs := []any{}
 	r.Attrs(func(a slog.Attr) bool {
@@ -98,14 +100,18 @@ func (h libraryLog) Handle(ctx context.Context, r slog.Record) error {
 	return nil
 }
 
+// WithAttrs implements the method of the interface.
 func (h libraryLog) WithAttrs([]slog.Attr) slog.Handler { return h }
-func (h libraryLog) WithGroup(string) slog.Handler      { return h }
+
+// WithGroup implements the method of the interface.
+func (h libraryLog) WithGroup(string) slog.Handler { return h }
 
 // Println and Printf make libraryLog the logger of paho.golang.
 func (h libraryLog) Println(v ...any) {
 	h.log.Debug("mqtt library: " + h.redact(strings.TrimSpace(fmt.Sprintln(v...))))
 }
 
+// Printf implements the method of the interface.
 func (h libraryLog) Printf(format string, v ...any) {
 	h.log.Debug("mqtt library: " + h.redact(strings.TrimSpace(fmt.Sprintf(format, v...))))
 }

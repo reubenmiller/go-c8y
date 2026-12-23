@@ -128,6 +128,9 @@ func dial(ctx context.Context, settings *websocket.Dialer, a address, cert *tls.
 		d.TLSClientConfig = cfg
 		d.Subprotocols = []string{"mqtt"}
 		ws, resp, err := d.DialContext(ctx, a.String(), nil)
+		if resp != nil && resp.Body != nil {
+			defer func() { _ = resp.Body.Close() }()
+		}
 		if err != nil {
 			if resp != nil {
 				return nil, fmt.Errorf("websocket refused with status %s: %w", resp.Status, err)
@@ -175,6 +178,7 @@ func (f dialFunc) Dial(network, addr string) (net.Conn, error) {
 	return f(context.Background(), network, addr)
 }
 
+// DialContext implements the method of the interface.
 func (f dialFunc) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	return f(ctx, network, addr)
 }
@@ -255,6 +259,7 @@ type wsConn struct {
 	reader  io.Reader
 }
 
+// Read implements the method of the interface.
 func (c *wsConn) Read(p []byte) (int, error) {
 	c.readMu.Lock()
 	defer c.readMu.Unlock()
@@ -278,6 +283,7 @@ func (c *wsConn) Read(p []byte) (int, error) {
 	}
 }
 
+// Write implements the method of the interface.
 func (c *wsConn) Write(p []byte) (int, error) {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
@@ -287,10 +293,16 @@ func (c *wsConn) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (c *wsConn) Close() error         { return c.ws.Close() }
-func (c *wsConn) LocalAddr() net.Addr  { return c.ws.LocalAddr() }
+// Close implements the method of the interface.
+func (c *wsConn) Close() error { return c.ws.Close() }
+
+// LocalAddr implements the method of the interface.
+func (c *wsConn) LocalAddr() net.Addr { return c.ws.LocalAddr() }
+
+// RemoteAddr implements the method of the interface.
 func (c *wsConn) RemoteAddr() net.Addr { return c.ws.RemoteAddr() }
 
+// SetDeadline implements the method of the interface.
 func (c *wsConn) SetDeadline(t time.Time) error {
 	if err := c.ws.SetReadDeadline(t); err != nil {
 		return err
@@ -298,5 +310,8 @@ func (c *wsConn) SetDeadline(t time.Time) error {
 	return c.ws.SetWriteDeadline(t)
 }
 
-func (c *wsConn) SetReadDeadline(t time.Time) error  { return c.ws.SetReadDeadline(t) }
+// SetReadDeadline implements the method of the interface.
+func (c *wsConn) SetReadDeadline(t time.Time) error { return c.ws.SetReadDeadline(t) }
+
+// SetWriteDeadline implements the method of the interface.
 func (c *wsConn) SetWriteDeadline(t time.Time) error { return c.ws.SetWriteDeadline(t) }

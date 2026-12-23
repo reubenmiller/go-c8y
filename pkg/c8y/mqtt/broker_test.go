@@ -405,6 +405,24 @@ func (s *states) has(state stream.State) bool {
 	return false
 }
 
+func (s *states) count(state stream.State) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, v := range s.list {
+		if v == state {
+			n++
+		}
+	}
+	return n
+}
+
+// restored waits until the connection is back after a loss.
+func (s *states) restored(t *testing.T) {
+	t.Helper()
+	require.Eventually(t, func() bool { return s.count(stream.StateConnected) == 2 }, 15*time.Second, 10*time.Millisecond)
+}
+
 func TestSecondClientWithTheSameID(t *testing.T) {
 	for _, endpoint := range []mqtt.Endpoint{mqtt.Core, mqtt.Service} {
 		t.Run(endpoint.String(), func(t *testing.T) {
@@ -448,10 +466,8 @@ func TestReconnect(t *testing.T) {
 			replies := subscribe(t, conn, "s/ds")
 
 			assert.Equal(t, 1, fs.MQTT.Drop(endpoint.String(), "dev11", "reset"))
-			require.Eventually(t, func() bool {
-				c := fs.MQTT.Connections()
-				return fs.MQTT.Connects() == 2 && len(c) == 1 && len(c[0].Topics) == 1
-			}, 15*time.Second, 10*time.Millisecond)
+			seen.restored(t)
+			assert.Equal(t, 2, fs.MQTT.Connects())
 			publish(t, conn, "s/us", "600")
 			assert.Equal(t, "s/ds", replies.next(t).Topic)
 			assert.True(t, seen.has(stream.StateReconnecting))
@@ -723,13 +739,11 @@ func TestReconnectRefused(t *testing.T) {
 // The second loss right after a reconnect is final: it may be a fight.
 func TestLossRightAfterReconnect(t *testing.T) {
 	fs, client := newFake(t)
-	conn := connect(t, fs, client, mqtt.Core, "dev23")
+	var seen states
+	conn := connect(t, fs, client, mqtt.Core, "dev23", func(o *mqtt.Options) { o.OnStateChange = seen.add })
 	replies := subscribe(t, conn, "s/e")
 	fs.MQTT.Drop("core", "dev23", "reset")
-	require.Eventually(t, func() bool {
-		c := fs.MQTT.Connections()
-		return fs.MQTT.Connects() == 2 && len(c) == 1 && len(c[0].Topics) == 1
-	}, 15*time.Second, 10*time.Millisecond)
+	seen.restored(t)
 	publish(t, conn, "s/us", "999")
 	replies.next(t)
 	fs.MQTT.Drop("core", "dev23", "reset")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/pem"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -41,6 +42,15 @@ func liveMQTTDevice(t *testing.T, client *api.Client, deviceID string) {
 		client.Devices.Registration.Delete(ctx, deviceID, registration.DeleteOptions{})
 		result := client.Users.Delete(ctx, users.ByDeviceUser(deviceID), users.DeleteOptions{Tenant: client.Auth().Tenant}).IgnoreNotFound()
 		assert.NoError(t, result.Err)
+		left := client.Identity.Get(ctx, "c8y_Serial", deviceID, identity.GetOptions{})
+		assert.Error(t, left.Err, "the device is left behind")
+		outcome := "passed"
+		if t.Skipped() {
+			outcome = "skipped"
+		} else if t.Failed() {
+			outcome = "failed"
+		}
+		testcore.StepSummary(t, fmt.Sprintf("- %s: %s, device removed: %v\n", t.Name(), outcome, left.Err != nil))
 	})
 }
 
@@ -209,6 +219,7 @@ func TestLive_MQTTService(t *testing.T) {
 	require.NoError(t, err)
 	enrolled := client.Devices.Enroll(ctx, deviceID, devices.EnrollOptions{CSR: csr, Register: true, Timeout: time.Minute})
 	if enrolled.Err != nil {
+		testcore.StepSummary(t, fmt.Sprintf("- %s: no device certificate: %v\n", t.Name(), enrolled.Err))
 		t.Skipf("no device certificate (certificate authority not available?): %v", enrolled.Err)
 	}
 	pair, err := tls.X509KeyPair(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: enrolled.Data.Raw}), keyPEM)
@@ -216,6 +227,7 @@ func TestLive_MQTTService(t *testing.T) {
 
 	conn, err := mqtt.Connect(ctx, client, mqtt.Options{Endpoint: mqtt.Service, ClientID: deviceID, Auth: mqtt.Certificate(pair)})
 	if err != nil {
+		testcore.StepSummary(t, fmt.Sprintf("- %s: the MQTT Service is not available: %v\n", t.Name(), err))
 		t.Skipf("the MQTT Service is not available: %v", err)
 	}
 	defer conn.Close()
@@ -231,6 +243,7 @@ func TestLive_MQTTService(t *testing.T) {
 	case message := <-messages:
 		assert.Contains(t, string(message.Payload), "40,999,")
 	case <-time.After(30 * time.Second):
+		testcore.StepSummary(t, fmt.Sprintf("- %s: no answer on s/e\n", t.Name()))
 		t.Log("no answer on s/e: SmartREST on the MQTT Service is not enabled")
 	}
 }
