@@ -36,3 +36,21 @@ func SplitTypedName(value string) (name, typ string, ok bool) {
 	typ, name, ok = strings.Cut(value, ":")
 	return name, Unescape(typ), ok
 }
+
+// Join returns the reference of the parts, each escaped.
+func Join(parts ...string) string {
+	escaped := make([]string, len(parts))
+	for i, part := range parts {
+		escaped[i] = Escape(part)
+	}
+	return strings.Join(escaped, ":")
+}
+
+// Split returns the parts of a reference which Join built.
+func Split(ref string) []string {
+	parts := strings.Split(ref, ":")
+	for i := range parts {
+		parts[i] = Unescape(parts[i])
+	}
+	return parts
+}

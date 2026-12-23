@@ -21,6 +21,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/sjson"
 )
@@ -253,6 +254,56 @@ func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID 
 	return mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
 }
 
+// UploadBinary uploads the file of a version unless url is given or there is no
+// file. It returns the url of the binary and, for an uploaded file, the id of
+// the binary (empty in a dry run, as there is no binary then).
+func UploadBinary(ctx context.Context, bins *binaries.Service, url string, file core.UploadFileOptions) (string, string, error) {
+	// An empty UploadFileOptions would be sent as a multipart upload of an
+	// empty file, which panics the HTTP client under --dry and creates a bogus
+	// binary against a real tenant.
+	if url != "" || file.IsZero() {
+		return url, "", nil
+	}
+	res := bins.Create(ctx, binaries.CreateOptions(file))
+	if res.Err != nil {
+		return "", "", fmt.Errorf("failed to upload binary: %w", res.Err)
+	}
+	id := res.Data.ID()
+	if ctxhelpers.IsDryRun(ctx) {
+		id = ""
+	}
+	return res.Data.Self(), id, nil
+}
+
+// LinkCreated links the uploaded binary to the item which created holds. A
+// failed create is returned as it is, and a failed link fails the result (see
+// WithLink).
+func LinkCreated[T interface{ ID() string }](ctx context.Context, mo *managedobjects.Service, created op.Result[T], binaryID string) op.Result[T] {
+	if created.Err != nil {
+		return created
+	}
+	return WithLink(created, LinkBinary(ctx, mo, created.Data.ID(), binaryID))
+}
+
+// FromManagedObject returns the result of CreateWithBinary as the result of an
+// item. A failed link keeps the data of the created object.
+func FromManagedObject[T any](r op.Result[jsonmodels.ManagedObject], newT func([]byte) T) op.Result[T] {
+	if r.Err != nil && len(r.Data.Bytes()) == 0 {
+		return op.Failed[T](r.Err, r.Retryable)
+	}
+	out := op.Result[T]{
+		Data:       newT(r.Data.Bytes()),
+		Status:     r.Status,
+		HTTPStatus: r.HTTPStatus,
+		Meta:       r.Meta,
+		DryRun:     r.DryRun,
+		Request:    r.Request,
+	}
+	// not op.Failed: the data of the item is kept
+	out.Err = r.Err
+	return out
+}
+
 // WithLink returns the result of the write of an item after the link of its
 // binary: a failed link fails it. The data of the written item is kept. It is
 // not retryable, as a resend would write the item again.
@@ -427,10 +478,7 @@ func CreateFromBody[T interface{ ID() string }](
 			return op.Failed[T](err, false)
 		}
 		res := httpcore.Execute(execCtx, w.Request(body), newT)
-		if res.Err != nil {
-			return res
-		}
-		return WithLink(res, LinkBinary(execCtx, w.MO, res.Data.ID(), binaryID))
+		return LinkCreated(execCtx, w.MO, res, binaryID)
 	}), "operation", "create"))
 }
 

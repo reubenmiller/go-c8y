@@ -74,7 +74,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 			)
 		}
 
-		url, binaryID, err := s.uploadBinaryIfNeeded(execCtx, opt.URL, opt.File)
+		url, binaryID, err := repoitem.UploadBinary(execCtx, s.binaries, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
@@ -92,10 +92,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 		}
 
 		res := httpcore.Execute(execCtx, s.createB(resolvedID, patchBody), jsonmodels.NewFirmwarePatch)
-		if res.Err != nil {
-			return res
-		}
-		return repoitem.WithLink(res, repoitem.LinkBinary(execCtx, s.managedObjects, res.Data.ID(), binaryID))
+		return repoitem.LinkCreated(execCtx, s.managedObjects, res, binaryID)
 	}), "operation", "create"))
 }
 
@@ -268,17 +265,17 @@ func ByID(id string) string {
 
 // ByVersion constructs a version-based reference using firmware ID
 func ByVersion(version, firmwareID string) string {
-	return "version:" + refpart.Escape(version) + ":firmware:" + refpart.Escape(firmwareID)
+	return refpart.Join("version", version, "firmware", firmwareID)
 }
 
 // ByVersionAndName constructs a version-based reference using firmware name
 func ByVersionAndName(version, firmwareName string) string {
-	return "version:" + refpart.Escape(version) + ":name:" + refpart.Escape(firmwareName)
+	return refpart.Join("version", version, "name", firmwareName)
 }
 
 // ByVersionAndDependency constructs a version with dependency reference
 func ByVersionAndDependency(version, dependency, firmwareID string) string {
-	return "version:" + refpart.Escape(version) + ":dependency:" + refpart.Escape(dependency) + ":firmware:" + refpart.Escape(firmwareID)
+	return refpart.Join("version", version, "dependency", dependency, "firmware", firmwareID)
 }
 
 // ResolveID resolves a firmware patch identifier to an ID
@@ -302,13 +299,10 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		return identifier, nil
 	}
 
-	parts := strings.Split(identifier, ":")
+	// the values of the By* functions are escaped
+	parts := refpart.Split(identifier)
 	if len(parts) < 2 {
 		return "", fmt.Errorf("invalid identifier format: %s", identifier)
-	}
-	// the values of the By* functions are escaped
-	for i := range parts {
-		parts[i] = refpart.Unescape(parts[i])
 	}
 
 	resolverType := parts[0]
@@ -521,7 +515,7 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions
 // updater updates an existing firmware patch to the desired state of opt.
 func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
-		url, binaryID, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
+		url, binaryID, err := repoitem.UploadBinary(ctx, s.binaries, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
@@ -551,30 +545,6 @@ func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Resul
 		}
 		return repoitem.WithLink(updateResult, link)
 	}
-}
-
-func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt core.UploadFileOptions) (string, string, error) {
-	if binaryUrl != "" {
-		return binaryUrl, "", nil
-	}
-
-	// No URL and no file: nothing to upload (URL-less patch). An empty
-	// UploadFileOptions would otherwise be sent as an empty-file multipart upload,
-	// which panics the HTTP client under --dry and creates a bogus binary.
-	if opt.IsZero() {
-		return "", "", nil
-	}
-
-	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.Err != nil {
-		return "", "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
-	}
-
-	id := binaryResult.Data.ID()
-	if ctxhelpers.IsDryRun(ctx) {
-		id = ""
-	}
-	return binaryResult.Data.Self(), id, nil
 }
 
 func (s *Service) createB(firmwareID string, body any) *httpcore.TryRequest {

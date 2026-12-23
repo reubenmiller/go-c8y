@@ -198,24 +198,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			ReportChildAdditionError: true,
 		})
 
-		// a failed link has the error and the data of the created object
-		if result.Err != nil && len(result.Data.Bytes()) == 0 {
-			return op.Failed[jsonmodels.Firmware](result.Err, result.Retryable)
-		}
-
-		// Convert ManagedObject result to Firmware result
-		firmwareResult := op.Result[jsonmodels.Firmware]{
-			Data:       jsonmodels.NewFirmware(result.Data.Bytes()),
-			Status:     result.Status,
-			HTTPStatus: result.HTTPStatus,
-			Meta:       result.Meta,
-			DryRun:     result.DryRun,
-			Request:    result.Request,
-		}
-
-		// not op.Failed: a failed link keeps the data of the item
-		firmwareResult.Err = result.Err
-		return firmwareResult
+		return repoitem.FromManagedObject(result, jsonmodels.NewFirmware)
 	}), "operation", "create"))
 }
 
