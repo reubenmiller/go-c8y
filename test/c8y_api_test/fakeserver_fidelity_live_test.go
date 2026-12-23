@@ -9,7 +9,6 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childassets"
@@ -18,7 +17,6 @@ import (
 	usersgroups "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups/groupusers"
 	userrolesusers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/userroles/roleusers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -222,15 +220,15 @@ func TestLive_ByGroupIDScope(t *testing.T) {
 	addG := create("ci_bg_addg_"+suffix, addition)
 	addS := create("ci_bg_adds_"+suffix, addition)
 
-	for _, link := range []struct{ res op.Result[core.NoContent] }{
-		{client.ManagedObjects.ChildAssets.Assign(ctx, g, childassets.AssignOptions{ChildID: s})},
-		{client.ManagedObjects.ChildAssets.Assign(ctx, g, childassets.AssignOptions{ChildID: d1})},
-		{client.ManagedObjects.ChildAdditions.Assign(ctx, g, childadditions.AssignOptions{ChildID: addG})},
-		{client.ManagedObjects.ChildAssets.Assign(ctx, s, childassets.AssignOptions{ChildID: d2})},
-		{client.ManagedObjects.ChildAdditions.Assign(ctx, s, childadditions.AssignOptions{ChildID: addS})},
-		{client.ManagedObjects.ChildDevices.Assign(ctx, d1, childdevices.AssignOptions{ChildID: cd})},
+	for _, err := range []error{
+		client.ManagedObjects.ChildAssets.Assign(ctx, g, childassets.AssignOptions{ChildID: s}).Err,
+		client.ManagedObjects.ChildAssets.Assign(ctx, g, childassets.AssignOptions{ChildID: d1}).Err,
+		client.ManagedObjects.ChildAdditions.Assign(ctx, g, childadditions.AssignOptions{ChildID: addG}).Err,
+		client.ManagedObjects.ChildAssets.Assign(ctx, s, childassets.AssignOptions{ChildID: d2}).Err,
+		client.ManagedObjects.ChildAdditions.Assign(ctx, s, childadditions.AssignOptions{ChildID: addS}).Err,
+		client.ManagedObjects.ChildDevices.Assign(ctx, d1, childdevices.AssignOptions{ChildID: cd}).Err,
 	} {
-		require.NoError(t, link.res.Err)
+		require.NoError(t, err)
 	}
 	testcore.SleepIfLive(3 * time.Second)
 
