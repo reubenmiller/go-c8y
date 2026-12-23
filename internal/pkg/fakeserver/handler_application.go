@@ -165,8 +165,8 @@ func (fs *FakeServer) handleApplications(w http.ResponseWriter, r *http.Request)
 				return
 			}
 			body = setDefaultFieldAny(body, "owner", map[string]any{
-				"tenant": map[string]any{"id": "t12345"},
-				"self":   fs.URL() + "/tenant/tenants/t12345",
+				"tenant": map[string]any{"id": fs.tenantID()},
+				"self":   fs.URL() + "/tenant/tenants/" + fs.tenantID(),
 			})
 			body = setDefaultField(body, "availability", "PRIVATE")
 			body = withMicroserviceRoles(body)
@@ -648,10 +648,10 @@ func (fs *FakeServer) handleCurrentApplication(w http.ResponseWriter, r *http.Re
 		resp := marshalJSON(map[string]any{
 			"users": []map[string]any{
 				{
-					"tenant":   "t12345",
-					"name":     "service_t12345",
+					"tenant":   fs.tenantID(),
+					"name":     "service_" + fs.tenantID(),
 					"password": "service-pass",
-					"self":     fs.URL() + "/tenant/tenants/t12345",
+					"self":     fs.URL() + "/tenant/tenants/" + fs.tenantID(),
 				},
 			},
 			"self": fs.URL() + "/application/currentApplication/subscriptions",
@@ -758,7 +758,7 @@ func (fs *FakeServer) handleBootstrapUser(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, marshalJSON(map[string]any{
-		"tenant":   "t12345",
+		"tenant":   fs.tenantID(),
 		"name":     "servicebootstrap_" + getJSONString(app, "name"),
 		"password": "bootstrap-pass",
 	}))

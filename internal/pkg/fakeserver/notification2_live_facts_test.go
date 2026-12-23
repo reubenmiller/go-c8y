@@ -89,7 +89,7 @@ func TestNotification2_ExpiredTokenIsRefusedOnConnect(t *testing.T) {
 	fs := New(t)
 	now := time.Now()
 	expired := fs.Notification2.signToken(jwt.MapClaims{
-		"sub": "l1sub", "topic": fakeTenant + "/expsub",
+		"sub": "l1sub", "topic": defaultTenant + "/expsub",
 		"iat": now.Add(-time.Minute).Unix(), "exp": now.Add(-time.Second).Unix(),
 	})
 	_, resp, err := websocket.DefaultDialer.Dial(notification2ConsumerURL(fs, expired), nil)
@@ -106,7 +106,7 @@ func TestNotification2_ExpiredTokenIsRefusedOnConnect(t *testing.T) {
 
 	// a token which is still valid connects, and stays connected past its exp
 	short := fs.Notification2.signToken(jwt.MapClaims{
-		"sub": "l1sub", "topic": fakeTenant + "/expsub",
+		"sub": "l1sub", "topic": defaultTenant + "/expsub",
 		"iat": now.Unix(), "exp": now.Add(time.Second).Unix(),
 	})
 	ws, resp, err := websocket.DefaultDialer.Dial(notification2ConsumerURL(fs, short), nil)
