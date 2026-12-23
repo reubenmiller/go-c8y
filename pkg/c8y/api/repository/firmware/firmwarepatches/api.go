@@ -57,8 +57,11 @@ type UploadFileOptions = core.UploadFileOptions
 type CreateOptions struct {
 	Version           string
 	DependencyVersion string
-	URL               string
-	File              core.UploadFileOptions
+	// Dependency is sent as c8y_Patch.dependency instead of DependencyVersion
+	// when it is set, with the JSON type it has
+	Dependency any
+	URL        string
+	File       core.UploadFileOptions
 }
 
 // Create creates a firmware patch. An uploaded File is linked to the patch as a
@@ -79,6 +82,10 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
 
+		var dependency any = opt.DependencyVersion
+		if opt.Dependency != nil {
+			dependency = opt.Dependency
+		}
 		patchBody := map[string]any{
 			"type": "c8y_FirmwareBinary",
 			"c8y_Firmware": map[string]any{
@@ -86,7 +93,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 				"url":     url,
 			},
 			"c8y_Patch": map[string]any{
-				"dependency": opt.DependencyVersion,
+				"dependency": dependency,
 			},
 			"c8y_Global": map[string]any{},
 		}

@@ -139,6 +139,10 @@ type UpdateEditableFlagOptions struct {
 
 	// Indicates if option can be edited
 	Editable bool `url:"-"`
+
+	// Body is the request body, sent as it is instead of the body made of
+	// Editable (e.g. to leave the value to the server's validation)
+	Body any `url:"-"`
 }
 
 // UpdateEditableFlag updates the editable flag of a specific option (by a given category and key) on target tenant which determines if the option can be edited
@@ -147,8 +151,11 @@ func (s *Service) UpdateEditableFlag(ctx context.Context, category string, key s
 }
 
 func (s *Service) updateEditableFlagB(category string, key string, opt UpdateEditableFlagOptions) *httpcore.TryRequest {
-	body := map[string]any{
+	var body any = map[string]any{
 		"editable": opt.Editable,
+	}
+	if opt.Body != nil {
+		body = opt.Body
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
