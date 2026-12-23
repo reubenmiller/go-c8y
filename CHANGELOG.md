@@ -21,7 +21,7 @@ Found by the production readiness check of go-c8y-cli v3 against go-c8y-cli v2.6
 
 ### MQTT (add-mqtt-and-smartrest, SDK-B)
 
-Everything is new. No existing API, default or behavior changes. The second part of the change `openspec/changes/add-mqtt-and-smartrest`.
+Everything is new. No existing API, default or behavior changes. The second part of the change `openspec/changes/archive/2026-12-23-add-mqtt-and-smartrest`.
 
 * **New:** package `pkg/c8y/mqtt`: `Connect` to Core MQTT or the MQTT Service, `Publish`, `Subscribe` (a `stream.Stream`), `Close`. It reconnects after a lost connection, but not after the platform closed it on purpose. It uses the TLS, proxy and dial settings of the client, and a password or a device certificate.
 * **New:** `stream.Config.Err`, why a stream could not start. `Err` returns it at once, and `Items` and `Documents` yield it once.
@@ -30,7 +30,7 @@ Everything is new. No existing API, default or behavior changes. The second part
 
 ### SmartREST (add-mqtt-and-smartrest, SDK-A)
 
-Everything is new. No existing API, default or behavior changes, and the module has no new dependency. It is the first part of the change `openspec/changes/add-mqtt-and-smartrest`; the MQTT connection (`pkg/c8y/mqtt`) follows.
+Everything is new. No existing API, default or behavior changes, and the module has no new dependency. It is the first part of the change `openspec/changes/archive/2026-12-23-add-mqtt-and-smartrest`; the MQTT connection (`pkg/c8y/mqtt`) follows.
 
 * **New:** package `pkg/c8y/smartrest`: SmartREST rows (`Record`, `Row`, `Encode`, `Parse`), the two quoting rules (normal CSV from a device, `\"` from the platform), `Message`, `Topic`, 13 functions for common messages, `Record.Check` and `Record.MarshalJSON`, and a catalog of the static templates (`Templates`, `LookupTemplate`). It does not use the network.
 * **New:** package `pkg/c8y/mqttmsg`: `Message`, the MQTT message which `smartrest.Message` returns and the MQTT connection will publish.
