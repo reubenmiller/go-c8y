@@ -162,9 +162,12 @@ type PluginDetails struct {
 	Plugin      map[string]any `json:"plugin,omitempty"`
 }
 
-// ListPluginsOptions are the options of [Service.ListPlugins]. It has no fields
-// yet.
-type ListPluginsOptions struct{}
+// ListPluginsOptions are the options of [Service.ListPlugins].
+type ListPluginsOptions struct {
+	// Tenant is the current tenant. When it is set, the plugins of the tenant
+	// are listed with the tenant filter, instead of by the HOSTED type.
+	Tenant string
+}
 
 // ListPlugins lists the plugins installed in an application with the details
 // of each plugin (its id, name, description and the plugin application). The
@@ -177,7 +180,7 @@ func (s *Service) ListPlugins(ctx context.Context, applicationID string, opt Lis
 		failed.Request = app.Request
 		return failed
 	}
-	catalog, err := s.catalog(ctx)
+	catalog, err := s.catalog(ctx, opt.Tenant)
 	if err != nil {
 		return op.Failed[jsondoc.JSONDoc](err, false)
 	}
@@ -491,7 +494,7 @@ func (l *pluginLookup) find(ref string) (jsonmodels.UIPlugin, bool, error) {
 		// not an id: the name of a plugin may be made of digits
 	}
 	if l.catalog == nil {
-		catalog, err := l.s.catalog(l.ctx)
+		catalog, err := l.s.catalog(l.ctx, "")
 		if err != nil {
 			return jsonmodels.UIPlugin{}, false, err
 		}
@@ -502,12 +505,16 @@ func (l *pluginLookup) find(ref string) (jsonmodels.UIPlugin, bool, error) {
 }
 
 // catalog lists the plugins the tenant can use (also in a dry run).
-func (s *Service) catalog(ctx context.Context) (pluginCatalog, error) {
+func (s *Service) catalog(ctx context.Context, tenant string) (pluginCatalog, error) {
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
 	var c pluginCatalog
 	seen := map[string]bool{}
+	own := plugins.ListOptions{Type: []types.ApplicationType{types.ApplicationTypeHosted}}
+	if tenant != "" {
+		own = plugins.ListOptions{Tenant: tenant}
+	}
 	for _, opt := range []plugins.ListOptions{
-		{Type: []types.ApplicationType{types.ApplicationTypeHosted}},
+		own,
 		{Availability: types.ApplicationAvailabilityShared},
 	} {
 		opt.PaginationOptions = pagination.PaginationOptions{MaxItems: 2000}

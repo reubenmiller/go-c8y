@@ -102,6 +102,12 @@ func (s *Service) CreateWithBinary(ctx context.Context, opt CreateWithBinaryOpti
 func (s *Service) createWithBinary(execCtx context.Context, opt CreateWithBinaryOptions) op.Result[jsonmodels.ManagedObject] {
 	var binaryID string
 
+	// An empty body creates an object without properties, and the URL of the
+	// binary can be set in it
+	if opt.Body == nil {
+		opt.Body = map[string]any{}
+	}
+
 	// Step 1: Upload binary if file is provided
 	if !opt.File.IsZero() {
 		var err error

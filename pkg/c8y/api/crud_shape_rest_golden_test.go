@@ -408,9 +408,9 @@ var restGolden = map[string][]string{
 		"PUT /user/t2/users/u1 | ct=application/json | accept=application/json | {\"zeta\":1,\"name\":\"n\",\"b\":[2,1],\"a\":1.50}\n",
 	},
 	"versions.Update": {
-		"PUT /application/applications/7/versions/1.0.0 | ct=application/json | accept=application/json | {\"tags\":[\"latest\",\"stable\"]}\n",
+		"PUT /application/applications/7/versions/1.0.0 | ct=application/json | accept=application/vnd.com.nsn.cumulocity.applicationVersion+json | {\"tags\":[\"latest\",\"stable\"]}\n",
 	},
 	"versions.Update nil tags": {
-		"PUT /application/applications/7/versions/1.0.0 | ct=application/json | accept=application/json | {\"tags\":null}\n",
+		"PUT /application/applications/7/versions/1.0.0 | ct=application/json | accept=application/vnd.com.nsn.cumulocity.applicationVersion+json | {\"tags\":null}\n",
 	},
 }
