@@ -178,7 +178,7 @@ func Connect(ctx context.Context, client *api.Client, opts Options) (*Conn, erro
 	if err := c.start(ctx); err != nil {
 		var refused *reasonError
 		if errors.As(err, &refused) {
-			sentinel, hint := connectRefusal(c.endpoint, refused.code, l)
+			hint, sentinel := connectRefusal(c.endpoint, refused.code, l)
 			if sentinel != nil {
 				err = wrap(sentinel, err)
 			}

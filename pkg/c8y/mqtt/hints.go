@@ -64,8 +64,8 @@ func reasonName(code int, reason string) string {
 	return fmt.Sprintf("reason code 0x%02X", code)
 }
 
-// connectRefusal returns the sentinel and the hint of a refused CONNECT.
-func connectRefusal(endpoint Endpoint, code int, l login) (error, string) {
+// connectRefusal returns the hint and the sentinel of a refused CONNECT.
+func connectRefusal(endpoint Endpoint, code int, l login) (string, error) {
 	cert := l.certificate != nil
 	certHint := "The certificate is not trusted"
 	if l.commonName != l.clientID {
@@ -74,17 +74,17 @@ func connectRefusal(endpoint Endpoint, code int, l login) (error, string) {
 	certHint += "."
 	switch {
 	case code == 0x01:
-		return ErrNotSupported, hintCoreVersion
+		return hintCoreVersion, ErrNotSupported
 	case code == 0x04 || code == 0x05 || code == 0x86 || code == 0x87 || (cert && (code == 0x02 || code == 0x85)):
 		switch {
 		case cert:
-			return ErrNotAuthorized, certHint
+			return certHint, ErrNotAuthorized
 		case endpoint == Service:
-			return ErrNotAuthorized, hintServiceLogin
+			return hintServiceLogin, ErrNotAuthorized
 		}
-		return ErrNotAuthorized, hintCoreLogin
+		return hintCoreLogin, ErrNotAuthorized
 	}
-	return nil, ""
+	return "", nil
 }
 
 // finalRefusal reports whether a refused CONNECT will be refused again: all
