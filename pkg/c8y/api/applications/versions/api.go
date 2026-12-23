@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
@@ -139,9 +140,10 @@ func (s *Service) Create(ctx context.Context, applicationID string, opt CreateOp
 }
 
 func (s *Service) createB(applicationID string, opts CreateOptions) *httpcore.TryRequest {
-	filename := opts.File.FilePath
-	if filename == "" {
-		filename = "application.zip"
+	// The name of the file, not its local path
+	filename := "application.zip"
+	if opts.File.FilePath != "" {
+		filename = filepath.Base(opts.File.FilePath)
 	}
 
 	applicationVersion, _ := json.Marshal(opts)
@@ -235,6 +237,10 @@ func (s *Service) CreateFromFile(ctx context.Context, applicationID string, file
 	return s.Create(ctx, applicationID, opts)
 }
 
+// mimeTypeApplicationVersionUpdate is the Accept header of an update, written as
+// go-c8y-cli v2.60.0 sent it.
+const mimeTypeApplicationVersionUpdate = "application/vnd.com.nsn.cumulocity.applicationVersion+json"
+
 // UpdateOptions are the options to update a version of an application.
 type UpdateOptions struct {
 	// Tags are the tags of the version. They replace the tags the version has.
@@ -254,7 +260,7 @@ func (s *Service) updateB(applicationID string, version string, tags []string) *
 
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPut).
-		SetHeader("Accept", types.MimeTypeApplicationJSON).
+		SetHeader("Accept", mimeTypeApplicationVersionUpdate).
 		SetContentType(types.MimeTypeApplicationJSON).
 		SetPathParam(paramID, applicationID).
 		SetPathParam(paramVersion, version).
