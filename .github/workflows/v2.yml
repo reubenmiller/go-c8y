@@ -139,9 +139,9 @@ jobs:
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      # windows-latest has ended these tests with a memory fault twice
-      # (runs 48276380700 and 50310567431). The CPU of the runner and the whole
-      # output, with the runtime frames, are what a next fault needs.
+      # windows-latest can end these tests with a memory fault on some CPUs
+      # (golang/go#81238, see test-windows-repeat). Keep the CPU of the runner
+      # and the whole output, with the runtime frames.
       - name: Show the Windows machine
         if: runner.os == 'Windows'
         shell: pwsh
@@ -161,10 +161,13 @@ jobs:
           path: offline-tests.log
           if-no-files-found: ignore
 
-  # The memory fault is rare and depends on the machine, so run the package in
-  # which both faults happened many times on several runners, and once with the
-  # race detector.
+  # On a Windows runner whose CPU has AMX (e.g. Xeon Platinum 8573C), a
+  # recovered fault can end a Go 1.27 program with "exception dispatched below
+  # goroutine stack bottom" or with a corrupted heap (golang/go#81238, open).
+  # Run this by hand to check a new Go version: it repeats the package in which
+  # the faults happened on several runners, and once with the race detector.
   test-windows-repeat:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
