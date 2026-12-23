@@ -576,312 +576,10 @@ func TestLive_MQTTProbe(t *testing.T) {
 	p.fact("currentTenant.domainName == session host: %v", strings.EqualFold(domain, p.host))
 	t.Cleanup(p.sweep) // registered first: runs after the other cleanups
 
-	// Second run: only what the first run (9a509546) left open.
-	newDeviceUser := func(suffix string) (string, cred) {
+	_ = ci
+	// Third run: only what runs 9a509546 and 5f1ca73f left open.
+	enroll := func(suffix string) (string, *tls.Certificate) {
 		ext := p.newClientID(suffix)
-		pw := "Pr0be!" + p.random(12) + "Zz"
-		p.secret(pw, "devicePassword")
-		t.Cleanup(func() { p.removeUser("device_" + ext) })
-		ctx, cancel := p.ctx()
-		defer cancel()
-		reg := p.client.Devices.Registration.Register(ctx, "c8y_Serial", ext, "ci_probe_"+ext, registration.RegisterOptions{
-			AuthType: types.BulkRegistrationAuthTypeBasic, Credentials: pw, IsAgent: true,
-		})
-		p.fact("register device user for %s: err=%v", ext, reg.Err)
-		if reg.Err != nil {
-			return ext, cred{}
-		}
-		return ext, cred{p.tenant + "/device_" + ext, pw}
-	}
-	core := dialOpt{scheme: "tls", port: 8883, version: 4}
-	wss := dialOpt{scheme: "wss", port: 443, version: 4}
-	core31 := dialOpt{scheme: "tls", port: 8883, version: 3}
-	svc4 := dialOpt{scheme: "tls", port: 9883, version: 4}
-	svc5 := dialOpt{scheme: "tls", port: 9883, version: 5}
-	with := func(o dialOpt, id string, c cred) dialOpt {
-		o.clientID, o.user, o.password = id, c.user, c.password
-		return o
-	}
-	open := func(label string, o dialOpt, topics ...string) *conn {
-		c, res := p.connect(o)
-		p.fact("%s: connect: %s", label, res)
-		if c == nil {
-			return nil
-		}
-		t.Cleanup(c.close)
-		for _, topic := range topics {
-			p.fact("%s: subscribe %s: %s", label, topic, c.sub(topic, 1))
-		}
-		return c
-	}
-	create := func(c *conn, id string) {
-		c.send("create "+id, "s/us", "100,ci_probe_"+id+",c8y_MQTTProbe", 3*time.Second)
-		for i := 0; i < 20 && p.deviceID(id) == ""; i++ {
-			time.Sleep(500 * time.Millisecond)
-		}
-		p.fact("%s: managed object exists: %v", id, p.deviceID(id) != "")
-	}
-
-	p.section("subscribe before and after the device exists", func() {
-		id := p.newClientID("sub")
-		c := open("new client ID", with(core, id, ci), "s/e", "s/ds", "s/dt")
-		if c == nil {
-			return
-		}
-		defer c.close()
-		create(c, id)
-		p.fact("same connection after 100: subscribe s/ds %s, s/dt %s", c.sub("s/ds", 1), c.sub("s/dt", 1))
-	})
-
-	p.section("quoting and requests over core mqtt", func() {
-		id := p.newClientID("q")
-		c := open("q", with(core, id, ci), "s/e")
-		if c == nil {
-			return
-		}
-		defer c.close()
-		create(c, id)
-		p.fact("q: subscribe s/ds %s, s/dt %s", c.sub("s/ds", 1), c.sub("s/dt", 1))
-		moID := p.deviceID(id)
-		for _, row := range []string{"123", "600", "602", "601", "105", "500"} {
-			c.send("request "+row+" with s/ds and s/dt subscribed", "s/us", row, 5*time.Second)
-		}
-		for _, x := range []struct{ typ, value string }{
-			{"q_doubled", `"a ""b"" c"`},
-			{"q_backslash_quote", `"a \"b\" c"`},
-			{"q_backslash_in_quotes", `"c:\tmp\new \\ end"`},
-			{"q_backslash_bare", `c:\tmp\new`},
-			{"q_quote_bare", `a "b" c`},
-			{"q_comma", `"a,b"`},
-			{"q_newline", "\"line1\nline2\""},
-			{"q_spaces", `"  padded  "`},
-			{"q_spaces_bare", `  padded  `},
-			{"q_trailing_backslash", `"end\"`},
-		} {
-			c.send("400 "+x.typ, "s/us", "400,"+x.typ+","+x.value, 1500*time.Millisecond)
-		}
-		time.Sleep(3 * time.Second)
-		ctx, cancel := p.ctx()
-		defer cancel()
-		ev := p.client.Events.List(ctx, eventsListFor(moID))
-		p.fact("events list: err=%v", ev.Err)
-		if ev.Err == nil {
-			for doc := range ev.Data.Iter() {
-				p.fact("stored event type=%s text=%q", doc.Get("type").String(), doc.Get("text").String())
-			}
-		}
-		p.fact("114: %d messages", len(c.send("114", "s/us", "114,c8y_Command,c8y_Restart,c8y_Configuration", 2*time.Second)))
-		var ops []string
-		for i, text := range []string{`say "hi", ok`, `c:\tmp\new \\ end\`, `a \"b\" c`, "line1\nline2\r\n\tline3", "  padded  ", "plain"} {
-			c.drain()
-			from := time.Now()
-			op := p.createOperation(moID, map[string]any{"c8y_Command": map[string]any{"text": text}})
-			p.fact("outbound %d: operation %s command text %q", i, op, text)
-			c.collect(fmt.Sprintf("outbound %d", i), from, 4*time.Second)
-			ops = append(ops, op)
-		}
-		c.send("500 with several pending operations", "s/us", "500", 6*time.Second)
-		for i, result := range []string{`"a ""b"" c"`, `"c:\tmp\new"`} {
-			if i >= len(ops) || ops[i] == "" {
-				continue
-			}
-			c.send("504", "s/us", "504,"+ops[i], 1500*time.Millisecond)
-			c.send("506", "s/us", "506,"+ops[i]+","+result, 2*time.Second)
-			p.operation("506 with result "+result, ops[i])
-		}
-		c.drain()
-		from := time.Now()
-		op := p.createOperation(moID, map[string]any{"c8y_Configuration": map[string]any{"config": "key=\"v\"\npath=c:\\x,y"}})
-		p.fact("configuration operation %s text %q", op, "key=\"v\"\npath=c:\\x,y")
-		c.collect("configuration operation", from, 4*time.Second)
-	})
-
-	devID, devCred := newDeviceUser("du")
-	otherID, otherCred := newDeviceUser("du2")
-
-	p.section("user without any role, wrong password", func() {
-		ctx, cancel := p.ctx()
-		defer cancel()
-		name := "prb" + p.run + "norole"
-		pw := "Pr0be!" + p.random(12) + "Zz"
-		p.secret(pw, "probePassword")
-		t.Cleanup(func() { p.removeUser(name) })
-		res := p.client.Users.Create(ctx, users.CreateOptions{Body: map[string]any{"userName": name, "password": pw, "enabled": true, "email": name + "@example.com"}})
-		p.fact("create a user without roles: err=%v", res.Err)
-		if res.Err != nil {
-			return
-		}
-		u := p.tenant + "/" + name
-		id := p.newClientID("norole")
-		for _, o := range []dialOpt{core, svc4, svc5} {
-			l := fmt.Sprintf("port %d level %d", o.port, o.version)
-			p.try(l+" wrong password of an existing user", with(o, id, cred{u, "wrong-" + p.random(4)}))
-			if c := open(l+" user without any role", with(o, id, cred{u, pw}), "s/e"); c != nil {
-				c.send(l+" no role publish", "s/us", "100,ci_probe_"+id+",c8y_MQTTProbe", 3*time.Second)
-				p.fact("%s: device created: %v", l, p.deviceID(id) != "")
-				c.close()
-			}
-		}
-	})
-
-	// duplicate connects two clients with the same ID and records which stays and which receives
-	duplicate := func(label, id string, first, next dialOpt, operation bool) {
-		a := open(label+": first", first)
-		if a == nil {
-			return
-		}
-		defer a.close()
-		if operation {
-			p.fact("%s: first subscribe s/ds %s", label, a.sub("s/ds", 1))
-		}
-		time.Sleep(time.Second)
-		from := time.Now()
-		b := open(label+": second", next)
-		if b == nil {
-			a.state(label+": first", from, 2*time.Second)
-			return
-		}
-		defer b.close()
-		if operation {
-			p.fact("%s: second subscribe s/ds %s", label, b.sub("s/ds", 1))
-		}
-		aAlive := a.state(label+": first", from, 20*time.Second)
-		bAlive := b.state(label+": second", from, time.Second)
-		if aAlive && bAlive && operation {
-			a.drain()
-			b.drain()
-			at := time.Now()
-			op := p.createOperation(p.deviceID(id), map[string]any{"c8y_Command": map[string]any{"text": "who gets it"}})
-			p.fact("%s: created operation %s with both connected", label, op)
-			a.collect(label+": first", at, 5*time.Second)
-			b.collect(label+": second", at, 2*time.Second)
-			p.fact("%s: first publishes: %s", label, a.pub("s/us", "211,1", 1, false))
-			p.fact("%s: second publishes: %s", label, b.pub("s/us", "211,2", 1, false))
-			b.state(label+": second after publishing", at, 2*time.Second)
-			a.state(label+": first after publishing", at, time.Second)
-		}
-	}
-
-	p.section("duplicate client ID on core mqtt, repeated", func() {
-		if devCred.user == "" {
-			return
-		}
-		for i := 1; i <= 2; i++ {
-			for _, x := range []struct {
-				label       string
-				first, next dialOpt
-			}{{"tls then tls", core, core}, {"tls then websocket", core, wss}, {"websocket then websocket", wss, wss}, {"3.1 then 3.1.1", core31, core}} {
-				duplicate(fmt.Sprintf("core %s #%d", x.label, i), devID, with(x.first, devID, devCred), with(x.next, devID, devCred), true)
-				time.Sleep(3 * time.Second)
-			}
-		}
-	})
-
-	p.section("duplicate client ID on the mqtt service and across endpoints", func() {
-		if devCred.user == "" {
-			return
-		}
-		duplicate("service 3.1.1 then 3.1.1", devID, with(svc4, devID, devCred), with(svc4, devID, devCred), false)
-		duplicate("service 5 then 5", devID, with(svc5, devID, devCred), with(svc5, devID, devCred), false)
-		duplicate("service 5 then 3.1.1", devID, with(svc5, devID, devCred), with(svc4, devID, devCred), false)
-		duplicate("core then service", devID, with(core, devID, devCred), with(svc4, devID, devCred), false)
-		duplicate("service then core", devID, with(svc4, devID, devCred), with(core, devID, devCred), false)
-	})
-
-	p.section("mqtt service as a device user", func() {
-		if devCred.user == "" || otherCred.user == "" {
-			return
-		}
-		for _, o := range []dialOpt{svc4, svc5} {
-			l := fmt.Sprintf("service level %d", o.version)
-			c := open(l, with(o, devID, devCred), "probe/a", "probe/+", "#")
-			if c == nil {
-				continue
-			}
-			c.send(l+" own free topic", "probe/a", `{"t":25}`, 4*time.Second)
-			other := open(l+" other device", with(o, otherID, otherCred), "probe/a")
-			if other != nil {
-				other.drain()
-				c.drain()
-				from := time.Now()
-				p.fact("%s: first device publishes probe/a: %s", l, c.pub("probe/a", "from the first device", 1, false))
-				other.collect(l+" other device, isolation", from, 4*time.Second)
-				other.close()
-			}
-			c.close()
-			for _, x := range []struct {
-				name   string
-				qos    byte
-				retain bool
-				size   int
-			}{{"qos 2 publish", 2, false, 3}, {"retained publish", 1, true, 3}, {"publish of 20000 bytes", 1, false, 20000}, {"publish of 200000 bytes", 1, false, 200000}} {
-				c := open(l+" "+x.name, with(o, devID, devCred))
-				if c == nil {
-					continue
-				}
-				from := time.Now()
-				p.fact("%s %s: %s", l, x.name, c.pub("probe/b", strings.Repeat("a", x.size), x.qos, x.retain))
-				c.state(l+" after "+x.name, from, 3*time.Second)
-				c.close()
-			}
-			p.try(l+" keep session", func() dialOpt { d := with(o, devID, devCred); d.keepSess = true; return d }())
-		}
-	})
-
-	smartrest := func(l, id string, o dialOpt) {
-		c := open(l, o, "s/e", "s/ds", "s/dt")
-		if c == nil {
-			return
-		}
-		defer c.close()
-		c.send(l+" 211", "s/us", fmt.Sprintf("211,%d", 40+int(o.version)), 3*time.Second)
-		c.send(l+" unknown template", "s/us", "999,a", 4*time.Second)
-		c.send(l+" bad number", "s/us", "211,x", 4*time.Second)
-		c.send(l+" 123", "s/us", "123", 4*time.Second)
-		c.send(l+" 114", "s/us", "114,c8y_Command", time.Second)
-		c.drain()
-		from := time.Now()
-		op := p.createOperation(p.deviceID(id), map[string]any{"c8y_Command": map[string]any{"text": `on the "service"`}})
-		c.collect(l+" operation while subscribed", from, 6*time.Second)
-		c.send(l+" 500", "s/us", "500", 6*time.Second)
-		c.send(l+" 506", "s/us", "506,"+op+",ok", 3*time.Second)
-		p.operation(l, op)
-		p.fragments(l+" connected", id)
-		c.close()
-		from = time.Now()
-		op = p.createOperation(p.deviceID(id), map[string]any{"c8y_Command": map[string]any{"text": "created while offline"}})
-		time.Sleep(2 * time.Second)
-		c = open(l+" reconnect", o)
-		if c == nil {
-			return
-		}
-		from = time.Now()
-		p.fact("%s reconnect: subscribe s/ds %s", l, c.sub("s/ds", 1))
-		c.collect(l+" pending operation on subscribe", from, 6*time.Second)
-		c.send(l+" 500 after reconnect", "s/us", "500", 5*time.Second)
-		c.send(l+" 506 after reconnect", "s/us", "506,"+op+",ok", 3*time.Second)
-		c.close()
-		time.Sleep(3 * time.Second)
-		ctx, cancel := p.ctx()
-		defer cancel()
-		ms := p.client.Measurements.List(ctx, measurements.ListOptions{Source: p.deviceID(id), DateFrom: time.Now().Add(-time.Hour), DateTo: time.Now().Add(time.Hour)})
-		if ms.Err != nil {
-			p.fact("%s: measurements: %v", l, ms.Err)
-			return
-		}
-		var values []string
-		for doc := range ms.Data.Iter() {
-			values = append(values, doc.Get("c8y_TemperatureMeasurement.T.value").String())
-		}
-		p.fact("%s: temperature measurements stored: %v", l, values)
-	}
-
-	p.section("smartrest on the mqtt service", func() {
-		if devCred.user != "" {
-			smartrest("service smartrest level 4, device user", devID, with(svc4, devID, devCred))
-			smartrest("service smartrest level 5, device user", devID, with(svc5, devID, devCred))
-		}
-		ext := p.newClientID("svccert")
 		t.Cleanup(func() { p.removeUser("device_" + ext) })
 		t.Cleanup(func() {
 			ctx, cancel := p.ctx()
@@ -892,39 +590,171 @@ func TestLive_MQTTProbe(t *testing.T) {
 		keyPEM, err := certutil.MakeEllipticPrivateKeyPEM()
 		if err != nil {
 			p.fact("key: %v", err)
-			return
+			return ext, nil
 		}
 		key, err := certutil.ParsePrivateKeyPEM(keyPEM)
 		if err != nil {
 			p.fact("key: %v", err)
-			return
+			return ext, nil
 		}
 		csr, err := certutil.CreateCertificateSigningRequest(pkix.Name{CommonName: ext}, key)
 		if err != nil {
 			p.fact("csr: %v", err)
-			return
+			return ext, nil
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		defer cancel()
 		res := p.client.Devices.Enroll(ctx, ext, devices.EnrollOptions{CSR: csr, Register: true, Timeout: 45 * time.Second, Interval: 3 * time.Second})
 		if res.Err != nil {
 			p.fact("enroll: %v", res.Err)
-			return
+			return ext, nil
 		}
 		cert, err := tls.X509KeyPair(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: res.Data.Certificate.Raw}), keyPEM)
 		if err != nil {
 			p.fact("key pair: %v", err)
+			return ext, nil
+		}
+		return ext, &cert
+	}
+	open := func(label, id string, port int, version byte, cert *tls.Certificate) *conn {
+		c, res := p.connect(dialOpt{scheme: "tls", port: port, version: version, clientID: id, cert: cert})
+		p.fact("%s: connect: %s", label, res)
+		if c != nil {
+			t.Cleanup(c.close)
+		}
+		return c
+	}
+	events := func(label, moID string) {
+		ctx, cancel := p.ctx()
+		defer cancel()
+		o := eventsListFor(moID)
+		o.PageSize = 100
+		ev := p.client.Events.List(ctx, o)
+		p.fact("%s: events list: err=%v", label, ev.Err)
+		if ev.Err == nil {
+			for doc := range ev.Data.Iter() {
+				p.fact("%s: stored event type=%s text=%q", label, doc.Get("type").String(), doc.Get("text").String())
+			}
+		}
+	}
+
+	ext, cert := enroll("a")
+	ext2, cert2 := enroll("b")
+	if cert == nil || cert2 == nil {
+		t.Fatal("enrollment failed")
+	}
+
+	p.section("quoting", func() {
+		c := open("quoting", ext, 8883, 4, cert)
+		if c == nil {
 			return
 		}
-		o := dialOpt{scheme: "tls", port: 8883, version: 4, clientID: ext, cert: &cert}
-		if c := open("certificate device on core", o, "s/e"); c != nil {
-			create(c, ext)
-			p.fact("certificate device on core: subscribe s/ds %s", c.sub("s/ds", 1))
-			c.send("certificate device 123", "s/us", "123", 4*time.Second)
-			c.close()
+		defer c.close()
+		p.fact("subscribe s/e %s, s/ds %s", c.sub("s/e", 1), c.sub("s/ds", 1))
+		c.send("create", "s/us", "100,ci_probe_"+ext+",c8y_MQTTProbe", 3*time.Second)
+		moID := p.deviceID(ext)
+		p.fact("device exists: %v; subscribe s/ds %s", moID != "", c.sub("s/ds", 1))
+		for _, x := range []struct{ typ, value string }{
+			{"q_doubled", `"a ""b"" c"`},
+			{"q_backslash_quote", `"a \"b\" c"`},
+			{"q_backslash_in_quotes", `"c:\tmp\new \\ end"`},
+			{"q_backslash_bare", `c:\tmp\new \\ end`},
+			{"q_quote_bare", `a "b" c`},
+			{"q_only_quote", `""""`},
+			{"q_quote_then_more", `"a","2026-01-01T00:00:00Z"`},
+		} {
+			c.send("400 "+x.typ, "s/us", "400,"+x.typ+","+x.value, 1500*time.Millisecond)
 		}
-		o.port = 9883
-		smartrest("service smartrest level 4, certificate", ext, o)
+		time.Sleep(3 * time.Second)
+		events("quoting", moID)
+		c.send("114", "s/us", "114,c8y_Command", time.Second)
+		var first string
+		for i, text := range []string{`"`, `"quoted"`, `ends with quote "x" \`, "a,b", `trailing\`, "#hash", "'single'", "uni ü"} {
+			c.drain()
+			from := time.Now()
+			op := p.createOperation(moID, map[string]any{"c8y_Command": map[string]any{"text": text}})
+			p.fact("outbound %d command text %q", i, text)
+			c.collect(fmt.Sprintf("outbound %d", i), from, 3*time.Second)
+			if first == "" {
+				first = op
+			}
+		}
+		c.send("504", "s/us", "504,"+first, 1500*time.Millisecond)
+		c.send("506 doubled and backslash", "s/us", "506,"+first+`,"a ""b"" \\ \n end"`, 2*time.Second)
+		p.operation("after 506", first)
+		c.send("117", "s/us", "117,1", time.Second)
+	})
+
+	p.section("mqtt service topics with a device certificate", func() {
+		c2 := open("second device on core", ext2, 8883, 4, cert2)
+		if c2 == nil {
+			return
+		}
+		c2.send("create second", "s/us", "100,ci_probe_"+ext2+",c8y_MQTTProbe", 3*time.Second)
+		c2.close()
+		for _, v := range []byte{5, 4} {
+			l := fmt.Sprintf("certificate on service level %d", v)
+			for _, topic := range []string{"probe/a", "probe/+", "probe/#", "#", "s/#", "s/ds", "s/us", "t/us", "c8y/probe"} {
+				c := open(l+" subscribe "+topic, ext, 9883, v, cert)
+				if c == nil {
+					continue
+				}
+				p.fact("%s: subscribe %s: %s", l, topic, c.sub(topic, 1))
+				c.state(l+" after subscribe "+topic, time.Now(), time.Second)
+				c.close()
+			}
+			c := open(l, ext, 9883, v, cert)
+			if c == nil {
+				continue
+			}
+			p.fact("%s: subscribe probe/a %s", l, c.sub("probe/a", 1))
+			from := time.Now()
+			c.send(l+" own free topic", "probe/a", `{"t":25}`, 4*time.Second)
+			c.state(l+" after own free topic", from, time.Second)
+			c.close()
+			c = open(l+" again", ext, 9883, v, cert)
+			other := open(l+" other device", ext2, 9883, v, cert2)
+			if c != nil && other != nil {
+				p.fact("%s: other subscribe probe/iso %s", l, other.sub("probe/iso", 1))
+				other.drain()
+				from := time.Now()
+				p.fact("%s: first publishes probe/iso: %s", l, c.pub("probe/iso", "from the first device", 1, false))
+				other.collect(l+" other device, isolation", from, 4*time.Second)
+			}
+			other.close()
+			c.close()
+			c = open(l+" big", ext, 9883, v, cert)
+			if c != nil {
+				from = time.Now()
+				p.fact("%s publish 20000 bytes: %s", l, c.pub("probe/big", strings.Repeat("a", 20000), 1, false))
+				c.state(l+" after 20000 bytes", from, 2*time.Second)
+				c.close()
+			}
+		}
+	})
+
+	p.section("connection status on the mqtt service", func() {
+		time.Sleep(80 * time.Second)
+		p.fragments("certificate device, disconnected 80s", ext)
+		c := open("status on service", ext, 9883, 4, cert)
+		if c == nil {
+			return
+		}
+		p.fact("subscribe s/ds %s", c.sub("s/ds", 1))
+		c.send("211 on service", "s/us", "211,77", time.Second)
+		time.Sleep(12 * time.Second)
+		p.fragments("connected on the service after sending data", ext)
+		c.close()
+		ctx, cancel := p.ctx()
+		defer cancel()
+		ms := p.client.Measurements.List(ctx, measurements.ListOptions{Source: p.deviceID(ext), DateFrom: time.Now().Add(-time.Hour), DateTo: time.Now().Add(time.Hour)})
+		if ms.Err != nil {
+			p.fact("measurements: %v", ms.Err)
+			return
+		}
+		for doc := range ms.Data.Iter() {
+			p.fact("measurement stored: %v", doc.Get("c8y_TemperatureMeasurement.T.value").String())
+		}
 	})
 
 	p.fact("probe finished")
