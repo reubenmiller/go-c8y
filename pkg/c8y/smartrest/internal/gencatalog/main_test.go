@@ -20,6 +20,6 @@ func TestCatalogIsGenerated(t *testing.T) {
 }
 
 func TestRenderRefusesUnknownKeys(t *testing.T) {
-	_, err := render([]byte(`[{"id":"1","nmae":"x"}]`))
-	assert.ErrorContains(t, err, "nmae")
+	_, err := render([]byte(`[{"id":"1","label":"x"}]`))
+	assert.ErrorContains(t, err, "label")
 }
