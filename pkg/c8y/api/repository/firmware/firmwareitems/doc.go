@@ -7,12 +7,11 @@
 //
 // Reach it from a client with client.Repository.Firmware.
 //
-// Binaries uploaded for the versions and patches of a firmware are managed
-// objects of their own, tied to a version or patch by its url alone. Deleting
-// the firmware (with or without ForceCascade) leaves every one of them in the
-// tenant; each needs its own client.Binaries.Delete with the id found at the
-// end of its url. For a File given to CreateOptions the firmware holds the
-// binary as a child addition, and what Delete does to it was not checked.
+// A file uploaded for a firmware, a version or a patch is a managed object of
+// its own, which the item holds as a child addition, so Delete with ForceCascade
+// removes it too. Without ForceCascade it stays. A binary which is only named in
+// a url (not linked) stays in both cases; client.Binaries.Delete with the id at
+// the end of the url removes it.
 //
 // Example, with a client and ctx in scope:
 //

@@ -7,10 +7,11 @@
 //
 // Reach it from a client with client.Repository.Software.
 //
-// Uploaded version binaries do not belong to the software item as children:
-// each is a separate object that its version names in the url. Delete (with
-// ForceCascade too) therefore leaves them. Call client.Binaries.Delete for each,
-// using the id at the end of the url.
+// A file uploaded for a version is a managed object of its own, which the
+// version holds as a child addition, so Delete with ForceCascade (the default)
+// removes it with the item. Without ForceCascade it stays. A binary which is
+// only named in a url (not linked) stays in both cases; call
+// client.Binaries.Delete with the id at the end of the url.
 //
 // Example, with a client and ctx in scope:
 //

@@ -13,6 +13,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -82,6 +83,7 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 			if !ok {
 				return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("invalid external ID reference %q, expected ext:type:externalId", ref), false)
 			}
+			externalIDType = refpart.Unescape(externalIDType)
 			if externalIDType == "" {
 				externalIDType = defaultExternalIDType
 			}

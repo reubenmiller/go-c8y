@@ -113,13 +113,13 @@ var round3bGolden = map[string][]string{
 		"GET /measurement/measurements?revert=false&source=42 | ct= | accept=application/vnd.ms-excel | ",
 	},
 	"microservices.Deploy": {
-		"GET /application/applications?name=my-ms2&pageSize=1&type=MICROSERVICE | ct= | accept=application/json | ",
+		"GET /application/applications?name=my-ms2&owner=t100&pageSize=1&type=MICROSERVICE | ct= | accept=application/json | ",
 		"GET /application/applications/7 | ct= | accept=application/json | ",
 		"PUT /application/applications/7 | ct=application/json | accept=application/json | {\"requiredRoles\":[\"ROLE_A\"],\"roles\":[\"ROLE_B\"]}\n",
 		"POST /tenant/tenants/t100/applications | ct=application/json | accept=application/json | {\"application\":{\"self\":\"\"}}\n",
 	},
 	"microservices.Deploy defaults": {
-		"GET /application/applications?name=my-ms&pageSize=1&type=MICROSERVICE | ct= | accept=application/json | ",
+		"GET /application/applications?name=my-ms&owner=t100&pageSize=1&type=MICROSERVICE | ct= | accept=application/json | ",
 		"GET /application/applications/7 | ct= | accept=application/json | ",
 		"PUT /application/applications/7 | ct=application/json | accept=application/json | {\"requiredRoles\":[\"ROLE_A\"],\"roles\":[\"ROLE_B\"]}\n",
 	},

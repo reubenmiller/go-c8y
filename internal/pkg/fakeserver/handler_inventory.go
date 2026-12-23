@@ -249,6 +249,8 @@ func (fs *FakeServer) cascadeDelete(id string) {
 	for _, childID := range childAdditions {
 		fs.cascadeDelete(childID)
 		fs.ManagedObjects.Delete(childID)
+		// a linked binary is kept in its own store
+		fs.Binaries.Delete(childID)
 	}
 }
 

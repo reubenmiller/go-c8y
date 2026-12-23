@@ -2,7 +2,6 @@ package applications
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/currentapplication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications/versions"
@@ -12,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -261,9 +261,9 @@ type GetOptions struct{}
 // Examples:
 //   - Get(ctx, "12345") - direct ID
 //   - Get(ctx, "name:cockpit") - lookup by name
-//   - Get(ctx, "name:cockpit:HOSTED") - lookup by name and type
+//   - Get(ctx, "nameType:HOSTED:cockpit") - lookup by name and type (see ByName)
 func (s *Service) Get(ctx context.Context, id string, opt GetOptions) op.Result[jsonmodels.Application] {
-	// Resolve ID (supports "name:appName", "name:appName:HOSTED", etc.)
+	// Resolve ID (supports "name:appName", "nameType:HOSTED:appName", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -554,13 +554,11 @@ func (s *Service) ByID(id string) string {
 }
 
 // ByName creates a name-based reference string for application lookup.
-// Returns: "name:appName" or "name:appName:type" if type is specified
+// Returns: "name:appName" or "nameType:type:appName" if type is specified. The
+// name is taken literally, also when it holds a ":".
 // The actual lookup will be performed when this string is resolved via ResolveID
 func (s *Service) ByName(name string, appType string) string {
-	if appType != "" {
-		return fmt.Sprintf("name:%s:%s", name, appType)
-	}
-	return fmt.Sprintf("name:%s", name)
+	return refpart.Name(name, appType)
 }
 
 // ResolveID resolves an application ID string that may contain a resolver scheme.
@@ -568,7 +566,7 @@ func (s *Service) ByName(name string, appType string) string {
 // Examples:
 //   - "12345" -> "12345" (plain ID, meta: {"source": "direct-id"})
 //   - "name:cockpit" -> "<id>" (meta: {"name": "cockpit", "type": "...", ...})
-//   - "name:cockpit:HOSTED" -> "<id>" (meta: {"name": "cockpit", "type": "HOSTED", ...})
+//   - "nameType:HOSTED:cockpit" -> "<id>" (meta: {"name": "cockpit", "type": "HOSTED", ...})
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	return s.resolvers.Resolve(ctx, ref, meta)
 }

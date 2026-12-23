@@ -3,9 +3,9 @@ package applications
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 )
 
 // nameResolver looks up an application by name with optional type filter
@@ -35,31 +35,36 @@ func (n nameResolver) ResolveID(ctx context.Context) (source.ResolveResult, erro
 }
 
 func (n nameResolver) String() string {
-	if n.Type != "" {
-		return fmt.Sprintf("name:%s:%s", n.Name, n.Type)
-	}
-	return fmt.Sprintf("name:%s", n.Name)
+	return refpart.Name(n.Name, n.Type)
 }
 
 // newResolvers builds the reference schemes specific to applications:
 //   - "12345" -> direct ID
 //   - "id:12345" -> direct ID
-//   - "name:cockpit" -> name lookup
-//   - "name:cockpit:HOSTED" -> name lookup with type filter
+//   - "name:cockpit" -> name lookup; the name is all that follows "name:"
+//   - "nameType:HOSTED:cockpit" -> name lookup with type filter (see ByName)
 //   - "custom:..." -> custom resolver (if registered)
 func (s *Service) newResolvers() *source.Registry {
+	byName := func(name, appType string) source.Resolver {
+		return nameResolver{
+			Name: name,
+			Type: appType,
+			// s.lookupByName is read at resolve time, so it can be replaced.
+			Lookup: func(ctx context.Context, name, appType string) (string, map[string]any, error) {
+				return s.lookupByName(ctx, name, appType)
+			},
+		}
+	}
 	return source.NewRegistry("application", map[string]source.SchemeParser{
 		"name": func(value string) (source.Resolver, error) {
-			// Format: name:appName or name:appName:type
-			appName, appType, _ := strings.Cut(value, ":")
-			return nameResolver{
-				Name: appName,
-				Type: appType,
-				// s.lookupByName is read at resolve time, so it can be replaced.
-				Lookup: func(ctx context.Context, name, appType string) (string, map[string]any, error) {
-					return s.lookupByName(ctx, name, appType)
-				},
-			}, nil
+			return byName(value, ""), nil
+		},
+		refpart.TypedName: func(value string) (source.Resolver, error) {
+			name, appType, ok := refpart.SplitTypedName(value)
+			if !ok {
+				return nil, fmt.Errorf("invalid application reference, expected %s:type:name", refpart.TypedName)
+			}
+			return byName(name, appType), nil
 		},
 	})
 }

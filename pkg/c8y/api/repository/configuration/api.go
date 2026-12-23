@@ -8,7 +8,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
@@ -16,6 +15,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -178,9 +178,12 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			SetURLField:      opt.URL == "" && opt.File.IsSet(), // Only set URL if not already provided
 			URLFieldPath:     "url",
 			AddChildAddition: opt.File.IsSet(),
+			// the object stays and the result has the error of the link
+			ReportChildAdditionError: true,
 		})
 
-		if result.Err != nil {
+		// a failed link has the error and the data of the created object
+		if result.Err != nil && len(result.Data.Bytes()) == 0 {
 			return op.Failed[jsonmodels.Configuration](result.Err, result.Retryable)
 		}
 
@@ -194,6 +197,8 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Request:    result.Request,
 		}
 
+		// not op.Failed: a failed link keeps the data of the item
+		configResult.Err = result.Err
 		return configResult
 	}), "operation", "create"))
 }
@@ -356,14 +361,17 @@ func ByID(id string) string {
 	return id
 }
 
-// ByName constructs a name-based reference with optional configuration type
+// ByName constructs a name-based reference with optional configuration type:
+// "name:<name>" or "nameType:<type>:<name>". The name is taken literally, also
+// when it holds a ":".
 // By default (api.NameLookupStrict) a name which matches more than one configuration fails with an
 // error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByName(name string, configurationType ...string) string {
-	if len(configurationType) > 0 && configurationType[0] != "" {
-		return "name:" + name + ":" + configurationType[0]
+	typ := ""
+	if len(configurationType) > 0 {
+		typ = configurationType[0]
 	}
-	return "name:" + name
+	return refpart.Name(name, typ)
 }
 
 // ByQuery constructs a custom query reference
@@ -413,36 +421,36 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		return identifier, nil
 	}
 
-	parts := strings.Split(identifier, ":")
-	if len(parts) < 2 {
-		return "", fmt.Errorf("invalid identifier format: %s", identifier)
-	}
-
-	resolverType := parts[0]
-
-	switch resolverType {
-	case "id":
-		meta["resolverType"] = "id"
-		return strings.Join(parts[1:], ":"), nil
-
-	case "name":
-		name := parts[1]
-		configurationType := ""
-		if len(parts) >= 3 {
-			configurationType = parts[2]
-		}
+	resolverType, value, _ := strings.Cut(identifier, ":")
+	byName := func(name, configurationType string) (string, error) {
 		meta["resolverType"] = "name"
 		meta["name"] = name
 		if configurationType != "" {
 			meta["configurationType"] = configurationType
 		}
 		return r.resolveByNameAndType(ctx, name, configurationType)
+	}
+
+	switch resolverType {
+	case "id":
+		meta["resolverType"] = "id"
+		return value, nil
+
+	case "name":
+		// the name is all that follows and may hold a ":"
+		return byName(value, "")
+
+	case refpart.TypedName:
+		name, configurationType, ok := refpart.SplitTypedName(value)
+		if !ok {
+			return "", fmt.Errorf("invalid identifier format: %s", identifier)
+		}
+		return byName(name, configurationType)
 
 	case "query":
-		query := strings.Join(parts[1:], ":")
 		meta["resolverType"] = "query"
-		meta["query"] = query
-		return r.resolveByQuery(ctx, query)
+		meta["query"] = value
+		return r.resolveByQuery(ctx, value)
 
 	default:
 		return "", fmt.Errorf("unsupported resolver type: %s", resolverType)
@@ -696,6 +704,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 			return result
 		}
 
+		var link op.Result[core.NoContent]
 		// Handle binary upload and child addition linking
 		if opt.URL != "" || opt.File.FilePath != "" {
 			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
@@ -711,17 +720,13 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					// URL format: https://.../inventory/binaries/{id}
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
-						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
-						if additionResult.Err != nil {
-							// Don't fail the update if child addition fails, just note in meta
-							updateBody["_childAdditionError"] = additionResult.Err.Error()
-						}
+						link = repoitem.LinkBinary(ctx, s.managedObjects, existing.Data.ID(), binaryID)
 					}
 				}
 			}
 		}
 
-		return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)})
+		return repoitem.WithLink(s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)}), link)
 	}
 }
 

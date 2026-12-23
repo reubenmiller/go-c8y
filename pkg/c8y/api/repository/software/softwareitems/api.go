@@ -14,6 +14,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -88,7 +89,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // Supported formats:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
-//   - "name:MySoftware:application" - lookup by name and softwareType
+//   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	return s.resolver.ResolveID(ctx, ref, meta)
@@ -184,15 +185,19 @@ func ByID(id string) string {
 // ByName constructs a name-based reference with optional software type
 // Examples:
 //   - ByName("MySoftware") -> "name:MySoftware"
-//   - ByName("MySoftware", "application") -> "name:MySoftware:application"
+//   - ByName("MySoftware", "application") -> "nameType:application:MySoftware"
+//
+// The name is taken literally, also when it holds a ":". Build a reference with
+// a type with this function only: "name:<name>" never holds a type.
 //
 // By default (api.NameLookupStrict) a name which matches more than one software item fails with an
 // error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
 func ByName(name string, softwareType ...string) string {
-	if len(softwareType) > 0 && softwareType[0] != "" {
-		return "name:" + name + ":" + softwareType[0]
+	typ := ""
+	if len(softwareType) > 0 {
+		typ = softwareType[0]
 	}
-	return "name:" + name
+	return refpart.Name(name, typ)
 }
 
 // ByQuery constructs a query-based reference.
@@ -231,7 +236,7 @@ func (r *resolver) ByQuery(ctx context.Context, query string) (string, error) {
 // Supported formats:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
-//   - "name:MySoftware:application" - lookup by name and softwareType
+//   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("software", identifier, resolveErr) }()
@@ -250,18 +255,20 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		return identifier, nil
 	}
 
-	parts := strings.SplitN(identifier, ":", 2)
-	if len(parts) != 2 {
-		return "", fmt.Errorf("invalid identifier format: %s", identifier)
-	}
-
-	resolverType := parts[0]
-	resolverValue := parts[1]
+	resolverType, resolverValue, _ := strings.Cut(identifier, ":")
 
 	switch resolverType {
 	case "name":
-		// Format: "name:MySoftware" or "name:MySoftware:application"
-		return r.resolveByName(ctx, resolverValue, meta)
+		// Format: "name:<name>"; the name is all that follows and may hold a ":"
+		return r.resolveByName(ctx, resolverValue, "", meta)
+
+	case refpart.TypedName:
+		// Format: "nameType:<softwareType>:<name>" (see ByName)
+		name, softwareType, ok := refpart.SplitTypedName(resolverValue)
+		if !ok {
+			return "", fmt.Errorf("invalid identifier format: %s", identifier)
+		}
+		return r.resolveByName(ctx, name, softwareType, meta)
 
 	case "query":
 		// Format: "query:name eq 'MySoftware' and softwareType eq 'application'"
@@ -273,19 +280,7 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 }
 
 // resolveByName resolves by name, optionally with softwareType
-// Format: "MySoftware" or "MySoftware:application"
-func (r *resolver) resolveByName(ctx context.Context, nameSpec string, meta map[string]any) (string, error) {
-	var name, softwareType string
-
-	// Check if softwareType is included
-	if strings.Contains(nameSpec, ":") {
-		parts := strings.SplitN(nameSpec, ":", 2)
-		name = parts[0]
-		softwareType = parts[1]
-	} else {
-		name = nameSpec
-	}
-
+func (r *resolver) resolveByName(ctx context.Context, name, softwareType string, meta map[string]any) (string, error) {
 	meta["name"] = name
 	if softwareType != "" {
 		meta["resolverType"] = "nameAndType"
@@ -360,10 +355,10 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[st
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
-//   - "name:MySoftware:application" - lookup by name and softwareType
+//   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.Software] {
-	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
+	// Resolve ID (supports "name:MySoftware", "nameType:application:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
@@ -387,21 +382,22 @@ type UpdateOptions = managedobjects.UpdateOptions
 // Update a software item. The ref is an id or a resolver form:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
-//   - "name:MySoftware:application" - lookup by name and softwareType
+//   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.Software] {
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftware)
 }
 
-// Delete a software item. It leaves the binaries of its versions, also with
-// ForceCascade; client.Binaries.Delete removes one (the id ends its url).
+// Delete a software item. With ForceCascade (the default) the binaries linked to
+// its versions are removed too. Without ForceCascade they stay;
+// client.Binaries.Delete removes one (the id ends its url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "name:MySoftware" - lookup by name
-//   - "name:MySoftware:application" - lookup by name and softwareType
+//   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
-	// Resolve ID (supports "name:MySoftware", "name:MySoftware:application", etc.)
+	// Resolve ID (supports "name:MySoftware", "nameType:application:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
 	// But do it in a normal context so the resolution actually completes
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)

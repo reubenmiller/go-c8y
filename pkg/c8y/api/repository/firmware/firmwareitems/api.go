@@ -8,7 +8,6 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childadditions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/internal/repoitem"
@@ -195,9 +194,12 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			SetURLField:      opt.URL == "" && opt.File.IsSet(), // Only set URL if not already provided
 			URLFieldPath:     "url",
 			AddChildAddition: opt.File.IsSet(),
+			// the object stays and the result has the error of the link
+			ReportChildAdditionError: true,
 		})
 
-		if result.Err != nil {
+		// a failed link has the error and the data of the created object
+		if result.Err != nil && len(result.Data.Bytes()) == 0 {
 			return op.Failed[jsonmodels.Firmware](result.Err, result.Retryable)
 		}
 
@@ -211,6 +213,8 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 			Request:    result.Request,
 		}
 
+		// not op.Failed: a failed link keeps the data of the item
+		firmwareResult.Err = result.Err
 		return firmwareResult
 	}), "operation", "create"))
 }
@@ -392,25 +396,19 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		return identifier, nil
 	}
 
-	parts := strings.Split(identifier, ":")
-	if len(parts) < 2 {
-		return "", fmt.Errorf("invalid identifier format: %s", identifier)
-	}
-
-	resolverType := parts[0]
+	resolverType, value, _ := strings.Cut(identifier, ":")
 
 	switch resolverType {
 	case "name":
-		name := parts[1]
+		// the name is all that follows and may hold a ":"
 		meta["resolverType"] = "name"
-		meta["name"] = name
-		return r.resolveByName(ctx, name)
+		meta["name"] = value
+		return r.resolveByName(ctx, value)
 
 	case "query":
-		query := strings.Join(parts[1:], ":")
 		meta["resolverType"] = "query"
-		meta["query"] = query
-		return r.resolveByQuery(ctx, query)
+		meta["query"] = value
+		return r.resolveByQuery(ctx, value)
 
 	default:
 		return "", fmt.Errorf("unsupported resolver type: %s", resolverType)
@@ -495,8 +493,9 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmware)
 }
 
-// Delete a firmware. It leaves the binaries of its versions and patches, also
-// with ForceCascade; client.Binaries.Delete removes one (the id ends its url).
+// Delete a firmware. With ForceCascade the binaries linked to it and to its
+// versions and patches are removed too. Without ForceCascade they stay;
+// client.Binaries.Delete removes one (the id ends its url).
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -560,6 +559,7 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 			return result
 		}
 
+		var link op.Result[core.NoContent]
 		// Handle binary upload and child addition linking
 		if opt.URL != "" || opt.File.FilePath != "" {
 			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
@@ -575,17 +575,13 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 					// URL format: https://.../inventory/binaries/{id}
 					binaryID := extractIDFromURL(url)
 					if binaryID != "" {
-						additionResult := s.managedObjects.ChildAdditions.Assign(ctx, existing.Data.ID(), childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
-						if additionResult.Err != nil {
-							// Don't fail the update if child addition fails, just note in meta
-							updateBody["_childAdditionError"] = additionResult.Err.Error()
-						}
+						link = repoitem.LinkBinary(ctx, s.managedObjects, existing.Data.ID(), binaryID)
 					}
 				}
 			}
 		}
 
-		return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)})
+		return repoitem.WithLink(s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)}), link)
 	}
 }
 

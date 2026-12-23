@@ -45,8 +45,8 @@ func seedPatchTree(t *testing.T, client *api.Client) patchTree {
 	ctx := context.Background()
 	suffix := testingutils.RandomString(8)
 	tree := patchTree{FirmwareName: "fw-" + suffix, SoftwareName: "sw-" + suffix}
-	// The items go with ForceCascade, which leaves the uploaded binaries (they are
-	// no child additions): delete them by their id, also when the seed stops early.
+	// The items go with ForceCascade, which removes the linked binaries. Delete
+	// them by their id too, also when the seed stops early.
 	t.Cleanup(func() {
 		for _, id := range []string{tree.FirmwareID, tree.SoftwareID} {
 			if id != "" {
@@ -282,13 +282,13 @@ func Test_Repository_FakeServer_StoresPatchesAsThePlatformDoes(t *testing.T) {
 	assert.ElementsMatch(t, []string{tree.P1}, query(" and has(c8y_Patch) and c8y_Patch.dependency eq '1.0.0'"))
 	assert.Empty(t, query(" and c8y_Firmware.version eq '1.0.1' and not(has(c8y_Patch))"))
 
-	// the binaries are no child additions of the version or the patch
-	for _, id := range []string{tree.V1, tree.P1} {
+	// the SDK links the uploaded binary to the version and to the patch
+	for id, url := range map[string]string{tree.V1: tree.V1URL, tree.P1: tree.P1URL} {
 		children := client.ManagedObjects.List(ctx, managedobjects.ListOptions{Query: "$filter=bygroupid(" + id + ")"})
-		assert.Empty(t, idsOf(t, children), "child additions of %s", id)
+		assert.Equal(t, []string{binaryOf(url)}, idsOf(t, children), "child additions of %s", id)
 	}
 
-	// a cascade delete of the item leaves the binaries
+	// so a cascade delete of the item removes the binaries
 	before := binaryIDs(t, client)
 	require.Contains(t, before, binaryOf(tree.V1URL))
 	require.Contains(t, before, binaryOf(tree.P1URL))
@@ -297,9 +297,8 @@ func Test_Repository_FakeServer_StoresPatchesAsThePlatformDoes(t *testing.T) {
 	assert.True(t, api.IsNotFound(client.Repository.Firmware.Versions.Get(ctx, tree.V1, firmwareversions.GetOptions{}).Err))
 	assert.True(t, api.IsNotFound(client.Repository.Firmware.Patches.Get(ctx, tree.P1, firmwarepatches.GetOptions{}).Err))
 	after := binaryIDs(t, client)
-	assert.Contains(t, after, binaryOf(tree.V1URL))
-	assert.Contains(t, after, binaryOf(tree.P1URL))
-	assert.ElementsMatch(t, before, after)
+	assert.NotContains(t, after, binaryOf(tree.V1URL))
+	assert.NotContains(t, after, binaryOf(tree.P1URL))
 }
 
 func Test_Repository_Upsert_DeletesTheOldBinary(t *testing.T) {

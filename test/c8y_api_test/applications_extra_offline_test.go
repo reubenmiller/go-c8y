@@ -73,7 +73,7 @@ func Test_Applications_ByID(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	assert.Equal(t, "12345", client.Applications.ByID("12345"))
 	assert.Equal(t, "name:cockpit", client.Applications.ByName("cockpit", ""))
-	assert.Equal(t, "name:cockpit:HOSTED", client.Applications.ByName("cockpit", "HOSTED"))
+	assert.Equal(t, "nameType:HOSTED:cockpit", client.Applications.ByName("cockpit", "HOSTED"))
 }
 
 func Test_Applications_GetByResolver(t *testing.T) {

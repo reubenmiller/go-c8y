@@ -20,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/tidwall/sjson"
 )
@@ -76,6 +77,9 @@ func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context,
 		method := "id"
 		if scheme, _, ok := strings.Cut(ref, ":"); ok {
 			method = scheme
+			if scheme == refpart.TypedName {
+				method = "name"
+			}
 		}
 		if found.Meta == nil {
 			found.Meta = map[string]any{}
@@ -239,14 +243,28 @@ func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file
 	return out, res.Data.ID(), nil
 }
 
-// LinkBinary links an uploaded binary to the item as a child addition. It is
-// best effort: a missing id (a dry run) or a failure of the link does not fail
-// the create or update.
-func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID string) {
+// LinkBinary links an uploaded binary to the item as a child addition. It does
+// nothing without an id (a dry run), and a binary which is linked already is
+// not an error.
+func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID string) op.Result[core.NoContent] {
 	if moID == "" || binaryID == "" {
-		return
+		return op.Result[core.NoContent]{}
 	}
-	_ = mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{ChildID: binaryID})
+	return mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
+}
+
+// WithLink returns the result of the write of an item after the link of its
+// binary: a failed link fails it. The data of the written item is kept. It is
+// not retryable, as a resend would write the item again.
+func WithLink[T any](written op.Result[T], link op.Result[core.NoContent]) op.Result[T] {
+	if written.Err != nil || link.Err == nil {
+		return written
+	}
+	written.Err = link.Err
+	written.Status = op.StatusFailed
+	written.HTTPStatus = link.HTTPStatus
+	written.Retryable = false
+	return written
 }
 
 // BinaryID returns the id of the binary which a url of the inventory binaries
@@ -308,7 +326,9 @@ type VersionUpdate[T Version] struct {
 	// comparison which skips an update.
 	Annotations []model.Fragment
 	// Upload returns the url of the new binary: URL, or the url of the uploaded File.
-	Upload func(ctx context.Context) (string, error)
+	Upload func(ctx context.Context) (url, binaryID string, err error)
+	// MO links the uploaded binary to the version.
+	MO *managedobjects.Service
 	// Update writes body to the version with the id.
 	Update func(ctx context.Context, id string, body map[string]any) op.Result[T]
 	// Binaries and Log delete the old binary.
@@ -334,7 +354,7 @@ func UpdateVersion[T Version](ctx context.Context, existing op.Result[T], u Vers
 		}
 	}
 
-	url, err := u.Upload(ctx)
+	url, binaryID, err := u.Upload(ctx)
 	if err != nil {
 		return httpcore.FailedBefore[T](err)
 	}
@@ -349,10 +369,14 @@ func UpdateVersion[T Version](ctx context.Context, existing op.Result[T], u Vers
 		}
 	}
 	res := u.Update(ctx, existing.Data.ID(), body)
-	if res.Err == nil && (!u.File.IsZero() || u.URL != "") {
+	if res.Err != nil {
+		return res
+	}
+	link := LinkBinary(ctx, u.MO, existing.Data.ID(), binaryID)
+	if !u.File.IsZero() || u.URL != "" {
 		DeleteReplacedBinary(ctx, u.Binaries, u.Log, existing.Data.URL(), url)
 	}
-	return res
+	return WithLink(res, link)
 }
 
 // Writer writes the Body of the create options of an item.
@@ -406,8 +430,7 @@ func CreateFromBody[T interface{ ID() string }](
 		if res.Err != nil {
 			return res
 		}
-		LinkBinary(execCtx, w.MO, res.Data.ID(), binaryID)
-		return res
+		return WithLink(res, LinkBinary(execCtx, w.MO, res.Data.ID(), binaryID))
 	}), "operation", "create"))
 }
 
