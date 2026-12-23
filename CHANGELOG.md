@@ -4,6 +4,19 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### A given token is used first; notifications and list pages are not lost
+
+* **Behavior:** a client with `Auth.Token` and a username and password (or a certificate) sends the token. Before, it signed in with the password first and never sent the token. It signs in when the token has expired (its `exp` claim) or when a request with it gets a 401. A `POST` or `PATCH` which got the 401 is not sent again, and the next request signs in. `SetToken` now applies to the next request, also on a client with a password.
+* **New:** `AuthOptions.DisableAutoLogin`. The client then never signs in by itself: no token request before a request and none after a 401. `Login` still works.
+* **Behavior:** a client with only a token no longer sends a request again after "Token is terminated", as it has nothing to renew the token with.
+* **Behavior:** a list whose body is not valid JSON fails with `core.ErrInvalidResponse`. Before, a page which was cut off on a connection without a `Content-Length` read as a shorter, complete list.
+* Fix (notification2): `SendMessageAck` writes the acknowledgement before it returns, so `Close` cannot drop it. It returns the new `ErrNotConnected` while there is no connection (before: nil, and the acknowledgement was lost).
+* Fix (notification2): a payload over 64 KB arrived empty. A payload of several lines arrives whole (before: the first line).
+* Fix (notification2): data races between a reconnect, the pings and the acknowledgements. A `Close` during a connect closes the new connection too.
+* Behavior (notification2): the log records "websocket error" and "Error whilst closing connection before connecting" are at Debug level (before: Info).
+* Dependencies: toolchain go1.27.5 and `golang.org/x/net` v0.64.0. CI runs govulncheck.
+* Fake server: `createdFrom`, `createdTo`, `lastUpdatedFrom` and `lastUpdatedTo` filter the lists (before: ignored).
+
 ### Docs before v2.0.0 (round 11)
 
 PR 11b of the change `openspec/changes/versions-without-patches-and-docs` (round 11). Docs, doc comments and tests only: no exported API, default or behavior changes, so there is no migration table. The platform facts come from the round 11 live probe (go-c8y PR 336, run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792)) and the live check L1 of round 10 (run [50282116952](https://github.com/reubenmiller/go-c8y/actions/runs/50282116952)); the PR body lists each statement with its source.

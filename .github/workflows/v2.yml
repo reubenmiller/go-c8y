@@ -93,6 +93,20 @@ jobs:
       - name: Build the example modules
         run: task check-examples
 
+  # Fails on a known vulnerability which the module can reach, in its
+  # dependencies or in the Go toolchain of go.mod.
+  vulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: govulncheck
+        run: |
+          go version
+          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
   api-compat:
     runs-on: ubuntu-latest
     steps:
@@ -125,8 +139,68 @@ jobs:
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+      # windows-latest has ended these tests with a memory fault twice
+      # (runs 48276380700 and 50310567431). The CPU of the runner and the whole
+      # output, with the runtime frames, are what a next fault needs.
+      - name: Show the Windows machine
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Processor | Format-List Name, Description, NumberOfLogicalProcessors
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version
       - name: Run offline tests
-        run: task test-ci
+        shell: bash
+        env:
+          GOTRACEBACK: system
+        run: task test-ci 2>&1 | tee offline-tests.log
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-tests-log-${{ matrix.os }}
+          path: offline-tests.log
+          if-no-files-found: ignore
+
+  # The memory fault is rare and depends on the machine, so run the package in
+  # which both faults happened many times on several runners, and once with the
+  # race detector.
+  test-windows-repeat:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ 1, 2, 3 ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Show the Windows machine
+        shell: pwsh
+        run: |
+          go version
+          Get-CimInstance Win32_Processor | Format-List Name, Description, NumberOfLogicalProcessors
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version
+      - name: Run the client tests repeatedly
+        shell: bash
+        env:
+          GOTRACEBACK: system
+        run: go test -count=10 -timeout 30m ./pkg/c8y/api 2>&1 | tee windows-repeat.log
+      - name: Run the client tests with the race detector
+        if: matrix.runner == 1
+        shell: bash
+        env:
+          CGO_ENABLED: 1
+          GOTRACEBACK: system
+        run: go test -race -count=1 -timeout 10m ./pkg/c8y/api/... 2>&1 | tee windows-race.log
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-repeat-log-${{ matrix.runner }}
+          path: windows-*.log
+          if-no-files-found: ignore
 
   # Full integration suite against a real tenant. Skipped for fork PRs (no
   # secrets) and when manually dispatched with live=false.

@@ -1,7 +1,6 @@
 package notification2
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
@@ -135,16 +134,16 @@ type Client struct {
 	Subscription      Subscription
 	ConnectionOptions ConnectionOptions
 
-	hub  *hub
-	send chan []byte
+	hub *hub
 
 	// logger receives the log messages of the client, see SetLogger.
 	logger atomic.Pointer[slog.Logger]
 
-	// writeMu serialises the writes to the websocket (the write handler and Unsubscribe)
+	// writeMu serializes the writes to the websocket (the pings, the
+	// acknowledgements and Unsubscribe)
 	writeMu sync.Mutex
 
-	// done is closed by Close and stops the hub, the write handler, the
+	// done is closed by Close and stops the hub, the pinger, the
 	// worker and any reconnect loop.
 	done      chan struct{}
 	closeOnce sync.Once
@@ -169,6 +168,11 @@ var ErrMissingDialer = errors.New("notification2: missing websocket dialer")
 
 // ErrClientClosed is returned by a call on a client which was closed.
 var ErrClientClosed = errors.New("notification2: client is closed")
+
+// ErrNotConnected is returned by SendMessageAck while the client has no
+// connection. The acknowledgement is not sent: the platform delivers the message
+// again.
+var ErrNotConnected = errors.New("notification2: not connected")
 
 // ErrSubscriptionRejected is wrapped by the error of a client which the platform
 // rejected: a websocket upgrade answered with a 4xx status other than 408 and
@@ -287,14 +291,13 @@ func NewClient(host string, wsDialer *websocket.Dialer, subscription Subscriptio
 		Subscription:      subscription,
 		ConnectionOptions: options,
 
-		send: make(chan []byte),
 		done: make(chan struct{}),
 
 		hub: newHub(),
 	}
 
 	go client.hub.run(client.done)
-	go client.writeHandler()
+	go client.pingHandler()
 	return client, nil
 }
 
@@ -469,8 +472,9 @@ func (c *Client) stopWorker() {
 	if c.cancel != nil {
 		c.log().Debug("Stopping worker")
 		c.cancel()
+		workerDone := c.workerDone
 		c.mtx.Unlock()
-		<-c.workerDone
+		<-workerDone
 		c.mtx.Lock()
 		c.cancel = nil
 		c.ctx = nil
@@ -647,9 +651,9 @@ func (c *Client) connect(ctx context.Context) error {
 	}
 
 	// This may be overkill, but is in place to prevent unexpected errors
-	if c.ws != nil {
-		if err := c.ws.Close(); err != nil {
-			c.log().Info("Error whilst closing connection before connecting", "err", err)
+	if previous := c.connection(); previous != nil {
+		if err := previous.Close(); err != nil {
+			c.log().Debug("Error whilst closing connection before connecting", "err", err)
 		}
 	}
 	ws, err := c.createWebsocket(ctx)
@@ -659,6 +663,12 @@ func (c *Client) connect(ctx context.Context) error {
 	}
 
 	c.mtx.Lock()
+	if c.isClosed() {
+		// Close ran while this connection was opened
+		c.mtx.Unlock()
+		_ = ws.Close()
+		return ErrClientClosed
+	}
 	c.ws = ws
 	if c.ctx == nil {
 		c.ctx, c.cancel = context.WithCancel(context.Background())
@@ -672,91 +682,78 @@ func (c *Client) connect(ctx context.Context) error {
 	return nil
 }
 
+// parseMessage splits a message of the platform into its header lines and the
+// payload, which is everything after the empty line. The payload has no size
+// limit.
 func parseMessage(raw []byte) *Message {
-	inHeader := true
 	message := &Message{}
 
-	scanner := bufio.NewScanner(bytes.NewReader(raw))
-
-	i := 0
-	for scanner.Scan() {
-		// Note: .Bytes() does not allocate memory, so you need to allocate the data
-		// and copy the data to another variable if you want it to persist
-		line := scanner.Bytes()
+	for i := 0; len(raw) > 0; i++ {
+		var line []byte
+		line, raw, _ = bytes.Cut(raw, []byte("\n"))
+		line = bytes.TrimSuffix(line, []byte("\r"))
 		if len(line) == 0 {
-			inHeader = false
 			// empty line is the border between the header and body
-			continue
-		}
-		if inHeader {
-			switch i {
-			case 0:
-				message.Identifier = string(line)
-			case 1:
-				message.Description = string(line)
-			case 2:
-				message.Action = string(line)
-			}
-			// Ignore unknown header indexes
-		} else {
-			// Copy payload
-			message.Payload = make([]byte, len(line))
-			copy(message.Payload, line)
 			// TODO: Check if a single websocket message can contain multiple messages
-			// Stop processing further messages
+			if payload := bytes.TrimRight(bytes.TrimLeft(raw, "\r\n"), "\r\n"); len(payload) > 0 {
+				message.Payload = bytes.Clone(payload)
+			}
 			break
 		}
-		i++
+		switch i {
+		case 0:
+			message.Identifier = string(line)
+		case 1:
+			message.Description = string(line)
+		case 2:
+			message.Action = string(line)
+		}
+		// Ignore unknown header indexes
 	}
 	return message
 }
 
-func (c *Client) writeHandler() {
-	ticker := time.NewTicker(c.ConnectionOptions.GetPingDuration())
+// connection returns the current websocket, nil before the first connect.
+func (c *Client) connection() *websocket.Conn {
+	c.mtx.RLock()
+	defer c.mtx.RUnlock()
+	return c.ws
+}
 
+// write sends one frame on the current connection, before it returns.
+func (c *Client) write(messageType int, data []byte) error {
+	c.mtx.RLock()
+	ws, connected := c.ws, c.connected
+	c.mtx.RUnlock()
+	if ws == nil || !connected {
+		return ErrNotConnected
+	}
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	if err := ws.SetWriteDeadline(time.Now().Add(c.ConnectionOptions.GetWriteDuration())); err != nil {
+		return err
+	}
+	return ws.WriteMessage(messageType, data)
+}
+
+// pingHandler checks that the websocket is alive by sending a ping at each
+// interval. The server answers with a pong: when none arrives in time the
+// connection is reset.
+func (c *Client) pingHandler() {
+	ticker := time.NewTicker(c.ConnectionOptions.GetPingDuration())
 	defer ticker.Stop()
 	for {
 		select {
 		case <-c.done:
 			return
-		case message, ok := <-c.send:
-			if !ok {
-				// The send channel has been closed
-				c.log().Debug("Channel has been closed")
-				return
-			}
-
-			if c.ws != nil {
-				c.writeMu.Lock()
-				c.ws.SetWriteDeadline(time.Now().Add(c.ConnectionOptions.GetWriteDuration()))
-				err := c.ws.WriteMessage(websocket.TextMessage, message)
-				c.writeMu.Unlock()
-				if err != nil {
-					if c.isClosed() || errors.Is(err, net.ErrClosed) {
-						// the client was closed while the message was waiting: nobody is left to read it
-						c.log().Debug("Dropped message as the connection is closed", "err", err)
-					} else {
-						c.log().Warn("Failed to send message", "err", err)
-					}
-				}
-			}
-
 		case <-ticker.C:
-			// Regularly check if the Websocket is alive by sending a PingMessage to the server
-			if c.ws != nil {
-				// A websocket ping should initiate a websocket pong response from the server
-				// If the pong is not received in the minimum time, then the connection will be reset
-				c.writeMu.Lock()
-				c.ws.SetWriteDeadline(time.Now().Add(c.ConnectionOptions.GetWriteDuration()))
-				err := c.ws.WriteMessage(websocket.PingMessage, nil)
-				c.writeMu.Unlock()
-				if err != nil {
+			if err := c.write(websocket.PingMessage, nil); err != nil {
+				if !errors.Is(err, ErrNotConnected) && !c.isClosed() {
 					c.log().Warn("Failed to send ping message to server", "err", err)
-					// go c.reconnect(err)
-					continue
 				}
-				c.log().Debug("Sent ping successfully")
+				continue
 			}
+			c.log().Debug("Sent ping successfully")
 		}
 	}
 }
@@ -775,32 +772,41 @@ func (c *Client) Register(pattern string, out chan<- Message) {
 	}
 }
 
-// SendMessageAck acknowledges the message with the identifier.
+// SendMessageAck acknowledges the message with the identifier. The
+// acknowledgement is written before SendMessageAck returns, so that closing the
+// client afterwards does not drop it. It returns [ErrNotConnected] while the
+// client has no connection, [ErrClientClosed] after Close, and the error of a
+// failed write. The platform delivers a message again when its acknowledgement
+// did not arrive.
 func (c *Client) SendMessageAck(messageIdentifier string) error {
 	c.log().Debug("Sending message ack", "identifier", messageIdentifier)
-	select {
-	case c.send <- []byte(messageIdentifier):
-		return nil
-	case <-c.done:
+	if c.isClosed() {
 		return ErrClientClosed
 	}
+	return c.write(websocket.TextMessage, []byte(messageIdentifier))
 }
 
 func (c *Client) worker() {
 	defer close(c.workerDone)
 	done := make(chan struct{})
 
-	c.ws.SetReadDeadline(time.Now().Add(c.ConnectionOptions.GetPongDuration()))
-	c.ws.SetPongHandler(func(string) error {
+	// The connection and the context of this worker: a reconnect replaces them
+	// in the client, and starts a new worker.
+	c.mtx.RLock()
+	ws, ctx := c.ws, c.ctx
+	c.mtx.RUnlock()
+
+	ws.SetReadDeadline(time.Now().Add(c.ConnectionOptions.GetPongDuration()))
+	ws.SetPongHandler(func(string) error {
 		c.log().Debug("Received pong message")
-		c.ws.SetReadDeadline(time.Now().Add(c.ConnectionOptions.GetPongDuration()))
+		ws.SetReadDeadline(time.Now().Add(c.ConnectionOptions.GetPongDuration()))
 		return nil
 	})
 
 	go func() {
 		defer close(done)
 		for {
-			messageType, rawMessage, err := c.ws.ReadMessage()
+			messageType, rawMessage, err := ws.ReadMessage()
 
 			if err == nil {
 				c.log().Debug("Received websocket message", "type", messageType, "len", len(rawMessage))
@@ -814,7 +820,7 @@ func (c *Client) worker() {
 					// the read failed because the client was closed
 					c.log().Debug("websocket error", "err", err)
 				} else {
-					c.log().Info("websocket error", "err", err)
+					c.log().Debug("websocket error", "err", err)
 				}
 				if !c.isClosed() {
 					go c.reconnect(err)
@@ -847,8 +853,8 @@ func (c *Client) worker() {
 		}
 	}()
 
-	defer c.ws.Close()
-	<-c.ctx.Done()
+	defer ws.Close()
+	<-ctx.Done()
 	c.log().Debug("Worker is shutting down")
 }
 

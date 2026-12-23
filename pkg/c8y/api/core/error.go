@@ -48,6 +48,12 @@ func (e emptyReferenceError) Error() string { return string(e) }
 // Is makes errors.Is(err, ErrEmptyID) true.
 func (e emptyReferenceError) Is(target error) bool { return target == ErrEmptyID }
 
+// ErrInvalidResponse is the error of a list whose response body is not valid
+// JSON, for example a page which was cut off. A server which does not say how
+// long its response is ends it by closing the connection, so half a page looks
+// like a whole one. Match it with errors.Is.
+var ErrInvalidResponse = errors.New("invalid response: the body is not valid JSON")
+
 // circuitOpenError is the type of ErrCircuitOpen.
 type circuitOpenError struct{}
 

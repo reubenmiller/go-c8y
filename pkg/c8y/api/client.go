@@ -144,6 +144,10 @@ type Client struct {
 	// from Auth credentials in NewClient, or can be supplied via AuthOptions.TokenSource.
 	tokenSource authentication.TokenSource
 
+	// givenToken is the token which the caller gave (Auth.Token), empty once a
+	// login of the client replaced it. Guarded by clientMu.
+	givenToken string
+
 	// contextTokenExchange controls whether per-request basic credentials
 	// (WithAuth / WithServiceUser) are exchanged for OAI-Secure bearer tokens.
 	// See SetContextTokenExchange.
@@ -440,6 +444,9 @@ const defaultRetryAfterMax = 2 * time.Minute
 //   - 4xx responses other than 429 are never retried. A 401 renews an expired
 //     or revoked token and sends GET, HEAD, OPTIONS, PUT and DELETE requests
 //     again once; POST and PATCH are not sent again after a 401.
+//     A token which the caller gave together with a password or certificate is
+//     renewed after any 401. ClientOptions.Auth.DisableAutoLogin turns the
+//     renewal with those credentials off.
 //
 // The defaults are 3 retries, waiting 2s to 30s between them (the Retry-After
 // header of a 429 or 503 is used instead, up to RetryAfterMax of 2 minutes),
@@ -620,6 +627,7 @@ func mergeAuth(explicit, fallback authentication.AuthOptions) authentication.Aut
 		if explicit.Tenant != "" {
 			fallback.Tenant = explicit.Tenant
 		}
+		fallback.DisableAutoLogin = explicit.DisableAutoLogin
 		return fallback
 	}
 	if explicit.Tenant == "" {
@@ -855,7 +863,9 @@ func (c *Client) initServices() {
 
 // buildTokenSource determines the token source for auth.
 // Priority: explicit TokenSource > credential-backed automatic source. A static
-// token needs none. Creating the source does no I/O: the token is requested on
+// token needs none, and DisableAutoLogin allows no automatic source. A given
+// token is the first token of the automatic source, so the password or the
+// certificate is only used when it has expired or was refused. Creating the source does no I/O: the token is requested on
 // first use. The source exists whatever the AuthType is, so a request which asks
 // for a bearer token (TryRequest.WithAuthType) can use it on a client whose
 // AuthType is Basic.
@@ -863,8 +873,15 @@ func (c *Client) buildTokenSource(auth authentication.AuthOptions) authenticatio
 	if auth.TokenSource != nil {
 		return auth.TokenSource
 	}
+	if auth.DisableAutoLogin {
+		return nil
+	}
 	if auth.Username != "" || (auth.Certificate != "" && auth.CertificateKey != "") {
-		return c.newInternalTokenSource()
+		source := c.newInternalTokenSource()
+		if auth.Token != "" {
+			source.Seed(givenTokenValue(auth.Token))
+		}
+		return source
 	}
 	return nil
 }
@@ -981,6 +998,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	c.registerMiddleware()
 
 	c.tokenSource = c.buildTokenSource(opts.Auth)
+	c.givenToken = opts.Auth.Token
 	c.refreshAuth()
 
 	return c, nil
@@ -1112,6 +1130,7 @@ func (c *Client) SetAuth(opt authentication.AuthOptions) {
 	c.auth = opt
 	c.stateMu.Unlock()
 	c.tokenSource = c.buildTokenSource(opt)
+	c.givenToken = opt.Token
 	c.updateClientAuth()
 }
 
@@ -1131,8 +1150,9 @@ func (c *Client) refreshAuth() {
 func (c *Client) useToken(token string) {
 	c.clientMu.Lock()
 	c.tokenSource = nil
+	c.givenToken = ""
 	c.clientMu.Unlock()
-	c.SetToken(token)
+	c.setToken(token)
 	c.refreshAuth()
 }
 
@@ -1140,10 +1160,32 @@ func (c *Client) updateClientAuth() {
 	setAuth(c.httpClient, c.Auth())
 }
 
-// SetToken sets the bearer token which the client sends with its requests. When
+// SetToken sets the bearer token which the client sends with its requests. It
+// is used before a username and password, as a token in [NewClient] is. When
 // the client uses the system keyring, the token is saved there too. Pass an
 // empty string to clear it.
 func (c *Client) SetToken(v string) {
+	c.setToken(v)
+
+	c.clientMu.Lock()
+	c.givenToken = v
+	source := c.tokenSource
+	c.updateClientAuth()
+	c.clientMu.Unlock()
+
+	// Outside clientMu: a source which is signing in holds its own lock and
+	// its login request takes clientMu.
+	if cached, ok := source.(*authentication.CachedTokenSource); ok && c.Auth().TokenSource == nil {
+		if v == "" {
+			cached.Invalidate()
+		} else {
+			cached.Seed(givenTokenValue(v))
+		}
+	}
+}
+
+// setToken stores the token and saves it in the keyring.
+func (c *Client) setToken(v string) {
 	c.clientMu.Lock()
 	defer c.clientMu.Unlock()
 	c.modifyAuth(func(a *authentication.AuthOptions) { a.Token = v })
@@ -2137,8 +2179,33 @@ func (c *Client) seedTokenSource(raw string) {
 		}
 		cached.Seed(&authentication.Token{AccessToken: raw, Expiry: expiry})
 	}
-	c.SetToken(raw)
+	c.clientMu.Lock()
+	c.givenToken = ""
+	c.clientMu.Unlock()
+	c.setToken(raw)
 	c.refreshAuth()
+}
+
+// givenTokenValue is a token which the caller gave. It expires when its exp
+// claim says so; a token without one is used until the server refuses it.
+func givenTokenValue(raw string) *authentication.Token {
+	tok := &authentication.Token{AccessToken: raw}
+	if claims, err := authentication.ParseToken(raw); err == nil && claims.ExpiresAt != nil {
+		tok.Expiry = claims.ExpiresAt.Time
+	}
+	return tok
+}
+
+// rejectedGivenToken reports whether token, which the server refused, is the one
+// the caller gave and the client can sign in for another one.
+func (c *Client) rejectedGivenToken(token string) bool {
+	c.clientMu.Lock()
+	defer c.clientMu.Unlock()
+	auth := c.Auth()
+	if token == "" || token != c.givenToken || auth.TokenSource != nil || c.tokenSource == nil {
+		return false
+	}
+	return auth.Password != "" || (auth.Certificate != "" && auth.CertificateKey != "")
 }
 
 // newInternalTokenSource creates a CachedTokenSource backed by this client's
@@ -2257,6 +2324,17 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Handle 401 with token renewal
 		if statusCode == 401 {
+			// A refused token which the caller gave is renewed with the
+			// password, whatever the message says. Drop it also when this
+			// request is not sent again, so that the next one signs in.
+			_, hasContextAuth := authentication.AuthFromContext(res.Request.Context())
+			given := !hasContextAuth && c.rejectedGivenToken(res.Request.AuthToken)
+			if given {
+				if cached, ok := c.currentTokenSource().(*authentication.CachedTokenSource); ok {
+					cached.InvalidateToken(res.Request.AuthToken)
+				}
+			}
+
 			// The renewal sends the request again: only for methods which are
 			// safe to send twice. A POST or PATCH which got a 401 is not sent
 			// again (the rule was the same while resty stopped before the
@@ -2287,7 +2365,7 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 				return false
 			}
 
-			if res.Request.AuthToken != "" && core.ErrTokenRevoked(res.ResultError()) {
+			if res.Request.AuthToken != "" && (given || core.ErrTokenRevoked(res.ResultError())) {
 				if source := c.currentTokenSource(); source != nil {
 					// Force-refresh: if the source supports explicit invalidation (e.g.
 					// CachedTokenSource), drop the rejected token so the next Token() call
@@ -2312,8 +2390,11 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 				}
 				// Fallback for static-token-only clients (no token source configured)
 				c.Logger().Warn("Token is not longer valid", "err", res.ResultError())
+				if c.Auth().DisableAutoLogin {
+					return false
+				}
 				loginTok, loginErr := c.Login(res.Request.Context())
-				if loginErr != nil {
+				if loginErr != nil || loginTok == "" {
 					return false
 				}
 				res.Request.SetAuthToken(loginTok)
