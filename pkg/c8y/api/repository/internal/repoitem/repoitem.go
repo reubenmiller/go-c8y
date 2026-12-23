@@ -275,6 +275,22 @@ func UploadBinary(ctx context.Context, bins *binaries.Service, url string, file 
 	return res.Data.Self(), id, nil
 }
 
+// ReplaceFile is the new binary of an update of an item: it uploads the file
+// unless url is given, links the uploaded binary to the item and writes the url
+// onto body. It returns the result of the link (see WithLink). Without a url and
+// a file path it does nothing.
+func ReplaceFile(ctx context.Context, mo *managedobjects.Service, bins *binaries.Service, itemID string, body map[string]any, url string, file core.UploadFileOptions) (op.Result[core.NoContent], error) {
+	if url == "" && file.FilePath == "" {
+		return op.Result[core.NoContent]{}, nil
+	}
+	url, binaryID, err := UploadBinary(ctx, bins, url, file)
+	if err != nil {
+		return op.Result[core.NoContent]{}, err
+	}
+	body["url"] = url
+	return LinkBinary(ctx, mo, itemID, binaryID), nil
+}
+
 // LinkCreated links the uploaded binary to the item which created holds. A
 // failed create is returned as it is, and a failed link fails the result (see
 // WithLink).

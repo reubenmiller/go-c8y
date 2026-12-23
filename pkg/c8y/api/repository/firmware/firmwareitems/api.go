@@ -202,40 +202,6 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 	}), "operation", "create"))
 }
 
-// uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL
-func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt UploadFileOptions) (string, error) {
-	// If URL is already provided, use it
-	if binaryUrl != "" {
-		return binaryUrl, nil
-	}
-
-	// If no file provided, return empty
-	if opt.FilePath == "" {
-		return "", nil
-	}
-
-	// Upload the file
-	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.Err != nil {
-		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
-	}
-
-	return binaryResult.Data.Self(), nil
-}
-
-// extractIDFromURL extracts the ID from a Cumulocity URL
-// Example: https://tenant.cumulocity.com/inventory/binaries/12345 -> "12345"
-func extractIDFromURL(url string) string {
-	if url == "" {
-		return ""
-	}
-	parts := strings.Split(url, "/")
-	if len(parts) > 0 {
-		return parts[len(parts)-1]
-	}
-	return ""
-}
-
 // ResolveID resolves a firmware identifier to an ID using the resolver
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	return s.resolver.ResolveID(ctx, ref, meta)
@@ -542,26 +508,10 @@ func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jso
 			return result
 		}
 
-		var link op.Result[core.NoContent]
 		// Handle binary upload and child addition linking
-		if opt.URL != "" || opt.File.FilePath != "" {
-			url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
-			if err != nil {
-				return httpcore.FailedBefore[jsonmodels.Firmware](err)
-			}
-			if url != "" {
-				updateBody["url"] = url
-
-				// If a new binary was uploaded (not just URL provided), link it as child addition
-				if opt.File.FilePath != "" {
-					// Extract binary ID from URL (last segment)
-					// URL format: https://.../inventory/binaries/{id}
-					binaryID := extractIDFromURL(url)
-					if binaryID != "" {
-						link = repoitem.LinkBinary(ctx, s.managedObjects, existing.Data.ID(), binaryID)
-					}
-				}
-			}
+		link, err := repoitem.ReplaceFile(ctx, s.managedObjects, s.binaries, existing.Data.ID(), updateBody, opt.URL, opt.File)
+		if err != nil {
+			return httpcore.FailedBefore[jsonmodels.Firmware](err)
 		}
 
 		return repoitem.WithLink(s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)}), link)
