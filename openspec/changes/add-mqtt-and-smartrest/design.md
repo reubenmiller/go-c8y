@@ -27,7 +27,7 @@ package mqttmsg
 type Message struct {
 	Topic   string
 	Payload []byte
-	// QoS to publish with. 0 is the default, QoS 1. See mqtt.AtMostOnce.
+	// QoS to publish with. 0 is the default, QoS 1. A negative value (mqtt.AtMostOnce) is QoS 0.
 	// A received message has the QoS it was delivered with.
 	QoS    int
 	Retain bool
@@ -85,13 +85,13 @@ Writing, downstream (`s/ds`, needed by the fake broker and by the CLI's `encode`
 
 Reading, upstream: outside of quotes a comma ends the field and LF or CRLF ends the row. A quote toggles the quoted state and is dropped; inside quotes `""` is one quote. Spaces are kept. Input that ends inside quotes is an error (`ErrUnclosedQuote`), as on the platform.
 
-Reading, downstream: a field that starts with a quote is quoted. Inside, `\"` is a quote, with one exception: if the quote is the last character of the payload, or is followed by a line break and then by three or more digits and a comma or the end of a line, it closes the field and the backslash is a literal one. `""` is one quote too. Everything else, also a single backslash, is literal. The platform does not escape a backslash, so a field that ends in a backslash and is followed by another field cannot be read safely (`"a\","b"`). The godoc says this. The same payload must never panic or loop.
+Reading, downstream: a field that starts with a quote is quoted. Inside, `\"` is a quote, with one exception: if the quote is the last character of the payload, or is followed by a line break and then by three or more digits and a comma or the end of a line, it closes the field and the backslash is a literal one. `""` is one quote too, except after a backslash when more text of the field follows (`\""b`): the platform writes no quote without a backslash, so that is a backslash and a doubled quote, as `Encode` writes it for an own template. Everything else, also a single backslash, is literal. The platform does not escape a backslash, so a field that ends in a backslash and is followed by another field cannot be read safely (`"a\","b"`). A value with a quote followed by a line break, three or more digits and a comma or another line break looks like the end of a row and cannot be read safely either. An own template with a backslash before a quote at the end of a value or before a comma is not read back. The godoc says this. The same payload must never panic or loop. Input that ends inside a quoted field is `ErrUnclosedQuote` in both directions.
 
-`s/e` rows (IDs 40, 41 and 50) have an unquoted free text with commas. They are read as `<id>,<template>,<rest of the row>`. A `50` text can have line breaks: a following line that does not start with `40,`, `41,` or `50,` belongs to the text.
+`s/e` rows (IDs 40, 41 and 50) have an unquoted free text with commas. `Encode` writes their fields without quotes, as the platform does. They are read as `<id>,<template>,<rest of the row>`. A `50` text can have line breaks: a following line that does not start with `40,`, `41,` or `50,` belongs to the text.
 
 `Parse` returns every row in order. An empty payload gives no rows and no error. With an error, the rows before it are returned too.
 
-`Parse(Encode(r...))` returns the same rows (after dropping trailing empty fields), except for the downstream backslash case above. A fuzz test holds this for both directions, with a seed corpus of the live examples:
+`Parse(Encode(r...))` returns the same rows (after dropping trailing empty fields), except for the cases above which cannot be read safely. A fuzz test holds this for both directions, with a seed corpus of the live examples:
 
 | Direction | On the wire | Value |
 |---|---|---|
@@ -132,7 +132,7 @@ func Templates() []Template                       // sorted by ID, a copy
 func LookupTemplate(idOrName string) (Template, bool) // the name ignores case
 ```
 
-The catalog is a package-level composite literal in `catalog.go`, one line per template where possible, with small unexported helpers for fields (`str`, `req`, ...) only if the compiler still lays it out without an init function of more than trivial cost. No JSON file, no embed, no parsing: the CLI imports this package and must not start slower. Benchmark `BenchmarkLookupTemplate` and a test that `Templates()` returns a copy (changing it does not change the catalog).
+The catalog is a package-level composite literal in `zz_generated_catalog.go`, written by `internal/gencatalog` from `catalog.json` (`go generate`; a test keeps them equal). A hand-written literal of about 100 entries of one shape counts as duplicated code for the SonarCloud gate, and generated files are excluded. The package itself has no JSON file, no embed and no parsing: the CLI imports this package and must not start slower. Benchmark `BenchmarkLookupTemplate` and a test that `Templates()` returns a copy (changing it does not change the catalog).
 
 Catalog. `*` required, `...` repeated, types are string unless given (n number, i integer, b boolean, d date). A repeated group is `name[a, b, c]...`.
 
@@ -162,8 +162,8 @@ Upstream:
 | 123 | getDeviceId | | 124 |
 | 125 | heartbeat | | |
 | 140 | advancedSoftwareList | software[name*, version*, type, url]... | |
-| 141 | appendSoftware | software[name*, version*, type, url]... | |
-| 142 | removeSoftware | software[name*, version*]... | |
+| 141 | appendSoftware | software*[name*, version*, type, url]... | |
+| 142 | removeSoftware | software*[name*, version*]... | |
 | 143 | supportedSoftwareTypes | softwareType... | |
 | 150 | supportedRemoteAccess | protocol... | |
 | 200 | measurement | fragment*, series*, value* n, unit, time d | |
@@ -179,10 +179,10 @@ Upstream:
 | 306 | clearAlarm | type* | |
 | 307 | clearAlarmFragments | type*, fragment*... | |
 | 400 | event | type*, text*, time d | |
-| 401 | locationEvent | latitude n, longitude n, altitude n, accuracy i, time d | |
-| 402 | locationUpdate | latitude n, longitude n, altitude n, accuracy i, time d | |
-| 407 | clearEventFragments | type*, fragment*... | |
-| 408 | parameterUpdate | text, time d, detectChanges b, parameters[path*, type*, value]... | |
+| 401 | locationEvent | latitude n, longitude n, altitude n, accuracy n, time d | |
+| 402 | locationUpdate | latitude n, longitude n, altitude n, accuracy n, time d | |
+| 407 | clearEventFragments | type*, fragment... | |
+| 408 | parameterUpdate | text, time d, detectChanges b (false), parameters*[path*, type*, value]... | |
 | 500 | getPendingOperations | | |
 | 501 | executing | fragment* | |
 | 502 | failed | fragment*, reason | |
@@ -221,13 +221,15 @@ Downstream. The first field of 510 to 532 is `device`, the external ID of the de
 | 527 | setDeviceProfile | device, entry... |
 | 528 | updateSoftware | device, software[name, version, url, action]... |
 | 529 | updateAdvancedSoftware | device, software[name, version, type, url, action]... |
-| 530 | remoteAccessConnect | device, hostname, port, connectionKey |
+| 530 | remoteAccessConnect | device, hostname, port i, connectionKey |
 | 531 | setDeviceProfileTypes | device, entry... |
 | 532 | setParameters | device, parameters[path, type, value]... |
 | 601 | platformVersion | version |
 | 603 | templates | template... |
 
 Rules for the catalog, each held by a test: IDs and names are unique (names without regard to case). No top-level field is named `id`, `template` (except in 40, 41, 50 and 603) or, for downstream templates, `topic`, `payload`, `qos`, `time`, because the CLI puts the fields next to those. No top-level field of an upstream template is named like a global flag of the CLI; the CLI has the test for that. Only the last field is repeated. A required field does not follow an optional one, except in 122, 201 and 408, where the platform has it so. The `Example` of every template is written as `Encode` writes it (the documentation quotes some values that need no quotes, and its example for 529 misses the type), passes `Check`, and `Encode(Parse(example))` gives the example again.
+
+Types and required fields follow the tables of the documentation: `accuracy` is an integer in 112 and a number in 401 and 402, and the fragment is required in 107 and 307 but not in 407. One exception: the documentation marks name and version of 140 as mandatory and does not say what a row without values does, so `Check` accepts 140 without values.
 
 527 and 531 have sections with markers (`$FW`, `$SW`, `$CONF`), so their values stay a plain list. The tenant's reply to 602 lists 130, 131 and 132, which are not documented; they are not in the catalog. 529 is documented but was not in the reply; it is in the catalog. A live test sends 602 (it changes nothing except for its own test device) and reports the differences with `t.Log`, never as a failure.
 

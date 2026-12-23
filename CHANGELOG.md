@@ -4,6 +4,13 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### SmartREST (add-mqtt-and-smartrest, SDK-A)
+
+Everything is new. No existing API, default or behavior changes, and the module has no new dependency. It is the first part of the change `openspec/changes/add-mqtt-and-smartrest`; the MQTT connection (`pkg/c8y/mqtt`) follows.
+
+* **New:** package `pkg/c8y/smartrest`: SmartREST rows (`Record`, `Row`, `Encode`, `Parse`), the two quoting rules (normal CSV from a device, `\"` from the platform), `Message`, `Topic`, 13 functions for common messages, `Record.Check` and `Record.MarshalJSON`, and a catalog of the static templates (`Templates`, `LookupTemplate`). It does not use the network.
+* **New:** package `pkg/c8y/mqttmsg`: `Message`, the MQTT message which `smartrest.Message` returns and the MQTT connection will publish.
+
 ### A given token is used first; notifications and list pages are not lost
 
 * **Behavior:** a client with `Auth.Token` and a username and password (or a certificate) sends the token. Before, it signed in with the password first and never sent the token. It signs in when the token has expired (its `exp` claim), when a request with it gets a 401, or when the realtime client reconnects after a lost connection. A `POST` or `PATCH` which got the 401 is not sent again, and the next request signs in. `SetToken` now applies to the next request, also on a client with a password.

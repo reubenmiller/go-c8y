@@ -37,6 +37,8 @@ The module needs Go 1.27. With an older `go` command and the default `GOTOOLCHAI
 | `jsonmodels` | The response views: `ManagedObject`, `Alarm`, `Event`, `Measurement`, `Operation` and the others |
 | `jsondoc` | The JSON document under every view: read by path, decode into your own type |
 | `notification2` | The websocket consumer of a Notification 2.0 subscription (`Client`) |
+| `smartrest` | SmartREST rows of devices: `Row`, `Encode`, `Parse`, functions for common messages and a catalog of the static templates. It does not use the network |
+| `mqttmsg` | `Message`, the MQTT message which `smartrest.Message` builds |
 | `api/model` | Request side models: fragments, the inventory query builder, typed enums |
 | `api/pagination` | `Iterator`, the result of every `ListAll`, and the paging options |
 | `api/pipeline` | Helpers for streams of items: `ForEach`, `Collect`, `Batch`, `Merge` |
