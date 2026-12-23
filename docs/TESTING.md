@@ -270,6 +270,10 @@ func main() {
 
 A dry-run test pins the method, the URL and the body that your code builds, and runs in microseconds.
 
+## MQTT
+
+`mqtt.Connect` returns a concrete `*mqtt.Conn`. Define an interface with the methods you use (`Publish`, `Subscribe`, `Close`) and give your code a fake of it. The fake server of this module has an MQTT broker, but it is internal (see [What is not public](#what-is-not-public)): test against a local broker or your fake.
+
 ## Two objects with one name
 
 Names are not unique in the inventory, and a `name:` reference fails with `api.IsAmbiguous(err)` when it matches more than one object. To test the code that handles this, return the error from your fake. `core.NewAmbiguousError` builds the error a lookup returns, with the ids of the matches:

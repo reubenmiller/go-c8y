@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/gorilla/websocket"
 )
 
 // CapturedRequest is a lightweight record of a request the fake server handled,
@@ -103,6 +105,9 @@ type FakeServer struct {
 	// Login-option inventory access mappings: loginOption typeOrId → Store
 	LoginOptionInventoryAccessMappings map[string]*Store
 
+	// MQTT is the fake MQTT broker (see StartMQTT).
+	MQTT *MQTTBroker
+
 	// tenant and domain name of the fake tenant
 	tenant, domain string
 
@@ -145,7 +150,7 @@ func (fs *FakeServer) record(r *http.Request) {
 func New(t *testing.T) *FakeServer {
 	fs := newUnstarted()
 	fs.Server = httptest.NewServer(fs.handler())
-	t.Cleanup(fs.Server.Close)
+	t.Cleanup(fs.Close)
 
 	// Seed default data (current tenant, current user)
 	fs.seedDefaults()
@@ -281,6 +286,7 @@ func newUnstarted() *FakeServer {
 		Realtime:          newRealtimeState(),
 		Notification2:     newNotification2State(),
 	}
+	fs.MQTT = newMQTTBroker(fs)
 	return fs
 }
 
@@ -296,6 +302,11 @@ func (fs *FakeServer) handler() http.Handler {
 		if strings.HasPrefix(p, controlPrefix) {
 			// Not a platform path: it needs no credentials and is not recorded.
 			fs.handleControl(w, r)
+			return
+		}
+		if p == "/mqtt" && websocket.IsWebSocketUpgrade(r) {
+			// MQTT logs in with its CONNECT packet
+			fs.MQTT.serveWebsocket(w, r)
 			return
 		}
 		public := strings.HasPrefix(p, "/tenant/loginOptions") ||

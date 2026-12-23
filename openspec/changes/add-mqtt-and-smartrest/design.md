@@ -443,7 +443,7 @@ Library logs can hold a CONNECT packet. A test greps the log output of a login f
 
 ### D13. The fake broker
 
-`internal/pkg/fakeserver` starts it with `fs.StartMQTT()` (in-process: on first use of `fs.MQTTCoreURL()`, `fs.MQTTServiceURL()`; the binary: always) on loopback ports chosen by the system. `mochi-mqtt/server/v2` runs twice, once per endpoint, with one hook type each. No broker state is shared between the endpoints, so one client ID can be connected to both, as on the platform.
+`internal/pkg/fakeserver` starts it with `fs.StartMQTT()` (in-process: on first use of `fs.MQTTCoreURL()`, `fs.MQTTServiceURL()`; the binary: always) on loopback ports chosen by the system. The broker is a small one of the fake server itself, which reads and writes packets with the codecs of paho.mqtt.golang (3.1 and 3.1.1) and paho.golang (5). The design named `mochi-mqtt/server/v2`, but it cannot answer an MQTT 5 CONNECT with 0x01, keys clients by client ID only, so it cannot keep two connections of one ID, and takes a session over at once with another reason code. No state is shared between the endpoints, so one client ID can be connected to both, as on the platform.
 
 Listeners: Core on TCP (TLS when the fake server uses TLS), Core as a WebSocket at `/mqtt` of the HTTP address, and the Service on TCP or TLS. With TLS, a client certificate is requested and checked against the CA of the fake tenant.
 
@@ -503,7 +503,7 @@ A test file with the tag of the live suite, using the CI tenant, creates its own
 - [An orderly close ends the connection although it was only a restart of the platform] → the error says it, and the docs show the loop. A silent fight between two clients is worse.
 - [Two MQTT libraries] → only in programs that import `mqtt`. When Core supports MQTT 5, `core.go` can go without a change of the API.
 - [The catalog gets old] → the live test logs differences to 602, unknown templates still work with `Row`.
-- [mochi-mqtt brings its storage modules into go.mod] → they are in go.sum as indirect modules but are not compiled. If `go mod tidy` adds more than 15 indirect lines, note the number in the PR.
+- [The own fake broker has less of MQTT than a real broker] → it has only what the two client libraries send. The live tests check the platform.
 - [`t12345` literals] → replace them with one accessor in a separate commit, so the review is easy.
 
 ## Migration Plan

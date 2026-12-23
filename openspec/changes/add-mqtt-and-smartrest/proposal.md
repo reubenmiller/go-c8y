@@ -41,7 +41,7 @@ Not in this change: template collections (step 4), the Messaging Service (step 5
 
 ## Impact
 
-- New dependencies of the module: `github.com/eclipse/paho.mqtt.golang` v1.5.2 (MQTT 3.1.1, Core MQTT) and `github.com/eclipse/paho.golang` v0.24.0 (MQTT 5, MQTT Service). Only programs that import `pkg/c8y/mqtt` compile them. `github.com/mochi-mqtt/server/v2` v2.7.9 (MIT) is used by the internal fake server only.
+- New dependencies of the module: `github.com/eclipse/paho.mqtt.golang` v1.5.2 (MQTT 3.1.1, Core MQTT) and `github.com/eclipse/paho.golang` v0.24.0 (MQTT 5, MQTT Service). Only programs that import `pkg/c8y/mqtt` compile them. The internal fake server has its own small broker and adds no dependency.
 - `api.Client` does not import `mqtt`, `mqttmsg` or `smartrest`. `TestCompiledFunctionBudget` must not rise.
 - go-c8y-cli builds `cmd/c8y-fakeserver` from its own go.mod, so it needs the go.sum entries of the broker. Its change adds a `tool` directive for that.
 - Docs: package docs, README (import table and an MQTT section), docs/API_DESIGN.md, docs/TESTING.md, docs/OFFLINE_TESTING.md, docs/maintainers/FAKESERVER_COVERAGE.md, CHANGELOG.

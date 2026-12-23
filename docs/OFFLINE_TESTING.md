@@ -176,6 +176,23 @@ curl -X POST "$C8Y_HOST/_fake/notification2/failTokens?status=404&count=1"
 
   `count` is how many requests fail: `-1` every request, `0` clears the fault, `1` when omitted. `format` is `html` (the default, the page of the platform) or `json`. The endpoint needs no credentials, so do not expose the binary: it listens on `127.0.0.1` unless `-addr` says otherwise. `c8y-fakeserver -help` lists the endpoint, the flags, the credentials and the seed data.
 
+### MQTT
+
+The fake server has an MQTT broker for Core MQTT and the MQTT Service. It starts with the first use of `fs.MQTTCoreURL()` or `fs.MQTTServiceURL()` (with TLS when the server uses TLS); Core MQTT is also a websocket at `/mqtt`. Give the address to `mqtt.Options.URL`.
+
+The broker checks the login, unlike the REST fake: `<tenant>/<user>` with the password of `admin` (`admin-pass`), of a user which has a password or of a bulk registered device, or a certificate of the fake certificate authority. SmartREST rows create devices, measurements, alarms and events in the same stores, and operations arrive on `s/ds`.
+
+`fs.MQTT.Drop`, `Refuse`, `KeepOlder`, `Connections` and `Connects` test how a program handles faults. The binary prints `MQTT_CORE_URL=` and `MQTT_SERVICE_URL=` and has the same controls:
+
+```
+POST /_fake/mqtt/drop?endpoint=core|service&clientId=<id>&mode=close|reset
+POST /_fake/mqtt/refuse?endpoint=core|service&code=5&count=1
+POST /_fake/mqtt/keepOlder?count=1
+GET  /_fake/mqtt/connections
+```
+
+The differences to the platform are in [maintainers/FAKESERVER_COVERAGE.md](./maintainers/FAKESERVER_COVERAGE.md).
+
 ### Collection Response Envelope
 
 Every list endpoint returns the standard Cumulocity collection format:

@@ -647,6 +647,16 @@ result := client.Operations.List(ctx, operations.ListOptions{
 })
 ```
 
+## MQTT
+
+`pkg/c8y/mqtt` follows the rules above where they fit:
+
+- `Subscribe` returns a `*stream.Stream[Message]`, never nil. A subscription which could not start reports it with `Err`, and `Items` yields it once (`stream.Config.Err`).
+- Errors are `*mqtt.Error` with the operation, the endpoint, the client ID, the reason code and a hint. Test with `errors.Is` and the sentinels (`mqtt.ErrNotAuthorized`, `mqtt.ErrReplaced`, ...). The error of the library is not part of the API.
+- The zero value of `Message.QoS` is the default, QoS 1. `mqtt.AtMostOnce` (-1) sends with QoS 0, and 2 sends with QoS 2 on Core MQTT.
+- No type of an MQTT library is in the exported API, and `pkg/c8y/api` does not import the package.
+- `api.WithDryRun` connects and sends nothing.
+
 ## Advanced Patterns
 
 ### GetOrCreate Pattern

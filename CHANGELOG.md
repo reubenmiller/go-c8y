@@ -4,6 +4,15 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### MQTT (add-mqtt-and-smartrest, SDK-B)
+
+Everything is new. No existing API, default or behavior changes. The second part of the change `openspec/changes/add-mqtt-and-smartrest`.
+
+* **New:** package `pkg/c8y/mqtt`: `Connect` to Core MQTT or the MQTT Service, `Publish`, `Subscribe` (a `stream.Stream`), `Close`. It reconnects after a lost connection, but not after the platform closed it on purpose. It uses the TLS, proxy and dial settings of the client, and a password or a device certificate.
+* **New:** `stream.Config.Err`, why a stream could not start. `Err` returns it at once, and `Items` and `Documents` yield it once.
+* **Dependencies:** `github.com/eclipse/paho.mqtt.golang` v1.5.2 (MQTT 3.1.1, Core MQTT) and `github.com/eclipse/paho.golang` v0.24.0 (MQTT 5, MQTT Service). Only programs which import `pkg/c8y/mqtt` compile them.
+* Fake server: an MQTT broker for both endpoints with SmartREST (`MQTTCoreURL`, `MQTTServiceURL`, `FakeServer.MQTT`, `/_fake/mqtt/...`). `c8y-fakeserver` prints `MQTT_CORE_URL=` and `MQTT_SERVICE_URL=` and has the flags `--mqtt-core-addr`, `--mqtt-service-addr`, `--tenant` and `--domain`.
+
 ### SmartREST (add-mqtt-and-smartrest, SDK-A)
 
 Everything is new. No existing API, default or behavior changes, and the module has no new dependency. It is the first part of the change `openspec/changes/add-mqtt-and-smartrest`; the MQTT connection (`pkg/c8y/mqtt`) follows.

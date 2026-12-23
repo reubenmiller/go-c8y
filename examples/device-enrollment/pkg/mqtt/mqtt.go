@@ -1,137 +1,68 @@
+// Package mqtt publishes and subscribes on the MQTT Service of Cumulocity with
+// the certificate of an enrolled device.
 package mqtt
 
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	"fmt"
-	"log/slog"
-	"net/url"
+	"net"
+	"net/http"
 	"os"
+	"strconv"
 	"strings"
-	"time"
 
-	"github.com/eclipse/paho.golang/autopaho"
-	"github.com/eclipse/paho.golang/paho"
+	"github.com/reubenmiller/example/pkg/cli"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/mqtt"
+	"github.com/reubenmiller/go-c8y/v2/pkg/certutil"
 )
 
-func stripHost(host string) string {
+// connect connects to the MQTT Service with the device certificate. The client
+// ID is the common name of the certificate.
+func connect(ctx context.Context, c *cli.Context) (*mqtt.Conn, error) {
+	certPEM, err := os.ReadFile(c.CertFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read certificate file. %w", err)
+	}
+	cert, err := certutil.ParseCertificatePEM(certPEM)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse certificate. %w", err)
+	}
+	fmt.Fprintf(os.Stderr, "\n📣 Using existing device certificate: externalID=%s\n", cert.Subject.CommonName)
+
+	host := c.Host
 	if _, after, found := strings.Cut(host, "://"); found {
-		return after
+		host = after
 	}
-	return host
-}
+	host = strings.TrimSuffix(host, "/")
 
-type MqttClientOptions struct {
-	Host     string
-	Port     int
-	ClientID string
-	Username string
-	KeyFile  string
-	CertFile string
-	CAPath   string
-	Topic    string
-	Payload  []byte
-	Duration time.Duration
-
-	ShowMosquittoCommand bool
-}
-
-func subscribeToBroker(opts MqttClientOptions) error {
-	opts.Host = stripHost(opts.Host)
-	clientCert, err := tls.LoadX509KeyPair(opts.CertFile, opts.KeyFile)
+	opts := api.ClientOptions{BaseURL: "https://" + host}
+	if c.CAPath != "" {
+		// Trust the certificates of the file as well
+		roots := x509.NewCertPool()
+		pem, err := os.ReadFile(c.CAPath)
+		if err != nil {
+			return nil, err
+		}
+		if !roots.AppendCertsFromPEM(pem) {
+			return nil, errors.New("no certificate in the CA file")
+		}
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSClientConfig = &tls.Config{RootCAs: roots}
+		opts.Transport = transport
+	}
+	client, err := api.NewClient(opts)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	conn, err := autopaho.NewConnection(context.Background(), autopaho.ClientConfig{
-		ServerUrls: []*url.URL{
-			{
-				Scheme: "ssl",
-				Host:   fmt.Sprintf("%s:%d", opts.Host, opts.Port),
-			},
-		},
-		CleanStartOnInitialConnection: true,
-		ConnectUsername:               opts.Username,
-		KeepAlive:                     20,
-		SessionExpiryInterval:         60,
-		TlsCfg: &tls.Config{
-			Certificates: []tls.Certificate{clientCert},
-
-			InsecureSkipVerify: false,
-		},
-		ClientConfig: paho.ClientConfig{
-			ClientID: opts.ClientID,
-
-			OnPublishReceived: []func(paho.PublishReceived) (bool, error){
-				func(pub paho.PublishReceived) (bool, error) {
-					slog.Info("✉️  Received message.", "topic", pub.Packet.Topic, "payload_len", len(pub.Packet.Payload))
-					fmt.Fprintf(os.Stdout, "%s\ntopic: %s (m%d, q%d)\n%s\n%s\n", strings.Repeat("-", 50), pub.Packet.Topic, pub.Packet.PacketID, pub.Packet.QoS, pub.Packet.Payload, strings.Repeat("-", 50))
-					return false, nil
-				},
-			},
-			OnServerDisconnect: func(d *paho.Disconnect) {
-				slog.Info("📵 Disconnected from broker.", "reason", d.ReasonCode)
-			},
-		},
-		OnConnectionUp: func(connman *autopaho.ConnectionManager, connack *paho.Connack) {
-			slog.Info("✅ Successfully connected to the MQTT broker.", "CONNACK", connack.ReasonCode)
-		},
-		OnConnectError: func(err error) {
-			slog.Error("🧨 MQTT connection error.", "error", err)
-		},
+	return mqtt.Connect(ctx, client, mqtt.Options{
+		Endpoint: mqtt.Service,
+		ClientID: cert.Subject.CommonName,
+		Auth:     mqtt.CertificateFiles(c.CertFile, c.KeyFile),
+		URL:      "mqtts://" + net.JoinHostPort(client.BaseURL().Hostname(), strconv.Itoa(c.Port)),
 	})
-	if err != nil {
-		return err
-	}
-
-	if opts.ShowMosquittoCommand {
-		fmt.Fprintf(os.Stderr, "\n\n%s\n\n", strings.Join(BuildMosquittoSubArgs(opts), " "))
-	}
-
-	if err := conn.AwaitConnection(context.Background()); err != nil {
-		return nil
-	}
-
-	isPublishing := len(opts.Payload) > 0
-
-	if !isPublishing {
-		sub, err := conn.Subscribe(context.Background(), &paho.Subscribe{
-			Subscriptions: []paho.SubscribeOptions{
-				{
-					Topic: opts.Topic,
-					QoS:   1,
-				},
-			},
-		})
-		if err != nil {
-			return err
-		}
-		slog.Info("💪 Subscribed to topics.", "topic", opts.Topic, "pkid", sub.Packet().PacketID)
-	} else {
-		slog.Info("Publishing message.")
-		pub, err := conn.Publish(context.Background(), &paho.Publish{
-			Topic:   opts.Topic,
-			Payload: opts.Payload,
-			QoS:     1,
-		})
-		if err != nil {
-			return err
-		}
-		slog.Info("Published message.", "topic", opts.Topic, "reason", pub.ReasonCode)
-		conn.Disconnect(context.Background())
-	}
-
-	timeoutChannel := make(<-chan time.Time)
-	if opts.Duration > 0 {
-		timeoutChannel = time.After(opts.Duration)
-	}
-
-	// Wait for connect to be closed
-	select {
-	case <-timeoutChannel:
-		os.Exit(0)
-	case <-conn.Done():
-		os.Exit(0)
-	}
-	return nil
 }
