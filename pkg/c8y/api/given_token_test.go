@@ -279,3 +279,21 @@ func TestGivenToken_WithoutAPassword(t *testing.T) {
 		})
 	}
 }
+
+// Without retries the request fails, and the next one signs in.
+func TestGivenToken_RejectedWithoutRetries(t *testing.T) {
+	s := newTokenServer(t)
+	s.reject["Bearer rejected"] = "Invalid Credentials!"
+	c, err := api.NewClient(api.ClientOptions{
+		BaseURL: s.URL,
+		Auth:    userAndToken("rejected"),
+		Retry:   &api.RetryOptions{Count: api.RetryNone},
+	})
+	require.NoError(t, err)
+	require.Error(t, getAlarms(c))
+	require.NoError(t, getAlarms(c))
+
+	logins, sent := s.seen()
+	assert.Equal(t, 1, logins)
+	assert.Equal(t, []string{"Bearer rejected", "Bearer " + s.issued}, sent)
+}

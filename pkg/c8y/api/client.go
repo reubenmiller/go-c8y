@@ -1029,6 +1029,7 @@ func (c *Client) registerMiddleware() error {
 	// Registered before it: the client's AuthType decides whether it runs.
 	c.httpClient.AddRequestMiddleware(middlewareAuthType(c))
 	c.httpClient.AddRequestMiddleware(tokenSourceMiddleware(c.currentTokenSource))
+	c.httpClient.AddResponseMiddleware(dropRejectedGivenToken(c))
 	c.httpClient.AddRetryConditions(tokenRenewalRetry(c))
 	c.registerRetryDelay()
 
@@ -2305,6 +2306,24 @@ func (c *Client) HideSensitiveInformationIfActive(message string) string {
 	return message
 }
 
+// dropRejectedGivenToken forgets the token which the caller gave when the server
+// answered 401 to it, so that the next request signs in. It is a response
+// middleware because the retry conditions do not run without retries.
+func dropRejectedGivenToken(c *Client) resty.ResponseMiddleware {
+	return func(_ *resty.Client, res *resty.Response) error {
+		if res.StatusCode() != http.StatusUnauthorized {
+			return nil
+		}
+		if _, ok := authentication.AuthFromContext(res.Request.Context()); ok || !c.rejectedGivenToken(res.Request.AuthToken) {
+			return nil
+		}
+		if cached, ok := c.currentTokenSource().(*authentication.CachedTokenSource); ok {
+			cached.InvalidateToken(res.Request.AuthToken)
+		}
+		return nil
+	}
+}
+
 func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 	return func(res *resty.Response, err error) bool {
 		if res == nil || res.Request == nil {
@@ -2324,17 +2343,6 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 
 		// Handle 401 with token renewal
 		if statusCode == 401 {
-			// A refused token which the caller gave is renewed with the
-			// password, whatever the message says. Drop it also when this
-			// request is not sent again, so that the next one signs in.
-			_, hasContextAuth := authentication.AuthFromContext(res.Request.Context())
-			given := !hasContextAuth && c.rejectedGivenToken(res.Request.AuthToken)
-			if given {
-				if cached, ok := c.currentTokenSource().(*authentication.CachedTokenSource); ok {
-					cached.InvalidateToken(res.Request.AuthToken)
-				}
-			}
-
 			// The renewal sends the request again: only for methods which are
 			// safe to send twice. A POST or PATCH which got a 401 is not sent
 			// again (the rule was the same while resty stopped before the
@@ -2365,7 +2373,9 @@ func tokenRenewalRetry(c *Client) func(res *resty.Response, err error) bool {
 				return false
 			}
 
-			if res.Request.AuthToken != "" && (given || core.ErrTokenRevoked(res.ResultError())) {
+			// A refused token which the caller gave is renewed with the
+			// password, whatever the message says.
+			if res.Request.AuthToken != "" && (c.rejectedGivenToken(res.Request.AuthToken) || core.ErrTokenRevoked(res.ResultError())) {
 				if source := c.currentTokenSource(); source != nil {
 					// Force-refresh: if the source supports explicit invalidation (e.g.
 					// CachedTokenSource), drop the rejected token so the next Token() call
