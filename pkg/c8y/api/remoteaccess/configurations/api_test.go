@@ -174,13 +174,14 @@ func TestResolveIDPlainID(t *testing.T) {
 }
 
 // TestResolveIDByName verifies a name reference lists the device's
-// configurations and returns the matching id (case-insensitive).
+// configurations and returns the id of the exact match, not of a configuration
+// whose name differs only in the case.
 func TestResolveIDByName(t *testing.T) {
 	var listPath string
 	svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
 		listPath = r.URL.Path
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`[{"id":"1","name":"telnet"},{"id":"2","name":"webssh"}]`))
+		_, _ = w.Write([]byte(`[{"id":"1","name":"webssh"},{"id":"2","name":"WebSSH"},{"id":"3","name":"name:webssh"}]`))
 	})
 	defer closeFn()
 
@@ -190,6 +191,12 @@ func TestResolveIDByName(t *testing.T) {
 	}
 	if got != "2" {
 		t.Errorf("id = %q, want 2", got)
+	}
+	if got, err := svc.ResolveID(context.Background(), "d1", "name:name:webssh", nil); err != nil || got != "3" {
+		t.Errorf("name with a prefix: id = %q, %v, want 3", got, err)
+	}
+	if got, err := svc.ResolveID(context.Background(), "d1", "name:WEBSSH", nil); err == nil {
+		t.Errorf("other case: id = %q, want an error", got)
 	}
 	if listPath != "/service/remoteaccess/devices/d1/configurations" {
 		t.Errorf("list path = %q, want device-scoped configurations", listPath)

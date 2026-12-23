@@ -67,3 +67,21 @@ func TestApplicationBody_NoConfig(t *testing.T) {
 		t.Errorf("body = %s", b)
 	}
 }
+
+// TestPluginCatalogFind checks that a plugin is matched exactly, by name or
+// context path, and that the own plugins come first.
+func TestPluginCatalogFind(t *testing.T) {
+	plugin := func(id, name, contextPath string) jsonmodels.UIPlugin {
+		return jsonmodels.NewUIPlugin([]byte(`{"id":"` + id + `","name":"` + name + `","contextPath":"` + contextPath + `"}`))
+	}
+	catalog := pluginCatalog{
+		owned:  []jsonmodels.UIPlugin{plugin("1", "plug", "path"), plugin("2", "Plug", "Path")},
+		shared: []jsonmodels.UIPlugin{plugin("3", "Plug", "Path"), plugin("4", "shared", "shared-path")},
+	}
+	for name, want := range map[string]string{"Plug": "2", "Path": "2", "plug": "1", "shared": "4", "PLUG": "", "SHARED-path": ""} {
+		got, found := catalog.find(name)
+		if found != (want != "") || (found && got.ID() != want) {
+			t.Errorf("find(%q) = %v, want id %q", name, found, want)
+		}
+	}
+}
