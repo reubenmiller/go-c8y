@@ -611,6 +611,9 @@ func (c *Client) reconnect(cause error) error {
 		err := c.connect(c.connectionContext())
 
 		if err != nil {
+			if errors.Is(err, ErrClientClosed) {
+				return err
+			}
 			if isRejection(err) {
 				// Retrying would be refused again: stop the client and tell why.
 				err = rejectedError(err)
@@ -816,9 +819,6 @@ func (c *Client) worker() {
 				// Taken from https://github.com/gorilla/websocket/blob/main/examples/chat/client.go
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
 					c.log().Warn("unexpected websocket error", "err", err)
-				} else if c.isClosed() {
-					// the read failed because the client was closed
-					c.log().Debug("websocket error", "err", err)
 				} else {
 					c.log().Debug("websocket error", "err", err)
 				}
