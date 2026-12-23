@@ -11,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/measurements"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -64,6 +65,36 @@ func TestList_TruncatedPageIsAnError(t *testing.T) {
 			if len(pages) == 1 {
 				assert.ErrorIs(t, c.ManagedObjects.List(context.Background(), opt).Err, core.ErrInvalidResponse)
 			}
+		})
+	}
+}
+
+// An answer without a body on purpose is not a cut off list: a write without an
+// Accept header, 204, and a length of 0.
+func TestList_EmptyAnswerIsNotAnError(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status int
+		call   func(c *api.Client) error
+	}{
+		"write without Accept": {http.StatusCreated, func(c *api.Client) error {
+			ctx := api.WithNoAccept(context.Background(), true)
+			return c.Measurements.CreateMany(ctx, measurements.CreateManyOptions{Body: map[string]any{"measurements": []any{}}}).Err
+		}},
+		"list with 204": {http.StatusNoContent, func(c *api.Client) error {
+			return c.ManagedObjects.List(context.Background(), managedobjects.ListOptions{}).Err
+		}},
+		"list with a length of 0": {http.StatusOK, func(c *api.Client) error {
+			return c.ManagedObjects.List(context.Background(), managedobjects.ListOptions{}).Err
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.status)
+			}))
+			defer srv.Close()
+			c, err := api.NewClient(api.ClientOptions{BaseURL: srv.URL})
+			require.NoError(t, err)
+			require.NoError(t, tc.call(c))
 		})
 	}
 }

@@ -228,3 +228,54 @@ func TestTokenOnly_RevokedTokenIsSentOnce(t *testing.T) {
 	assert.Zero(t, logins)
 	assert.Equal(t, []string{"Bearer revoked"}, sent)
 }
+
+// Requests which are refused at the same time for the given token cause one login.
+func TestGivenToken_ParallelRequests(t *testing.T) {
+	for name, token := range map[string]string{
+		"valid":    testJWT(t, time.Hour, "given"),
+		"expired":  testJWT(t, -time.Minute, "old"),
+		"rejected": "rejected",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newTokenServer(t)
+			s.reject["Bearer rejected"] = "Token is terminated"
+			c := s.client(t, userAndToken(token))
+			var wg sync.WaitGroup
+			errs := make(chan error, 20)
+			for range cap(errs) {
+				wg.Go(func() { errs <- getAlarms(c) })
+			}
+			wg.Wait()
+			close(errs)
+			for err := range errs {
+				require.NoError(t, err)
+			}
+			logins, sent := s.seen()
+			if name == "valid" {
+				assert.Zero(t, logins)
+				assert.Len(t, sent, 20)
+			} else {
+				assert.Equal(t, 1, logins)
+			}
+		})
+	}
+}
+
+// A user name without a password can not sign in: the given token is all there is.
+func TestGivenToken_WithoutAPassword(t *testing.T) {
+	for name, token := range map[string]string{"expired": testJWT(t, -time.Minute, "old"), "rejected": "rejected"} {
+		t.Run(name, func(t *testing.T) {
+			s := newTokenServer(t)
+			s.reject["Bearer "+token] = "Token is terminated"
+			auth := userAndToken(token)
+			auth.Password = ""
+			c := s.client(t, auth)
+			require.Error(t, getAlarms(c))
+			require.Error(t, createAlarm(c))
+
+			logins, sent := s.seen()
+			assert.Zero(t, logins)
+			assert.Equal(t, []string{"Bearer " + token, "Bearer " + token}, sent)
+		})
+	}
+}

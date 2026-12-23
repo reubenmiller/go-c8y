@@ -134,7 +134,7 @@ func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 
 	// Without a length a body which was cut off reads as a whole one, and the
 	// items before the cut would pass as the complete page.
-	if isJSONExpected(resp.Header().Get("Content-Type")) && !gjson.ValidBytes(resp.Bytes()) {
+	if isJSONExpected(resp.Header().Get("Content-Type")) && !isEmptyAnswer(resp) && !gjson.ValidBytes(resp.Bytes()) {
 		err := fmt.Errorf("%w: %s %s: %d bytes", core.ErrInvalidResponse, req.Request.Method, req.URL().Path, len(resp.Bytes()))
 		return op.WithRequest(failedWithStatus[T](err, resp), httpReq)
 	}
@@ -199,6 +199,16 @@ func isJSONExpected(contentType string) bool {
 		}
 	}
 	return true
+}
+
+// isEmptyAnswer reports whether the server answered without a body on purpose:
+// it said so (204 or a Content-Length of 0), or the request was a write, which
+// is answered without a body when it has no Accept header.
+func isEmptyAnswer(resp *resty.Response) bool {
+	if len(resp.Bytes()) > 0 {
+		return false
+	}
+	return resp.Request.Method != http.MethodGet || (resp.RawResponse != nil && resp.RawResponse.ContentLength == 0)
 }
 
 // Execute a request which expects a binary response which allows the user to read the body
