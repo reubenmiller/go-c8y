@@ -132,7 +132,7 @@ func Templates() []Template                       // sorted by ID, a copy
 func LookupTemplate(idOrName string) (Template, bool) // the name ignores case
 ```
 
-The catalog is a package-level composite literal in `catalog.go`, one line per template where possible, with small unexported helpers for fields (`str`, `req`, ...) only if the compiler still lays it out without an init function of more than trivial cost. No JSON file, no embed, no parsing: the CLI imports this package and must not start slower. Benchmark `BenchmarkLookupTemplate` and a test that `Templates()` returns a copy (changing it does not change the catalog).
+The catalog is a package-level composite literal in `zz_generated_catalog.go`, written by `internal/gencatalog` from `catalog.json` (`go generate`; a test keeps them equal). A hand-written literal of about 100 entries of one shape counts as duplicated code for the SonarCloud gate, and generated files are excluded. The package itself has no JSON file, no embed and no parsing: the CLI imports this package and must not start slower. Benchmark `BenchmarkLookupTemplate` and a test that `Templates()` returns a copy (changing it does not change the catalog).
 
 Catalog. `*` required, `...` repeated, types are string unless given (n number, i integer, b boolean, d date). A repeated group is `name[a, b, c]...`.
 

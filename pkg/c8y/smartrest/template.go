@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+//go:generate go run ./internal/gencatalog
+
 // FieldType is the type of a field of a template.
 type FieldType string
 

@@ -76,7 +76,7 @@ func (r Record) Check() error {
 	}
 	// the platform requires one of the two values of the signal strength
 	if t.ID == "210" && r.Field("rssi") == "" && r.Field("ber") == "" {
-		problems = append(problems, "rssi or ber is required")
+		problems = append(problems, required("rssi or ber"))
 	}
 	if len(problems) == 0 {
 		return nil
@@ -87,7 +87,7 @@ func (r Record) Check() error {
 func (f Field) checkRepeated(items [][]string) []string {
 	if len(items) == 0 {
 		if f.Required {
-			return []string{f.Name + " is required"}
+			return []string{required(f.Name)}
 		}
 		return nil
 	}
@@ -108,17 +108,19 @@ func (f Field) checkRepeated(items [][]string) []string {
 		}
 	}
 	if f.Type != TypeGroup && f.Required && !filled && len(problems) == 0 {
-		problems = append(problems, f.Name+" is required")
+		problems = append(problems, required(f.Name))
 	}
 	return problems
 }
+
+func required(name string) string { return name + " is required" }
 
 // check returns what is wrong with one value of the field.
 func (f Field) check(name, value string) []string {
 	if value == "" {
 		// an empty value of a repeated field is reported for the field
 		if f.Required && !f.Repeated {
-			return []string{name + " is required"}
+			return []string{required(name)}
 		}
 		return nil
 	}
