@@ -39,6 +39,15 @@ type AuthOptions struct {
 	// For username/password and device-certificate authentication the client
 	// creates an internal TokenSource automatically — you do not need to set this.
 	TokenSource TokenSource
+
+	// DisableAutoLogin stops the client from signing in by itself with
+	// Username and Password, or with the certificate. No token is requested
+	// before a request, and none after a 401: the credentials are sent as they
+	// are (the Token when there is one, otherwise Basic auth). The Login method of the client
+	// still signs in when you call it, and a TokenSource which you set is still
+	// used. Use it for a program which must not send the password, for example
+	// because repeated logins with an old password can lock the account.
+	DisableAutoLogin bool
 }
 
 // GetAuthTypes returns the authentication types to try, in order. It returns a
