@@ -40,9 +40,10 @@ func connect(ctx context.Context, c *cli.Context) (*mqtt.Conn, error) {
 	host = strings.TrimSuffix(host, "/")
 
 	opts := api.ClientOptions{BaseURL: "https://" + host}
+	var roots *x509.CertPool // nil trusts the certificates of the system
 	if c.CAPath != "" {
-		// Trust the certificates of the file as well
-		roots := x509.NewCertPool()
+		// Trust the certificates of the file only
+		roots = x509.NewCertPool()
 		pem, err := os.ReadFile(c.CAPath)
 		if err != nil {
 			return nil, err
@@ -50,13 +51,16 @@ func connect(ctx context.Context, c *cli.Context) (*mqtt.Conn, error) {
 		if !roots.AppendCertsFromPEM(pem) {
 			return nil, errors.New("no certificate in the CA file")
 		}
-		transport := http.DefaultTransport.(*http.Transport).Clone()
-		transport.TLSClientConfig = &tls.Config{RootCAs: roots}
-		opts.Transport = transport
 	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	opts.Transport = transport
 	client, err := api.NewClient(opts)
 	if err != nil {
 		return nil, err
+	}
+	if roots != nil {
+		// After NewClient, which replaces the TLS settings of a transport
+		transport.TLSClientConfig = &tls.Config{RootCAs: roots}
 	}
 
 	return mqtt.Connect(ctx, client, mqtt.Options{

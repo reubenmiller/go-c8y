@@ -24,7 +24,7 @@ type CLI struct {
 	DeviceID string `env:"DEVICE_ID" help:"Device external identity"`
 	Key      string `default:"device.key" help:"Private key path. It will be created if it does not exist"`
 	Cert     string `default:"device.crt" help:"Certificate path. It will be created if it does not exist"`
-	CA       string `name:"ca" help:"CA file or path"`
+	CA       string `name:"ca" help:"File with CA certificates (PEM) to trust for MQTT"`
 	Host     string `name:"host" env:"C8Y_HOST,C8Y_URL,C8Y_BASEURL" help:"Cumulocity host." type:"string"`
 	Port     int    `name:"port" default:"9883" help:"Cumulocity MQTT Port"`
 
