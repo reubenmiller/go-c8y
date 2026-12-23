@@ -251,7 +251,9 @@ func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID 
 	if moID == "" || binaryID == "" {
 		return op.Result[core.NoContent]{}
 	}
-	return mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
+	res := mo.ChildAdditions.Assign(ctx, moID, childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
+	// only the outcome of the link matters here, not the reference
+	return res.Map(func(jsonmodels.ManagedObject) core.NoContent { return core.NoContent{} })
 }
 
 // UploadBinary uploads the file of a version unless url is given or there is no

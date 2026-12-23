@@ -99,10 +99,11 @@ func (s *Service) Create(ctx context.Context, parentID string, body any) op.Resu
 
 // Assign an existing managed object to the parent. A 409 response (already
 // assigned) is an error; add .IgnoreConflict() to treat it as a duplicate
-// (StatusDuplicate, Idempotent: true).
-func (s *Service) Assign(ctx context.Context, parentID string, childID string) op.Result[core.NoContent] {
+// (StatusDuplicate, Idempotent: true). The result is the assigned child of the
+// reference which the platform returns (its id and self link).
+func (s *Service) Assign(ctx context.Context, parentID string, childID string) op.Result[jsonmodels.ManagedObject] {
 	if childID == "" {
-		return httpcore.FailedBefore[core.NoContent](fmt.Errorf("%w: ChildID of the assign request to %s", core.ErrEmptyID, s.collectionPath()))
+		return httpcore.FailedBefore[jsonmodels.ManagedObject](fmt.Errorf("%w: ChildID of the assign request to %s", core.ErrEmptyID, s.collectionPath()))
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
@@ -110,7 +111,7 @@ func (s *Service) Assign(ctx context.Context, parentID string, childID string) o
 		SetBody(model.NewManagedObjectReference(childID)).
 		SetPathParam(paramID, parentID).
 		SetURL(s.collectionPath())
-	return httpcore.ExecuteNoContent(ctx, httpcore.NewTryRequest(s.svc.Client, req))
+	return httpcore.Execute(ctx, httpcore.NewTryRequest(s.svc.Client, req), child.NewReferencedManagedObject)
 }
 
 // Unassign removes a single child reference from the parent. A 404 response

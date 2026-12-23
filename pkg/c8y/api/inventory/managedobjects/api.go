@@ -2,6 +2,7 @@ package managedobjects
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -94,6 +95,28 @@ func newService(s *httpcore.Service) *Service {
 		return "", nil, core.NewNameNotFoundError("managed object", name, "managed object not found with name: %s", name)
 	}
 
+	// lookupByDeviceName sends the query of go-c8y v1 (GetDevicesByName)
+	service.lookupByDeviceName = func(ctx context.Context, name string) (string, map[string]any, error) {
+		opts := ListOptions{}
+		opts.PageSize = namelookup.PageSize(ctx, service.svc.NameLookup)
+		opts.Query = fmt.Sprintf("(name eq '%s') and has(c8y_IsDevice)", strings.ReplaceAll(name, "'", "''"))
+
+		result := service.List(ctx, opts)
+		if result.Err != nil {
+			return "", nil, result.Err
+		}
+
+		id, err := namelookup.First(ctx, service.svc.NameLookup, "device", name, result.Data.Iter())
+		if err != nil {
+			return "", nil, err
+		}
+		if id != "" {
+			return id, map[string]any{"id": id}, nil
+		}
+
+		return "", nil, core.NewNameNotFoundError("managed object", name, "device not found with name: %s", name)
+	}
+
 	service.lookupByQuery = func(ctx context.Context, query string) (string, map[string]any, error) {
 		opts := ListOptions{}
 		opts.PageSize = namelookup.PageSize(ctx, service.svc.NameLookup)
@@ -133,6 +156,7 @@ type Service struct {
 	lookupByExternalID func(ctx context.Context, typ, extID string) (string, map[string]any, error)
 	lookupByName       func(ctx context.Context, name string) (string, map[string]any, error)
 	lookupByQuery      func(ctx context.Context, query string) (string, map[string]any, error)
+	lookupByDeviceName func(ctx context.Context, name string) (string, map[string]any, error)
 	resolvers          *source.Registry
 }
 

@@ -59,10 +59,22 @@ func (s *Service) Create(ctx context.Context, eventID string, opt CreateOptions)
 	return httpcore.Execute(ctx, s.createB(eventID, core.UploadFileOptions(opt)), jsonmodels.NewEventBinary)
 }
 
+// fileFields is the multipart body of the upload of an event binary: the file
+// alone, as go-c8y v1 sent it (the name and the content type are those of the
+// file part). The "object" part of an inventory binary is only sent when
+// opt.Properties has something for it.
+func fileFields(opt core.UploadFileOptions) []*resty.MultipartField {
+	fields := httpcore.NewMultiPartFileFields(opt)
+	if len(opt.Properties) == 0 {
+		fields = fields[:1]
+	}
+	return fields
+}
+
 func (s *Service) createB(eventID string, opt core.UploadFileOptions) *httpcore.TryRequest {
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodPost).
-		SetMultipartFields(httpcore.NewMultiPartFileFields(opt)...).
+		SetMultipartFields(fileFields(opt)...).
 		SetPathParam(paramID, eventID).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(apiEventBinary)

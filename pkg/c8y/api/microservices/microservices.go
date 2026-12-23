@@ -50,7 +50,7 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 		// Try loading manifest file directly from the zip (without unzipping it)
 		log.Info("Trying to detect manifest from a zip file", "path", opt.File)
 		if err := GetManifestContents(opt.File, app.Manifest); err != nil {
-			log.Warn(fmt.Sprintf("Could not find manifest file. Expected %s to contain %s", opt.File, ManifestFile), "err", err)
+			log.Info(fmt.Sprintf("Could not find manifest file. Expected %s to contain %s", opt.File, ManifestFile), "err", err)
 		}
 	} else if opt.File != "" {
 		// Assume json (regardless of file type)
@@ -212,7 +212,11 @@ func (s *Service) findOrCreate(ctx context.Context, details *model.Microservice,
 		}
 		return existing, false
 	}
-	created := s.Create(ctx, CreateOptions{Body: details})
+	// the manifest is only read for the name and the roles: it is not a property
+	// of the application which the create request sends
+	body := *details
+	body.Manifest = nil
+	created := s.Create(ctx, CreateOptions{Body: &body})
 	if created.Err != nil {
 		created.Err = fmt.Errorf("failed to create microservice. %w", created.Err)
 	}

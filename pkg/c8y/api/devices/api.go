@@ -3,6 +3,7 @@ package devices
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/devices/enrollment"
@@ -13,6 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects/childdevices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
@@ -58,6 +60,18 @@ type Service struct {
 	ChildDevices   *childdevices.Service
 
 	managedObjects *managedobjects.Service
+}
+
+// ResolveID returns the id of a device reference. It reads the same references
+// as ManagedObjects.ResolveID, but a name ("name:x", or a value without a
+// scheme) only matches a device (see managedobjects.ByDeviceName). If meta is
+// not nil, it gets the metadata of the lookup.
+func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	ref = source.ParseRef(ref)
+	if name, ok := strings.CutPrefix(ref, "name:"); ok {
+		ref = managedobjects.ByDeviceName(name)
+	}
+	return s.managedObjects.ResolveID(ctx, ref, meta)
 }
 
 // ListOptions filter managed object

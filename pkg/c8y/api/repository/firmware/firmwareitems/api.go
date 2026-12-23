@@ -229,9 +229,13 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
+	query := filterQuery(opt).AddOrderBy("name").AddOrderBy("creationTime")
+	return s.queryB(opt, query.Build())
+}
+
+// filterQuery is the query of the filters of opt, without an order
+func filterQuery(opt ListOptions) *model.InventoryQuery {
 	query := model.NewInventoryQuery().
-		AddOrderBy("name").
-		AddOrderBy("creationTime").
 		AddFilterEqStr("type", FragmentFirmware).
 		AddFilterEqStr("name", opt.Name).
 		AddFilterPart(opt.Query)
@@ -239,9 +243,12 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 	if opt.DeviceType != "" {
 		query.AddFilterEqStr("c8y_Filter.type", opt.DeviceType)
 	}
+	return query
+}
 
+func (s *Service) queryB(opt ListOptions, query string) *httpcore.TryRequest {
 	listOpts := managedobjects.ListOptions{
-		Query:             query.Build(),
+		Query:             query,
 		GetOptions:        opt.GetOptions,
 		PaginationOptions: opt.PaginationOptions,
 	}
@@ -255,6 +262,24 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 
 // ListAll returns an iterator for all firmware items
 func (s *Service) ListAll(ctx context.Context, opt ListOptions) *pagination.Iterator[jsonmodels.Firmware] {
+	// The _id keyset pages by the id, so the query has no other order: a walk
+	// which deletes or changes the items as it reads them skips none, which
+	// paging by number in name order does.
+	if opt.Strategy == pagination.StrategyIDKeyset {
+		query := filterQuery(opt).Build()
+		return pagination.PaginateWith(
+			ctx,
+			pagination.PageRequest{PaginationOptions: opt.PaginationOptions},
+			pagination.IDKeysetStrategy{},
+			func(page pagination.PageRequest) op.Result[jsonmodels.Firmware] {
+				o := opt
+				o.PaginationOptions = page.PaginationOptions
+				req := s.queryB(o, model.WithIDCursor(query, page.AfterID))
+				return httpcore.ExecuteCollection(ctx, req, resultProperty, types.ResponseFieldStatistics, jsonmodels.NewFirmware)
+			},
+			jsonmodels.NewFirmware,
+		)
+	}
 	return pagination.Paginate(
 		ctx,
 		opt.PaginationOptions,

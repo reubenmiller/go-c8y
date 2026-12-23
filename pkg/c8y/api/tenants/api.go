@@ -292,8 +292,8 @@ type UpdateTFAOptions struct {
 // Pass an empty tenantID to use the current context tenant.
 // The body (opt.Body) should contain a "strategy" field with a value of "SMS"
 // or "TOTP".
-func (s *Service) UpdateTFA(ctx context.Context, tenantID string, opt UpdateTFAOptions) op.Result[core.NoContent] {
-	return httpcore.ExecuteNoContent(ctx, s.updateTFAB(tenantID, opt.Body))
+func (s *Service) UpdateTFA(ctx context.Context, tenantID string, opt UpdateTFAOptions) op.Result[jsonmodels.TenantTFA] {
+	return httpcore.Execute(ctx, s.updateTFAB(tenantID, opt.Body), jsonmodels.NewTenantTFA)
 }
 
 func (s *Service) updateTFAB(tenantID string, body any) *httpcore.TryRequest {

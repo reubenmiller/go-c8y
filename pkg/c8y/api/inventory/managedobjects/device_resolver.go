@@ -42,6 +42,15 @@ func ByExternalID(externalType, externalID string) string {
 // true; api.NameLookupFirstMatch takes the first match.
 func ByQuery(query string) string { return "query:" + query }
 
+// SchemeDeviceName is the scheme of a reference to a device by its name.
+const SchemeDeviceName = "devicename"
+
+// ByDeviceName returns a reference resolved by the name of a device: unlike
+// ByName, only managed objects with the c8y_IsDevice fragment match, so that a
+// group, a software item or a building with the same name is never taken.
+// Supports wildcard patterns using "*".
+func ByDeviceName(name string) string { return SchemeDeviceName + ":" + name }
+
 // DeviceResolver provides device/managed object resolution capabilities for other services.
 // This allows measurements, operations, events, and alarms to resolve device references
 // using the same patterns as the managed objects service.
