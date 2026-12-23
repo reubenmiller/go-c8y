@@ -337,7 +337,7 @@ This is the whole surface. No getters, no `Done`, no options for keep-alive (30 
 | `mqtts://`, `mqtt://` | the given host and port, a missing part is the default of the scheme | same |
 | `wss://`, `ws://` | WebSocket, default path `/mqtt`, default port 443 or 80 | `ErrNotSupported` |
 
-`tls://` and `tcp://` are accepted as other names for `mqtts` and `mqtt`. User information, a query or a fragment in the URL is an error. The port of the client's base URL is not used, because it belongs to HTTP.
+`tls://` and `tcp://` are accepted as other names for `mqtts` and `mqtt`. User information, a query or a fragment in the URL is an error, and no error text shows the URL. The port of the client's base URL is not used, because it belongs to HTTP.
 
 The connection is opened by one internal function from the settings that `client.WebsocketDialer()` returns: TLS config (own CA, `InsecureSkipVerify`), proxy function and dial function. This way MQTT follows `--insecure`, custom certificates and proxies without a new export of `api`. A proxy is used through HTTP CONNECT or SOCKS5. The proxy function gets `https://<host>:<port>`, so `HTTPS_PROXY` and `NO_PROXY` apply. The TLS config is cloned, `ServerName` is set to the host, and `Certificates` holds the client certificate if there is one. A WebSocket uses the subprotocol `mqtt` and sends no Authorization header.
 
@@ -358,7 +358,7 @@ The common name of the certificate is not checked before connecting. It is used 
 
 **Connect** tries once and never retries by itself. Any reason code except 0 is a failure, also codes below 0x80 (Core answers an MQTT 5 connect with 0x01, which paho.golang would accept). Without a deadline in the context, dialing and login together have 30 s. The Service on port 2883 may not answer at all, so this limit is needed.
 
-**Publish** is safe for concurrent use and returns after the acknowledgement (QoS 1 or 2) or after writing (QoS 0). PUBACK reason 0x10 (nobody is subscribed) is success: the Service sends it for SmartREST too. A message is never sent a second time by the SDK. When the connection is lost while a publish waits, it returns `ErrConnectionLost` and the hint says that the message may have arrived. While the connection is being restored, Publish fails at once with `ErrConnectionLost` and the hint says that nothing was sent. Without a deadline it waits at most 30 s for the acknowledgement.
+**Publish** is safe for concurrent use and returns after the acknowledgement (QoS 1 or 2) or after writing (QoS 0). PUBACK reason 0x10 (nobody is subscribed) is success: the Service sends it for SmartREST too. A message is never sent a second time by the SDK. When the connection is lost while a publish waits, it returns `ErrConnectionLost` and the hint says that the message may have arrived. While the connection is being restored, Publish fails at once with `ErrConnectionLost` and the hint says that nothing was sent. Without a deadline it waits at most 30 s for the acknowledgement. A context that ended before the call sends nothing. The end of the context ends a waiting Publish also while the network does not take the bytes: neither library watches the context then, so each request runs in its own goroutine, and the write timeout of Core is 10 s.
 
 Checked before sending, `ErrNotSupported` or an ordinary error:
 
@@ -374,7 +374,7 @@ Topics that Core knows have the first level `s`, `t`, `q`, `c`, `error`, `event`
 
 **Subscribe** asks for QoS 1, waits for the acknowledgement (at most 30 s) and returns the stream. It never returns nil. When it fails, the stream has the error in `Err()` at once, and `Items` yields it once. This needs the new field `stream.Config.Err error`: a stream that starts with an error. No topic, or an invalid filter, is an error. If one of several topics is refused, the stream fails and the granted ones are given up. A stream that closes, or whose context ends, leaves its topics; the last stream of a topic sends UNSUBSCRIBE. A second stream for a topic that is already subscribed does not send SUBSCRIBE again, so it does not cause the platform to send pending operations again. The godoc says that the second one sees only what arrives from then on.
 
-The connection reads messages in one goroutine and gives each message to every stream with a matching filter, in the order of arrival. Each stream has a buffer of 1024 messages. A full buffer ends that stream with `ErrSlowConsumer`; the others and the connection go on. The stream is registered before SUBSCRIBE is sent, so a message that arrives with the acknowledgement is not lost. SUBSCRIBE and UNSUBSCRIBE of one connection run one after the other.
+The connection reads messages in one goroutine and gives each message to every stream with a matching filter, in the order of arrival. Each stream has a buffer of 1024 messages. A full buffer ends that stream with `ErrSlowConsumer`; the others and the connection go on. The stream is registered before SUBSCRIBE is sent, so a message that arrives with the acknowledgement is not lost. SUBSCRIBE and UNSUBSCRIBE of one connection run one after the other, and waiting for the turn ends with the context too. After a canceled SUBSCRIBE the topics are unsubscribed, because the broker may still have granted them and would send operations to nobody.
 
 **Close** sends DISCONNECT, waits at most 2 s, ends every stream without an error, ends a waiting Publish with `ErrClosed`, and returns nil on the second call. No goroutine is left (tested with goleak or the existing goroutine check). The end of the context of `Connect` does not close the connection; the godoc says to call Close.
 
@@ -443,7 +443,7 @@ Library logs can hold a CONNECT packet. A test greps the log output of a login f
 
 ### D13. The fake broker
 
-`internal/pkg/fakeserver` starts it with `fs.StartMQTT()` (in-process: on first use of `fs.MQTTCoreURL()`, `fs.MQTTServiceURL()`; the binary: always) on loopback ports chosen by the system. `mochi-mqtt/server/v2` runs twice, once per endpoint, with one hook type each. No broker state is shared between the endpoints, so one client ID can be connected to both, as on the platform.
+`internal/pkg/fakeserver` starts it with `fs.StartMQTT()` (in-process: on first use of `fs.MQTTCoreURL()`, `fs.MQTTServiceURL()`; the binary: always) on loopback ports chosen by the system. The broker is a small one of the fake server itself, which reads and writes packets with the codecs of paho.mqtt.golang (3.1 and 3.1.1) and paho.golang (5). The design named `mochi-mqtt/server/v2`, but it cannot answer an MQTT 5 CONNECT with 0x01, keys clients by client ID only, so it cannot keep two connections of one ID, and takes a session over at once with another reason code. No state is shared between the endpoints, so one client ID can be connected to both, as on the platform.
 
 Listeners: Core on TCP (TLS when the fake server uses TLS), Core as a WebSocket at `/mqtt` of the HTTP address, and the Service on TCP or TLS. With TLS, a client certificate is requested and checked against the CA of the fake tenant.
 
@@ -503,7 +503,7 @@ A test file with the tag of the live suite, using the CI tenant, creates its own
 - [An orderly close ends the connection although it was only a restart of the platform] → the error says it, and the docs show the loop. A silent fight between two clients is worse.
 - [Two MQTT libraries] → only in programs that import `mqtt`. When Core supports MQTT 5, `core.go` can go without a change of the API.
 - [The catalog gets old] → the live test logs differences to 602, unknown templates still work with `Row`.
-- [mochi-mqtt brings its storage modules into go.mod] → they are in go.sum as indirect modules but are not compiled. If `go mod tidy` adds more than 15 indirect lines, note the number in the PR.
+- [The own fake broker has less of MQTT than a real broker] → it has only what the two client libraries send. The live tests check the platform.
 - [`t12345` literals] → replace them with one accessor in a separate commit, so the review is easy.
 
 ## Migration Plan

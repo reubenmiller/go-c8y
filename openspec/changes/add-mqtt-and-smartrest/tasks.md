@@ -12,25 +12,25 @@ Rules for both groups: read docs/API_DESIGN.md and the design of this change fir
 
 ## 2. SDK-B: mqtt (branch feat/v2-mqtt, after SDK-A is merged)
 
-- [ ] 2.1 `stream.Config.Err` with godoc and tests: `Err()` at once, `Items` and `Documents` yield it once, `Close` still runs the cleanup.
-- [ ] 2.2 Options, `Endpoint`, address rules (D6) and login (D7), without a network: table tests for URLs, defaults, username completion, token only, redacted text forms.
-- [ ] 2.3 The connection logic above the internal interface (D8, D9, D12) with a fake transport: concurrent publish, reference counting, buffers, slow consumer, reconnect table of D9, state order, close during connect and reconnect, no goroutine left.
-- [ ] 2.4 `core.go` with paho.mqtt.golang and `service.go` with paho.golang (D12). TLS, own CA, client certificate, proxy (CONNECT and SOCKS5) and WebSocket.
-- [ ] 2.5 Errors and hints (D10), dry run (D11). A test that no secret is in logs or errors.
-- [ ] 2.6 Package doc: a complete program for each endpoint, the duplicate client ID, the loop for long-running programs, what a token cannot do. Compiled snippets for README and docs.
+- [x] 2.1 `stream.Config.Err` with godoc and tests: `Err()` at once, `Items` and `Documents` yield it once, `Close` still runs the cleanup.
+- [x] 2.2 Options, `Endpoint`, address rules (D6) and login (D7), without a network: table tests for URLs, defaults, username completion, token only, redacted text forms.
+- [x] 2.3 The connection logic above the internal interface (D8, D9, D12) tested against the fake broker (done so, not with a fake transport) and as a table for the losses of D9: concurrent publish, reference counting, buffers, slow consumer, reconnect, close during reconnect, cancelled connect, no goroutine left.
+- [x] 2.4 `core.go` with paho.mqtt.golang and `service.go` with paho.golang (D12). TLS, own CA, client certificate, proxy (CONNECT and SOCKS5) and WebSocket.
+- [x] 2.5 Errors and hints (D10), dry run (D11). A test that no secret is in logs or errors.
+- [x] 2.6 Package doc: a complete program for each endpoint, the duplicate client ID, the loop for long-running programs, what a token cannot do. Compiled snippets for README and docs.
 
 ## 3. SDK-B: fake broker (same branch)
 
-- [ ] 3.1 Replace the literals of the fake tenant by one accessor; `--tenant`, `--domain` (separate commit).
-- [ ] 3.2 Core and Service listeners with the rule table of D13, TLS and client certificates, WebSocket at `/mqtt`.
-- [ ] 3.3 Duplicate client IDs, `keepOlder`, `drop`, `refuse` and `connections` under `/_fake/mqtt/`, and the same as methods.
-- [ ] 3.4 SmartREST rows to REST handlers, automatic devices and children, operations to `s/ds`, 500 to 507, the replies of 105, 123, 600 and 602, the exact texts on `s/e`. A test for every row of the text table.
-- [ ] 3.5 The binary prints the addresses, help text, docs/OFFLINE_TESTING.md, docs/TESTING.md, and the differences to the platform in the source of docs/maintainers/FAKESERVER_COVERAGE.md.
-- [ ] 3.6 Tests of `pkg/c8y/mqtt` against the fake broker for every scenario of specs/mqtt-connection.
+- [x] 3.1 Replace the literals of the fake tenant by one accessor; `--tenant`, `--domain` (separate commit).
+- [x] 3.2 Core and Service listeners with the rule table of D13, TLS and client certificates, WebSocket at `/mqtt`.
+- [x] 3.3 Duplicate client IDs, `keepOlder`, `drop`, `refuse` and `connections` under `/_fake/mqtt/`, and the same as methods.
+- [x] 3.4 SmartREST rows to REST handlers, automatic devices and children, operations to `s/ds`, 500 to 507, the replies of 105, 123, 600 and 602, the exact texts on `s/e`. A test for every row of the text table.
+- [x] 3.5 The binary prints the addresses, help text, docs/OFFLINE_TESTING.md, docs/TESTING.md, and the differences to the platform in the source of docs/maintainers/FAKESERVER_COVERAGE.md.
+- [x] 3.6 Tests of `pkg/c8y/mqtt` against the fake broker for every scenario of specs/mqtt-connection.
 
 ## 4. SDK-B: finish (same branch)
 
-- [ ] 4.1 Live tests (D14) in the live suite of the PR, with cleanup. Check on the PR that they ran and left nothing behind.
-- [ ] 4.2 `examples/device-enrollment` uses `pkg/c8y/mqtt`; its output no longer tells users to install mosquitto.
-- [ ] 4.3 docs/API_DESIGN.md (streams, errors, the 0-is-default rule for QoS), README section, CHANGELOG, roadmap entry for steps 4 and 5 of the proposal.
-- [ ] 4.4 `openspec validate --all --strict`, check-docs, check-examples, api checks, SonarCloud gate.
+- [x] 4.1 Live tests (D14) in the live suite of the PR, with cleanup. Check on the PR that they ran and left nothing behind.
+- [x] 4.2 `examples/device-enrollment` uses `pkg/c8y/mqtt`; its output no longer tells users to install mosquitto.
+- [x] 4.3 docs/API_DESIGN.md (streams, errors, the 0-is-default rule for QoS), README section, CHANGELOG, roadmap entry for steps 4 and 5 of the proposal.
+- [x] 4.4 `openspec validate --all --strict`, check-docs, check-examples, api checks, SonarCloud gate.

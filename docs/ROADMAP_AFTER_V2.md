@@ -6,6 +6,7 @@ Every item under "After v2.0.0" is additive, so it can ship in a v2 minor releas
 
 ## After v2.0.0
 
+- **MQTT, steps 4 and 5** of the MQTT and SmartREST proposal (go-c8y-cli PR 930): SmartREST template collections (custom templates) and the Messaging Service (Pulsar). The maintainer chose steps 0 to 3 on 2026-12-23.
 - **Public test package.** `pkg/c8y/c8ytest` with `NewServer(t)`, `Server.Client()`, `URL()`, `Requests()` and `Stub(method, path, status, body)`, built on the internal fake server. Decided 2026-12-05 (decision 4): it ships after v2.0.0 so its API is not frozen in a hurry. Round 4 makes the examples copyable and keeps the fake server internal.
 - **Paging controls.** `PaginationOptions.MaxPages`, with the time keyset counting requests, not items; then remove the CLI workaround in pkg/c8ystream/pagination.go. Also `Iterator.First()`. (`TotalCount() (int64, bool)` moved into round 7, result-semantics, because it is breaking.)
 - **ListAll twins** for `applications.ListBy*`, `usergroups.ListByUser`, `tenantoptions.ListByCategory` and the dtm lists `ListByParents` and `ListAcrossAssets` (round 7), with a test that every paged `List<X>` has a `ListAll<X>`.

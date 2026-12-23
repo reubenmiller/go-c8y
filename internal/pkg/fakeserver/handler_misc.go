@@ -20,7 +20,7 @@ import (
 // above 0 (SetTokenLifetime) wins; otherwise expiresInMinutes of the body
 // decides, 1440 minutes when it has none. It also creates
 // the queue of the subscriber, so messages are kept while it is not connected.
-func (s *notification2State) newToken(body json.RawMessage, lifetime time.Duration) string {
+func (s *notification2State) newToken(tenant string, body json.RawMessage, lifetime time.Duration) string {
 	var req struct {
 		Subscriber   string `json:"subscriber"`
 		Subscription string `json:"subscription"`
@@ -51,7 +51,7 @@ func (s *notification2State) newToken(body json.RawMessage, lifetime time.Durati
 	now := time.Now().Unix()
 	return s.signToken(jwt.MapClaims{
 		"sub":    req.Subscriber,
-		"topic":  fakeTenant + "/" + req.Subscription,
+		"topic":  tenant + "/" + req.Subscription,
 		"shared": sharedStr,
 		"iat":    now,
 		"exp":    now + int64(lifetime.Seconds()),
@@ -240,7 +240,7 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 			}
 			body, _ := readBody(r)
 			resp := marshalJSON(map[string]any{
-				"token": fs.Notification2.newToken(body, fs.Notification2.lifetime()),
+				"token": fs.Notification2.newToken(fs.tenantID(), body, fs.Notification2.lifetime()),
 			})
 			writeJSON(w, http.StatusOK, resp)
 		default:
@@ -422,7 +422,7 @@ func (fs *FakeServer) handleDeviceCredentials(w http.ResponseWriter, r *http.Req
 		deviceID := getJSONString(body, "id")
 		resp := marshalJSON(map[string]any{
 			"id":       deviceID,
-			"tenantId": "t12345",
+			"tenantId": fs.tenantID(),
 			"username": "device_" + deviceID,
 			"password": "***",
 			"self":     fs.URL() + "/devicecontrol/deviceCredentials",

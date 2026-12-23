@@ -608,7 +608,7 @@ func (fs *FakeServer) handleOAuth(w http.ResponseWriter, r *http.Request) {
 	header := b64.EncodeToString([]byte(`{"alg":"RS256"}`))
 	claims, _ := json.Marshal(map[string]any{
 		"sub":       "admin",
-		"ten":       "t12345",
+		"ten":       fs.tenantID(),
 		"xsrfToken": "fakeXSRFToken123",
 		"iss":       "http://localhost",
 		"iat":       now.Unix(),
@@ -767,7 +767,7 @@ func (fs *FakeServer) handleCertificateAuthority(w http.ResponseWriter, r *http.
 		"tenantCertificateAuthority": true,
 		"notBefore":                  time.Now().UTC().Format(time.RFC3339),
 		"notAfter":                   time.Now().UTC().AddDate(10, 0, 0).Format(time.RFC3339),
-		"self":                       fs.URL() + "/tenant/tenants/t12345/trusted-certificates/" + fingerprint,
+		"self":                       fs.URL() + "/tenant/tenants/" + fs.tenantID() + "/trusted-certificates/" + fingerprint,
 	})
 	fs.TrustedCerts.CreateWithID(fingerprint, doc)
 	writeJSON(w, http.StatusCreated, doc)

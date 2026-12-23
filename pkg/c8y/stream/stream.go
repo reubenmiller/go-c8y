@@ -77,6 +77,10 @@ type Config[T any] struct {
 	// of the messages closed without a Close of the stream): a non-nil error is
 	// yielded by Items and returned by Err.
 	Cause func() error
+	// Err, when set, is why the subscription failed before it started. Err
+	// returns it at once, and Items and Documents yield it once and end.
+	// Source and Ack are not used then. Close still runs Cleanup.
+	Err error
 	// Options filter and limit the stream.
 	Options Options
 }
@@ -105,6 +109,9 @@ type core struct {
 	// which wakes up sees a Close and not a canceled context.
 	closed    chan struct{}
 	closeOnce sync.Once
+
+	// failed is Config.Err, until it was yielded.
+	failed error
 
 	mu      sync.Mutex
 	err     error
@@ -138,6 +145,8 @@ func New[T any](cfg Config[T]) *Stream[T] {
 		cancel:      cancel,
 		cleanup:     cfg.Cleanup,
 		cause:       cfg.Cause,
+		failed:      cfg.Err,
+		err:         cfg.Err,
 		maxMessages: cfg.Options.MaxMessages,
 		closed:      make(chan struct{}),
 	}
@@ -212,6 +221,10 @@ func (s *core) consumeAck() error {
 func (s *core) step() (raw any, err error, ok bool) {
 	if s.isEnded() || s.isClosed() {
 		return nil, nil, false
+	}
+	if s.failed != nil {
+		s.finish(s.failed)
+		return nil, s.failed, true
 	}
 	if err := s.consumeAck(); err != nil {
 		s.finish(err)

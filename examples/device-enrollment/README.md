@@ -2,7 +2,7 @@
 
 A multi-command utility that can register a device with Cumulocity using the Cumulocity Certificate Authority feature, which will request a device certificate from Cumulocity. A registration URL and QR Code is printed on the console which the user can either click or scan to then registration the device.
 
-Once the certificate has been created, another command can be used to subscribe to the Cumulocity mqtt-service.
+Once the certificate has been created, other commands can be used to publish and subscribe on the Cumulocity MQTT Service with the package `pkg/c8y/mqtt` of the SDK.
 
 ## Pre-requisites
 
@@ -42,3 +42,5 @@ The following pre-requisites must be met in order to use this example.
     ```sh
     go run main.go publish -t hello --payload world
     ```
+
+A client does not receive its own messages, and the MQTT Service does not pass a free topic to other devices. So `subscribe` shows nothing for a `publish` of the same or another device.

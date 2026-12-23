@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/gorilla/websocket"
 )
 
 // CapturedRequest is a lightweight record of a request the fake server handled,
@@ -103,6 +105,12 @@ type FakeServer struct {
 	// Login-option inventory access mappings: loginOption typeOrId → Store
 	LoginOptionInventoryAccessMappings map[string]*Store
 
+	// MQTT is the fake MQTT broker (see StartMQTT).
+	MQTT *MQTTBroker
+
+	// tenant and domain name of the fake tenant
+	tenant, domain string
+
 	// Realtime is the state of any active /cep/realtime websocket connections.
 	Realtime *realtimeState
 	// Notification2 is the state of any active /notification2/consumer/
@@ -142,7 +150,7 @@ func (fs *FakeServer) record(r *http.Request) {
 func New(t *testing.T) *FakeServer {
 	fs := newUnstarted()
 	fs.Server = httptest.NewServer(fs.handler())
-	t.Cleanup(fs.Server.Close)
+	t.Cleanup(fs.Close)
 
 	// Seed default data (current tenant, current user)
 	fs.seedDefaults()
@@ -156,7 +164,41 @@ func New(t *testing.T) *FakeServer {
 // binary, which needs the same stateful server the test suite uses but without
 // a *testing.T. Call fs.Server.Close() to stop it.
 func NewServer(addr string) (*FakeServer, error) {
-	return newServer(addr, false)
+	return newServer(addr, false, Options{})
+}
+
+// Options of a server started with NewServerWithOptions.
+type Options struct {
+	// TLS serves https and mqtts.
+	TLS bool
+	// Tenant is the ID of the fake tenant (default "t12345").
+	Tenant string
+	// Domain is its domain name (default "<tenant>.cumulocity.com").
+	Domain string
+}
+
+// NewServerWithOptions is NewServer with options, so that two servers can
+// stand for two tenants.
+func NewServerWithOptions(addr string, opts Options) (*FakeServer, error) {
+	return newServer(addr, opts.TLS, opts)
+}
+
+// defaultTenant is the ID of the fake tenant.
+const defaultTenant = "t12345"
+
+// tenantID returns the ID of the fake tenant.
+func (fs *FakeServer) tenantID() string {
+	if fs.tenant == "" {
+		return defaultTenant
+	}
+	return fs.tenant
+}
+
+func (fs *FakeServer) domainName() string {
+	if fs.domain == "" {
+		return fs.tenantID() + ".cumulocity.com"
+	}
+	return fs.domain
 }
 
 // NewTLSServer is like NewServer but serves https, using the self-signed
@@ -164,11 +206,12 @@ func NewServer(addr string) (*FakeServer, error) {
 // self links then use https like the ones of a real tenant; clients need to
 // accept the certificate (e.g. the insecure setting of go-c8y-cli).
 func NewTLSServer(addr string) (*FakeServer, error) {
-	return newServer(addr, true)
+	return newServer(addr, true, Options{})
 }
 
-func newServer(addr string, useTLS bool) (*FakeServer, error) {
+func newServer(addr string, useTLS bool, opts Options) (*FakeServer, error) {
 	fs := newUnstarted()
+	fs.tenant, fs.domain = opts.Tenant, opts.Domain
 	srv := httptest.NewUnstartedServer(fs.handler())
 	if addr != "" {
 		l, err := net.Listen("tcp", addr)
@@ -243,6 +286,7 @@ func newUnstarted() *FakeServer {
 		Realtime:          newRealtimeState(),
 		Notification2:     newNotification2State(),
 	}
+	fs.MQTT = newMQTTBroker(fs)
 	return fs
 }
 
@@ -258,6 +302,11 @@ func (fs *FakeServer) handler() http.Handler {
 		if strings.HasPrefix(p, controlPrefix) {
 			// Not a platform path: it needs no credentials and is not recorded.
 			fs.handleControl(w, r)
+			return
+		}
+		if p == "/mqtt" && websocket.IsWebSocketUpgrade(r) {
+			// MQTT logs in with its CONNECT packet
+			fs.MQTT.serveWebsocket(w, r)
 			return
 		}
 		public := strings.HasPrefix(p, "/tenant/loginOptions") ||
@@ -465,11 +514,11 @@ func (fs *FakeServer) registerRoutes(mux *http.ServeMux) {
 func (fs *FakeServer) seedDefaults() {
 	// Seed a current tenant
 	fs.Tenants.CreateWithID("current", marshalJSON(map[string]any{
-		"name":               "t12345",
-		"id":                 "t12345",
+		"name":               fs.tenantID(),
+		"id":                 fs.tenantID(),
 		"self":               fs.URL() + "/tenant/currentTenant",
-		"domain":             "t12345.cumulocity.com",
-		"domainName":         "t12345.cumulocity.com",
+		"domain":             fs.domainName(),
+		"domainName":         fs.domainName(),
 		"status":             "ACTIVE",
 		"allowCreateTenants": true,
 	}))
@@ -482,7 +531,7 @@ func (fs *FakeServer) seedDefaults() {
 		"firstName": "Admin",
 		"lastName":  "User",
 		"enabled":   true,
-		"self":      fs.URL() + "/user/t12345/users/admin",
+		"self":      fs.URL() + "/user/" + fs.tenantID() + "/users/admin",
 	}))
 
 	// Seed the global roles which every tenant has
@@ -534,14 +583,14 @@ func (fs *FakeServer) seedDefaults() {
 		"type":                 "OAUTH2_INTERNAL",
 		"self":                 fs.URL() + "/tenant/loginOptions/OAUTH2_INTERNAL",
 		"grantType":            "PASSWORD",
-		"initRequest":          fs.URL() + "/tenant/oauth?tenant_id=t12345",
+		"initRequest":          fs.URL() + "/tenant/oauth?tenant_id=" + fs.tenantID(),
 		"userManagementSource": "INTERNAL",
 		"visibleOnLoginPage":   true,
 	}))
 
 	// Seed default user group
-	fs.createUserGroup(marshalJSON(map[string]any{"name": "admins"}), "t12345")
-	fs.createUserGroup(marshalJSON(map[string]any{"name": "devices"}), "t12345")
+	fs.createUserGroup(marshalJSON(map[string]any{"name": "admins"}), fs.tenantID())
+	fs.createUserGroup(marshalJSON(map[string]any{"name": "devices"}), fs.tenantID())
 
 	// Seed a default retention rule (every tenant has at least one)
 	fs.RetentionRules.Create(marshalJSON(map[string]any{
@@ -630,7 +679,7 @@ func (fs *FakeServer) seedDefaults() {
 		"tenantCertificateAuthority": true,
 		"notBefore":                  "2024-01-01T00:00:00Z",
 		"notAfter":                   "2034-01-01T00:00:00Z",
-		"self":                       fs.URL() + "/tenant/tenants/t12345/trusted-certificates/ca-fingerprint-001",
+		"self":                       fs.URL() + "/tenant/tenants/" + fs.tenantID() + "/trusted-certificates/ca-fingerprint-001",
 	}))
 
 	// Seed standard applications that come with every Cumulocity tenant
@@ -644,7 +693,7 @@ func (fs *FakeServer) seedDefaults() {
 	} {
 		// The standard web applications are owned by the management tenant and
 		// subscribed by the tenant, so they do not count as the tenant's own.
-		owner := "t12345"
+		owner := fs.tenantID()
 		if app.appType == "HOSTED" {
 			owner = "management"
 		}
@@ -678,8 +727,8 @@ func (fs *FakeServer) seedDefaults() {
 			"type":        "MICROSERVICE",
 			"contextPath": name,
 			"owner": map[string]any{
-				"tenant": map[string]any{"id": "t12345"},
-				"self":   fs.URL() + "/tenant/tenants/t12345",
+				"tenant": map[string]any{"id": fs.tenantID()},
+				"self":   fs.URL() + "/tenant/tenants/" + fs.tenantID(),
 			},
 			"availability": "MARKET",
 			"manifest":     microserviceManifest(name),
@@ -729,8 +778,8 @@ func (fs *FakeServer) seedMicroserviceWithInstance(name string, instances ...str
 		"type":        "MICROSERVICE",
 		"contextPath": name,
 		"owner": map[string]any{
-			"tenant": map[string]any{"id": "t12345"},
-			"self":   fs.URL() + "/tenant/tenants/t12345",
+			"tenant": map[string]any{"id": fs.tenantID()},
+			"self":   fs.URL() + "/tenant/tenants/" + fs.tenantID(),
 		},
 		"availability": "MARKET",
 		"manifest":     microserviceManifest(name),
