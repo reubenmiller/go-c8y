@@ -17,6 +17,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -60,7 +61,9 @@ type CreateOptions struct {
 	File              core.UploadFileOptions
 }
 
-// Create creates a firmware patch
+// Create creates a firmware patch. An uploaded File is linked to the patch as a
+// child addition. When that fails, the result has the error and the data of the
+// created patch.
 func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptions) op.Result[jsonmodels.FirmwarePatch] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwarePatch]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwarePatch] {
 		resolvedID, err := s.firmware.ResolveID(execCtx, firmwareID, nil)
@@ -71,7 +74,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 			)
 		}
 
-		url, err := s.uploadBinaryIfNeeded(execCtx, opt.URL, opt.File)
+		url, binaryID, err := repoitem.UploadBinary(execCtx, s.binaries, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
@@ -88,7 +91,8 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 			"c8y_Global": map[string]any{},
 		}
 
-		return httpcore.Execute(execCtx, s.createB(resolvedID, patchBody), jsonmodels.NewFirmwarePatch)
+		res := httpcore.Execute(execCtx, s.createB(resolvedID, patchBody), jsonmodels.NewFirmwarePatch)
+		return repoitem.LinkCreated(execCtx, s.managedObjects, res, binaryID)
 	}), "operation", "create"))
 }
 
@@ -213,8 +217,9 @@ type DeleteOptions struct {
 	ForceCascade *bool `url:"forceCascade,omitempty"`
 }
 
-// Delete deletes a firmware patch. It leaves the uploaded binary, also with
-// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
+// Delete deletes a firmware patch. With ForceCascade the uploaded binary, which
+// is a child addition of it, is removed too. Without ForceCascade the binary
+// stays; client.Binaries.Delete removes it (the id ends the url).
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	resolutionCtx := ctxhelpers.ResolutionContext(ctx)
 
@@ -255,19 +260,22 @@ func ByID(id string) string {
 	return id
 }
 
+// The By* functions of a version write a ":" of a value as "%3A" and a "%"
+// as "%25", so each value is taken literally. Build a reference with them.
+
 // ByVersion constructs a version-based reference using firmware ID
 func ByVersion(version, firmwareID string) string {
-	return "version:" + version + ":firmware:" + firmwareID
+	return refpart.Join("version", version, "firmware", firmwareID)
 }
 
 // ByVersionAndName constructs a version-based reference using firmware name
 func ByVersionAndName(version, firmwareName string) string {
-	return "version:" + version + ":name:" + firmwareName
+	return refpart.Join("version", version, "name", firmwareName)
 }
 
 // ByVersionAndDependency constructs a version with dependency reference
 func ByVersionAndDependency(version, dependency, firmwareID string) string {
-	return "version:" + version + ":dependency:" + dependency + ":firmware:" + firmwareID
+	return refpart.Join("version", version, "dependency", dependency, "firmware", firmwareID)
 }
 
 // ResolveID resolves a firmware patch identifier to an ID
@@ -291,7 +299,8 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		return identifier, nil
 	}
 
-	parts := strings.Split(identifier, ":")
+	// the values of the By* functions are escaped
+	parts := refpart.Split(identifier)
 	if len(parts) < 2 {
 		return "", fmt.Errorf("invalid identifier format: %s", identifier)
 	}
@@ -308,6 +317,16 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 
 		meta["resolverType"] = "version"
 		meta["version"] = version
+
+		// a part too many is a ":" which is not escaped: fail instead of
+		// looking up a shortened name
+		expected := 4
+		if lookupType == "dependency" {
+			expected = 6
+		}
+		if len(parts) > expected {
+			return "", fmt.Errorf("too many parts in the version reference: %s", identifier)
+		}
 
 		switch lookupType {
 		case "firmware":
@@ -484,6 +503,9 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOp
 // the tenant hosts it and its url differs from the new one (File path, File
 // reader or URL alike). When the upload or the write fails, it is kept. The
 // result has Meta["found"] set.
+//
+// The uploaded binary is linked as a child addition; a failed link fails the
+// call, after the write and the removal of the old binary.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions) op.Result[jsonmodels.FirmwarePatch] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwarePatch] {
 		return s.CreatePatch(ctx, opt)
@@ -493,7 +515,7 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions
 // updater updates an existing firmware patch to the desired state of opt.
 func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
-		url, err := s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
+		url, binaryID, err := repoitem.UploadBinary(ctx, s.binaries, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
@@ -514,34 +536,15 @@ func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Resul
 		if updateResult.Err != nil {
 			return updateResult
 		}
+		link := repoitem.LinkBinary(ctx, s.managedObjects, existing.Data.ID(), binaryID)
 
 		// The update succeeded: delete the old binary of a replaced url. A file
 		// (path or reader) or a url replaces it; an unchanged url keeps it.
 		if !opt.File.IsZero() || opt.URL != "" {
 			repoitem.DeleteReplacedBinary(ctx, s.binaries, s.svc.Log(), existing.Data.URL(), url)
 		}
-		return updateResult
+		return repoitem.WithLink(updateResult, link)
 	}
-}
-
-func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt core.UploadFileOptions) (string, error) {
-	if binaryUrl != "" {
-		return binaryUrl, nil
-	}
-
-	// No URL and no file: nothing to upload (URL-less patch). An empty
-	// UploadFileOptions would otherwise be sent as an empty-file multipart upload,
-	// which panics the HTTP client under --dry and creates a bogus binary.
-	if opt.IsZero() {
-		return "", nil
-	}
-
-	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.Err != nil {
-		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
-	}
-
-	return binaryResult.Data.Self(), nil
 }
 
 func (s *Service) createB(firmwareID string, body any) *httpcore.TryRequest {

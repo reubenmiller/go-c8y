@@ -51,21 +51,37 @@ func newService(s *httpcore.Service) *Service {
 	}
 	service.resolvers = service.newResolvers()
 
-	// Setup lookup function for name-based resolution.
-	//
-	// A UI plugin is a HOSTED application that has versions, so the lookup is
-	// scoped to that subtype (mirroring the v1 uiplugin fetcher). The reference
-	// is matched against both the plugin name and its contextPath, since the
-	// contextPath is commonly used to reference a plugin.
-	service.lookupByName = func(ctx context.Context, name string) (string, map[string]any, error) {
-		opts := ListOptions{
-			Type: []types.ApplicationType{types.ApplicationTypeHosted},
-			PaginationOptions: pagination.PaginationOptions{
-				MaxItems: 2000,
-			},
-		}
+	service.lookupByName = service.findByName
+	return service
+}
 
-		plugin, found, err := pagination.FindWildcard(service.ListAll(ctx, opts), name, func(p jsonmodels.UIPlugin) []string { return []string{p.Name(), p.ContextPath()} })
+// findByName looks a UI plugin up by its name or its context path, which is
+// commonly used to reference a plugin. A UI plugin is a HOSTED application that
+// has versions, so only these are searched.
+//
+// The plugins which the current tenant owns come first, then the ones which any
+// tenant shares: a plugin of another tenant with the same name is never used in
+// place of the own one. The match is exact, so a lookup never selects (and
+// deletes) a plugin with a similar name.
+func (s *Service) findByName(ctx context.Context, name string) (string, map[string]any, error) {
+	owner := ""
+	if s.svc.Tenant != nil {
+		tenant, err := s.svc.Tenant(ctx)
+		if err != nil {
+			return "", nil, fmt.Errorf("failed to get the current tenant. %w", err)
+		}
+		owner = tenant
+	}
+	searches := []ListOptions{{Owner: owner}}
+	if owner != "" {
+		searches = append(searches, ListOptions{Availability: types.ApplicationAvailabilityShared})
+	}
+	for _, opts := range searches {
+		opts.Type = []types.ApplicationType{types.ApplicationTypeHosted}
+		opts.MaxItems = 2000
+		plugin, found, err := pagination.FindFirst(s.ListAll(ctx, opts), func(p jsonmodels.UIPlugin) bool {
+			return p.Name() == name || p.ContextPath() == name
+		})
 		if err != nil {
 			return "", nil, err
 		}
@@ -76,11 +92,8 @@ func newService(s *httpcore.Service) *Service {
 				"type": plugin.Type(),
 			}, nil
 		}
-
-		return "", nil, core.NewNameNotFoundError("ui plugin", name, "ui plugin not found with name: %s", name)
 	}
-
-	return service
+	return "", nil, core.NewNameNotFoundError("ui plugin", name, "ui plugin not found with name: %s", name)
 }
 
 // Plugin represents a UI plugin/extension
@@ -405,7 +418,9 @@ func (s *Service) newResolvers() *source.Registry {
 }
 
 // ByName creates a name-based reference string for UI plugin lookup.
-// The actual lookup is performed when this string is resolved via ResolveID.
+// The actual lookup is performed when this string is resolved via ResolveID: the
+// name or the context path must match exactly, and a plugin of the current
+// tenant wins over a shared one of another tenant.
 func (s *Service) ByName(name string) string {
 	return fmt.Sprintf("name:%s", name)
 }

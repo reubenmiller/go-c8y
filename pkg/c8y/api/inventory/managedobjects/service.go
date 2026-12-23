@@ -80,6 +80,12 @@ type CreateWithBinaryOptions struct {
 	// If true: cleanup created resources (managed object and binary) and return error
 	// If false (default): log error in meta and return successful result with the created managed object
 	FailOnChildAdditionError bool
+
+	// ReportChildAdditionError keeps the managed object when the binary cannot
+	// be linked, and returns it with the error of the link. Without it (and
+	// without FailOnChildAdditionError) the error is only in
+	// Meta["childAdditionError"].
+	ReportChildAdditionError bool
 }
 
 // CreateWithBinary creates a managed object with an optional associated binary file
@@ -159,6 +165,12 @@ func (s *Service) linkBinary(execCtx context.Context, opt CreateWithBinaryOption
 	case additionResult.Err == nil:
 		createResult.Meta["binaryID"] = binaryID
 		createResult.Meta["childAdditionCreated"] = true
+	case opt.ReportChildAdditionError && !opt.FailOnChildAdditionError:
+		createResult.Meta["childAdditionError"] = additionResult.Err.Error()
+		createResult.Err = additionResult.Err
+		createResult.Status = op.StatusFailed
+		createResult.HTTPStatus = additionResult.HTTPStatus
+		createResult.Retryable = false
 	case opt.FailOnChildAdditionError:
 		return s.cleanupAfterLinkFailure(execCtx, createResult.Data.ID(), binaryID, additionResult.Err)
 	default:

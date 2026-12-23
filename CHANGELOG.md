@@ -4,6 +4,21 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Names with a ":", the owner of a microservice and linked binaries
+
+Found by the production readiness check of go-c8y-cli v3 against go-c8y-cli v2.60.0.
+
+* **Breaking (behavior):** a name is taken literally. Everything after `name:` is the name, also when it holds a `:` or starts with `name:` or `id:`. Before, software, firmware, configuration and application references split the name, so `name:fwa:2` could select (and delete) the object `fwa`.
+* **Breaking (behavior):** a type is no longer part of a `name:` reference. `softwareitems.ByName`, `configuration.ByName` and `Applications.ByName` return `nameType:<type>:<name>` when a type is given. Build such a reference with these functions. A hand-written `name:cockpit:HOSTED` now looks for the name `cockpit:HOSTED`.
+* **Breaking (behavior):** a name of an application, a microservice or a UI plugin (and the context path of the last two) must match exactly, as in go-c8y-cli v2.60.0. Before, the match ignored the case and took `*` and `?` as wildcards, so `name:Shop` or `name:sho*` could select (and delete) the application `shop`. For a pattern, use `ListAll` with `pagination.FindWildcard`. The same holds for the name of a remote access configuration in `RemoteAccess.Configurations.ResolveID` (`Detect` is unchanged) and of a plugin in `UIApplicationPlugins`, which ignored the case.
+* **Breaking (behavior):** `UIPlugins.ResolveID` (and each method which takes a `name:` reference) looks in the plugins of the current tenant first, then in the shared plugins of other tenants. Before, a plugin of another tenant with the same name could be selected.
+* **Behavior:** the `ByVersion*` functions of software versions, firmware versions and firmware patches write a `:` of a value as `%3A` and a `%` as `%25`, so a version such as `1:2.0` and a name such as `sw:2` work. A version reference with a part too many is an error. `ByExternalID` escapes the external id type the same way.
+* **Breaking (behavior):** `Microservices.Deploy` only updates a microservice of the current tenant. Before, a microservice of another tenant with the same name got the upload. New: `DeployOptions.Owner` (default the tenant of the client).
+* **Fixed:** `Create` and `Upsert` of software versions, firmware versions and firmware patches link the uploaded binary to the item as a child addition. A delete with `ForceCascade` now removes the binary.
+* **Breaking (behavior):** a failed link of an uploaded binary fails the call (before: ignored). The result keeps the data of the written item. This holds for configuration and firmware items too. New: `CreateWithBinaryOptions.ReportChildAdditionError`.
+* **Fixed:** an `Upsert` of a configuration or firmware item no longer writes a `_childAdditionError` fragment to the item, and it uploads a `File` which has only a `Reader` (before: ignored).
+* Fake server: a delete with `forceCascade=true` removes linked binaries.
+
 ### MQTT (add-mqtt-and-smartrest, SDK-B)
 
 Everything is new. No existing API, default or behavior changes. The second part of the change `openspec/changes/add-mqtt-and-smartrest`.

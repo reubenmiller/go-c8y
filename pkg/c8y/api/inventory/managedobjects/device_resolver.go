@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 )
 
 // ByID returns a direct-ID reference. No resolution is performed; the
@@ -32,7 +33,7 @@ func ByName(name string) string { return "name:" + name }
 // ByExternalID returns a reference resolved by external ID.
 // externalType is e.g. "c8y_Serial"; externalID is the value.
 func ByExternalID(externalType, externalID string) string {
-	return "ext:" + externalType + ":" + externalID
+	return "ext:" + refpart.Escape(externalType) + ":" + externalID
 }
 
 // ByQuery returns a reference resolved by an inventory query.

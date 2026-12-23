@@ -405,5 +405,5 @@ func Test_SoftwareMetadata(t *testing.T) {
 	assert.Equal(t, softwareName, result.Meta["name"])
 	assert.Equal(t, softwareType, result.Meta["softwareType"])
 	assert.Equal(t, software.Data.ID(), result.Meta["id"])
-	assert.Equal(t, "name:"+softwareName+":"+softwareType, result.Meta["identifier"])
+	assert.Equal(t, softwareitems.ByName(softwareName, softwareType), result.Meta["identifier"])
 }

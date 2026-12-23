@@ -20,8 +20,7 @@ import (
 // task 11a.9): a version list and a version reference leave out patches, the
 // patch service reads patches only, and a software version with c8y_Patch is
 // left out of the software lists. The probe tree is the one of go-c8y PR #336;
-// seedPatchTree deletes its items and their uploaded binaries (a delete of an
-// item leaves the binaries, so each is deleted through the binaries API).
+// seedPatchTree deletes its items and their uploaded binaries.
 func TestLive_RepositoryVersionsWithoutPatches(t *testing.T) {
 	testcore.SkipOffline(t, "the version queries and the binaries are platform behavior")
 	client := testcore.CreateTestClient(t)

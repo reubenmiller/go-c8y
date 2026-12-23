@@ -456,12 +456,12 @@ type pluginCatalog struct {
 	shared []jsonmodels.UIPlugin
 }
 
-// find returns the plugin with the name or contextPath (case-insensitive),
-// preferring the tenant's own plugins over shared ones.
+// find returns the plugin with exactly this name or contextPath, preferring the
+// tenant's own plugins over shared ones.
 func (c pluginCatalog) find(name string) (jsonmodels.UIPlugin, bool) {
 	for _, list := range [][]jsonmodels.UIPlugin{c.owned, c.shared} {
 		for _, p := range list {
-			if strings.EqualFold(p.Name(), name) || strings.EqualFold(p.ContextPath(), name) {
+			if p.Name() == name || p.ContextPath() == name {
 				return p, true
 			}
 		}

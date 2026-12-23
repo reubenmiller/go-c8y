@@ -17,6 +17,7 @@ import (
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -72,6 +73,9 @@ type CreateOptions struct {
 // Create a firmware version under a firmware item
 // firmwareID can be a direct ID or use string-based resolver patterns (e.g., "name:MyFirmware")
 // Assumes the firmware item exists (does not create it)
+//
+// An uploaded File is linked to the new version as a child addition. When that
+// fails, the result has the error and the data of the created version.
 func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptions) op.Result[jsonmodels.FirmwareVersion] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.FirmwareVersion]{}, func(execCtx context.Context) op.Result[jsonmodels.FirmwareVersion] {
 		// Resolve firmware ID if needed
@@ -84,7 +88,7 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 		}
 
 		// Upload binary if needed
-		url, err := s.uploadBinaryIfNeeded(execCtx, opt.URL, opt.File)
+		url, binaryID, err := repoitem.UploadBinary(execCtx, s.binaries, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwareVersion](err)
 		}
@@ -106,7 +110,8 @@ func (s *Service) Create(ctx context.Context, firmwareID string, opt CreateOptio
 			}
 		}
 
-		return httpcore.Execute(execCtx, s.createB(resolvedID, versionBody), jsonmodels.NewFirmwareVersion)
+		res := httpcore.Execute(execCtx, s.createB(resolvedID, versionBody), jsonmodels.NewFirmwareVersion)
+		return repoitem.LinkCreated(execCtx, s.managedObjects, res, binaryID)
 	}), "operation", "create"))
 }
 
@@ -225,6 +230,9 @@ func ByID(id string) string {
 	return id
 }
 
+// The By* functions of a version write a ":" of a value as "%3A" and a "%"
+// as "%25", so each value is taken literally. Build a reference with them.
+
 // ByVersion constructs a version-based reference using firmware ID
 // Example: ByVersion("1.0.0", "12345") -> "version:1.0.0:firmware:12345"
 //
@@ -232,7 +240,7 @@ func ByID(id string) string {
 // version and a patch with one number give the version. Use the firmwarepatches
 // package to name a patch.
 func ByVersion(version, firmwareID string) string {
-	return "version:" + version + ":firmware:" + firmwareID
+	return refpart.Join("version", version, "firmware", firmwareID)
 }
 
 // ByVersionAndName constructs a version-based reference using firmware name
@@ -240,7 +248,7 @@ func ByVersion(version, firmwareID string) string {
 //
 // Like [ByVersion], the lookup leaves out patches.
 func ByVersionAndName(version, firmwareName string) string {
-	return "version:" + version + ":name:" + firmwareName
+	return refpart.Join("version", version, "name", firmwareName)
 }
 
 // newResolver creates a new firmware version resolver
@@ -288,7 +296,8 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		return identifier, nil
 	}
 
-	parts := strings.Split(identifier, ":")
+	// the values of the By* functions are escaped
+	parts := refpart.Split(identifier)
 	if len(parts) < 2 {
 		return "", fmt.Errorf("invalid identifier format: %s", identifier)
 	}
@@ -304,6 +313,11 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 		version := parts[1]
 		lookupType := parts[2]
 		lookupValue := parts[3]
+		// a part too many is a ":" which is not escaped: fail instead of
+		// looking up a shortened name
+		if len(parts) > 4 {
+			return "", fmt.Errorf("too many parts in the version reference: %s", identifier)
+		}
 
 		meta["resolverType"] = "version"
 		meta["version"] = version
@@ -414,8 +428,9 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewFirmwareVersion)
 }
 
-// Delete a firmware version. It leaves the uploaded binary, also with
-// ForceCascade; client.Binaries.Delete removes it (the id ends the url).
+// Delete a firmware version. With ForceCascade the uploaded binary, which is a
+// child addition of it, is removed too. Without ForceCascade the binary stays;
+// client.Binaries.Delete removes it (the id ends the url).
 // ID supports both direct IDs and string-based resolver patterns:
 //   - "12345" - direct ID
 //   - "version:1.0.0:firmware:12345" - lookup by version and firmware ID
@@ -556,6 +571,9 @@ func (s *Service) DeleteAndCreate(ctx context.Context, versionID string, opt Del
 // it and the url changed, whether the new content came as a File path, a File
 // reader or a URL. A failed upload or update keeps the old binary. The result
 // has Meta["found"] set.
+//
+// The uploaded binary is linked as a child addition; a failed link fails the
+// call, after the write and the removal of the old binary.
 func (s *Service) Upsert(ctx context.Context, ref string, opt CreateVersionOptions) op.Result[jsonmodels.FirmwareVersion] {
 	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.FirmwareVersion] {
 		return s.CreateVersion(ctx, opt)
@@ -571,8 +589,9 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 			URL:         opt.URL,
 			File:        opt.File,
 			Annotations: opt.Annotations,
-			Upload: func(ctx context.Context) (string, error) {
-				return s.uploadBinaryIfNeeded(ctx, opt.URL, opt.File)
+			MO:          s.managedObjects,
+			Upload: func(ctx context.Context) (string, string, error) {
+				return repoitem.UploadBinary(ctx, s.binaries, opt.URL, opt.File)
 			},
 			Update: func(ctx context.Context, id string, body map[string]any) op.Result[jsonmodels.FirmwareVersion] {
 				return s.Update(ctx, id, UpdateOptions{Body: body})
@@ -581,31 +600,6 @@ func (s *Service) updater(opt CreateVersionOptions) func(context.Context, op.Res
 			Log:      s.svc.Log(),
 		})
 	}
-}
-
-// uploadBinaryIfNeeded uploads a binary file if needed, or returns the provided URL
-// Returns the binary URL and any error encountered
-func (s *Service) uploadBinaryIfNeeded(ctx context.Context, binaryUrl string, opt UploadFileOptions) (string, error) {
-	// If URL is already provided, use it
-	if binaryUrl != "" {
-		return binaryUrl, nil
-	}
-
-	// No URL and no file: nothing to upload (e.g. a blank/URL-less version). An
-	// empty UploadFileOptions would otherwise be sent as a multipart upload of an
-	// empty file, which panics the HTTP client under --dry and creates a bogus
-	// binary against a real tenant.
-	if opt.IsZero() {
-		return "", nil
-	}
-
-	// Upload the file
-	binaryResult := s.binaries.Create(ctx, binaries.CreateOptions(opt))
-	if binaryResult.Err != nil {
-		return "", fmt.Errorf("failed to upload binary: %w", binaryResult.Err)
-	}
-
-	return binaryResult.Data.Self(), nil
 }
 
 // Builder methods

@@ -24,11 +24,14 @@ import (
 // DeployOptions are the options to deploy a microservice from a zip or a
 // manifest.
 type DeployOptions struct {
-	File             string
-	Availability     types.ApplicationAvailability
-	ContextPath      string
-	ResourceURL      string
-	Tenant           string
+	File         string
+	Availability types.ApplicationAvailability
+	ContextPath  string
+	ResourceURL  string
+	Tenant       string
+	// Owner is the tenant which owns the microservice. Only a microservice of
+	// this tenant is updated. Defaults to the tenant of the client.
+	Owner            string
 	SkipSubscription bool
 	SkipUpload       bool
 }
@@ -138,7 +141,7 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 		return op.Failed[jsonmodels.Microservice](errors.New("could not detect the microservice name. Set the name explicitly"), false)
 	}
 
-	app, created := s.findOrCreate(ctx, details)
+	app, created := s.findOrCreate(ctx, details, opt.Owner)
 	if app.Err != nil || ctxhelpers.IsDryRun(ctx) {
 		return app
 	}
@@ -179,17 +182,30 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 	return result
 }
 
-// findOrCreate returns the microservice with the name in the current tenant,
-// or creates it; the boolean is true when it was created. Only the current
-// tenant is searched, as managing microservices of subtenants (e.g. uploading
-// binaries) is not allowed. The lookup is sent also in a dry run.
-func (s *Service) findOrCreate(ctx context.Context, details *model.Microservice) (op.Result[jsonmodels.Microservice], bool) {
+// findOrCreate returns the microservice with the name which owner (default the
+// current tenant) owns, or creates it; the boolean is true when it was created.
+// A microservice of another tenant with the same name is never used, as managing
+// it (e.g. uploading binaries) is not allowed. The lookup is sent also in a dry
+// run.
+func (s *Service) findOrCreate(ctx context.Context, details *model.Microservice, owner string) (op.Result[jsonmodels.Microservice], bool) {
 	lookupCtx := ctxhelpers.ResolutionContext(ctx)
-	found, exists := s.findFirst(lookupCtx, ListOptions{Name: details.Name})
+	if owner == "" && s.svc.Tenant != nil {
+		tenant, err := s.svc.Tenant(lookupCtx)
+		if err != nil {
+			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to get the current tenant. %w", err), false), false
+		}
+		owner = tenant
+	}
+	found, exists := s.findFirst(lookupCtx, ListOptions{Name: details.Name, Owner: owner})
 	if found.Err != nil {
 		return found, false
 	}
-	if exists && found.Data.Exists("id") {
+	// guard against a server which ignores the owner filter
+	foundOwner := ""
+	if exists {
+		foundOwner = found.Data.Get("owner.tenant.id").String()
+	}
+	if exists && found.Data.Exists("id") && (owner == "" || foundOwner == "" || foundOwner == owner) {
 		existing := s.Get(lookupCtx, found.Data.ID(), GetOptions{})
 		if existing.Err != nil {
 			existing.Err = fmt.Errorf("failed to get microservice. %w", existing.Err)

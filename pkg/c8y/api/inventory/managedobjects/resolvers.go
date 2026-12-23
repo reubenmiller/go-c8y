@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/source"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 )
 
 // externalIDResolver looks up a managed object by external identity
@@ -111,7 +112,7 @@ func (s *Service) newResolvers() *source.Registry {
 				return nil, fmt.Errorf("invalid external ID format, expected ext:type:externalId")
 			}
 			return externalIDResolver{
-				Type:       typ,
+				Type:       refpart.Unescape(typ),
 				ExternalID: extID,
 				Lookup: func(ctx context.Context, typ, extID string) (string, map[string]any, error) {
 					return s.lookupByExternalID(ctx, typ, extID)

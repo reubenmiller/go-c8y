@@ -13,9 +13,10 @@
 //
 // Reach it from a client with client.Repository.Firmware.Versions.
 //
-// A file uploaded with a version is a managed object of its own, which the
-// version references by url only. Delete leaves it, also with ForceCascade. To
-// remove it, call client.Binaries.Delete with the id at the end of the url.
+// A file uploaded with a version is a managed object of its own. The version
+// references it by url and holds it as a child addition, so a delete with
+// ForceCascade removes it too. Without ForceCascade it stays; to remove it, call
+// client.Binaries.Delete with the id at the end of the url.
 //
 // Example, with a client and ctx in scope:
 //

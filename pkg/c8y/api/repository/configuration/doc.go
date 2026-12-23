@@ -27,8 +27,9 @@
 //	})
 //	fmt.Println(update.Err)
 //
-// A reference is an id or a resolver form: "name:<name>", "name:<name>:<configurationType>"
-// or "query:<filter>". ListOptions filters by name, configuration type, device
+// A reference is an id or a resolver form: "name:<name>",
+// "nameType:<configurationType>:<name>" (build it with ByName) or
+// "query:<filter>". A name is taken literally, also when it holds a ":". ListOptions filters by name, configuration type, device
 // type and description, adds a raw Query filter, an OrderBy (or no order with
 // Unordered), and honors the pagination Strategy of ListAll.
 package configuration

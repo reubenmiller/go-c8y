@@ -106,8 +106,9 @@ func (s *Service) getB(managedObjectID, configurationID string) *httpcore.TryReq
 
 // ResolveID resolves a configuration reference to its id, scoped to a device.
 // A plain id (or an empty reference) passes through unchanged with no lookup; a
-// "name:<name>" reference is matched case-insensitively against the device's
-// configurations (first match wins), mirroring the v1 by-name resolver. The
+// "name:<name>" reference must match the name of one of the device's
+// configurations exactly (the first match wins), so that a delete never takes a
+// configuration with a similar name. [Service.Detect] is less strict. The
 // managedObjectID must already be a concrete id. meta, when not nil, receives
 // the "id", "name" and "source" of a lookup by name.
 func (s *Service) ResolveID(ctx context.Context, managedObjectID, ref string, meta map[string]any) (string, error) {
@@ -132,7 +133,7 @@ func (s *Service) resolveID(ctx context.Context, managedObjectID, ref string, me
 		if err != nil {
 			return "", err
 		}
-		if strings.EqualFold(cfg.Name(), name) {
+		if cfg.Name() == name {
 			if meta != nil {
 				meta["id"] = cfg.ID()
 				meta["name"] = cfg.Name()
