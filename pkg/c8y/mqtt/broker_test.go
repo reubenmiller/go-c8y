@@ -832,7 +832,7 @@ func TestSOCKSProxy(t *testing.T) {
 	assert.Equal(t, strings.TrimPrefix(fs.MQTTCoreURL(), "mqtt://"), <-tunnels)
 }
 
-// Close and a cancelled Connect leave no goroutine of the connection.
+// Close and a canceled Connect leave no goroutine of the connection.
 func TestNoGoroutineLeft(t *testing.T) {
 	fs, client := newFake(t)
 	fs.MQTTCoreURL()
@@ -854,9 +854,9 @@ func TestNoGoroutineLeft(t *testing.T) {
 		require.NoError(t, stream.Err())
 		require.NoError(t, conn.Close())
 
-		cancelled, cancel := context.WithCancel(context.Background())
+		canceled, cancel := context.WithCancel(context.Background())
 		cancel()
-		_, err := mqtt.Connect(cancelled, client, mqtt.Options{Endpoint: endpoint, ClientID: "dev26", URL: brokerURL(fs, endpoint)})
+		_, err := mqtt.Connect(canceled, client, mqtt.Options{Endpoint: endpoint, ClientID: "dev26", URL: brokerURL(fs, endpoint)})
 		require.Error(t, err)
 	}
 	assert.Eventually(t, func() bool { return running() == 0 }, 10*time.Second, 50*time.Millisecond)
