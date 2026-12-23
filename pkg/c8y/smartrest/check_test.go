@@ -21,6 +21,10 @@ func TestCheck(t *testing.T) {
 		{row("105", "", ""), nil},
 		{row("116", "a", "1", "url", "b"), nil},
 		{row("210", "", 3), nil},
+		{row("401", 51.1, 6.9, 67, 2.5), nil},
+		{row("402", 51.1, 6.9, 67, 2.5), nil},
+		{row("407", "c8y_MyEvent"), nil},
+		{row("140"), nil},
 		{row("101", "child", "", "", "TRUE"), nil},
 		{row("200", "c8y_Water", "", "abc"), []string{"200 measurement:", "series is required", "value is not a number"}},
 		{row("200"), []string{"fragment is required", "series is required", "value is required"}},
@@ -36,6 +40,9 @@ func TestCheck(t *testing.T) {
 		{row("201", "t"), []string{"values is required"}},
 		{row("201", "t", "", "f", "s"), []string{"values[0].value is required"}},
 		{row("201", "t", "", "f", "s", "1", "", "f", "s", "x"), []string{"values[1].value is not a number"}},
+		{row("112", 51.1, 6.9, 67, 2.5), []string{"accuracy is not an integer"}},
+		{row("141"), []string{"software is required"}},
+		{row("142"), []string{"software is required"}},
 		{row("142", "a"), []string{"software[0].version is required"}},
 	}
 	for _, tc := range cases {
@@ -68,6 +75,7 @@ func TestMarshalJSON(t *testing.T) {
 		"101,c,,,False":                                   `{"id":"101","name":"childDevice","childId":"c","isChildDevice":false}`,
 		"114,a,,b,,":                                      `{"id":"114","name":"supportedOperations","operation":["a","","b"]}`,
 		"201,t,,f,s,1":                                    `{"id":"201","name":"measurements","type":"t","values":[{"fragment":"f","series":"s","value":1}]}`,
+		"530,d,10.0.0.67,22,key":                          `{"id":"530","name":"remoteAccessConnect","device":"d","hostname":"10.0.0.67","port":22,"connectionKey":"key"}`,
 		"306,a,b,c":                                       `{"id":"306","name":"clearAlarm","type":"a","extra":["b","c"]}`,
 		"500":                                             `{"id":"500","name":"getPendingOperations"}`,
 		"999,a,1":                                         `{"id":"999","values":["a","1"]}`,

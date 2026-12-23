@@ -162,8 +162,8 @@ Upstream:
 | 123 | getDeviceId | | 124 |
 | 125 | heartbeat | | |
 | 140 | advancedSoftwareList | software[name*, version*, type, url]... | |
-| 141 | appendSoftware | software[name*, version*, type, url]... | |
-| 142 | removeSoftware | software[name*, version*]... | |
+| 141 | appendSoftware | software*[name*, version*, type, url]... | |
+| 142 | removeSoftware | software*[name*, version*]... | |
 | 143 | supportedSoftwareTypes | softwareType... | |
 | 150 | supportedRemoteAccess | protocol... | |
 | 200 | measurement | fragment*, series*, value* n, unit, time d | |
@@ -179,10 +179,10 @@ Upstream:
 | 306 | clearAlarm | type* | |
 | 307 | clearAlarmFragments | type*, fragment*... | |
 | 400 | event | type*, text*, time d | |
-| 401 | locationEvent | latitude n, longitude n, altitude n, accuracy i, time d | |
-| 402 | locationUpdate | latitude n, longitude n, altitude n, accuracy i, time d | |
-| 407 | clearEventFragments | type*, fragment*... | |
-| 408 | parameterUpdate | text, time d, detectChanges b, parameters[path*, type*, value]... | |
+| 401 | locationEvent | latitude n, longitude n, altitude n, accuracy n, time d | |
+| 402 | locationUpdate | latitude n, longitude n, altitude n, accuracy n, time d | |
+| 407 | clearEventFragments | type*, fragment... | |
+| 408 | parameterUpdate | text, time d, detectChanges b (false), parameters*[path*, type*, value]... | |
 | 500 | getPendingOperations | | |
 | 501 | executing | fragment* | |
 | 502 | failed | fragment*, reason | |
@@ -221,13 +221,15 @@ Downstream. The first field of 510 to 532 is `device`, the external ID of the de
 | 527 | setDeviceProfile | device, entry... |
 | 528 | updateSoftware | device, software[name, version, url, action]... |
 | 529 | updateAdvancedSoftware | device, software[name, version, type, url, action]... |
-| 530 | remoteAccessConnect | device, hostname, port, connectionKey |
+| 530 | remoteAccessConnect | device, hostname, port i, connectionKey |
 | 531 | setDeviceProfileTypes | device, entry... |
 | 532 | setParameters | device, parameters[path, type, value]... |
 | 601 | platformVersion | version |
 | 603 | templates | template... |
 
 Rules for the catalog, each held by a test: IDs and names are unique (names without regard to case). No top-level field is named `id`, `template` (except in 40, 41, 50 and 603) or, for downstream templates, `topic`, `payload`, `qos`, `time`, because the CLI puts the fields next to those. No top-level field of an upstream template is named like a global flag of the CLI; the CLI has the test for that. Only the last field is repeated. A required field does not follow an optional one, except in 122, 201 and 408, where the platform has it so. The `Example` of every template is written as `Encode` writes it (the documentation quotes some values that need no quotes, and its example for 529 misses the type), passes `Check`, and `Encode(Parse(example))` gives the example again.
+
+Types and required fields follow the tables of the documentation: `accuracy` is an integer in 112 and a number in 401 and 402, and the fragment is required in 107 and 307 but not in 407. One exception: the documentation marks name and version of 140 as mandatory and does not say what a row without values does, so `Check` accepts 140 without values.
 
 527 and 531 have sections with markers (`$FW`, `$SW`, `$CONF`), so their values stay a plain list. The tenant's reply to 602 lists 130, 131 and 132, which are not documented; they are not in the catalog. 529 is documented but was not in the reply; it is in the catalog. A live test sends 602 (it changes nothing except for its own test device) and reports the differences with `t.Log`, never as a failure.
 

@@ -38,7 +38,7 @@ var catalog = []Template{
 		Description: "Create a child device.",
 		Fields: []Field{
 			{Name: "childId", Type: TypeString, Required: true},
-			{Name: "deviceName", Type: TypeString},
+			{Name: "deviceName", Type: TypeString, Description: "MQTT Device <serialNumber>, when empty"},
 			{Name: "type", Type: TypeString, Default: "c8y_MQTTChildDevice"},
 			{Name: "isChildDevice", Type: TypeBoolean, Default: "true"},
 		},
@@ -156,15 +156,15 @@ var catalog = []Template{
 		Fields: []Field{
 			{Name: "type", Type: TypeString, Required: true},
 			{Name: "url", Type: TypeString, Required: true},
-			{Name: "filename", Type: TypeString},
-			{Name: "time", Type: TypeDate},
+			{Name: "filename", Type: TypeString, Description: "the configuration type, when empty"},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "120,myType,http://www.my.url,config.bin,2020-07-22T17:03:14.000+02:00"},
 	{ID: "121", Name: "deviceProfile", Direction: Upstream,
 		Description: "Set whether the device profile is applied.",
 		Fields: []Field{
 			{Name: "applied", Type: TypeString, Required: true},
-			{Name: "profileId", Type: TypeString},
+			{Name: "profileId", Type: TypeString, Description: "the profile of the oldest executing device profile operation, when empty"},
 		},
 		Example: "121,true,8473"},
 	{ID: "122", Name: "agentInformation", Direction: Upstream,
@@ -203,7 +203,7 @@ var catalog = []Template{
 	{ID: "141", Name: "appendSoftware", Direction: Upstream,
 		Description: "Add to the advanced software list.",
 		Fields: []Field{
-			{Name: "software", Type: TypeGroup, Repeated: true, Fields: []Field{
+			{Name: "software", Type: TypeGroup, Required: true, Repeated: true, Fields: []Field{
 				{Name: "name", Type: TypeString, Required: true},
 				{Name: "version", Type: TypeString, Required: true},
 				{Name: "type", Type: TypeString},
@@ -215,7 +215,7 @@ var catalog = []Template{
 	{ID: "142", Name: "removeSoftware", Direction: Upstream,
 		Description: "Remove from the advanced software list.",
 		Fields: []Field{
-			{Name: "software", Type: TypeGroup, Repeated: true, Fields: []Field{
+			{Name: "software", Type: TypeGroup, Required: true, Repeated: true, Fields: []Field{
 				{Name: "name", Type: TypeString, Required: true},
 				{Name: "version", Type: TypeString, Required: true},
 			},
@@ -241,7 +241,7 @@ var catalog = []Template{
 			{Name: "series", Type: TypeString, Required: true},
 			{Name: "value", Type: TypeNumber, Required: true},
 			{Name: "unit", Type: TypeString},
-			{Name: "time", Type: TypeDate},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "200,c8y_Temperature,T,25"},
 	{ID: "201", Name: "measurements", Direction: Upstream,
@@ -263,21 +263,21 @@ var catalog = []Template{
 		Fields: []Field{
 			{Name: "rssi", Type: TypeNumber},
 			{Name: "ber", Type: TypeNumber},
-			{Name: "time", Type: TypeDate},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "210,-90,23,2016-06-22T17:03:14.000+02:00"},
 	{ID: "211", Name: "temperature", Direction: Upstream,
 		Description: "Create a temperature measurement.",
 		Fields: []Field{
 			{Name: "temperature", Type: TypeNumber, Required: true},
-			{Name: "time", Type: TypeDate},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "211,25,2016-06-22T17:03:14.000+02:00"},
 	{ID: "212", Name: "battery", Direction: Upstream,
 		Description: "Create a battery measurement.",
 		Fields: []Field{
 			{Name: "battery", Type: TypeNumber, Required: true},
-			{Name: "time", Type: TypeDate},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "212,95,2016-06-22T17:03:14.000+02:00"},
 	{ID: "301", Name: "criticalAlarm", Direction: Upstream,
@@ -337,7 +337,7 @@ var catalog = []Template{
 		Fields: []Field{
 			{Name: "type", Type: TypeString, Required: true},
 			{Name: "text", Type: TypeString, Required: true},
-			{Name: "time", Type: TypeDate},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "400,c8y_MyEvent,Something was triggered"},
 	{ID: "401", Name: "locationEvent", Direction: Upstream,
@@ -346,7 +346,7 @@ var catalog = []Template{
 			{Name: "latitude", Type: TypeNumber},
 			{Name: "longitude", Type: TypeNumber},
 			{Name: "altitude", Type: TypeNumber},
-			{Name: "accuracy", Type: TypeInteger},
+			{Name: "accuracy", Type: TypeNumber},
 			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "401,51.151977,6.95173,67"},
@@ -356,7 +356,7 @@ var catalog = []Template{
 			{Name: "latitude", Type: TypeNumber},
 			{Name: "longitude", Type: TypeNumber},
 			{Name: "altitude", Type: TypeNumber},
-			{Name: "accuracy", Type: TypeInteger},
+			{Name: "accuracy", Type: TypeNumber},
 			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
 		},
 		Example: "402,51.151977,6.95173,67"},
@@ -364,15 +364,15 @@ var catalog = []Template{
 		Description: "Remove fragments from the event of a type.",
 		Fields: []Field{
 			{Name: "type", Type: TypeString, Required: true},
-			{Name: "fragment", Type: TypeString, Required: true, Repeated: true},
+			{Name: "fragment", Type: TypeString, Repeated: true},
 		},
 		Example: "407,c8y_MyEvent,c8y_Position,c8y_Configuration"},
 	{ID: "408", Name: "parameterUpdate", Direction: Upstream,
 		Description: "Create a parameter update event. It needs the device-parameter microservice.",
 		Fields: []Field{
-			{Name: "text", Type: TypeString},
-			{Name: "time", Type: TypeDate},
-			{Name: "detectChanges", Type: TypeBoolean},
+			{Name: "text", Type: TypeString, Description: "Parameter '<name>' was updated, when empty"},
+			{Name: "time", Type: TypeDate, Description: "the server time, when empty"},
+			{Name: "detectChanges", Type: TypeBoolean, Default: "false"},
 			{Name: "parameters", Type: TypeGroup, Required: true, Repeated: true, Fields: []Field{
 				{Name: "path", Type: TypeString, Required: true},
 				{Name: "type", Type: TypeString, Required: true},
@@ -588,7 +588,7 @@ var catalog = []Template{
 		Fields: []Field{
 			{Name: "device", Type: TypeString},
 			{Name: "hostname", Type: TypeString},
-			{Name: "port", Type: TypeString},
+			{Name: "port", Type: TypeInteger},
 			{Name: "connectionKey", Type: TypeString},
 		},
 		Example: "530,DeviceSerial,10.0.0.67,22,eb5e9d13-1caa-486b-bdda-130ca0d87df8"},
