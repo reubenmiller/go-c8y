@@ -180,11 +180,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 			AddOrderBy("c8y_Firmware.version").
 			AddOrderBy("creationTime").
 			Build(),
-		GetOptions: opt.GetOptions,
-		PaginationOptions: pagination.PaginationOptions{
-			CurrentPage: opt.CurrentPage,
-			PageSize:    opt.PageSize,
-		},
+		GetOptions:        opt.GetOptions,
+		PaginationOptions: opt.PaginationOptions,
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).
