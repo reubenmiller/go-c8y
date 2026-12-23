@@ -48,3 +48,8 @@ const (
 func DescriptionSource(description string) (api, sourceID string, ok bool) {
 	return notification2.DescriptionSource(description)
 }
+
+// ErrNotConnected is returned by SendMessageAck while the client has no
+// connection. It is [notification2.ErrNotConnected] of package
+// pkg/c8y/notification2 (the same value, so errors.Is matches either).
+var ErrNotConnected = notification2.ErrNotConnected

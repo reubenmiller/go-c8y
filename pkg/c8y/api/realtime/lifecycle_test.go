@@ -201,6 +201,9 @@ func TestClose_ThenConnectAgain(t *testing.T) {
 		require.NoError(t, nextItem(t, s))
 		require.NoError(t, c.Close())
 		require.False(t, c.IsConnected())
+		// The server notices the close later. The next round must not find the
+		// old connection, which has the same subscription.
+		require.Eventually(t, func() bool { return len(srv.Realtime.Connections()) == 0 }, 5*time.Second, 5*time.Millisecond)
 	}
 	goroutines.WaitForBaseline(t, baseline, 3*time.Second)
 }

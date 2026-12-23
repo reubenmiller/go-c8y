@@ -355,7 +355,30 @@ func (fs *fileStorage) read(key string) (*http.Response, error) {
 	return res, err
 }
 
+// store saves the response, and gives res a new body with the same content. A
+// response which was cut off is not saved, and reading its body ends with the
+// same error as without the cache.
 func (fs *fileStorage) store(key string, res *http.Response) error {
+	var body []byte
+	if res.Body != nil {
+		var readErr error
+		body, readErr = io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if readErr != nil {
+			res.Body = io.NopCloser(io.MultiReader(bytes.NewReader(body), failedReader{readErr}))
+			return readErr
+		}
+		defer func() { res.Body = io.NopCloser(bytes.NewReader(body)) }()
+		res.Body = io.NopCloser(bytes.NewReader(body))
+	}
+	// A server which gives no length ends the body by closing the connection,
+	// so the cut only shows in the content.
+	contentType := res.Header.Get("Content-Type")
+	isJSON := strings.Contains(contentType, "application/json") || strings.Contains(contentType, "+json")
+	if res.ContentLength < 0 && isJSON && !gjson.ValidBytes(body) {
+		return errors.New("the body is not valid JSON")
+	}
+
 	cacheFile := fs.filePath(key)
 
 	fs.mu.Lock()
@@ -370,16 +393,15 @@ func (fs *fileStorage) store(key string, res *http.Response) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-
-	var origBody io.ReadCloser
-	if res.Body != nil {
-		origBody, res.Body = copyStream(res.Body)
-		defer res.Body.Close()
-	}
-	err = res.Write(f)
-	if origBody != nil {
-		res.Body = origBody
+	err = errors.Join(res.Write(f), f.Close())
+	if err != nil {
+		// half a file would be used as a whole response
+		_ = os.Remove(cacheFile)
 	}
 	return err
 }
+
+// failedReader ends a body with the error of the connection.
+type failedReader struct{ err error }
+
+func (r failedReader) Read([]byte) (int, error) { return 0, r.err }

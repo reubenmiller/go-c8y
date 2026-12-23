@@ -2,14 +2,17 @@ package httpcore
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"net/http"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsondoc"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+	"github.com/tidwall/gjson"
 	"resty.dev/v3"
 )
 
@@ -129,6 +132,13 @@ func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 		return dryRunResult(ctx, fromBytes(nil), resp, firstMeta(extraMeta))
 	}
 
+	// Without a length a body which was cut off reads as a whole one, and the
+	// items before the cut would pass as the complete page.
+	if isJSONExpected(resp.Header().Get("Content-Type")) && !isEmptyAnswer(resp) && !gjson.ValidBytes(resp.Bytes()) {
+		err := fmt.Errorf("%w: %s %s: %d bytes", core.ErrInvalidResponse, req.Request.Method, req.URL().Path, len(resp.Bytes()))
+		return op.WithRequest(failedWithStatus[T](err, resp), httpReq)
+	}
+
 	// The envelope is scanned once for the array and the metadata; the array
 	// is then handed on as its own document, so each item is parsed lazily by
 	// the typed model. Avoiding the copy of the array would need the models to
@@ -177,6 +187,28 @@ func executeCollection[T any](ctx context.Context, req *TryRequest, arrayPath, m
 
 	addCacheMeta(&result, resp)
 	return result
+}
+
+// isJSONExpected reports whether a collection response with this content type is
+// JSON. It is not when the caller asked for a file format instead.
+func isJSONExpected(contentType string) bool {
+	v := strings.ToLower(contentType)
+	for _, format := range []string{"csv", "excel", "spreadsheet"} {
+		if strings.Contains(v, format) {
+			return false
+		}
+	}
+	return true
+}
+
+// isEmptyAnswer reports whether the server answered without a body on purpose:
+// it said so (204 or a Content-Length of 0), or the request was a write, which
+// is answered without a body when it has no Accept header.
+func isEmptyAnswer(resp *resty.Response) bool {
+	if len(resp.Bytes()) > 0 {
+		return false
+	}
+	return resp.Request.Method != http.MethodGet || (resp.RawResponse != nil && resp.RawResponse.ContentLength == 0)
 }
 
 // Execute a request which expects a binary response which allows the user to read the body
