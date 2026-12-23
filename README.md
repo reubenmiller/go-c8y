@@ -157,7 +157,7 @@ Set the credentials in code with one call of package `authentication` per kind o
 
 `Password` and `Basic` look alike: `Basic` never asks for a token, `Password` does. For a two-factor login, see [tfa-login](https://github.com/reubenmiller/go-c8y/tree/v2/examples/tfa-login).
 
-When `AuthOptions` holds a token and also a username and password, the client sends the token. It signs in with the password only when the token has expired or a request with it gets a 401. Set `DisableAutoLogin` to stop the client from ever signing in by itself.
+When `AuthOptions` holds a token and also a username and password, the client sends the token. It signs in with the password only when the token has expired, when a request with it gets a 401, or when the realtime client reconnects after a lost connection. Set `DisableAutoLogin` to stop the client from ever signing in by itself.
 
 A username of the form `tenant/user` is split, and the tenant claim of a token takes precedence over `C8Y_TENANT`. The variable names are not exported; a test keeps this table and the code in step.
 

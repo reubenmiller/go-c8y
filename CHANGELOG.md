@@ -6,10 +6,11 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 ### A given token is used first; notifications and list pages are not lost
 
-* **Behavior:** a client with `Auth.Token` and a username and password (or a certificate) sends the token. Before, it signed in with the password first and never sent the token. It signs in when the token has expired (its `exp` claim) or when a request with it gets a 401. A `POST` or `PATCH` which got the 401 is not sent again, and the next request signs in. `SetToken` now applies to the next request, also on a client with a password.
+* **Behavior:** a client with `Auth.Token` and a username and password (or a certificate) sends the token. Before, it signed in with the password first and never sent the token. It signs in when the token has expired (its `exp` claim), when a request with it gets a 401, or when the realtime client reconnects after a lost connection. A `POST` or `PATCH` which got the 401 is not sent again, and the next request signs in. `SetToken` now applies to the next request, also on a client with a password.
 * **New:** `AuthOptions.DisableAutoLogin`. The client then never signs in by itself: no token request before a request and none after a 401. `Login` still works.
 * **Behavior:** a client with only a token no longer sends a request again after "Token is terminated", as it has nothing to renew the token with.
-* **Behavior:** a list whose body is not valid JSON fails with `core.ErrInvalidResponse`. Before, a page which was cut off on a connection without a `Content-Length` read as a shorter, complete list.
+* **Behavior:** a list whose body is not valid JSON fails with `core.ErrInvalidResponse`. Before, a page which was cut off on a connection without a `Content-Length` read as a shorter, complete list. An answer without a body on purpose (a write with `WithNoAccept`, a 204, a `Content-Length` of 0) is not an error.
+* Fix: `NewCachedTransport` does not cache a response which was cut off, and no longer hides the error of the connection. Before, the half response was served as a whole one until the cache expired.
 * Fix (notification2): `SendMessageAck` writes the acknowledgement before it returns, so `Close` cannot drop it. It returns the new `ErrNotConnected` while there is no connection (before: nil, and the acknowledgement was lost).
 * Fix (notification2): a payload over 64 KB arrived empty. A payload of several lines arrives whole (before: the first line).
 * Fix (notification2): data races between a reconnect, the pings and the acknowledgements. A `Close` during a connect closes the new connection too.
