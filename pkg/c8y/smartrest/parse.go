@@ -16,7 +16,8 @@ var ErrUnclosedQuote = errors.New("smartrest: unclosed quote")
 // the direction of the template, see the package documentation; an unknown
 // template is read with the rule of the platform. The text of the error rows
 // 40, 41 and 50 is one value although it can have commas. Empty lines are
-// skipped. With an error, the rows before it are returned too.
+// skipped. With an error, which names the line where the row starts, the rows
+// before it are returned too.
 func Parse(payload []byte) ([]Record, error) {
 	var records []Record
 	p := parser{data: payload}
@@ -24,7 +25,7 @@ func Parse(payload []byte) ([]Record, error) {
 		start := p.pos
 		record, err := p.row()
 		if err != nil {
-			return records, fmt.Errorf("%w: row %d", err, 1+bytes.Count(payload[:start], []byte{'\n'}))
+			return records, fmt.Errorf("%w: line %d", err, 1+bytes.Count(payload[:start], []byte{'\n'}))
 		}
 		if record.ID != "" || len(record.Fields) > 0 {
 			records = append(records, record)

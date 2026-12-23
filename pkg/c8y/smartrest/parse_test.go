@@ -87,9 +87,12 @@ func TestParseUnclosedQuote(t *testing.T) {
 	} {
 		records, err := smartrest.Parse([]byte(wire))
 		assert.ErrorIs(t, err, smartrest.ErrUnclosedQuote, wire)
-		assert.ErrorContains(t, err, "row 2", wire)
+		assert.ErrorContains(t, err, "line 2", wire)
 		assert.Equal(t, [][]string{{"211", "1"}}, rows(records), wire)
 	}
+	// a value with a line break counts as two lines
+	_, err := smartrest.Parse([]byte("400,t,\"a\nb\"\n400,t,\"open"))
+	assert.ErrorContains(t, err, "line 3")
 }
 
 // quoteBeforeRow is a value which the quoting of the platform cannot carry: a
