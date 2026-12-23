@@ -157,12 +157,9 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 		AddOrderBy("creationTime")
 
 	listOpts := managedobjects.ListOptions{
-		Query:      query.Build(),
-		GetOptions: opt.GetOptions,
-		PaginationOptions: pagination.PaginationOptions{
-			CurrentPage: opt.CurrentPage,
-			PageSize:    opt.PageSize,
-		},
+		Query:             query.Build(),
+		GetOptions:        opt.GetOptions,
+		PaginationOptions: opt.PaginationOptions,
 	}
 	req := s.svc.Client.R().
 		SetMethod(resty.MethodGet).

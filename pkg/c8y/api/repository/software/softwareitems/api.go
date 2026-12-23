@@ -132,11 +132,8 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 			AddFilterEqStr("c8y_Filter.type", opt.DeviceType).
 			AddFilterPart(opt.Query).
 			Build(),
-		GetOptions: opt.GetOptions,
-		PaginationOptions: pagination.PaginationOptions{
-			CurrentPage: opt.CurrentPage,
-			PageSize:    opt.PageSize,
-		},
+		GetOptions:        opt.GetOptions,
+		PaginationOptions: opt.PaginationOptions,
 	}
 	// Build the request directly
 	req := s.svc.Client.R().
