@@ -8,6 +8,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 * **Fixed:** `Applications.Versions.Create` sends the name of the file as the file name of the upload. Before, it sent `UploadFileOptions.FilePath`, so the local path left the machine.
 * **Fixed:** `ManagedObjects.CreateWithBinary` no longer panics when `SetURLField` is set and `Body` is nil.
+* **New:** `applicationplugins.ListPluginsOptions.Tenant` lists the plugins of the current tenant with the tenant filter, as go-c8y-cli v2.60.0 did.
 * **Behavior:** `Applications.Versions.Update` sends `Accept: application/vnd.com.nsn.cumulocity.applicationVersion+json` (before: `application/json`).
 
 ### Names with a ":", the owner of a microservice and linked binaries
