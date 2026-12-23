@@ -226,6 +226,7 @@ func TestErrorRows(t *testing.T) {
 		{"101", "s/e", "41,101,requires '1' value: childId"},
 		{"200,a", "s/e", "41,200,requires '3' values: fragment, series, value"},
 		{"211,warm", "s/e", "41,211,value is not a number"},
+		{"211,NaN", "s/e", "41,211,value is not a number"},
 		{`400,a,"b`, "s/e", "50,,Error of type: SuperCsvException with message: unexpected end of file while reading quoted column beginning on line 1 and ending on line 1"},
 		{"506,12345678", "s/e", "50,506,Error of type: DeviceControlServiceException with message: Finding device data from database failed"},
 		{"408,c8y_Command,x", "s/e", "41,408,requires '1' value: parameters"},
@@ -376,8 +377,33 @@ func TestSlowReader(t *testing.T) {
 	s := conn.Subscribe(context.Background(), "s/ds")
 	require.NoError(t, s.Err())
 	defer s.Close()
-	for range 3000 {
-		publish(t, conn, "s/us", "600")
+
+	// Another stream gets every message in order
+	const count = 3000
+	others := conn.Subscribe(context.Background(), "s/e")
+	require.NoError(t, others.Err())
+	defer others.Close()
+	got := make(chan int, 1)
+	go func() {
+		n := 0
+		for m, err := range others.Items() {
+			if err != nil || !strings.HasPrefix(string(m.Payload), "40,"+strconv.Itoa(5000+n)+",") {
+				break
+			}
+			if n++; n == count {
+				break
+			}
+		}
+		got <- n
+	}()
+	for i := range count {
+		publish(t, conn, "s/us", "600\n"+strconv.Itoa(5000+i))
+	}
+	select {
+	case n := <-got:
+		assert.Equal(t, count, n)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the other stream did not get every message")
 	}
 	var last error
 	for _, err := range s.Items() {
@@ -836,6 +862,9 @@ func TestSOCKSProxy(t *testing.T) {
 func TestNoGoroutineLeft(t *testing.T) {
 	fs, client := newFake(t)
 	fs.MQTTCoreURL()
+	silent, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer silent.Close()
 	// goroutines of the two MQTT libraries and of this package
 	running := func() int {
 		buf := make([]byte, 1<<20)
@@ -856,8 +885,19 @@ func TestNoGoroutineLeft(t *testing.T) {
 
 		canceled, cancel := context.WithCancel(context.Background())
 		cancel()
-		_, err := mqtt.Connect(canceled, client, mqtt.Options{Endpoint: endpoint, ClientID: "dev26", URL: brokerURL(fs, endpoint)})
+		opts := mqtt.Options{Endpoint: endpoint, ClientID: "dev26", URL: brokerURL(fs, endpoint)}
+		_, err := mqtt.Connect(canceled, client, opts)
 		require.Error(t, err)
+
+		// refused, and a broker which never answers
+		opts.Auth = mqtt.Password("admin", "wrong")
+		_, err = mqtt.Connect(testContext(t), client, opts)
+		require.ErrorIs(t, err, mqtt.ErrNotAuthorized)
+		opts.URL = "mqtt://" + silent.Addr().String()
+		short, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		_, err = mqtt.Connect(short, client, opts)
+		cancel()
+		require.ErrorIs(t, err, context.DeadlineExceeded)
 	}
-	assert.Eventually(t, func() bool { return running() == 0 }, 10*time.Second, 50*time.Millisecond)
+	assert.Eventually(t, func() bool { return running() == 0 }, 30*time.Second, 50*time.Millisecond)
 }

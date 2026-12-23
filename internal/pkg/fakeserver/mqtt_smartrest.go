@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -107,7 +108,7 @@ func checkRow(t smartrest.Template, r *rowContext) string {
 	for i, field := range t.Fields {
 		isNumber := field.Type == smartrest.TypeNumber || field.Type == smartrest.TypeInteger
 		if isNumber && r.field(i) != "" {
-			if _, err := strconv.ParseFloat(r.field(i), 64); err != nil {
+			if n, err := strconv.ParseFloat(r.field(i), 64); err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
 				return fmt.Sprintf("41,%s,value is not a number", r.id)
 			}
 		}

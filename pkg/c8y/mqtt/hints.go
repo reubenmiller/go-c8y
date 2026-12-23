@@ -107,6 +107,8 @@ func networkHint(endpoint Endpoint, err error) string {
 		opErr     *net.OpError
 	)
 	switch {
+	case errors.Is(err, context.Canceled):
+		return "" // by the caller
 	case errors.As(err, &verify), errors.As(err, &unknownCA), errors.As(err, &record):
 		return hintTLS
 	case errors.As(err, &opErr), errors.As(err, &netErr), errors.Is(err, context.DeadlineExceeded):

@@ -19,10 +19,14 @@ type coreTransport struct {
 	client paho.Client
 	conn   net.Conn
 	lost   sync.Once
+	// handover is held while the library takes a message. It takes one at a
+	// time and does not watch a context: the others wait here, with one.
+	handover chan struct{}
 }
 
 func (t *coreTransport) connect(ctx context.Context, conn net.Conn, l login) error {
 	t.conn = conn
+	t.handover = make(chan struct{}, 1)
 	opts := paho.NewClientOptions().
 		AddBroker("tcp://broker.invalid:1883"). // the connection is made already
 		SetCustomOpenConnectionFn(func(*url.URL, paho.ClientOptions) (net.Conn, error) { return conn, nil }).
@@ -37,7 +41,7 @@ func (t *coreTransport) connect(ctx context.Context, conn net.Conn, l login) err
 		SetKeepAlive(keepAlive).
 		SetPingTimeout(10 * time.Second).
 		SetConnectTimeout(ackTimeout).
-		SetWriteTimeout(ackTimeout).
+		SetWriteTimeout(writeTimeout).
 		SetLogger(slog.New(t.log)).
 		SetDefaultPublishHandler(func(_ paho.Client, m paho.Message) {
 			t.events.message(Message{Topic: m.Topic(), Payload: m.Payload(), QoS: int(m.Qos()), Retain: m.Retained()})
@@ -79,7 +83,14 @@ func await(ctx context.Context, token paho.Token) error {
 }
 
 func (t *coreTransport) publish(ctx context.Context, msg Message) error {
-	return await(ctx, t.client.Publish(msg.Topic, wireQoS(msg.QoS), msg.Retain, msg.Payload))
+	select {
+	case t.handover <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	token := t.client.Publish(msg.Topic, wireQoS(msg.QoS), msg.Retain, msg.Payload)
+	<-t.handover
+	return await(ctx, token)
 }
 
 func (t *coreTransport) subscribe(ctx context.Context, topics []string) error {

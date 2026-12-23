@@ -16,6 +16,10 @@ const (
 	// ackTimeout is the longest wait for an acknowledgement, and for dialing
 	// and login without a deadline.
 	ackTimeout = 30 * time.Second
+	// writeTimeout is how long a write to Core MQTT may block before the
+	// connection is lost. A Publish which waits for it when Close is called
+	// leaves one goroutine for this time.
+	writeTimeout = 10 * time.Second
 )
 
 // login is what a transport sends in CONNECT, and the client certificate of

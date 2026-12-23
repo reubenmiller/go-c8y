@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -52,7 +53,7 @@ func defaultPort(endpoint Endpoint, scheme string) string {
 
 // resolveAddress returns the address of rawURL, or the one of the endpoint on
 // the host of the base URL of the client. The port of the base URL belongs to
-// HTTP and is not used.
+// HTTP and is not used. The errors do not show rawURL, which may have a password.
 func resolveAddress(base *url.URL, endpoint Endpoint, rawURL string) (address, error) {
 	var a address
 	if rawURL == "" {
@@ -68,7 +69,7 @@ func resolveAddress(base *url.URL, endpoint Endpoint, rawURL string) (address, e
 	}
 	u, err := url.Parse(rawURL)
 	if err != nil {
-		return a, fmt.Errorf("invalid Options.URL: %w", err)
+		return a, errors.New("invalid Options.URL: not a URL, use mqtts://<host>:<port>")
 	}
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return a, fmt.Errorf("invalid Options.URL: user information, a query and a fragment are not allowed")
@@ -81,10 +82,10 @@ func resolveAddress(base *url.URL, endpoint Endpoint, rawURL string) (address, e
 	case "ws", "wss":
 		a.scheme = s
 	default:
-		return a, fmt.Errorf("invalid Options.URL %q: use mqtts://, mqtt:// or wss://", rawURL)
+		return a, errors.New("invalid Options.URL: use mqtts://, mqtt:// or wss://")
 	}
 	if a.host = u.Hostname(); a.host == "" {
-		return a, fmt.Errorf("invalid Options.URL %q: no host", rawURL)
+		return a, errors.New("invalid Options.URL: no host")
 	}
 	if a.port = u.Port(); a.port == "" {
 		a.port = defaultPort(endpoint, a.scheme)
@@ -97,7 +98,7 @@ func resolveAddress(base *url.URL, endpoint Endpoint, rawURL string) (address, e
 			a.path = "/mqtt"
 		}
 	} else if u.Path != "" && u.Path != "/" {
-		return a, fmt.Errorf("invalid Options.URL %q: only a websocket has a path", rawURL)
+		return a, errors.New("invalid Options.URL: only a websocket has a path")
 	}
 	return a, nil
 }
@@ -192,7 +193,11 @@ func dialProxy(ctx context.Context, netDial dialFunc, proxyURL *url.URL, target 
 			password, _ := proxyURL.User.Password()
 			auth = &proxy.Auth{User: proxyURL.User.Username(), Password: password}
 		}
-		d, err := proxy.SOCKS5("tcp", proxyURL.Host, auth, netDial)
+		host := proxyURL.Host
+		if proxyURL.Port() == "" {
+			host = net.JoinHostPort(proxyURL.Hostname(), "1080")
+		}
+		d, err := proxy.SOCKS5("tcp", host, auth, netDial)
 		if err != nil {
 			return nil, fmt.Errorf("proxy: %w", err)
 		}

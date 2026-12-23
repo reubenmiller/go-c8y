@@ -1,6 +1,7 @@
 package mqtt
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,8 @@ const (
 	coreMaxPayload = 16184
 	// disconnectTimeout is how long Close waits for the DISCONNECT.
 	disconnectTimeout = 2 * time.Second
+	// releaseTimeout is how long the end of a stream waits for UNSUBSCRIBE.
+	releaseTimeout = 5 * time.Second
 )
 
 // coreTopics are the first levels of the topics which Core MQTT knows. It
@@ -76,8 +79,8 @@ type Conn struct {
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
 
-	// op serializes SUBSCRIBE and UNSUBSCRIBE.
-	op sync.Mutex
+	// op serializes SUBSCRIBE and UNSUBSCRIBE: the holder has put a value in.
+	op chan struct{}
 
 	mu      sync.Mutex
 	session *session // nil while there is no connection
@@ -97,6 +100,7 @@ func newConn(endpoint Endpoint, clientID string, log *slog.Logger) *Conn {
 		timing:   defaultTiming,
 		ctx:      ctx,
 		cancel:   cancel,
+		op:       make(chan struct{}, 1),
 		subs:     map[*subscription]struct{}{},
 		refs:     map[string]int{},
 		broker:   map[string]bool{},
@@ -201,6 +205,15 @@ func (c *Conn) start(ctx context.Context) error {
 	s, err := c.newSession(ctx)
 	if err != nil {
 		c.cancel()
+		// A proxy or a websocket reports only the connection it lost, and may do
+		// so a moment before the timer of ctx.
+		end := ctx.Err()
+		if deadline, ok := ctx.Deadline(); end == nil && ok && !time.Now().Before(deadline) {
+			end = context.DeadlineExceeded
+		}
+		if end != nil && !errors.Is(err, end) {
+			err = wrap(end, err)
+		}
 		return err
 	}
 	c.mu.Lock()
@@ -236,6 +249,46 @@ func (c *Conn) newSession(ctx context.Context) (*session, error) {
 	}
 	s.transport = t
 	return s, nil
+}
+
+// lockOp waits for c.op until ctx or the connection ends. It reports whether it
+// got it.
+func (c *Conn) lockOp(ctx context.Context) bool {
+	select {
+	case c.op <- struct{}{}:
+		return true
+	case <-ctx.Done():
+	case <-c.ctx.Done():
+	}
+	return false
+}
+
+func (c *Conn) unlockOp() { <-c.op }
+
+// call runs one request of a transport until ctx or the network connection
+// ends. The libraries do not watch ctx while they write, and a write blocks when
+// the broker does not read, so the request has its own goroutine. It ends at the
+// latest with the network connection, or after writeTimeout.
+func call(ctx context.Context, s *session, request func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() { result <- request(ctx) }()
+	select {
+	case err := <-result:
+		return err
+	case <-ctx.Done():
+	case <-s.gone:
+	}
+	select {
+	case err := <-result: // an answer wins
+		return err
+	default:
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return cmp.Or(s.err, io.ErrUnexpectedEOF)
 }
 
 func (c *Conn) emit(state stream.State, err error) {
@@ -364,8 +417,10 @@ func (c *Conn) reconnect() *session {
 // resubscribe subscribes the topics of the streams on a new connection and
 // makes it the current one.
 func (c *Conn) resubscribe(ctx context.Context, s *session) error {
-	c.op.Lock()
-	defer c.op.Unlock()
+	if !c.lockOp(ctx) {
+		return ErrClosed
+	}
+	defer c.unlockOp()
 	c.mu.Lock()
 	var topics []string
 	for topic, n := range c.refs {
@@ -376,7 +431,8 @@ func (c *Conn) resubscribe(ctx context.Context, s *session) error {
 	c.mu.Unlock()
 	slices.Sort(topics)
 	if len(topics) > 0 {
-		if err := s.transport.subscribe(ctx, topics); err != nil {
+		err := call(ctx, s, func(ctx context.Context) error { return s.transport.subscribe(ctx, topics) })
+		if err != nil {
 			return err
 		}
 	}
@@ -447,21 +503,27 @@ func (c *Conn) dispatch(m Message) {
 		default:
 			c.endLocked(s, &Error{Op: "subscribe", Endpoint: c.endpoint, ClientID: c.clientID, Topic: strings.Join(s.filters, " "),
 				Err: ErrSlowConsumer})
-			if !c.closed {
-				c.wg.Add(1)
-				go func() {
-					defer c.wg.Done()
-					c.release(s.filters)
-				}()
-			}
+			c.goLocked(func() { c.release(s.filters) })
 		}
 	}
 }
 
+// goLocked runs f in a goroutine which Close waits for, unless the connection
+// is closed. It reports whether it did. The caller holds c.mu.
+func (c *Conn) goLocked(f func()) bool {
+	if c.closed {
+		return false
+	}
+	c.wg.Go(f)
+	return true
+}
+
 // release unsubscribes the filters which no stream uses any more.
 func (c *Conn) release(filters []string) {
-	c.op.Lock()
-	defer c.op.Unlock()
+	if !c.lockOp(c.ctx) {
+		return
+	}
+	defer c.unlockOp()
 	c.releaseLocked(filters)
 }
 
@@ -480,9 +542,10 @@ func (c *Conn) releaseLocked(filters []string) {
 	if s == nil || len(unused) == 0 {
 		return
 	}
-	ctx, cancel := context.WithTimeout(c.ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.ctx, releaseTimeout)
 	defer cancel()
-	if err := s.transport.unsubscribe(ctx, unused); err != nil {
+	err := call(ctx, s, func(ctx context.Context) error { return s.transport.unsubscribe(ctx, unused) })
+	if err != nil {
 		c.log.Debug("mqtt unsubscribe failed", "clientID", c.clientID, "topics", unused, "err", err)
 	}
 }
@@ -573,6 +636,9 @@ func (c *Conn) Publish(ctx context.Context, msg Message) error {
 		return err
 	}
 	e := &Error{Op: "publish", Endpoint: c.endpoint, ClientID: c.clientID, Topic: msg.Topic}
+	if e.Err = ctx.Err(); e.Err != nil {
+		return e // nothing was sent
+	}
 	// 16 bytes are more than the header and the properties of a PUBLISH
 	if limit := s.transport.maxPacket(); limit > 0 && len(msg.Payload)+len(msg.Topic)+16 > limit {
 		e.Reason, e.Err = fmt.Sprintf("the message is larger than the %d bytes which the broker accepts", limit), ErrNotSupported
@@ -582,17 +648,9 @@ func (c *Conn) Publish(ctx context.Context, msg Message) error {
 	pctx, cancel := withDefaultTimeout(ctx)
 	defer cancel()
 	defer context.AfterFunc(c.ctx, cancel)()
-	done := make(chan struct{})
-	defer close(done)
-	go func() {
-		select {
-		case <-s.gone:
-			cancel()
-		case <-done:
-		}
-	}()
-
-	err = s.transport.publish(pctx, msg)
+	// The write may still wait when ctx ended and the caller reuses the payload
+	msg.Payload = slices.Clone(msg.Payload)
+	err = call(pctx, s, func(ctx context.Context) error { return s.transport.publish(ctx, msg) })
 	if err == nil {
 		return nil
 	}
@@ -655,7 +713,8 @@ func topicMatches(filter, topic string) bool {
 // when it fails, Err of the stream has the error at once and Items yields it
 // once.
 //
-// Close the stream, or end ctx, to leave the topics. The last stream of a
+// Close the stream, or end ctx, to leave the topics. Without a deadline in ctx
+// the acknowledgement may take 30 s. The last stream of a
 // topic unsubscribes it. A second stream of a topic does not subscribe again,
 // so it sees only the messages which arrive from then on. A stream which is not
 // read ends with [ErrSlowConsumer] when 1024 messages wait.
@@ -689,10 +748,18 @@ func (c *Conn) Subscribe(ctx context.Context, topics ...string) *stream.Stream[M
 // leave removes a stream which the caller ended.
 func (c *Conn) leave(s *subscription) {
 	c.mu.Lock()
-	removed := c.removeLocked(s)
-	c.mu.Unlock()
-	if removed {
+	released := make(chan struct{})
+	started := c.removeLocked(s) && c.goLocked(func() {
+		defer close(released)
 		c.release(s.filters)
+	})
+	c.mu.Unlock()
+	if !started {
+		return
+	}
+	select {
+	case <-released:
+	case <-time.After(releaseTimeout): // the broker does not answer
 	}
 }
 
@@ -717,8 +784,19 @@ func (c *Conn) subscribe(ctx context.Context, topics []string) (*subscription, e
 		return sub, nil
 	}
 
-	c.op.Lock()
-	defer c.op.Unlock()
+	sctx, cancel := withDefaultTimeout(ctx)
+	defer cancel()
+	defer context.AfterFunc(c.ctx, cancel)()
+	if ctx.Err() != nil || !c.lockOp(sctx) {
+		e.Err = c.endError(ctx, sctx.Err())
+		return nil, e
+	}
+	unlock := true
+	defer func() {
+		if unlock {
+			c.unlockOp()
+		}
+	}()
 	c.mu.Lock()
 	s, err := c.stateError("subscribe", e.Topic)
 	if err != nil {
@@ -740,10 +818,7 @@ func (c *Conn) subscribe(ctx context.Context, topics []string) (*subscription, e
 		return sub, nil
 	}
 
-	sctx, cancel := withDefaultTimeout(ctx)
-	defer cancel()
-	defer context.AfterFunc(c.ctx, cancel)()
-	err = s.transport.subscribe(sctx, missing)
+	err = call(sctx, s, func(ctx context.Context) error { return s.transport.subscribe(ctx, missing) })
 
 	c.mu.Lock()
 	if err == nil {
@@ -762,18 +837,34 @@ func (c *Conn) subscribe(ctx context.Context, topics []string) (*subscription, e
 		e.Topic, e.Code, e.Reason = refused.topic, refused.code, reasonName(refused.code, refused.reason)
 		e.Hint, e.Err = subscribeRefusal(c.endpoint, refused.topic), wrap(ErrSubscriptionRefused, err)
 	} else {
-		switch {
-		case c.ctx.Err() != nil:
-			e.Err = ErrClosed
-		case ctx.Err() != nil:
-			e.Err = ctx.Err()
-		default:
-			e.Err = wrap(ErrConnectionLost, err)
+		// The broker may still subscribe the topics, and would then send the
+		// operations of a device to nobody.
+		for _, f := range missing {
+			c.broker[f] = true
 		}
+		e.Err = c.endError(ctx, err)
 	}
+	// Give up the topics, without letting the caller wait. The goroutine takes
+	// over c.op, so that no other stream counts on them.
+	unlock = !c.goLocked(func() {
+		defer c.unlockOp()
+		c.releaseLocked(missing)
+	})
 	c.mu.Unlock()
-	c.releaseLocked(missing) // give up the granted topics
 	return nil, e
+}
+
+// endError is why a subscribe ended without an answer of the broker.
+func (c *Conn) endError(ctx context.Context, err error) error {
+	switch {
+	case c.ctx.Err() != nil:
+		return ErrClosed
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case errors.Is(err, context.DeadlineExceeded):
+		return fmt.Errorf("the broker did not acknowledge the topics: %w", err)
+	}
+	return wrap(ErrConnectionLost, err)
 }
 
 // Close sends DISCONNECT and ends every stream without an error. A waiting
