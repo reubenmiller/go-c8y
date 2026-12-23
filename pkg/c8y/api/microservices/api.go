@@ -69,7 +69,9 @@ func newServiceWithApplications(common *httpcore.Service, apps *applications.Ser
 			},
 		}
 
-		ms, found, err := pagination.FindWildcard(service.ListAll(ctx, opts), name, func(m jsonmodels.Microservice) []string { return []string{m.Name()} })
+		// The name is matched exactly: a match which ignores the case or takes a
+		// wildcard could select (and delete) another microservice.
+		ms, found, err := pagination.FindFirst(service.ListAll(ctx, opts), func(m jsonmodels.Microservice) bool { return m.Name() == name })
 		if err != nil {
 			return "", nil, err
 		}
@@ -88,7 +90,7 @@ func newServiceWithApplications(common *httpcore.Service, apps *applications.Ser
 			},
 		}
 
-		ms, found, err := pagination.FindWildcard(service.ListAll(ctx, opts), contextPath, func(m jsonmodels.Microservice) []string { return []string{m.ContextPath()} })
+		ms, found, err := pagination.FindFirst(service.ListAll(ctx, opts), func(m jsonmodels.Microservice) bool { return m.ContextPath() == contextPath })
 		if err != nil {
 			return "", nil, err
 		}
@@ -212,7 +214,8 @@ func (s *Service) ByID(id string) string {
 }
 
 // ByName creates a name-based reference string for microservice lookup.
-// Returns: "name:serviceName"
+// Returns: "name:serviceName". The name must match exactly (the case counts and
+// "*" is no wildcard).
 // The actual lookup will be performed when this string is resolved via ResolveID
 // Example: service.Get(ctx, service.ByName("my-microservice"), GetOptions{})
 func (s *Service) ByName(name string) string {

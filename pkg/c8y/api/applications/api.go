@@ -71,7 +71,9 @@ func newService(common *httpcore.Service) *Service {
 			opts.Type = []types.ApplicationType{types.ApplicationType(appType)}
 		}
 
-		app, found, err := pagination.FindWildcard(service.ListAll(ctx, opts), name, func(a jsonmodels.Application) []string { return []string{a.Name()} })
+		// The name is matched exactly: a match which ignores the case or takes a
+		// wildcard could select (and delete) another application.
+		app, found, err := pagination.FindFirst(service.ListAll(ctx, opts), func(a jsonmodels.Application) bool { return a.Name() == name })
 		if err != nil {
 			return "", nil, err
 		}
@@ -555,7 +557,8 @@ func (s *Service) ByID(id string) string {
 
 // ByName creates a name-based reference string for application lookup.
 // Returns: "name:appName" or "nameType:type:appName" if type is specified. The
-// name is taken literally, also when it holds a ":".
+// name is taken literally, also when it holds a ":", and must match exactly (the
+// case counts and "*" is no wildcard).
 // The actual lookup will be performed when this string is resolved via ResolveID
 func (s *Service) ByName(name string, appType string) string {
 	return refpart.Name(name, appType)

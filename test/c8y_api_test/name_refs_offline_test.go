@@ -158,6 +158,42 @@ func Test_NameRefs_AreTakenLiterally(t *testing.T) {
 		})
 	}
 
+	// An application, a microservice and a UI plugin are looked up in a list of
+	// the client. The match is exact, as in go-c8y-cli v2.60.0: the case counts
+	// and "*" and "?" are no wildcards, so a delete never takes a neighbor.
+	t.Run("exact match of the list lookups", func(t *testing.T) {
+		app("shop", "HOSTED")
+		app("shop-ms", "MICROSERVICE")
+		wantApp, wantMS := app("Shop", "HOSTED"), app("Shop-ms", "MICROSERVICE")
+		for name, tc := range map[string]struct {
+			resolve resolve
+			ref     string
+			want    string // empty: not found
+		}{
+			"application":                 {client.Applications.ResolveID, "name:Shop", wantApp},
+			"application and type":        {client.Applications.ResolveID, client.Applications.ByName("Shop", "HOSTED"), wantApp},
+			"microservice":                {client.Microservices.ResolveID, "name:Shop-ms", wantMS},
+			"ui plugin":                   {client.UIPlugins.ResolveID, "name:Shop", wantApp},
+			"application, other case":     {client.Applications.ResolveID, "name:SHOP", ""},
+			"microservice, other case":    {client.Microservices.ResolveID, "name:SHOP-MS", ""},
+			"ui plugin, other case":       {client.UIPlugins.ResolveID, "name:SHOP", ""},
+			"application, wildcard":       {client.Applications.ResolveID, "name:sho*", ""},
+			"microservice, wildcard":      {client.Microservices.ResolveID, "name:shop-m?", ""},
+			"microservice path, wildcard": {client.Microservices.ResolveID, "contextPath:*", ""},
+			"ui plugin, wildcard":         {client.UIPlugins.ResolveID, "name:*", ""},
+		} {
+			t.Run(name, func(t *testing.T) {
+				got, err := tc.resolve(ctx, tc.ref, nil)
+				if tc.want == "" {
+					assert.True(t, api.IsNotFound(err), "got %q, %v", got, err)
+					return
+				}
+				require.NoError(t, err)
+				assert.Equal(t, tc.want, got)
+			})
+		}
+	})
+
 	// an extra part must not be dropped from a reference written by hand
 	for name, tc := range map[string]struct {
 		resolve resolve
