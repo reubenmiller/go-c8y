@@ -1,6 +1,9 @@
 package source
 
-import "strings"
+import (
+	"strings"
+	"unicode"
+)
 
 // DefaultSchemes are the reference schemes understood by the SDK's resolvers.
 // ParseRef keeps a value carrying one of them unchanged.
@@ -17,14 +20,21 @@ var DefaultSchemes = []string{"id", "name", "ext", "query", "devicename"}
 //   - "83001,1.0.0"      -> "83001"           (comma list: the first id wins,
 //     otherwise the first non-empty part is a name)
 //
+// A reference whose value is only white space, such as "name: ", keeps it: it
+// is looked up as it is, and is not turned into a reference without a value.
+//
 // extraSchemes adds service-specific schemes (e.g. "contextPath") that are
 // kept unchanged as well.
 func ParseRef(value string, extraSchemes ...string) string {
+	given := value
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return ""
 	}
 	if hasScheme(value, extraSchemes) {
+		if strings.IndexByte(value, ':') == len(value)-1 {
+			return strings.TrimLeftFunc(given, unicode.IsSpace)
+		}
 		return value
 	}
 	if strings.Contains(value, ",") {

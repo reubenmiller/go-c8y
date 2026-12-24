@@ -64,6 +64,10 @@ func (s Scoped[T]) ResolveID(ctx context.Context, ref string, meta map[string]an
 	if !hasScheme {
 		return ref, nil
 	}
+	// a lookup without a name or a query would match any object
+	if value == "" {
+		return "", core.EmptyReference(s.Resource + " reference")
+	}
 	// Resolve for real even under dry run / deferred execution.
 	ctx = contexthelpers.ResolutionContext(ctx)
 	switch scheme {
