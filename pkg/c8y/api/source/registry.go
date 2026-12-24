@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 )
 
 // SchemeParser builds the [Resolver] of a reference of one scheme, given the
@@ -87,8 +88,9 @@ func (r *Registry) Resolve(ctx context.Context, ref string, meta map[string]any)
 	if err != nil {
 		return "", err
 	}
-	if result.ID == "" {
-		// an empty id would be left out of a request, e.g. the filter of a delete
+	if result.ID == "" && !contexthelpers.IsMockResponses(ctx) {
+		// an empty id would be left out of a request, e.g. the filter of a
+		// delete. A mock response has no id.
 		return "", fmt.Errorf("the %s of %q has no id", r.resource, ref)
 	}
 	for k, v := range result.Meta {
