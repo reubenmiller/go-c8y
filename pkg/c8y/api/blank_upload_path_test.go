@@ -6,10 +6,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/events/eventbinaries"
 )
 
 // An upload of a path of white space is an error and not a panic
