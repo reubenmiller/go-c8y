@@ -12,7 +12,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 * **New:** `id:<id>` for software and firmware items and for remote access configurations.
 * **Breaking (behavior):** `Devices.ResolveID` with `ext:` or `query:` only finds a device. Use `ManagedObjects.ResolveID` for any object.
 * **Breaking (behavior):** a `query:` reference which matches more than one object is always an error. Before, `NameLookupFirstMatch` took the first match, also for a delete. The mode still holds for names.
-* **Fixed:** `id:`, `ext:<type>:` and the `query:` of a software item without a value are an error. Before, `id:` was resolved to an empty id, so a filter such as `Source` was left out of the request. A lookup which returns an object without an id is an error too.
+* **Fixed:** `id:`, `ext:<type>:` and the `query:` of a software item without a value are an error. Before, `id:` was resolved to an empty id, so a filter such as `Source` was left out of the request. A lookup which returns an object without an id is an error too, and so is an empty reference of a user group, a trusted certificate or a remote access configuration.
 
 ### Small differences to go-c8y-cli v2.60.0
 

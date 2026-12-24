@@ -127,6 +127,9 @@ func (s *Service) resolveID(ctx context.Context, managedObjectID, ref string, me
 	if !isName {
 		return ref, nil
 	}
+	if strings.TrimSpace(name) == "" {
+		return "", core.EmptyReference("remote access configuration reference")
+	}
 	managedObjectID, err := s.resolveDevice(ctx, managedObjectID)
 	if err != nil {
 		return "", err
