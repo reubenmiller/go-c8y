@@ -67,7 +67,7 @@ func Test_DeviceResolveID_OnlyMatchesDevices(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "123", id)
 	for _, request := range requests() {
-		assert.Contains(t, request, "(name eq 'pump') and has(c8y_IsDevice)")
+		assert.Contains(t, request, "(name eq 'pump') and has(c8y_IsDevice) $orderby=name,creationTime")
 	}
 }
 

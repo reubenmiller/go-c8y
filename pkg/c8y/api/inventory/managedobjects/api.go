@@ -2,7 +2,6 @@ package managedobjects
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -95,11 +94,16 @@ func newService(s *httpcore.Service) *Service {
 		return "", nil, core.NewNameNotFoundError("managed object", name, "managed object not found with name: %s", name)
 	}
 
-	// lookupByDeviceName sends the query of go-c8y v1 (GetDevicesByName)
+	// lookupByDeviceName is lookupByName limited to devices
 	service.lookupByDeviceName = func(ctx context.Context, name string) (string, map[string]any, error) {
 		opts := ListOptions{}
 		opts.PageSize = namelookup.PageSize(ctx, service.svc.NameLookup)
-		opts.Query = fmt.Sprintf("(name eq '%s') and has(c8y_IsDevice)", strings.ReplaceAll(name, "'", "''"))
+		opts.Query = model.NewInventoryQuery().
+			AddFilterEqStr("name", name).
+			HasFragment("c8y_IsDevice").
+			AddOrderBy("name").
+			AddOrderBy("creationTime").
+			Build()
 
 		result := service.List(ctx, opts)
 		if result.Err != nil {
