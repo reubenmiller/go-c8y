@@ -7,6 +7,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 ### Small differences to go-c8y-cli v2.60.0
 
 * **Fixed:** a reference without a value, such as `name:` or `query:`, is an error. Before, the lookup had no name filter and took the first object, e.g. an operation for `name:` went to the first device. `source.ParseRef` keeps a value of only white space, so a `deviceId` of `devicename: ` in a body looks for that name.
+* **Fixed:** an upload with a `FilePath` of only white space, such as `" "`, panicked in the HTTP client. It now fails with the error of the file.
 * **New:** `api.IsResolutionContext` reports whether a request is the lookup of a reference. A request hook (`WithRequestHook`) can use it to change only the request of the call.
 * **Fixed:** `Applications.Versions.Create` sends the name of the file as the file name of the upload. Before, it sent `UploadFileOptions.FilePath`, so the local path left the machine.
 * **Fixed:** the lists of software, firmware, their versions and firmware patches send `WithTotalElements` and `WithTotalPages`. Before, both options were ignored.
