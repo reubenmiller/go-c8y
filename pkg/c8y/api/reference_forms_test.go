@@ -103,6 +103,8 @@ func TestReferenceWithoutAValueSendsNoRequest(t *testing.T) {
 			assert.Empty(t, srv.Requests(), "%s %q", name, ref)
 		}
 	}
+	_, err := client.UserGroups.ResolveID(t.Context(), "id:", nil)
+	require.Error(t, err)
 	srv.ResetRequests()
 	require.Error(t, client.Alarms.DeleteMany(t.Context(), alarms.DeleteManyOptions{Source: "id:"}).Err)
 	assert.Empty(t, srv.Requests(), "the alarms of all devices would be deleted")

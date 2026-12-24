@@ -118,6 +118,9 @@ func (s *Service) resolveID(ctx context.Context, tenant, ref string, meta map[st
 	ctx = contexthelpers.ResolutionContext(ctx)
 	switch scheme {
 	case "id":
+		if strings.TrimSpace(value) == "" {
+			return "", core.EmptyReference("user group reference")
+		}
 		return value, nil
 	case "name":
 		result := s.GetByName(ctx, value, GetByNameOptions{Tenant: tenant})
