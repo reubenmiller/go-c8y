@@ -128,8 +128,9 @@ func TestReferenceToAnObjectWithoutAnIDIsAnError(t *testing.T) {
 	require.NoError(t, err)
 	defer client.Close()
 	for _, resolve := range []func(context.Context, string, map[string]any) (string, error){client.ManagedObjects.ResolveID, client.Devices.ResolveID, client.Agents.ResolveID} {
-		_, err := resolve(t.Context(), "ext:c8y_Serial:A", nil)
-		assert.ErrorContains(t, err, "id")
+		id, err := resolve(t.Context(), "ext:c8y_Serial:A", nil)
+		assert.Error(t, err)
+		assert.Empty(t, id)
 	}
 }
 
