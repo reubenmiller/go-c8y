@@ -62,6 +62,10 @@ func (r *Registry) Parse(ref string) (Resolver, error) {
 		return ID(value), nil
 	}
 	if parse, ok := r.schemes[scheme]; ok {
+		// a lookup without a name or a query would match any object
+		if value == "" {
+			return nil, core.EmptyReference(r.resource + " reference")
+		}
 		return parse(value)
 	}
 	return nil, fmt.Errorf("unknown %s resolver scheme: %q", r.resource, scheme)

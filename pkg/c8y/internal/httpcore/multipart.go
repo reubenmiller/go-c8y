@@ -10,11 +10,13 @@ import (
 
 	"maps"
 
-	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"resty.dev/v3"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 )
 
 func NewMultiPartFileFields(opt core.UploadFileOptions) []*resty.MultipartField {
+	opt = openBlankPath(opt)
 	if opt.IsZero() {
 		// Defense in depth: an upload method checks this first, so a method
 		// that forgets fails the request instead of panicking
@@ -75,6 +77,7 @@ func NewMultiPartFileFields(opt core.UploadFileOptions) []*resty.MultipartField 
 }
 
 func NewMultiPartFile(opt core.UploadFileOptions) []*resty.MultipartField {
+	opt = openBlankPath(opt)
 	if opt.IsZero() {
 		// Defense in depth: an upload method checks this first, so a method
 		// that forgets fails the request instead of panicking
@@ -88,6 +91,16 @@ func NewMultiPartFile(opt core.UploadFileOptions) []*resty.MultipartField {
 	})
 	withUploadProgress(fields[0], opt)
 	return fields
+}
+
+// openBlankPath opens a file whose path is only white space. resty takes such
+// a path for no file and panics on the missing reader. A file which cannot be
+// opened gives a reader which returns the error.
+func openBlankPath(opt core.UploadFileOptions) core.UploadFileOptions {
+	if opt.Reader == nil && opt.FilePath != "" && strings.TrimSpace(opt.FilePath) == "" {
+		opt.Reader = core.SafeOpenFile(opt.FilePath)
+	}
+	return opt
 }
 
 // withUploadProgress reports the file part's progress to opt.Progress, using

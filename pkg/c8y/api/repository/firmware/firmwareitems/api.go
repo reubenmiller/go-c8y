@@ -221,6 +221,11 @@ type ListOptions struct {
 	managedobjects.GetOptions
 
 	pagination.PaginationOptions
+
+	// OrderBy replaces the default order, "name,creationTime", of the list,
+	// e.g. "creationTime.date desc". It has no effect on the lookups and the
+	// count.
+	OrderBy string `url:"-"`
 }
 
 // List firmware items
@@ -229,7 +234,12 @@ func (s *Service) List(ctx context.Context, opt ListOptions) op.Result[jsonmodel
 }
 
 func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
-	query := filterQuery(opt).AddOrderBy("name").AddOrderBy("creationTime")
+	query := filterQuery(opt)
+	if opt.OrderBy != "" {
+		query.AddOrderBy(opt.OrderBy)
+	} else {
+		query.AddOrderBy("name").AddOrderBy("creationTime")
+	}
 	return s.queryB(opt, query.Build())
 }
 

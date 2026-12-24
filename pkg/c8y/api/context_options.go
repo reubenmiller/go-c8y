@@ -310,6 +310,22 @@ func ResolutionContext(ctx context.Context) context.Context {
 	return ctxhelpers.ResolutionContext(ctx)
 }
 
+// IsResolutionContext reports whether ctx belongs to a reference lookup: it was
+// returned by [ResolutionContext], or derived from such a context. A request
+// hook can use it to change the request of the call and leave the lookups as
+// they are:
+//
+//	ctx = api.WithRequestHook(ctx, func(req *http.Request) error {
+//		if api.IsResolutionContext(req.Context()) {
+//			return nil
+//		}
+//		// change the request
+//		return nil
+//	})
+func IsResolutionContext(ctx context.Context) bool {
+	return ctxhelpers.IsResolution(ctx)
+}
+
 // WithRequestHook returns a context whose requests are passed to fn on the
 // final *http.Request just before they are sent, once per attempt (again on
 // retries) and also for dry runs. fn may change headers or the URL, or replace
