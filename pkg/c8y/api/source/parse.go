@@ -4,14 +4,15 @@ import "strings"
 
 // DefaultSchemes are the reference schemes understood by the SDK's resolvers.
 // ParseRef keeps a value carrying one of them unchanged.
-var DefaultSchemes = []string{"id", "name", "ext", "query"}
+var DefaultSchemes = []string{"id", "name", "ext", "query", "devicename"}
 
 // ParseRef turns free-form user input (for example a CLI flag value) into a
 // resolver reference, using the convention every resolver in the SDK accepts:
 //
 //   - ""                 -> ""
 //   - "12345"            -> "12345"           (all digits: an id)
-//   - "name:dev01", "ext:c8y_Serial:ABC", "query:...", "id:1" -> unchanged
+//   - "name:dev01", "ext:c8y_Serial:ABC", "query:...", "id:1",
+//     "devicename:dev01" -> unchanged
 //   - "dev01"            -> "name:dev01"      (anything else is a name)
 //   - "83001,1.0.0"      -> "83001"           (comma list: the first id wins,
 //     otherwise the first non-empty part is a name)

@@ -102,8 +102,8 @@ func TestCreate(t *testing.T) {
 	if path != "/event/events/12345/binaries" {
 		t.Errorf("path = %q, want /event/events/12345/binaries", path)
 	}
-	if !strings.Contains(gotObject, `"name":"myfile.txt"`) || !strings.Contains(gotObject, `"type":"text/plain"`) {
-		t.Errorf("object part = %q, want name/type metadata", gotObject)
+	if gotObject != "" {
+		t.Errorf("object part = %q, want the file part only", gotObject)
 	}
 	if gotFile != "hello" {
 		t.Errorf("file part = %q, want hello", gotFile)

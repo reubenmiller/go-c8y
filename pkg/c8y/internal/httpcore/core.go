@@ -65,6 +65,11 @@ type TryRequest struct {
 	// Zero value (AuthTypeUnset) means "use client default" (token source runs normally).
 	authType authentication.AuthType
 
+	// KeepResponse makes Execute retain the whole body in Result.Response. It is
+	// set when the data of the result is only a part of the body, e.g. the child
+	// of a managed object reference.
+	KeepResponse bool
+
 	// attempts and requestID describe the request after it was sent, see
 	// ExecuteResponseOnly: the number of attempts (the first one and the
 	// retries) and the X-Request-ID header of the last response.

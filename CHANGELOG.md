@@ -10,6 +10,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 * **Fixed:** the lists of software, firmware, their versions and firmware patches send `WithTotalElements` and `WithTotalPages`. Before, both options were ignored.
 * **Fixed:** `ManagedObjects.CreateWithBinary` no longer panics when `SetURLField` is set and `Body` is nil.
 * **New:** `tenantoptions.UpdateEditableFlagOptions.Body` and `firmwarepatches.CreateOptions.Dependency` send a value with the JSON type it has.
+* **New:** the result of `Get` and `Assign` of `ChildAdditions`, `ChildAssets` and `ChildDevices` keeps the whole managed object reference. `Data` is still the child, `RawBody` returns the reference with its `self` link.
 * **New:** `applicationplugins.ListPluginsOptions.Tenant` lists the plugins of the current tenant with the tenant filter, as go-c8y-cli v2.60.0 did.
 * **Behavior:** `Applications.Versions.Update` sends `Accept: application/vnd.com.nsn.cumulocity.applicationVersion+json` (before: `application/json`).
 

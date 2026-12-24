@@ -278,7 +278,7 @@ func (s *Service) Update(ctx context.Context, applicationID string, opt UpdateOp
 				s.svc.Log().Warn("removing reference to orphaned plugin", "remote", ref)
 				continue
 			}
-			errs = append(errs, fmt.Errorf("plugin does not exist. name=%s, tag/version=%s", name, version))
+			errs = append(errs, fmt.Errorf("plugin does not exist. name=%s, tag/version=%s, remote=%s", name, version, ref))
 			continue
 		}
 		installed, err := resolveVersion(plugin, version)

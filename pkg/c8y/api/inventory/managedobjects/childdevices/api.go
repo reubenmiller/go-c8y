@@ -82,7 +82,7 @@ func (s *Service) Create(ctx context.Context, parentID string, opt CreateOptions
 // Assign an existing managed object as a child device of the parent. A 409 response
 // (already assigned) is an error; add .IgnoreConflict() to treat it as a
 // duplicate (StatusDuplicate, Idempotent: true).
-func (s *Service) Assign(ctx context.Context, parentID string, opt AssignOptions) op.Result[core.NoContent] {
+func (s *Service) Assign(ctx context.Context, parentID string, opt AssignOptions) op.Result[jsonmodels.ManagedObject] {
 	return s.devices.Assign(ctx, parentID, opt.ChildID)
 }
 

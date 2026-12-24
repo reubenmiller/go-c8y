@@ -245,7 +245,7 @@ var tsBefore = map[string][]string{
 		"PUT /devicecontrol/bulkoperations/7 | ct=application/json | accept=application/json | {\"creationRamp\":15}\n",
 	},
 	"eventbinaries.Create": {
-		"POST /event/events/7/binaries | ct=multipart/form-data; boundary=B | accept=application/json | --B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--B\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"a.txt\",\"type\":\"text/plain\"}\r\n--B\r\n",
+		"POST /event/events/7/binaries | ct=multipart/form-data; boundary=B | accept=application/json | --B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--B\r\n",
 	},
 	"eventbinaries.Delete": {
 		"DELETE /event/events/7/binaries | ct= | accept= | ",
@@ -258,7 +258,7 @@ var tsBefore = map[string][]string{
 	},
 	// The PUT after the 409 carries the content again (it was empty: the POST had consumed the reader).
 	"eventbinaries.Upsert existing": {
-		"POST /event/events/7/binaries | ct=multipart/form-data; boundary=B | accept=application/json | --B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\ndata\r\n--B\r\nContent-Disposition: form-data; name=\"object\"\r\n\r\n{\"name\":\"a.txt\",\"type\":\"text/plain; charset=utf-8\"}\r\n--B\r\n",
+		"POST /event/events/7/binaries | ct=multipart/form-data; boundary=B | accept=application/json | --B\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\ndata\r\n--B\r\n",
 		"PUT /event/events/7/binaries | ct=application/octet-stream | accept=application/json | data",
 	},
 	"events.Create map": {

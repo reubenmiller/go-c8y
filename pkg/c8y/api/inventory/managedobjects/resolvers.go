@@ -102,6 +102,7 @@ func (q queryResolver) String() string {
 //   - "ext:c8y_Serial:ABC123" -> external ID lookup
 //   - "name:MyDevice" -> name lookup
 //   - "query:name eq 'MyDevice'" -> query lookup
+//   - "devicename:MyDevice" -> name lookup of devices only (see ByDeviceName)
 //   - "custom:..." -> custom resolver (if registered)
 func (s *Service) newResolvers() *source.Registry {
 	return source.NewRegistry("managed object", map[string]source.SchemeParser{
@@ -122,6 +123,11 @@ func (s *Service) newResolvers() *source.Registry {
 		"name": func(value string) (source.Resolver, error) {
 			return nameResolver{Name: value, Lookup: func(ctx context.Context, name string) (string, map[string]any, error) {
 				return s.lookupByName(ctx, name)
+			}}, nil
+		},
+		SchemeDeviceName: func(value string) (source.Resolver, error) {
+			return nameResolver{Name: value, Lookup: func(ctx context.Context, name string) (string, map[string]any, error) {
+				return s.lookupByDeviceName(ctx, name)
 			}}, nil
 		},
 		"query": func(value string) (source.Resolver, error) {
