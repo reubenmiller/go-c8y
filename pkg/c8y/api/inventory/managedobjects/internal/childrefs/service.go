@@ -82,7 +82,16 @@ func (s *Service) Get(ctx context.Context, parentID, childID string) op.Result[j
 		SetPathParam(paramChild, childID).
 		SetHeader("Accept", types.MimeTypeApplicationJSON).
 		SetURL(s.itemPath())
-	return httpcore.Execute(ctx, httpcore.NewTryRequest(s.svc.Client, req), child.NewReferencedManagedObject)
+	return s.executeReference(ctx, req)
+}
+
+// executeReference sends req, which is answered with a managedObjectReference.
+// The data of the result is the nested managedObject; the whole reference is in
+// Result.Response.
+func (s *Service) executeReference(ctx context.Context, req *resty.Request) op.Result[jsonmodels.ManagedObject] {
+	try := httpcore.NewTryRequest(s.svc.Client, req)
+	try.KeepResponse = true
+	return httpcore.Execute(ctx, try, child.NewReferencedManagedObject)
 }
 
 // Create a new managed object and assign it as a child of the parent.
@@ -111,7 +120,7 @@ func (s *Service) Assign(ctx context.Context, parentID string, childID string) o
 		SetBody(model.NewManagedObjectReference(childID)).
 		SetPathParam(paramID, parentID).
 		SetURL(s.collectionPath())
-	return httpcore.Execute(ctx, httpcore.NewTryRequest(s.svc.Client, req), child.NewReferencedManagedObject)
+	return s.executeReference(ctx, req)
 }
 
 // Unassign removes a single child reference from the parent. A 404 response

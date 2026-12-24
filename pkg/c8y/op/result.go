@@ -90,7 +90,8 @@ type Result[T any] struct {
 	// Response is the raw response body exactly as received from the server.
 	// It is retained for collection results so callers can access the full
 	// envelope (items array, statistics, paging links) rather than the plucked
-	// items in Data. Empty when Data already holds the whole body.
+	// items in Data, and for the child references of the inventory, whose Data is
+	// the child. Empty when Data already holds the whole body.
 	Response []byte
 
 	// Header holds the response headers. It is set by Client.Request, which

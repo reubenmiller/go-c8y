@@ -101,6 +101,9 @@ func execute[T any](ctx context.Context, req *TryRequest, fromBytes func([]byte)
 	default:
 		result = op.OK(fromBytes(resp.Bytes()))
 	}
+	if req.KeepResponse {
+		result.Response = resp.Bytes()
+	}
 	result = op.WithRequest(op.WithHTTPStatus(op.WithDuration(result, resp.Duration()), resp.StatusCode()), httpReq)
 	addCacheMeta(&result, resp)
 	mergeMeta(&result, meta)

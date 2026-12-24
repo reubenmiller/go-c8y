@@ -19,6 +19,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tidwall/gjson"
 )
 
 // recheckServer answers every request with body(request) and records the
@@ -78,6 +79,8 @@ func Test_ChildAssign_ReturnsTheChild(t *testing.T) {
 	result := client.ManagedObjects.ChildDevices.Assign(context.Background(), "1", childdevices.AssignOptions{ChildID: "2"})
 	require.NoError(t, result.Err)
 	assert.Equal(t, "2", result.Data.ID())
+	// the whole reference is kept, for callers which print the response
+	assert.Equal(t, "ref", gjson.GetBytes(result.RawBody().Raw, "self").String())
 }
 
 func Test_UpdateTFA_ReturnsTheSettings(t *testing.T) {
