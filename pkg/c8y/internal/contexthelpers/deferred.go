@@ -21,6 +21,15 @@ func IsDeferredExecution(ctx context.Context) bool {
 	return false
 }
 
+type resolutionKey struct{}
+
+// IsResolution reports whether ctx was returned by ResolutionContext, or derived
+// from such a context.
+func IsResolution(ctx context.Context) bool {
+	v, _ := ctx.Value(resolutionKey{}).(bool)
+	return v
+}
+
 // ResolutionContext returns a context suitable for resolving device/resource IDs.
 //
 // Resolution must happen eagerly and reach the real API even when the
@@ -47,6 +56,9 @@ func ResolutionContext(ctx context.Context) context.Context {
 	}
 	if GetRequestApprover(ctx) != nil {
 		ctx = WithRequestApprover(ctx, nil)
+	}
+	if !IsResolution(ctx) {
+		ctx = context.WithValue(ctx, resolutionKey{}, true)
 	}
 	return ctx
 }

@@ -6,6 +6,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 ### Small differences to go-c8y-cli v2.60.0
 
+* **New:** `api.IsResolutionContext` reports whether a request is the lookup of a reference. A request hook (`WithRequestHook`) can use it to change only the request of the call.
 * **Fixed:** `Applications.Versions.Create` sends the name of the file as the file name of the upload. Before, it sent `UploadFileOptions.FilePath`, so the local path left the machine.
 * **Fixed:** the lists of software, firmware, their versions and firmware patches send `WithTotalElements` and `WithTotalPages`. Before, both options were ignored.
 * **Fixed:** `ManagedObjects.CreateWithBinary` no longer panics when `SetURLField` is set and `Body` is nil.
