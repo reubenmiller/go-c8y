@@ -117,6 +117,12 @@ func (s *Service) ResolveID(ctx context.Context, managedObjectID, ref string, me
 }
 
 func (s *Service) resolveID(ctx context.Context, managedObjectID, ref string, meta map[string]any) (string, error) {
+	if id, ok := strings.CutPrefix(ref, "id:"); ok {
+		if strings.TrimSpace(id) == "" {
+			return "", core.EmptyReference("remote access configuration reference")
+		}
+		return id, nil
+	}
 	name, isName := strings.CutPrefix(ref, "name:")
 	if !isName {
 		return ref, nil

@@ -3,11 +3,14 @@ package api_test
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/fakeserver"
 	api "github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/alarms"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/authentication"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareitems"
@@ -105,9 +108,29 @@ func TestReferenceWithoutAValueSendsNoRequest(t *testing.T) {
 	}
 	_, err := client.UserGroups.ResolveID(t.Context(), "id:", nil)
 	require.Error(t, err)
+	_, err = client.RemoteAccess.Configurations.ResolveID(t.Context(), "1", "id:", nil)
+	require.Error(t, err)
+	id, err := client.RemoteAccess.Configurations.ResolveID(t.Context(), "1", "id:7", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "7", id)
 	srv.ResetRequests()
 	require.Error(t, client.Alarms.DeleteMany(t.Context(), alarms.DeleteManyOptions{Source: "id:"}).Err)
 	assert.Empty(t, srv.Requests(), "the alarms of all devices would be deleted")
+}
+
+func TestReferenceToAnObjectWithoutAnIDIsAnError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	client, err := api.NewClient(api.ClientOptions{BaseURL: server.URL, Auth: authentication.Basic("t1", "u", "p")})
+	require.NoError(t, err)
+	defer client.Close()
+	for _, resolve := range []func(context.Context, string, map[string]any) (string, error){client.ManagedObjects.ResolveID, client.Devices.ResolveID, client.Agents.ResolveID} {
+		_, err := resolve(t.Context(), "ext:c8y_Serial:A", nil)
+		assert.ErrorContains(t, err, "id")
+	}
 }
 
 func TestQueryReferenceIsAlwaysStrict(t *testing.T) {

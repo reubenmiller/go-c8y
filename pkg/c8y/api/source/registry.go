@@ -87,6 +87,10 @@ func (r *Registry) Resolve(ctx context.Context, ref string, meta map[string]any)
 	if err != nil {
 		return "", err
 	}
+	if result.ID == "" {
+		// an empty id would be left out of a request, e.g. the filter of a delete
+		return "", fmt.Errorf("the %s of %q has no id", r.resource, ref)
+	}
 	for k, v := range result.Meta {
 		if meta != nil {
 			meta[k] = v
