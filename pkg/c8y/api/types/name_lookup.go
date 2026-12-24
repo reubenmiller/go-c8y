@@ -12,6 +12,7 @@ const (
 	NameLookupStrict NameLookup = iota
 
 	// NameLookupFirstMatch takes the first match the platform returns, which is
-	// the oldest object for a name. The lookup asks for one item.
+	// the oldest object for a name. The lookup asks for one item. It is for names
+	// only: a "query:" which matches more than one object is always an error.
 	NameLookupFirstMatch
 )

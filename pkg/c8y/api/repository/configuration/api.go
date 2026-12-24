@@ -14,7 +14,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -324,8 +326,8 @@ func ByName(name string, configurationType ...string) string {
 }
 
 // ByQuery constructs a custom query reference
-// By default (api.NameLookupStrict) a query which matches more than one configuration fails with an
-// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
+// A query which matches more than one configuration fails with an error for which
+// api.IsAmbiguous is true, in both modes of ClientOptions.NameLookup.
 func ByQuery(query string) string {
 	return "query:" + query
 }
@@ -381,8 +383,15 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 	}
 
 	switch resolverType {
+	case refkind.Scheme:
+		meta["resolverType"] = refkind.Scheme
+		return lookup.ResolveExternal(ctx, r.service.managedObjects, refkind.HasType("configuration item", FragmentConfiguration), identifier, meta)
+
 	case "id":
 		meta["resolverType"] = "id"
+		if strings.TrimSpace(value) == "" {
+			return "", core.EmptyReference("identifier")
+		}
 		return value, nil
 
 	case "name":
@@ -437,6 +446,7 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, configuration
 
 // resolveByQuery resolves by custom query
 func (r *resolver) resolveByQuery(ctx context.Context, query string) (string, error) {
+	ctx = namelookup.Strict(ctx)
 	if query == "" {
 		return "", fmt.Errorf("query cannot be empty")
 	}

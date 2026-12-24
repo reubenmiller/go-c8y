@@ -59,6 +59,9 @@ func (r *Registry) Parse(ref string) (Resolver, error) {
 		return resolver, nil
 	}
 	if scheme == "id" {
+		if strings.TrimSpace(value) == "" {
+			return nil, core.EmptyReference(r.resource + " reference")
+		}
 		return ID(value), nil
 	}
 	if parse, ok := r.schemes[scheme]; ok {

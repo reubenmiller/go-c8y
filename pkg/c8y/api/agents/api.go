@@ -25,6 +25,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -154,8 +155,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 // id is looked up, and when it is not found an agent (c8y_IsDevice and
 // com_cumulocity_model_Agent) is created and the external id is bound to it.
 // The object an external id names is returned as it is, also when it is not an
-// agent. "ext:" is for GetOrCreate only: [Service.Get] and the other methods
-// do not take it. The lookup and the create are two requests, so two callers
+// agent. ([Service.Get] and the other methods fail for it.) The lookup and the create are two requests, so two callers
 // which use the same name at the same time can both create one.
 //
 // The result has Status [op.StatusCreated] when it created the object and
@@ -189,7 +189,7 @@ func (s *Service) agents() lookup.Family {
 }
 
 // ResolveID resolves an agent reference to an id. A plain string is used as-is;
-// "name:<name>" and "query:<q>" are looked up scoped to agents.
+// "name:<name>", "ext:<type>:<external id>" and "query:<q>" are looked up scoped to agents.
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	return s.lookup().ResolveID(ctx, ref, meta)
 }
@@ -198,6 +198,8 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
 		NameLookup: s.svc.NameLookup,
+		MO:         s.managedObjects,
+		Is:         refkind.HasFragment("agent", FragmentIsAgent).Is,
 		Resource:   "agent",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().

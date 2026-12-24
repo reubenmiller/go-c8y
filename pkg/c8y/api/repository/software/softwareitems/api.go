@@ -13,7 +13,9 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -91,6 +93,7 @@ func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonm
 //   - "name:MySoftware" - lookup by name
 //   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
+//   - "ext:<type>:<external id>" - lookup by external id
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	return s.resolver.ResolveID(ctx, ref, meta)
 }
@@ -234,8 +237,8 @@ func ByName(name string, softwareType ...string) string {
 
 // ByQuery constructs a query-based reference.
 //
-// By default (api.NameLookupStrict) a query which matches more than one software item fails with an
-// error for which api.IsAmbiguous is true; api.NameLookupFirstMatch takes the first match.
+// A query which matches more than one software item fails with an error for which
+// api.IsAmbiguous is true, in both modes of ClientOptions.NameLookup.
 func ByQuery(query string) string {
 	return "query:" + query
 }
@@ -270,6 +273,7 @@ func (r *resolver) ByQuery(ctx context.Context, query string) (string, error) {
 //   - "name:MySoftware" - lookup by name
 //   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
+//   - "ext:<type>:<external id>" - lookup by external id
 func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[string]any) (_ string, resolveErr error) {
 	defer func() { resolveErr = core.WrapLookup("software", identifier, resolveErr) }()
 	if meta == nil {
@@ -290,6 +294,17 @@ func (r *resolver) ResolveID(ctx context.Context, identifier string, meta map[st
 	resolverType, resolverValue, _ := strings.Cut(identifier, ":")
 
 	switch resolverType {
+	case "id":
+		meta["resolverType"] = "id"
+		if strings.TrimSpace(resolverValue) == "" {
+			return "", core.EmptyReference("identifier")
+		}
+		return resolverValue, nil
+
+	case refkind.Scheme:
+		meta["resolverType"] = refkind.Scheme
+		return lookup.ResolveExternal(ctx, r.service.managedObjects, refkind.HasType("software item", FragmentSoftware), identifier, meta)
+
 	case "name":
 		// Format: "name:<name>"; the name is all that follows and may hold a ":"
 		return r.resolveByName(ctx, resolverValue, "", meta)
@@ -355,6 +370,10 @@ func (r *resolver) resolveByNameAndType(ctx context.Context, name, softwareType 
 
 // resolveByQuery resolves using a custom query
 func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[string]any) (string, error) {
+	if strings.TrimSpace(query) == "" {
+		return "", fmt.Errorf("query cannot be empty")
+	}
+	ctx = namelookup.Strict(ctx)
 	meta["resolverType"] = "query"
 	meta["query"] = query
 
@@ -389,6 +408,7 @@ func (r *resolver) resolveByQuery(ctx context.Context, query string, meta map[st
 //   - "name:MySoftware" - lookup by name
 //   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
+//   - "ext:<type>:<external id>" - lookup by external id
 func (s *Service) Get(ctx context.Context, ref string, opt GetOptions) op.Result[jsonmodels.Software] {
 	// Resolve ID (supports "name:MySoftware", "nameType:application:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first
@@ -416,6 +436,7 @@ type UpdateOptions = managedobjects.UpdateOptions
 //   - "name:MySoftware" - lookup by name
 //   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
+//   - "ext:<type>:<external id>" - lookup by external id
 func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.Result[jsonmodels.Software] {
 	return repoitem.Update(ctx, s.resolver.ResolveID, ref, opt, s.updateB, jsonmodels.NewSoftware)
 }
@@ -428,6 +449,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 //   - "name:MySoftware" - lookup by name
 //   - "nameType:application:MySoftware" - lookup by name and softwareType (see ByName)
 //   - "query:name eq 'MySoftware'" - custom query
+//   - "ext:<type>:<external id>" - lookup by external id
 func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.Result[core.NoContent] {
 	// Resolve ID (supports "name:MySoftware", "nameType:application:MySoftware", etc.)
 	// If deferred execution is enabled, we still need to resolve the ID first

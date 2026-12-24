@@ -49,8 +49,9 @@ const defaultExternalIDType = "c8y_Serial"
 // opt is what Create would send.
 //
 // A "name:" or "query:" reference which matches more than one managed object
-// fails with an error for which api.IsAmbiguous is true and creates nothing,
-// unless the lookup mode is api.NameLookupFirstMatch (see api.NameLookup).
+// fails with an error for which api.IsAmbiguous is true and creates nothing.
+// With the lookup mode api.NameLookupFirstMatch (see api.NameLookup) a name takes
+// the first match.
 //
 // Only a not found result creates: a reference which matches nothing, or an
 // identity or managed object which answers 404. Any other lookup error (401,
@@ -94,7 +95,7 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 				AddFilterEqStr("type", opt.Type).
 				Build())
 		case "query":
-			return s.getOrCreateWithQuery(execCtx, ref, body, model.NewInventoryQuery().AddFilterPart(value).Build())
+			return s.getOrCreateWithQuery(namelookup.Strict(execCtx), ref, body, model.NewInventoryQuery().AddFilterPart(value).Build())
 		}
 		return s.getOrCreateByRef(execCtx, ref, body)
 	}), "operation", "getOrCreate"))

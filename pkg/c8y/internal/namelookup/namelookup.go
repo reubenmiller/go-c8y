@@ -32,6 +32,13 @@ func PageSize(ctx context.Context, def types.NameLookup) int {
 	return 2
 }
 
+// Strict returns the context of a "query:" lookup: a second match is always an
+// error, also in the first-match mode. That mode is for names, where the oldest
+// object is a sensible answer. The first match of any other filter is not.
+func Strict(ctx context.Context) context.Context {
+	return contexthelpers.WithNameLookup(ctx, types.NameLookupStrict)
+}
+
 // First returns the id of the first of the items of a lookup page, and the
 // ambiguity error of resource and reference when the page holds a second item
 // in the strict mode. It returns "" and no error when the page is empty. In the

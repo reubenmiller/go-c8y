@@ -122,6 +122,7 @@ func newService(s *httpcore.Service) *Service {
 	}
 
 	service.lookupByQuery = func(ctx context.Context, query string) (string, map[string]any, error) {
+		ctx = namelookup.Strict(ctx)
 		opts := ListOptions{}
 		opts.PageSize = namelookup.PageSize(ctx, service.svc.NameLookup)
 		opts.Query = query
