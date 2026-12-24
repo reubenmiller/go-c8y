@@ -190,7 +190,7 @@ func TestGetOrCreateExternalIDFailsBeforeARequestOnOtherFamilies(t *testing.T) {
 	res := client.DeviceGroups.GetOrCreate(context.Background(), "ext:c8y_Serial:G1", devicegroups.CreateOptions{})
 	require.Error(t, res.Err)
 	assert.False(t, core.IsNotFound(res.Err))
-	assert.Contains(t, res.Err.Error(), "unknown device group resolver scheme")
+	assert.Contains(t, res.Err.Error(), "would not get the external id")
 }
 
 func pageOpts(size, page int) pagination.PaginationOptions {

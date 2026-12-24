@@ -9,6 +9,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -90,6 +91,9 @@ func (f Family) Create(ctx context.Context, opt managedobjects.CreateOptions, de
 // same name at the same time can both create one.
 func (f Family) GetOrCreate(ctx context.Context, ref string, opt managedobjects.CreateOptions, defaults func(map[string]any)) op.Result[jsonmodels.ManagedObject] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.ManagedObject]{}, func(execCtx context.Context) op.Result[jsonmodels.ManagedObject] {
+		if err := NoExternalCreate(ref); err != nil {
+			return op.Failed[jsonmodels.ManagedObject](err, false)
+		}
 		// The lookup and the read of the found object are sent in a dry run:
 		// only the create is not.
 		found := f.Get(contexthelpers.ResolutionContext(execCtx), ref, managedobjects.GetOptions{})
@@ -105,6 +109,16 @@ func (f Family) GetOrCreate(ctx context.Context, ref string, opt managedobjects.
 		created.Meta = withFound(created.Meta, false)
 		return created
 	}), "operation", "getOrCreate"))
+}
+
+// NoExternalCreate returns an error for an "ext:" reference of a get-or-create
+// which does not bind the external id to the object it creates: each call would
+// create one more object.
+func NoExternalCreate(ref string) error {
+	if refkind.IsExternal(ref) {
+		return fmt.Errorf("getOrCreate %q: the created object would not get the external id. Use ManagedObjects.GetOrCreate, or a name", ref)
+	}
+	return nil
 }
 
 func withFound(meta map[string]any, found bool) map[string]any {

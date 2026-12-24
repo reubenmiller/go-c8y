@@ -52,6 +52,14 @@ var ErrAmbiguous = core.ErrAmbiguous
 // so a reference could not be resolved to a single id.
 type AmbiguousError = core.AmbiguousError
 
+// ErrWrongKind matches (errors.Is) the error of a reference which names an object
+// of another kind, e.g. the external id of a group where a device is needed.
+var ErrWrongKind = core.ErrWrongKind
+
+// WrongKindError is the error of an "ext:" reference whose managed object is not
+// of the kind which is looked up. It has the id of the object.
+type WrongKindError = core.WrongKindError
+
 // IsAmbiguous reports whether err happened because a reference (a name, a
 // query) matched more than one resource (see [AmbiguousError]).
 func IsAmbiguous(err error) bool {

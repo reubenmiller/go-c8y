@@ -23,6 +23,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/inventoryfold"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -186,6 +187,8 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
 		NameLookup: s.svc.NameLookup,
+		MO:         s.managedObjects,
+		Is:         refkind.HasType("device profile", TypeProfile).Is,
 		Resource:   "device profile",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().

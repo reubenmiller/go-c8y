@@ -20,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -65,6 +66,9 @@ func FindByRef[T any](resolve Resolve, ref string, get func(ctx context.Context,
 	return func(ctx context.Context) (op.Result[T], bool, error) {
 		if strings.TrimSpace(ref) == "" {
 			return op.Result[T]{}, false, core.EmptyReference("reference of the item to look up")
+		}
+		if err := lookup.NoExternalCreate(ref); err != nil {
+			return op.Result[T]{}, false, err
 		}
 		lookupCtx := ctxhelpers.ResolutionContext(ctx)
 		id, err := resolve(lookupCtx, ref, nil)

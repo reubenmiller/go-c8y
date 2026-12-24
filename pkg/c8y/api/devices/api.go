@@ -64,12 +64,18 @@ type Service struct {
 
 // ResolveID returns the id of a device reference. It reads the same references
 // as ManagedObjects.ResolveID, but a name ("name:x", or a value without a
-// scheme) only matches a device (see managedobjects.ByDeviceName). If meta is
+// scheme), an external id and a query only match a device (see
+// managedobjects.ByDeviceName, ByDeviceExternalID and ByDeviceQuery). If meta is
 // not nil, it gets the metadata of the lookup.
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
 	ref = source.ParseRef(ref)
-	if name, ok := strings.CutPrefix(ref, "name:"); ok {
-		ref = managedobjects.ByDeviceName(name)
+	switch scheme, value, _ := strings.Cut(ref, ":"); scheme {
+	case "name":
+		ref = managedobjects.ByDeviceName(value)
+	case "ext":
+		ref = managedobjects.SchemeDeviceExternalID + ":" + value
+	case "query":
+		ref = managedobjects.ByDeviceQuery(value)
 	}
 	return s.managedObjects.ResolveID(ctx, ref, meta)
 }

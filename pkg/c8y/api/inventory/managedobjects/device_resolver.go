@@ -37,9 +37,9 @@ func ByExternalID(externalType, externalID string) string {
 }
 
 // ByQuery returns a reference resolved by an inventory query.
-// The query should match one object. By default (api.NameLookupStrict) a query
-// which matches more than one fails with an error for which api.IsAmbiguous is
-// true; api.NameLookupFirstMatch takes the first match.
+// The query has to match one object: a query which matches more than one fails
+// with an error for which api.IsAmbiguous is true, in both modes of
+// ClientOptions.NameLookup.
 func ByQuery(query string) string { return "query:" + query }
 
 // SchemeDeviceName is the scheme of a reference to a device by its name.
@@ -50,6 +50,24 @@ const SchemeDeviceName = "devicename"
 // group, a software item or a building with the same name is never taken.
 // Supports wildcard patterns using "*".
 func ByDeviceName(name string) string { return SchemeDeviceName + ":" + name }
+
+// SchemeDeviceExternalID is the scheme of a reference to a device by an external id.
+const SchemeDeviceExternalID = "deviceext"
+
+// ByDeviceExternalID returns a reference resolved by an external id: unlike
+// ByExternalID, the managed object has to have the c8y_IsDevice fragment. An
+// external id of another object fails with a [core.WrongKindError]. The check
+// reads the object, which is one more request.
+func ByDeviceExternalID(externalType, externalID string) string {
+	return SchemeDeviceExternalID + ":" + refpart.Escape(externalType) + ":" + externalID
+}
+
+// SchemeDeviceQuery is the scheme of a reference to a device by an inventory query.
+const SchemeDeviceQuery = "devicequery"
+
+// ByDeviceQuery returns a reference resolved by an inventory query which only
+// matches devices. The query has to match one device (see ByQuery).
+func ByDeviceQuery(query string) string { return SchemeDeviceQuery + ":" + query }
 
 // DeviceResolver provides device/managed object resolution capabilities for other services.
 // This allows measurements, operations, events, and alarms to resolve device references
