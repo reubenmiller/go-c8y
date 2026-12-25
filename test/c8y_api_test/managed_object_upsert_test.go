@@ -96,7 +96,9 @@ func Test_ManagedObjectUpsert_ByName(t *testing.T) {
 	// it is no device
 	device := client.Devices.Upsert(t.Context(), managedobjects.ByName(name+"-other"), devices.UpsertOptions{KeepExisting: true})
 	require.NoError(t, device.Err)
-	t.Cleanup(func() { client.ManagedObjects.Delete(context.Background(), device.Data.ID(), managedobjects.DeleteOptions{}) })
+	t.Cleanup(func() {
+		client.ManagedObjects.Delete(context.Background(), device.Data.ID(), managedobjects.DeleteOptions{})
+	})
 	assert.Equal(t, op.StatusCreated, device.Status)
 }
 
