@@ -39,6 +39,9 @@ const (
 	FragmentIsDevice = "c8y_IsDevice"
 )
 
+// kind is a managed object which is an agent.
+var kind = refkind.HasFragment("agent", FragmentIsAgent)
+
 // GetOptions are the options to get an agent (see managedobjects.GetOptions).
 type GetOptions = managedobjects.GetOptions
 
@@ -47,6 +50,9 @@ type CreateOptions = managedobjects.CreateOptions
 
 // UpdateOptions are the options to update an agent (see managedobjects.UpdateOptions).
 type UpdateOptions = managedobjects.UpdateOptions
+
+// UpsertOptions are the options to create or update an agent (see managedobjects.UpsertOptions).
+type UpsertOptions = managedobjects.UpsertOptions
 
 // DeleteOptions are the options to delete an agent (see managedobjects.DeleteOptions).
 type DeleteOptions = managedobjects.DeleteOptions
@@ -177,6 +183,19 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	return s.agents().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }
 
+// Upsert updates the agent which ref names, and creates it when there is none.
+// It works like managedobjects.Service.Upsert (see there for the references and
+// the states of the result), with these differences: the reference only matches
+// an agent, and a new one gets the defaults of [Service.Create], which an update
+// does not send. An external id of another kind of object is an error
+// ([core.ErrWrongKind]).
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.agents().Upsert(ctx, ref, opt, kind, func(m map[string]any) error {
+		s.createDefaults(m)
+		return nil
+	})
+}
+
 // createDefaults adds the keys of an agent which a created document does not set.
 func (s *Service) createDefaults(m map[string]any) {
 	lookup.SetDefault(m, FragmentIsDevice, map[string]any{})
@@ -199,7 +218,7 @@ func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
 		NameLookup: s.svc.NameLookup,
 		MO:         s.managedObjects,
-		Is:         refkind.HasFragment("agent", FragmentIsAgent).Is,
+		Is:         kind.Is,
 		Resource:   "agent",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().
