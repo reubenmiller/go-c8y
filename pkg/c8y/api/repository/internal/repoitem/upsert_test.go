@@ -28,7 +28,9 @@ type upsertServer struct {
 	// race makes another client bind the external id between the lookup and
 	// the create
 	race, taken bool
-	sent        []string
+	// refuse fails each create
+	refuse bool
+	sent   []string
 }
 
 func (s *upsertServer) client(t *testing.T) *api.Client {
@@ -48,6 +50,9 @@ func (s *upsertServer) client(t *testing.T) *api.Client {
 			case r.URL.Path == "/inventory/binaries":
 				w.WriteHeader(http.StatusCreated)
 				_, _ = w.Write([]byte(`{"id":"77","self":"https://x/inventory/binaries/77"}`))
+			case r.Method == http.MethodPost && r.URL.Path == "/inventory/managedObjects" && s.refuse:
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				_, _ = w.Write([]byte(`{"error":"refused"}`))
 			case r.Method == http.MethodPost && r.URL.Path == "/inventory/managedObjects" && s.race:
 				s.taken = true
 				w.WriteHeader(http.StatusConflict)
@@ -195,6 +200,8 @@ func TestItemUpsert(t *testing.T) {
 			sent: []string{upload, `POST /inventory/managedObjects {"c8y_Global":{},` + ext + `,"name":"x","type":"c8y_ConfigurationDump",` + url + `}`, link, `PUT /inventory/managedObjects/1 {"name":"x",` + url + `}`}, status: op.StatusUpdated},
 		{name: "another client was first, keep existing", server: upsertServer{found: config, race: true}, upsert: configUpsert("ext:t:y", true, true),
 			sent: []string{upload, `POST /inventory/managedObjects {"c8y_Global":{},` + ext + `,"name":"x","type":"c8y_ConfigurationDump",` + url + `}`, "DELETE /inventory/binaries/77"}, status: op.StatusSkipped},
+		{name: "a refused create drops the binary", server: upsertServer{refuse: true}, upsert: configUpsert("ext:t:y", false, true),
+			sent: []string{upload, `POST /inventory/managedObjects {"c8y_Global":{},` + ext + `,"name":"x","type":"c8y_ConfigurationDump",` + url + `}`, "DELETE /inventory/binaries/77"}, wantErr: "refused"},
 		{name: "no upload for another kind", server: upsertServer{found: software}, upsert: configUpsert("ext:t:y", false, true), wantErr: "configuration item"},
 		{name: "no upload for an unknown id", upsert: configUpsert("9", false, true), wantErr: "404"},
 		{name: "no upload for two matches", server: upsertServer{found: config, two: true}, upsert: configUpsert("name:x", false, true), wantErr: "ambiguous"},
@@ -205,6 +212,7 @@ func TestItemUpsert(t *testing.T) {
 			assert.Equal(t, tt.sent, server.sent)
 			if tt.wantErr != "" {
 				require.ErrorContains(t, res.err, tt.wantErr)
+				assert.True(t, strings.HasPrefix(res.err.Error(), "upsert "), res.err.Error())
 				return
 			}
 			require.NoError(t, res.err)

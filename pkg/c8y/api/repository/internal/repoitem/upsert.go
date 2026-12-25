@@ -122,7 +122,9 @@ func (u ItemUpsert[T]) Run(ctx context.Context) op.Result[T] {
 			document := body.(map[string]any)
 			ref := managedobjects.ByExternalID(typ, externalID)
 			create := func(ctx context.Context) op.Result[T] {
-				return FromManagedObject(u.MO.GetOrCreate(ctx, ref, managedobjects.CreateOptions{Body: document}), u.NewT)
+				res := u.MO.GetOrCreate(ctx, ref, managedobjects.CreateOptions{Body: document})
+				res.Err = lookup.WithoutGetOrCreate(res.Err)
+				return FromManagedObject(res, u.NewT)
 			}
 			if u.File.IsZero() {
 				return create(ctx)
@@ -131,16 +133,14 @@ func (u ItemUpsert[T]) Run(ctx context.Context) op.Result[T] {
 			// that, after its own checks.
 			found := u.Get(ctxhelpers.ResolutionContext(ctx), u.Ref)
 			if !core.IsNotFound(found.Err) {
-				if found.Err != nil {
-					found.Err = fmt.Errorf("upsert %q: %w", u.Ref, found.Err)
-				} else {
+				if found.Err == nil {
 					found.Status = op.StatusOK
 				}
 				return found
 			}
 			_, binaryID, err := UploadAndSetURL(ctx, u.Binaries, document, u.File)
 			if err != nil {
-				return httpcore.FailedBefore[T](fmt.Errorf("upsert %q: %w", u.Ref, err))
+				return httpcore.FailedBefore[T](err)
 			}
 			if u.URL != "" {
 				document["url"] = u.URL
