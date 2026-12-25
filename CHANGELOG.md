@@ -4,6 +4,10 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Create or update a managed object
+
+* **New:** `ManagedObjects.Upsert` and `Devices.Upsert` update the object which a reference names, or create it. An external id is bound in the same request as the create. An object which already has the wanted values is not updated (`op.StatusSkipped`). `KeepExisting` only creates a missing object, and `CreateFragments` are not sent with an update. An id or a query only updates, as a created object would not match it.
+
 ### References by external id, id and query
 
 * **New:** agents, device groups, smart groups, device profiles, software, firmware and configuration items take an `ext:<type>:<external id>` reference (`Get`, `Update`, `Delete`, `ResolveID`). The object is read to check its kind, which is one more request. Their `GetOrCreate` and `Upsert` refuse `ext:`, because the created object would not get the external id. `Agents.GetOrCreate` works as before.
