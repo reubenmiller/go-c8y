@@ -34,7 +34,12 @@ const (
 	FragmentIsDynamicGroup = "c8y_IsDynamicGroup"
 	// TypeDynamicGroup is the type of a smart group.
 	TypeDynamicGroup = "c8y_DynamicGroup"
+
+	fragmentQuery = "c8y_DeviceQueryString"
 )
+
+// kind is a managed object which is a smart group.
+var kind = refkind.HasType("smart group", TypeDynamicGroup)
 
 // GetOptions are the options to get a smart group (see managedobjects.GetOptions).
 type GetOptions = managedobjects.GetOptions
@@ -44,6 +49,9 @@ type CreateOptions = managedobjects.CreateOptions
 
 // UpdateOptions are the options to update a smart group (see managedobjects.UpdateOptions).
 type UpdateOptions = managedobjects.UpdateOptions
+
+// UpsertOptions are the options to create or update a smart group (see managedobjects.UpsertOptions).
+type UpsertOptions = managedobjects.UpsertOptions
 
 // DeleteOptions are the options to delete a smart group (see managedobjects.DeleteOptions).
 type DeleteOptions = managedobjects.DeleteOptions
@@ -164,6 +172,25 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	return s.smartGroups().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }
 
+// Upsert updates the smart group which ref names, and creates it when there is none.
+// It works like managedobjects.Service.Upsert (see there for the references and
+// the states of the result), with these differences: the reference only matches
+// a smart group, and a new one gets the defaults of [Service.Create], which an update
+// does not send. An external id of another kind of object is an error
+// ([core.ErrWrongKind]).
+//
+// A smart group is only created with a c8y_DeviceQueryString in the options; an
+// update does not need it.
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.smartGroups().Upsert(ctx, ref, opt, kind, func(m map[string]any) error {
+		if query, _ := m[fragmentQuery].(string); query == "" {
+			return fmt.Errorf("a new smart group needs a query (%s)", fragmentQuery)
+		}
+		s.createDefaults(m)
+		return nil
+	})
+}
+
 // createDefaults adds the keys of a smart group which a created document does not set.
 func (s *Service) createDefaults(m map[string]any) {
 	lookup.SetDefault(m, "type", TypeDynamicGroup)
@@ -186,7 +213,7 @@ func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
 		NameLookup: s.svc.NameLookup,
 		MO:         s.managedObjects,
-		Is:         refkind.HasType("smart group", TypeDynamicGroup).Is,
+		Is:         kind.Is,
 		Resource:   "smart group",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().

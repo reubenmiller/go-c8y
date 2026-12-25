@@ -54,6 +54,9 @@ const (
 	TypeDeviceSubGroup = "c8y_DeviceSubgroup"
 )
 
+// kind is a managed object which is a device group.
+var kind = refkind.HasFragment("device group", FragmentIsDeviceGroup)
+
 // GetOptions are the options to get a device group (see managedobjects.GetOptions).
 type GetOptions = managedobjects.GetOptions
 
@@ -62,6 +65,9 @@ type CreateOptions = managedobjects.CreateOptions
 
 // UpdateOptions are the options to update a device group (see managedobjects.UpdateOptions).
 type UpdateOptions = managedobjects.UpdateOptions
+
+// UpsertOptions are the options to create or update a device group (see managedobjects.UpsertOptions).
+type UpsertOptions = managedobjects.UpsertOptions
 
 // DeleteOptions are the options to delete a device group (see managedobjects.DeleteOptions).
 type DeleteOptions = managedobjects.DeleteOptions
@@ -186,6 +192,19 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	return s.groups().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }
 
+// Upsert updates the device group which ref names, and creates it when there is none.
+// It works like managedobjects.Service.Upsert (see there for the references and
+// the states of the result), with these differences: the reference only matches
+// a device group, and a new one gets the defaults of [Service.Create], which an update
+// does not send. An external id of another kind of object is an error
+// ([core.ErrWrongKind]).
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.ManagedObject] {
+	return s.groups().Upsert(ctx, ref, opt, kind, func(m map[string]any) error {
+		s.createDefaults(m)
+		return nil
+	})
+}
+
 // createDefaults adds the keys of a device group which a created document does not set.
 func (s *Service) createDefaults(m map[string]any) {
 	lookup.SetDefault(m, FragmentIsDeviceGroup, map[string]any{})
@@ -208,7 +227,7 @@ func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
 		NameLookup: s.svc.NameLookup,
 		MO:         s.managedObjects,
-		Is:         refkind.HasFragment("device group", FragmentIsDeviceGroup).Is,
+		Is:         kind.Is,
 		Resource:   "device group",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().

@@ -6,7 +6,7 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 
 ### Create or update a managed object
 
-* **New:** `ManagedObjects.Upsert` and `Devices.Upsert` update the object which a reference names, or create it. An external id is bound in the same request as the create. An object which already has the wanted values is not updated (`op.StatusSkipped`). `KeepExisting` only creates a missing object, and `CreateFragments` are not sent with an update. An id or a query only updates, as a created object would not match it.
+* **New:** `ManagedObjects.Upsert` and the `Upsert` of `Devices`, `Agents`, `DeviceGroups` and `SmartGroups` update the object which a reference names, or create it. An external id is bound in the same request as the create. An object which already has the wanted values is not updated (`op.StatusSkipped`). `KeepExisting` only creates a missing object, and `CreateFragments` are not sent with an update. An id or a query only updates, as a created object would not match it.
 
 ### References by external id, id and query
 

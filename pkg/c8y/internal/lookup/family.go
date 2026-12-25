@@ -2,6 +2,7 @@ package lookup
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -109,6 +111,63 @@ func (f Family) GetOrCreate(ctx context.Context, ref string, opt managedobjects.
 		created.Meta = withFound(created.Meta, false)
 		return created
 	}), "operation", "getOrCreate"))
+}
+
+// Upsert updates the resource which ref names, or creates it with the defaults of
+// Create. It follows the rules of managedobjects.Service.Upsert. The defaults can
+// refuse a document which is not enough to create the resource.
+func (f Family) Upsert(ctx context.Context, ref string, opt managedobjects.UpsertOptions, kind refkind.Kind, defaults func(map[string]any) error) op.Result[jsonmodels.ManagedObject] {
+	fail := func(err error) op.Result[jsonmodels.ManagedObject] {
+		return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("upsert %q: %w", ref, err), false)
+	}
+	body, err := opt.Document()
+	if err != nil {
+		return fail(err)
+	}
+	if body == nil {
+		body = map[string]any{}
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return fail(err)
+	}
+	return upsert.Request{
+		Ref:          ref,
+		Body:         body,
+		Raw:          raw,
+		KeepExisting: opt.KeepExisting,
+		Kind:         kind,
+		Get: func(ctx context.Context, ref string) op.Result[jsonmodels.ManagedObject] {
+			return f.Get(ctx, ref, managedobjects.GetOptions{})
+		},
+		CreateBody: func(name string) (any, error) {
+			document, err := upsert.DecodeObject(raw)
+			if err != nil {
+				return nil, err
+			}
+			if name != "" {
+				document["name"] = name
+			}
+			// the fragments of the caller go before the defaults
+			merged, err := managedobjects.CreateOptions{Body: document, Fragments: opt.CreateFragments}.Document()
+			if err != nil {
+				return nil, err
+			}
+			if m, ok := merged.(map[string]any); ok {
+				return m, defaults(m)
+			}
+			return merged, nil
+		},
+		Create: func(ctx context.Context, body any) op.Result[jsonmodels.ManagedObject] {
+			return f.MO.Create(ctx, managedobjects.CreateOptions{Body: body})
+		},
+		GetOrCreateExternal: func(ctx context.Context, typ, externalID string, body any) op.Result[jsonmodels.ManagedObject] {
+			return f.MO.GetOrCreate(ctx, managedobjects.ByExternalID(typ, externalID), managedobjects.CreateOptions{Body: body})
+		},
+		Update: func(ctx context.Context, id string, body any) op.Result[jsonmodels.ManagedObject] {
+			return f.MO.Update(ctx, id, managedobjects.UpdateOptions{Body: body})
+		},
+	}.Run(ctx)
 }
 
 // NoExternalCreate returns an error for an "ext:" reference of a get-or-create

@@ -14,13 +14,14 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
 // defaultExternalIDType is the external ID type of an "ext:" reference which
 // does not name one.
-const defaultExternalIDType = "c8y_Serial"
+const defaultExternalIDType = upsert.DefaultExternalIDType
 
 // GetOrCreate returns the managed object which ref names and creates one from
 // opt when there is none.
