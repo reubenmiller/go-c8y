@@ -3,8 +3,10 @@ package lookup
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
@@ -162,7 +164,12 @@ func (f Family) Upsert(ctx context.Context, ref string, opt managedobjects.Upser
 			return f.MO.Create(ctx, managedobjects.CreateOptions{Body: body})
 		},
 		GetOrCreateExternal: func(ctx context.Context, typ, externalID string, body any) op.Result[jsonmodels.ManagedObject] {
-			return f.MO.GetOrCreate(ctx, managedobjects.ByExternalID(typ, externalID), managedobjects.CreateOptions{Body: body})
+			found := f.MO.GetOrCreate(ctx, managedobjects.ByExternalID(typ, externalID), managedobjects.CreateOptions{Body: body})
+			// the error names the upsert, not the operation it uses
+			if cause := errors.Unwrap(found.Err); cause != nil && strings.HasPrefix(found.Err.Error(), "getOrCreate ") {
+				found.Err = cause
+			}
+			return found
 		},
 		Update: func(ctx context.Context, id string, body any) op.Result[jsonmodels.ManagedObject] {
 			return f.MO.Update(ctx, id, managedobjects.UpdateOptions{Body: body})

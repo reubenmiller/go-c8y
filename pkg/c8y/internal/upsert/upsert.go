@@ -136,7 +136,11 @@ func (r Request) external(ctx context.Context, value string, wanted map[string]a
 		return r.fail(err)
 	}
 	found := r.GetOrCreateExternal(ctx, typ, externalID, body)
-	if found.Err != nil || found.DryRun || found.Status == op.StatusCreated {
+	if found.Err != nil {
+		found.Err = r.wrap(found.Err)
+		return found
+	}
+	if found.DryRun || found.Status == op.StatusCreated {
 		return found
 	}
 	if r.Kind.Is != nil && !contexthelpers.IsMockResponses(ctx) && !r.Kind.Is(found.Data) {
