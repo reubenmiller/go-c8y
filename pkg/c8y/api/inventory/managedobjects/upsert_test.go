@@ -110,7 +110,7 @@ func TestUpsert(t *testing.T) {
 		{name: "empty external id", ref: "ext:c8y_Serial: ", wantErr: "empty", is: core.ErrEmptyID},
 		{name: "external id without a type", ref: "ext:abc", wantErr: "expected ext:type:externalId"},
 		{name: "external id of a group", ref: ByDeviceExternalID("c8y_Serial", "known"), object: group,
-			opt: UpsertOptions{Type: "x"}, wantErr: "is not a device", is: core.ErrWrongKind},
+			opt: UpsertOptions{Type: "x"}, wantErr: `upsert "ext:c8y_Serial:known"`, is: core.ErrWrongKind},
 		{name: "the body is a list", ref: ByName("dev01"), opt: UpsertOptions{Body: json.RawMessage(`[]`)}, wantErr: "JSON object"},
 	}
 	for _, tt := range tests {

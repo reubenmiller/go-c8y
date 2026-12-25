@@ -89,7 +89,7 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.
 
 func (s *Service) upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.ManagedObject] {
 	fail := func(err error) op.Result[jsonmodels.ManagedObject] {
-		return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("upsert %q: %w", ref, err), false)
+		return op.Failed[jsonmodels.ManagedObject](upsertError(ref, err), false)
 	}
 	if strings.TrimSpace(ref) == "" {
 		return fail(core.EmptyReference("managed object reference"))
@@ -136,7 +136,7 @@ func (s *Service) upsert(ctx context.Context, ref string, opt UpsertOptions) op.
 		return s.updateExisting(ctx, existing, body, wanted, opt.KeepExisting)
 	}
 	if !canCreate || !core.IsNotFound(existing.Err) {
-		existing.Err = fmt.Errorf("upsert %q: %w", ref, existing.Err)
+		existing.Err = upsertError(ref, existing.Err)
 		return existing
 	}
 	createBody, err := create()
@@ -153,7 +153,7 @@ func (s *Service) upsert(ctx context.Context, ref string, opt UpsertOptions) op.
 // when another client was first.
 func (s *Service) upsertByExternalID(ctx context.Context, ref, value string, device bool, body any, wanted map[string]any, create func() (any, error), keep bool) op.Result[jsonmodels.ManagedObject] {
 	fail := func(err error) op.Result[jsonmodels.ManagedObject] {
-		return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("upsert %q: %w", ref, err), false)
+		return op.Failed[jsonmodels.ManagedObject](upsertError(ref, err), false)
 	}
 	typ, externalID, ok := strings.Cut(value, ":")
 	if !ok {
@@ -177,6 +177,18 @@ func (s *Service) upsertByExternalID(ctx context.Context, ref, value string, dev
 		return fail(&core.WrongKindError{Resource: deviceKind.Name, Reference: ByExternalID(typ, externalID), ID: result.Data.ID()})
 	}
 	return s.updateExisting(ctx, result, body, wanted, keep)
+}
+
+// upsertError names the reference as the caller gives it: "name:x" for a
+// "devicename:x", which Devices.Upsert makes of it.
+func upsertError(ref string, err error) error {
+	for _, scheme := range []string{SchemeDeviceName, SchemeDeviceExternalID, SchemeDeviceQuery} {
+		if strings.HasPrefix(ref, scheme+":") {
+			ref = strings.TrimPrefix(ref, "device")
+			break
+		}
+	}
+	return fmt.Errorf("upsert %q: %w", ref, err)
 }
 
 // updateExisting updates the found object, unless that would change nothing.
