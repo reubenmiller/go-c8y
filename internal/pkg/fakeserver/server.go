@@ -94,6 +94,9 @@ type FakeServer struct {
 	// binaryMu guards BinaryData for the application binary handlers
 	binaryMu sync.Mutex
 
+	// bindMu makes the check and the binding of an external ID one step
+	bindMu sync.Mutex
+
 	// Group membership: groupID → list of userIDs
 	GroupMembers map[string][]string
 	// memberships holds the role assignments of users and groups, and guards

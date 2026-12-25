@@ -75,6 +75,11 @@ func writeBulkError(w http.ResponseWriter, status int, errorType, message string
 // It returns false (and writes a 409) when an external ID is already bound.
 func (fs *FakeServer) createManagedObject(w http.ResponseWriter, item json.RawMessage) (json.RawMessage, bool) {
 	body, ids := splitExternalIDs(item)
+	if len(ids) > 0 {
+		// of two requests at the same time, one gets the external ID
+		fs.bindMu.Lock()
+		defer fs.bindMu.Unlock()
+	}
 	for _, id := range ids {
 		if fs.externalIDBound(id) {
 			writeError(w, http.StatusConflict, "identity/Duplicate",

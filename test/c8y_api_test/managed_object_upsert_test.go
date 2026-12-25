@@ -3,6 +3,7 @@ package api_test
 import (
 	"context"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/internal/pkg/testingutils"
@@ -11,6 +12,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/identity"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -69,6 +71,42 @@ func Test_ManagedObjectUpsert_ByExternalID(t *testing.T) {
 	assert.True(t, got.Data.Get("c8y_IsDevice").Exists())
 }
 
+// Test_ManagedObjectUpsert_AtTheSameTime starts several get-or-create calls for
+// one external id at once: one creates the device, and all return it.
+func Test_ManagedObjectUpsert_AtTheSameTime(t *testing.T) {
+	client := testcore.CreateTestClient(t)
+	externalID := "ci-upsert-" + testingutils.RandomString(16)
+	const callers = 8
+	results := make([]op.Result[jsonmodels.ManagedObject], callers)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range results {
+		wg.Go(func() {
+			<-start
+			results[i] = client.Devices.Upsert(t.Context(), managedobjects.ByExternalID("c8y_Serial", externalID), devices.UpsertOptions{Name: externalID, KeepExisting: true})
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	created := 0
+	ids := map[string]bool{}
+	for _, res := range results {
+		if !assert.NoError(t, res.Err) {
+			continue
+		}
+		if res.Status == op.StatusCreated {
+			created++
+		}
+		if id := res.Data.ID(); !ids[id] {
+			ids[id] = true
+			t.Cleanup(func() { client.ManagedObjects.Delete(context.Background(), id, managedobjects.DeleteOptions{}) })
+		}
+	}
+	assert.Equal(t, 1, created)
+	assert.Len(t, ids, 1, "each caller gets the same device")
+}
+
 // Test_ManagedObjectUpsert_ByName finds the object by its name.
 func Test_ManagedObjectUpsert_ByName(t *testing.T) {
 	client := testcore.CreateTestClient(t)
@@ -93,7 +131,7 @@ func Test_ManagedObjectUpsert_ByName(t *testing.T) {
 	require.NoError(t, byID.Err)
 	assert.Equal(t, op.StatusSkipped, byID.Status)
 
-	// it is no device
+	// a missing device is created with KeepExisting too
 	device := client.Devices.Upsert(t.Context(), managedobjects.ByName(name+"-other"), devices.UpsertOptions{KeepExisting: true})
 	require.NoError(t, device.Err)
 	t.Cleanup(func() {
