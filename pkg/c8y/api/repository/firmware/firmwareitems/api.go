@@ -92,42 +92,6 @@ type CreateOptions struct {
 	Annotations []model.Fragment
 }
 
-// desiredBody returns the managed-fields body used for change detection:
-// everything Create writes except c8y_Global (a marker the platform manages)
-// and the binary file (which cannot be compared by value).
-func (opt CreateOptions) desiredBody() map[string]any {
-	body := make(map[string]any)
-	for _, fr := range opt.Fragments {
-		if fr != nil {
-			body[fr.FragmentKey()] = fr
-		}
-	}
-	body["type"] = FragmentFirmware
-	body["name"] = opt.Name
-	if opt.Description != "" {
-		body["description"] = opt.Description
-	}
-	if opt.URL != "" {
-		body["url"] = opt.URL
-	}
-	if opt.DeviceType != "" {
-		body["c8y_Filter"] = map[string]any{
-			"type": opt.DeviceType,
-		}
-	}
-	return body
-}
-
-// annotate merges the annotation fragments into a body
-func (opt CreateOptions) annotate(body map[string]any) map[string]any {
-	for _, fr := range opt.Annotations {
-		if fr != nil {
-			body[fr.FragmentKey()] = fr
-		}
-	}
-	return body
-}
-
 // values are the typed fields which are not empty, by key: they are set over
 // the Body.
 func (opt CreateOptions) values() map[string]any {
@@ -140,6 +104,20 @@ func (opt CreateOptions) values() map[string]any {
 		values["c8y_Filter"] = map[string]any{"type": opt.DeviceType}
 	}
 	return values
+}
+
+// UpsertOptions are the options of [Service.Upsert]. The fields of CreateOptions
+// are the wanted state.
+type UpsertOptions struct {
+	CreateOptions
+
+	// CreateFragments are only sent when the firmware item is created, so an update
+	// does not reset them.
+	CreateFragments []model.Fragment
+
+	// KeepExisting returns a firmware item which exists as it is, and only creates a
+	// missing one.
+	KeepExisting bool
 }
 
 // Create a firmware item. With a Body, the item is created from the Body (see
@@ -531,37 +509,64 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	})
 }
 
-// Upsert updates the firmware item which ref names with opt and creates it when
-// there is none (see GetOrCreate for the ref). An update which would not change
-// the item is skipped; the annotations never trigger an update by themselves.
-func (s *Service) Upsert(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Firmware] {
-	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.Firmware] {
-		return s.Create(ctx, opt)
-	})
-}
-
-// updater updates an existing firmware item to the desired state of opt.
-func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jsonmodels.Firmware]) op.Result[jsonmodels.Firmware] {
-	return func(ctx context.Context, existing op.Result[jsonmodels.Firmware]) op.Result[jsonmodels.Firmware] {
-		updateBody := opt.desiredBody()
-
-		// Skip the update when the desired state already matches and no
-		// binary needs replacing; annotations are excluded from the
-		// comparison so they never force an update
-		if opt.File.IsZero() && op.DesiredStateMatches(updateBody, existing.Data.Bytes()) {
-			result := op.Skipped(existing.Data, "no changes detected")
-			result.HTTPStatus = existing.HTTPStatus
-			return result
-		}
-
-		// Handle binary upload and child addition linking
-		link, err := repoitem.ReplaceFile(ctx, s.managedObjects, s.binaries, existing.Data.ID(), updateBody, opt.URL, opt.File)
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.Firmware](err)
-		}
-
-		return repoitem.WithLink(s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: opt.annotate(updateBody)}), link)
-	}
+// Upsert updates the firmware item which ref names, and creates it when there is
+// none. Calling it again with the same options changes nothing. It follows the
+// rules of managedobjects.Service.Upsert.
+//
+// The result has one of these states, and Meta["found"] is a bool (false when it
+// was created):
+//   - [op.StatusCreated]: there was none, and it was created.
+//   - [op.StatusUpdated]: it was found and updated. Only the wanted fields are
+//     sent, and a fragment replaces the whole fragment.
+//   - [op.StatusSkipped]: it was found and an update would change nothing, so
+//     none was sent. This is also the state of a found firmware item with KeepExisting.
+//     The annotations are never a reason for an update.
+//
+// The ref says how to find the firmware item:
+//   - "ext:<type>:<external id>" is the safest key. The firmware item is created
+//     together with its external id.
+//   - "name:<name>" (see ByName) finds the firmware item by its name. A missing one is
+//     created with it. Names are not unique: two callers at the same time can
+//     both create one.
+//   - an id or a query only updates. When nothing matches, the call fails with
+//     the not found error.
+//
+// A name or a type in the options which differs from the one of the ref is an
+// error, and so are "*" in a name and more than one match. A new firmware item gets the
+// type of its kind, and needs a name.
+//
+// With a File an existing item is always updated, as the file is uploaded again,
+// unless KeepExisting is set. A URL in the options wins over the file.
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.Firmware] {
+	// the typed fields without the annotations, which are no reason for an update
+	wanted := opt.CreateOptions
+	wanted.Annotations = nil
+	return repoitem.ItemUpsert[jsonmodels.Firmware]{
+		Ref:             ref,
+		Body:            opt.Body,
+		Values:          wanted.values(),
+		Annotations:     opt.Annotations,
+		CreateFragments: opt.CreateFragments,
+		KeepExisting:    opt.KeepExisting,
+		Kind:            refkind.HasType("firmware item", FragmentFirmware),
+		Type:            FragmentFirmware,
+		Global:          opt.Body == nil,
+		File:            opt.File,
+		URL:             opt.URL,
+		Get: func(ctx context.Context, ref string) op.Result[jsonmodels.Firmware] {
+			return s.Get(ctx, ref, GetOptions{})
+		},
+		Create: func(ctx context.Context, body map[string]any) op.Result[jsonmodels.Firmware] {
+			return s.Create(ctx, CreateOptions{Body: body, File: opt.File, URL: opt.URL})
+		},
+		Update: func(ctx context.Context, id string, body any) op.Result[jsonmodels.Firmware] {
+			return s.Update(ctx, id, UpdateOptions{Body: body})
+		},
+		NewT:     jsonmodels.NewFirmware,
+		MO:       s.managedObjects,
+		Binaries: s.binaries,
+		Log:      s.svc.Log(),
+	}.Run(ctx)
 }
 
 // Builder methods

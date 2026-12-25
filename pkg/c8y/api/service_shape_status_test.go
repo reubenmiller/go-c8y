@@ -100,6 +100,10 @@ func needsUpload(options reflect.Type) bool {
 	}
 	for i := 0; i < options.NumField(); i++ {
 		f := options.Field(i).Type
+		// UpsertOptions embed the CreateOptions which hold the file
+		if options.Field(i).Anonymous && f.Kind() == reflect.Struct && needsUpload(f) {
+			return true
+		}
 		if f.Kind() == reflect.Interface && f.Implements(readerType) {
 			return true
 		}
@@ -122,6 +126,8 @@ func setUploadSource(v reflect.Value) {
 		f := v.Field(i)
 		switch {
 		case !f.CanSet():
+		case v.Type().Field(i).Anonymous && f.Kind() == reflect.Struct && needsUpload(f.Type()):
+			setUploadSource(f)
 		case f.Kind() == reflect.Interface && f.Type().Implements(readerType):
 			f.Set(reflect.ValueOf(strings.NewReader("x")))
 		case f.Kind() == reflect.Struct && f.Type().ConvertibleTo(uploadOptionsType):

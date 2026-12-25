@@ -137,12 +137,13 @@ func EnsureSoftwarePackages(
 			}
 		}
 
-		// Use Upsert to ensure metadata stays up-to-date
-		result := client.Repository.Software.Items.Upsert(
-			ctx,
-			softwareitems.ByQuery(query),
-			softwareitems.CreateOptions{Body: body},
-		)
+		// An upsert by query only updates, so create a missing item first.
+		// Upsert then keeps the metadata up to date.
+		opt := softwareitems.CreateOptions{Body: body}
+		result := client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByQuery(query), opt)
+		if result.Err == nil && result.Meta["found"] == true {
+			result = client.Repository.Software.Items.Upsert(ctx, result.Data.ID(), softwareitems.UpsertOptions{CreateOptions: opt})
+		}
 
 		if result.Err != nil {
 			slog.Error("Failed to create/find software",

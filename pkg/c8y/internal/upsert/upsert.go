@@ -21,13 +21,25 @@ import (
 // DefaultExternalIDType is the type of an external id without one.
 const DefaultExternalIDType = "c8y_Serial"
 
-type result = op.Result[jsonmodels.ManagedObject]
+// Object is the data of a result, e.g. a jsonmodels.ManagedObject.
+type Object interface {
+	ID() string
+	Bytes() []byte
+}
 
 // Request is an upsert of one managed object.
-type Request struct {
-	// Ref names the object. Its scheme is "ext", "name" or any other, which only
-	// updates.
+type Request[T Object] struct {
+	// Ref names the object. Its scheme is "ext", "name", "nameType" (with a
+	// TypeKey) or any other, which only updates.
 	Ref string
+
+	// TypeKey is the property which holds the type of a "nameType:" reference. A
+	// Request without one only updates for such a reference.
+	TypeKey string
+
+	// Always sends the update of an existing object also when the body would
+	// change nothing, e.g. because a file is uploaded with it.
+	Always bool
 
 	// Body is the wanted state, and Raw is the same as JSON.
 	Body any
@@ -41,7 +53,7 @@ type Request struct {
 	Kind refkind.Kind
 
 	// Get reads the object of a reference.
-	Get func(ctx context.Context, ref string) result
+	Get func(ctx context.Context, ref string) op.Result[T]
 
 	// CreateBody returns the body of a new object. The name is the one of the
 	// reference when the body has none, else it is empty. An error says that the
@@ -49,24 +61,24 @@ type Request struct {
 	CreateBody func(name string) (any, error)
 
 	// Create creates an object.
-	Create func(ctx context.Context, body any) result
+	Create func(ctx context.Context, body any) op.Result[T]
 
 	// GetOrCreateExternal returns the object of an external id (the reference
 	// "ext:<type>:<external id>"), or creates it together with the external id.
-	GetOrCreateExternal func(ctx context.Context, typ, externalID string, body any) result
+	GetOrCreateExternal func(ctx context.Context, typ, externalID string, body any) op.Result[T]
 
 	// Update updates the object with the id.
-	Update func(ctx context.Context, id string, body any) result
+	Update func(ctx context.Context, id string, body any) op.Result[T]
 }
 
 // Run creates or updates the object as one deferred operation.
-func (r Request) Run(ctx context.Context) result {
-	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(result{}, func(execCtx context.Context) result {
+func (r Request[T]) Run(ctx context.Context) op.Result[T] {
+	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[T]{}, func(execCtx context.Context) op.Result[T] {
 		return r.run(namelookup.Strict(execCtx))
 	}), "operation", "upsert"))
 }
 
-func (r Request) run(ctx context.Context) result {
+func (r Request[T]) run(ctx context.Context) op.Result[T] {
 	if strings.TrimSpace(r.Ref) == "" {
 		return r.fail(core.EmptyReference("managed object reference"))
 	}
@@ -80,7 +92,22 @@ func (r Request) run(ctx context.Context) result {
 	}
 
 	name := ""
-	if scheme == "name" {
+	byName := scheme == "name"
+	if scheme == refpart.TypedName && r.TypeKey != "" {
+		var typ string
+		var ok bool
+		if value, typ, ok = refpart.SplitTypedName(value); !ok {
+			return r.fail(errors.New("invalid reference format, expected nameType:type:name"))
+		}
+		if given, ok := wanted[r.TypeKey]; ok && typ != "" && given != typ {
+			return r.fail(fmt.Errorf("the body has another %s (%v), so the object would not be found again", r.TypeKey, given))
+		}
+		if strings.Contains(typ, "*") {
+			return r.fail(fmt.Errorf(`"*" is a wildcard and cannot be part of the %s`, r.TypeKey))
+		}
+		byName = true
+	}
+	if byName {
 		if strings.TrimSpace(value) == "" {
 			return r.fail(core.EmptyReference("managed object name"))
 		}
@@ -98,7 +125,7 @@ func (r Request) run(ctx context.Context) result {
 	if existing.Err == nil {
 		return r.update(ctx, existing, wanted)
 	}
-	if scheme != "name" || !core.IsNotFound(existing.Err) {
+	if !byName || !core.IsNotFound(existing.Err) {
 		existing.Err = r.wrap(existing.Err)
 		return existing
 	}
@@ -113,7 +140,7 @@ func (r Request) run(ctx context.Context) result {
 
 // external is the upsert for "<type>:<external id>". GetOrCreateExternal also
 // returns the object when another client was first.
-func (r Request) external(ctx context.Context, value string, wanted map[string]any) result {
+func (r Request[T]) external(ctx context.Context, value string, wanted map[string]any) op.Result[T] {
 	typ, externalID, ok := strings.Cut(value, ":")
 	if !ok {
 		return r.fail(errors.New("invalid external ID format, expected ext:type:externalId"))
@@ -139,19 +166,19 @@ func (r Request) external(ctx context.Context, value string, wanted map[string]a
 	if found.Err != nil || found.DryRun || found.Status == op.StatusCreated {
 		return found
 	}
-	if r.Kind.Is != nil && !contexthelpers.IsMockResponses(ctx) && !r.Kind.Is(found.Data) {
+	if r.Kind.Is != nil && !contexthelpers.IsMockResponses(ctx) && !r.Kind.Is(jsonmodels.NewManagedObject(found.Data.Bytes())) {
 		return r.fail(&core.WrongKindError{Resource: r.Kind.Name, Reference: r.Ref, ID: found.Data.ID()})
 	}
 	return r.update(ctx, found, wanted)
 }
 
 // update updates the found object, unless that would change nothing.
-func (r Request) update(ctx context.Context, existing result, wanted map[string]any) result {
+func (r Request[T]) update(ctx context.Context, existing op.Result[T], wanted map[string]any) op.Result[T] {
 	current, err := DecodeObject(json.RawMessage(existing.Data.Bytes()))
 	if err != nil {
-		return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("upsert: %w", err), false)
+		return op.Failed[T](fmt.Errorf("upsert: %w", err), false)
 	}
-	if r.KeepExisting || !Changes(wanted, current) {
+	if r.KeepExisting || (!r.Always && !Changes(wanted, current)) {
 		reason := "no changes detected"
 		if r.KeepExisting {
 			reason = "the managed object exists"
@@ -171,11 +198,11 @@ func (r Request) update(ctx context.Context, existing result, wanted map[string]
 	return updated
 }
 
-func (r Request) fail(err error) result {
-	return op.Failed[jsonmodels.ManagedObject](r.wrap(err), false)
+func (r Request[T]) fail(err error) op.Result[T] {
+	return op.Failed[T](r.wrap(err), false)
 }
 
-func (r Request) wrap(err error) error { return fmt.Errorf("upsert %q: %w", r.Ref, err) }
+func (r Request[T]) wrap(err error) error { return fmt.Errorf("upsert %q: %w", r.Ref, err) }
 
 func withFound(meta map[string]any, found bool) map[string]any {
 	if meta == nil {

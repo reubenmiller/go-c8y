@@ -90,14 +90,14 @@ func (s *Syncer) syncFirmwareItem(ctx context.Context, spec FirmwareSpec, name s
 
 	// The c8y_TenantSync fragment is an annotation: written alongside real
 	// changes, but never a reason to update by itself
-	itemResult := s.Client.Repository.Firmware.Items.Upsert(ctx, firmwareitems.ByName(name), firmwareitems.CreateOptions{
+	itemResult := s.Client.Repository.Firmware.Items.Upsert(ctx, firmwareitems.ByName(name), firmwareitems.UpsertOptions{CreateOptions: firmwareitems.CreateOptions{
 		Name:        name,
 		Description: description,
 		DeviceType:  deviceType,
 		Annotations: []model.Fragment{
 			model.Frag(SyncToolFragment, syncMeta()),
 		},
-	})
+	}})
 	if itemResult.Err != nil {
 		s.record(SectionFirmware, name, ActionFailed, "ensure firmware item", itemResult.Err)
 		return

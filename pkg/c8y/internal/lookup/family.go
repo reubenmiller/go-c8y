@@ -131,7 +131,7 @@ func (f Family) Upsert(ctx context.Context, ref string, opt managedobjects.Upser
 	if err != nil {
 		return fail(err)
 	}
-	return upsert.Request{
+	return upsert.Request[jsonmodels.ManagedObject]{
 		Ref:          ref,
 		Body:         body,
 		Raw:          raw,

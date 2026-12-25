@@ -11,18 +11,21 @@ import (
 // permanent and has a reason "permanent: <why>". An entry which matches nothing
 // fails the test.
 var shapeExceptions = map[string]string{
-	"alarms.Service.Upsert":                   "permanent: the platform matches the alarm by source and type in the body (POST /alarm/alarms/upsert), so the SDK looks nothing up and there is no reference to pass",
-	"dtm.DefinitionService.Delete":            "permanent: AssetService declares DeleteOptions in the same package with other fields; the options of a definition are DeleteDefinitionOptions",
-	"dtm.DefinitionService.Get":               "permanent: AssetService declares GetOptions in the same package with other fields; the options of a definition are GetDefinitionOptions",
-	"dtm.DefinitionService.GetOrCreate":       "permanent: a definition is found by the identifier (and, for property definitions, the contexts) in opt.Body, which is read to do the lookup; there is no single reference string",
-	"dtm.DefinitionService.Update":            "permanent: AssetService declares UpdateOptions in the same package with other fields; the options of a definition are UpdateDefinitionOptions",
-	"dtm.DefinitionService.Upsert":            "permanent: a definition is found by the identifier (and, for property definitions, the contexts) in opt.Body, which is read to do the lookup; there is no single reference string",
-	"devices.Service.Upsert":                  "permanent: KeepExisting and CreateFragments only make sense for an upsert (the c8y_IsDevice marker must not overwrite the one of an existing device), so the options are UpsertOptions",
-	"inventory/managedobjects.Service.Upsert": "permanent: KeepExisting and CreateFragments only make sense for an upsert (a default of a created object must not overwrite the one of an existing object), so the options are UpsertOptions",
-	"agents.Service.Upsert":                   "permanent: KeepExisting and CreateFragments only make sense for an upsert (the markers of an agent must not overwrite those of an existing object), so the options are UpsertOptions",
-	"devicegroups.Service.Upsert":             "permanent: KeepExisting and CreateFragments only make sense for an upsert (the type and the marker of a device group must not overwrite those of an existing object), so the options are UpsertOptions",
-	"smartgroups.Service.Upsert":              "permanent: KeepExisting and CreateFragments only make sense for an upsert (the type and the marker of a smart group must not overwrite those of an existing object), so the options are UpsertOptions",
-	"smartresttemplates.Service.Upsert":       "permanent: the collection is found by its external id (type c8y_SmartRestTemplateCollection) which is opt.Name, a field of what Create sends; there is no separate reference",
+	"alarms.Service.Upsert":                            "permanent: the platform matches the alarm by source and type in the body (POST /alarm/alarms/upsert), so the SDK looks nothing up and there is no reference to pass",
+	"dtm.DefinitionService.Delete":                     "permanent: AssetService declares DeleteOptions in the same package with other fields; the options of a definition are DeleteDefinitionOptions",
+	"dtm.DefinitionService.Get":                        "permanent: AssetService declares GetOptions in the same package with other fields; the options of a definition are GetDefinitionOptions",
+	"dtm.DefinitionService.GetOrCreate":                "permanent: a definition is found by the identifier (and, for property definitions, the contexts) in opt.Body, which is read to do the lookup; there is no single reference string",
+	"dtm.DefinitionService.Update":                     "permanent: AssetService declares UpdateOptions in the same package with other fields; the options of a definition are UpdateDefinitionOptions",
+	"dtm.DefinitionService.Upsert":                     "permanent: a definition is found by the identifier (and, for property definitions, the contexts) in opt.Body, which is read to do the lookup; there is no single reference string",
+	"repository/configuration.Service.Upsert":          "permanent: KeepExisting and CreateFragments only make sense for an upsert (a default of a created configuration must not overwrite the one of an existing one), so the options are UpsertOptions",
+	"repository/firmware/firmwareitems.Service.Upsert": "permanent: KeepExisting and CreateFragments only make sense for an upsert (a default of a created firmware must not overwrite the one of an existing one), so the options are UpsertOptions",
+	"repository/software/softwareitems.Service.Upsert": "permanent: KeepExisting and CreateFragments only make sense for an upsert (a default of a created software item must not overwrite the one of an existing one), so the options are UpsertOptions",
+	"devices.Service.Upsert":                           "permanent: KeepExisting and CreateFragments only make sense for an upsert (the c8y_IsDevice marker must not overwrite the one of an existing device), so the options are UpsertOptions",
+	"inventory/managedobjects.Service.Upsert":          "permanent: KeepExisting and CreateFragments only make sense for an upsert (a default of a created object must not overwrite the one of an existing object), so the options are UpsertOptions",
+	"agents.Service.Upsert":                            "permanent: KeepExisting and CreateFragments only make sense for an upsert (the markers of an agent must not overwrite those of an existing object), so the options are UpsertOptions",
+	"devicegroups.Service.Upsert":                      "permanent: KeepExisting and CreateFragments only make sense for an upsert (the type and the marker of a device group must not overwrite those of an existing object), so the options are UpsertOptions",
+	"smartgroups.Service.Upsert":                       "permanent: KeepExisting and CreateFragments only make sense for an upsert (the type and the marker of a smart group must not overwrite those of an existing object), so the options are UpsertOptions",
+	"smartresttemplates.Service.Upsert":                "permanent: the collection is found by its external id (type c8y_SmartRestTemplateCollection) which is opt.Name, a field of what Create sends; there is no separate reference",
 	// The fields below hold a filter, a header or a value of the request body, not a path segment of the
 	// addressed resource (the extended check of design.md D3 looks at every request method).
 	"dataprep.RuleService.List":                                     "permanent: Name is a wildcard filter of the listed rules, applied by the SDK after the request",

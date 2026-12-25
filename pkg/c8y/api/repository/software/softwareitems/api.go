@@ -76,6 +76,20 @@ func (opt CreateOptions) document() (any, error) {
 	return model.ApplyFragments(opt.Body, opt.Annotations)
 }
 
+// UpsertOptions are the options of [Service.Upsert]. The fields of CreateOptions
+// are the wanted state.
+type UpsertOptions struct {
+	CreateOptions
+
+	// CreateFragments are only sent when the software item is created, so an update
+	// does not reset them.
+	CreateFragments []model.Fragment
+
+	// KeepExisting returns a software item which exists as it is, and only creates a
+	// missing one.
+	KeepExisting bool
+}
+
 // Create a software item. With only opt.Body set, the request body is Body
 // unchanged.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Software] {
@@ -498,33 +512,55 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	})
 }
 
-// Upsert updates the software item which ref names with opt.Body and creates it
-// when there is none (see GetOrCreate for the ref). An update which would not
-// change the item is skipped; the annotations never trigger an update by
-// themselves.
-func (s *Service) Upsert(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.Software] {
-	return repoitem.Upsert(ctx, "upsert", s.find(ref), s.updater(opt), func(ctx context.Context) op.Result[jsonmodels.Software] {
-		return s.Create(ctx, opt)
-	})
-}
-
-// updater updates an existing software item to the desired state of opt.
-func (s *Service) updater(opt CreateOptions) func(context.Context, op.Result[jsonmodels.Software]) op.Result[jsonmodels.Software] {
-	return func(ctx context.Context, existing op.Result[jsonmodels.Software]) op.Result[jsonmodels.Software] {
-		// Skip the update when the desired state already matches; annotations
-		// are excluded from the comparison so they never force an update
-		if op.DesiredStateMatches(opt.Body, existing.Data.Bytes()) {
-			result := op.Skipped(existing.Data, "no changes detected")
-			result.HTTPStatus = existing.HTTPStatus
-			return result
-		}
-
-		body, err := opt.document()
-		if err != nil {
-			return op.Failed[jsonmodels.Software](err, false)
-		}
-		return s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: body})
-	}
+// Upsert updates the software item which ref names, and creates it when there is
+// none. Calling it again with the same options changes nothing. It follows the
+// rules of managedobjects.Service.Upsert.
+//
+// The result has one of these states, and Meta["found"] is a bool (false when it
+// was created):
+//   - [op.StatusCreated]: there was none, and it was created.
+//   - [op.StatusUpdated]: it was found and updated. Only the wanted fields are
+//     sent, and a fragment replaces the whole fragment.
+//   - [op.StatusSkipped]: it was found and an update would change nothing, so
+//     none was sent. This is also the state of a found software item with KeepExisting.
+//     The annotations are never a reason for an update.
+//
+// The ref says how to find the software item:
+//   - "ext:<type>:<external id>" is the safest key. The software item is created
+//     together with its external id.
+//   - a name (see ByName) finds the software item by its name, also by its softwareType
+//     when it is given. A missing one is created with them. Names are not unique:
+//     two callers at the same time can both create one.
+//   - an id or a query only updates. When nothing matches, the call fails with
+//     the not found error.
+//
+// A name or a type in the options which differs from the one of the ref is an
+// error, and so are "*" in a name and more than one match. A new software item gets the
+// type of its kind, and needs a name.
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.Software] {
+	return repoitem.ItemUpsert[jsonmodels.Software]{
+		Ref:             ref,
+		Body:            opt.Body,
+		Annotations:     opt.Annotations,
+		CreateFragments: opt.CreateFragments,
+		KeepExisting:    opt.KeepExisting,
+		Kind:            refkind.HasType("software item", FragmentSoftware),
+		Type:            FragmentSoftware,
+		TypeKey:         "softwareType",
+		Get: func(ctx context.Context, ref string) op.Result[jsonmodels.Software] {
+			return s.Get(ctx, ref, GetOptions{})
+		},
+		Create: func(ctx context.Context, body map[string]any) op.Result[jsonmodels.Software] {
+			return s.Create(ctx, CreateOptions{Body: body})
+		},
+		Update: func(ctx context.Context, id string, body any) op.Result[jsonmodels.Software] {
+			return s.Update(ctx, id, UpdateOptions{Body: body})
+		},
+		NewT:     jsonmodels.NewSoftware,
+		MO:       s.managedObjects,
+		Binaries: nil,
+		Log:      s.svc.Log(),
+	}.Run(ctx)
 }
 
 // Builder methods for backwards compatibility and flexibility
