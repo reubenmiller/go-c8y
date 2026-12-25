@@ -84,7 +84,7 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.
 	if err != nil {
 		return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("upsert %q: %w", ref, err), false)
 	}
-	request := upsert.Request{
+	request := upsert.Request[jsonmodels.ManagedObject]{
 		Ref:          ref,
 		Body:         body,
 		Raw:          raw,

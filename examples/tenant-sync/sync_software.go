@@ -185,11 +185,15 @@ func (s *Syncer) ensureSoftwareItem(ctx context.Context, name, arch, softwareTyp
 		body["c8y_Filter"] = map[string]string{"type": arch}
 	}
 
-	result := s.Client.Repository.Software.Items.Upsert(ctx, softwareitems.ByQuery(query),
-		softwareitems.CreateOptions{
-			Body:        body,
-			Annotations: []model.Fragment{model.Frag(SyncToolFragment, syncMeta())},
-		})
+	// an upsert by query only updates, so create a missing item first
+	opt := softwareitems.CreateOptions{
+		Body:        body,
+		Annotations: []model.Fragment{model.Frag(SyncToolFragment, syncMeta())},
+	}
+	result := s.Client.Repository.Software.Items.GetOrCreate(ctx, softwareitems.ByQuery(query), opt)
+	if result.Err == nil && result.Meta["found"] == true {
+		result = s.Client.Repository.Software.Items.Upsert(ctx, result.Data.ID(), softwareitems.UpsertOptions{CreateOptions: opt})
+	}
 	if result.Err != nil {
 		return "", ActionFailed, result.Err
 	}

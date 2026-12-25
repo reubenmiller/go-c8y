@@ -148,7 +148,7 @@ func TestUpsertLinksUploadedBinaryAsChildAddition(t *testing.T) {
 	})
 	defer closeFn()
 
-	res := svc.Upsert(context.Background(), "10", CreateOptions{Name: "linux", File: UploadFileOptions{FilePath: file}})
+	res := svc.Upsert(context.Background(), "10", UpsertOptions{CreateOptions: CreateOptions{Name: "linux", File: UploadFileOptions{FilePath: file}}})
 	if res.Err != nil {
 		t.Fatalf("Upsert: %v", res.Err)
 	}

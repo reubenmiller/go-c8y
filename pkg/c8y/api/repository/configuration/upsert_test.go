@@ -50,7 +50,7 @@ func TestUpsertLinksUploadedBinaryAsChildAddition(t *testing.T) {
 	defer ts.Close()
 	svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
 
-	res := svc.Upsert(context.Background(), "10", CreateOptions{Name: "agent", File: UploadFileOptions{FilePath: file}})
+	res := svc.Upsert(context.Background(), "10", UpsertOptions{CreateOptions: CreateOptions{Name: "agent", File: UploadFileOptions{FilePath: file}}})
 	require.NoError(t, res.Err)
 	assert.Contains(t, calls, "POST /inventory/managedObjects/10/childAdditions")
 	assert.True(t, strings.Contains(additionBody, `"id":"77"`), "childAdditions body %q references the binary id", additionBody)

@@ -285,11 +285,11 @@ The repository upserts (software, firmware, configuration and their versions)
 separate the body into two classes of data:
 
 - **Desired state** (the body / `Fragments`): compared against the existing
-  object with `op.DesiredStateMatches` (a JSON-normalised *subset* match —
-  platform-managed fields such as `lastUpdated` or `additionParents` are
-  ignored). When everything already matches, the update is skipped and
+  object. When an update would change nothing, it is skipped and
   `StatusSkipped` is returned, so re-applying the same desired state performs
-  no writes.
+  no writes. The items (software, firmware, configuration) compare each
+  fragment as a whole, as `ManagedObjects.Upsert` does; the versions and patches
+  use `op.DesiredStateMatches` (a *subset* match).
 - **Annotations** (`CreateOptions.Annotations`):
   bookkeeping fragments (sync timestamps, provenance metadata) written
   together with the body on create and on every *real* update, but excluded
@@ -300,7 +300,7 @@ separate the body into two classes of data:
 // idempotency: it is only written when name/description/etc. actually change.
 result := client.Repository.Software.Items.Upsert(ctx,
     softwareitems.ByName("tedge", "apt"),
-    softwareitems.CreateOptions{
+    softwareitems.UpsertOptions{CreateOptions: softwareitems.CreateOptions{
         Body: map[string]any{
             "name":         "tedge",
             "type":         "c8y_Software",
@@ -313,7 +313,7 @@ result := client.Repository.Software.Items.Upsert(ctx,
                 "syncedAt": time.Now().Format(time.RFC3339),
             }),
         },
-    },
+    }},
 )
 // result.Status: Created | Updated | Skipped (no changes detected)
 ```

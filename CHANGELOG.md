@@ -7,10 +7,14 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 ### Create or update a managed object
 
 * **New:** `ManagedObjects.Upsert` and the `Upsert` of `Devices`, `Agents`, `DeviceGroups` and `SmartGroups` update the object which a reference names, or create it. An external id is bound in the same request as the create. An object which already has the wanted values is not updated (`op.StatusSkipped`). `KeepExisting` only creates a missing object, and `CreateFragments` are not sent with an update. An id or a query only updates, as a created object would not match it.
+* **New:** the `Upsert` of software items, firmware items and configurations follows the same rules, and takes an `ext:<type>:<external id>`. A new item gets the type of its kind, and needs a name. With a `File` an existing item is always updated, and nothing is uploaded with `KeepExisting` or when the upsert fails.
+* **Breaking:** these three `Upsert` methods take `UpsertOptions`: write `softwareitems.UpsertOptions{CreateOptions: opt}` for `opt` (also `firmwareitems` and `configuration`).
+* **Breaking (behavior):** their `Upsert` with an id or a `query:` which matches nothing is a not found error. Before, a query which matched nothing created an item, and each run could create one more. Use `GetOrCreate` first, or a name.
+* **Breaking (behavior):** their `Upsert` compares a fragment as a whole, as an update replaces it: an item whose fragment has more keys than the given one is updated (before: skipped). A configuration upsert no longer sends `type`, or an empty `name` or `configurationType`, with an update.
 
 ### References by external id, id and query
 
-* **New:** agents, device groups, smart groups, device profiles, software, firmware and configuration items take an `ext:<type>:<external id>` reference (`Get`, `Update`, `Delete`, `ResolveID`). The object is read to check its kind, which is one more request. Their `GetOrCreate` and `Upsert` refuse `ext:`, because the created object would not get the external id. `Agents.GetOrCreate` works as before.
+* **New:** agents, device groups, smart groups, device profiles, software, firmware and configuration items take an `ext:<type>:<external id>` reference (`Get`, `Update`, `Delete`, `ResolveID`). The object is read to check its kind, which is one more request. Their `GetOrCreate` (and, for device profiles and versions, `Upsert`) refuse `ext:`, because the created object would not get the external id. `Agents.GetOrCreate` works as before.
 * **New:** `managedobjects.ByDeviceExternalID` and `ByDeviceQuery` (`deviceext:`, `devicequery:`) only match a device, as `ByDeviceName` does.
 * **New:** `api.ErrWrongKind` and `api.WrongKindError`: the external id belongs to an object of another kind. It is not a not found error.
 * **New:** `id:<id>` for software and firmware items and for remote access configurations.

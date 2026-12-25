@@ -133,7 +133,7 @@ func (f Family) Upsert(ctx context.Context, ref string, opt managedobjects.Upser
 	if err != nil {
 		return fail(err)
 	}
-	return upsert.Request{
+	return upsert.Request[jsonmodels.ManagedObject]{
 		Ref:          ref,
 		Body:         body,
 		Raw:          raw,
@@ -165,16 +165,22 @@ func (f Family) Upsert(ctx context.Context, ref string, opt managedobjects.Upser
 		},
 		GetOrCreateExternal: func(ctx context.Context, typ, externalID string, body any) op.Result[jsonmodels.ManagedObject] {
 			found := f.MO.GetOrCreate(ctx, managedobjects.ByExternalID(typ, externalID), managedobjects.CreateOptions{Body: body})
-			// the error names the upsert, not the operation it uses
-			if cause := errors.Unwrap(found.Err); cause != nil && strings.HasPrefix(found.Err.Error(), "getOrCreate ") {
-				found.Err = cause
-			}
+			found.Err = WithoutGetOrCreate(found.Err)
 			return found
 		},
 		Update: func(ctx context.Context, id string, body any) op.Result[jsonmodels.ManagedObject] {
 			return f.MO.Update(ctx, id, managedobjects.UpdateOptions{Body: body})
 		},
 	}.Run(ctx)
+}
+
+// WithoutGetOrCreate drops the "getOrCreate" prefix of an error of a
+// get-or-create which is part of an upsert: the error names the upsert.
+func WithoutGetOrCreate(err error) error {
+	if cause := errors.Unwrap(err); cause != nil && strings.HasPrefix(err.Error(), "getOrCreate ") {
+		return cause
+	}
+	return err
 }
 
 // NoExternalCreate returns an error for an "ext:" reference of a get-or-create

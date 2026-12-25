@@ -268,12 +268,12 @@ func Test_Configuration_UpsertByName(t *testing.T) {
 	configurationType := "yaml"
 
 	// First upsert should create
-	result1 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, configurationType), configuration.CreateOptions{
+	result1 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, configurationType), configuration.UpsertOptions{CreateOptions: configuration.CreateOptions{
 		Name:              name,
 		ConfigurationType: configurationType,
 		Description:       "Initial description",
 		DeviceType:        "linux",
-	})
+	}})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.False(t, result1.Meta["found"].(bool))
@@ -284,12 +284,12 @@ func Test_Configuration_UpsertByName(t *testing.T) {
 	})
 
 	// Second upsert should update
-	result2 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, configurationType), configuration.CreateOptions{
+	result2 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, configurationType), configuration.UpsertOptions{CreateOptions: configuration.CreateOptions{
 		Name:              name,
 		ConfigurationType: configurationType,
 		Description:       "Updated description",
 		DeviceType:        "windows",
-	})
+	}})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "Updated", string(result2.Status))
 	assert.True(t, result2.Meta["found"].(bool))
@@ -311,14 +311,14 @@ func Test_Configuration_UpsertByName_WithFile(t *testing.T) {
 	name := "upsert-file-" + testingutils.RandomString(16)
 
 	// First upsert with file
-	result1 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, "toml"), configuration.CreateOptions{
+	result1 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, "toml"), configuration.UpsertOptions{CreateOptions: configuration.CreateOptions{
 		Name:              name,
 		ConfigurationType: "toml",
 		File: configuration.UploadFileOptions{
 			FilePath: testFile1,
 			Name:     "config-v1.toml",
 		},
-	})
+	}})
 	assert.NoError(t, result1.Err)
 	assert.Equal(t, "Created", string(result1.Status))
 	assert.NotEmpty(t, result1.Data.URL())
@@ -334,14 +334,14 @@ func Test_Configuration_UpsertByName_WithFile(t *testing.T) {
 	err = os.WriteFile(testFile2, []byte("# Config v2 - updated"), 0644)
 	assert.NoError(t, err)
 
-	result2 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, "toml"), configuration.CreateOptions{
+	result2 := client.Repository.Configuration.Upsert(ctx, configuration.ByName(name, "toml"), configuration.UpsertOptions{CreateOptions: configuration.CreateOptions{
 		Name:              name,
 		ConfigurationType: "toml",
 		File: configuration.UploadFileOptions{
 			FilePath: testFile2,
 			Name:     "config-v2.toml",
 		},
-	})
+	}})
 	assert.NoError(t, result2.Err)
 	assert.Equal(t, "Updated", string(result2.Status))
 	assert.Equal(t, configID, result2.Data.ID())
