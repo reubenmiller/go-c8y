@@ -68,6 +68,11 @@ type Service struct {
 // managedobjects.ByDeviceName, ByDeviceExternalID and ByDeviceQuery). If meta is
 // not nil, it gets the metadata of the lookup.
 func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any) (string, error) {
+	return s.managedObjects.ResolveID(ctx, deviceRef(ref), meta)
+}
+
+// deviceRef limits a name, an external id and a query to devices.
+func deviceRef(ref string) string {
 	ref = source.ParseRef(ref)
 	switch scheme, value, _ := strings.Cut(ref, ":"); scheme {
 	case "name":
@@ -77,7 +82,7 @@ func (s *Service) ResolveID(ctx context.Context, ref string, meta map[string]any
 	case "query":
 		ref = managedobjects.ByDeviceQuery(value)
 	}
-	return s.managedObjects.ResolveID(ctx, ref, meta)
+	return ref
 }
 
 // ListOptions filter managed object
@@ -223,6 +228,10 @@ type GetOptions = managedobjects.GetOptions
 // Fragments, and the keys of Body) are changed.
 type UpdateOptions = managedobjects.UpdateOptions
 
+// UpsertOptions are the options to create or update a device: those of
+// managedobjects.UpsertOptions.
+type UpsertOptions = managedobjects.UpsertOptions
+
 // DeleteOptions are the options to delete a device. It is
 // managedobjects.DeleteOptions: Cascade deletes the hierarchy of the device,
 // ForceCascade does so without checking the type, and WithDeviceUser deletes
@@ -279,6 +288,16 @@ func (s *Service) Delete(ctx context.Context, ref string, opt DeleteOptions) op.
 func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions) op.Result[jsonmodels.ManagedObject] {
 	opt.Fragments = append(slices.Clone(opt.Fragments), model.Frag(FragmentIsDevice, map[string]any{}))
 	return s.managedObjects.GetOrCreate(ctx, ref, opt)
+}
+
+// Upsert updates the device which ref names, and creates it when there is none.
+// It works like managedobjects.Upsert (see there for the references and the
+// states of the result), with these differences: the reference only matches a
+// device, and a device which is created gets the c8y_IsDevice fragment. An
+// external id of another kind of object is an error ([core.ErrWrongKind]).
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.ManagedObject] {
+	opt.CreateFragments = append([]model.Fragment{model.Frag(FragmentIsDevice, map[string]any{})}, opt.CreateFragments...)
+	return s.managedObjects.Upsert(ctx, deviceRef(ref), opt)
 }
 
 // ListSupportedMeasurementsOptions are the options of [Service.ListSupportedMeasurements].
