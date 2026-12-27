@@ -44,7 +44,8 @@ func configurationServer(t *testing.T) (*httptest.Server, func() []recordedReque
 	t.Helper()
 	var mu sync.Mutex
 	var seen []recordedRequest
-	// dryRun records a request which a dry run rendered instead of sending
+	// dryRun records a request which a dry run rendered instead of sending. The
+	// address of the server changes, so it is recorded as http://HOST
 	dryRun := func(r *http.Request) {
 		var raw []byte
 		if r.GetBody != nil {
@@ -74,7 +75,7 @@ func configurationServer(t *testing.T) (*httptest.Server, func() []recordedReque
 			Query:  strings.Join(parts, "&"),
 			Accept: r.Header.Get("Accept"),
 			Type:   mediaType,
-			Body:   multipartBoundary.ReplaceAllString(string(raw), "--BOUNDARY"),
+			Body:   strings.ReplaceAll(multipartBoundary.ReplaceAllString(string(raw), "--BOUNDARY"), "http://"+r.URL.Host+"/", "http://HOST/"),
 		})
 		mu.Unlock()
 	}

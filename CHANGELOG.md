@@ -4,6 +4,12 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Dry run of a method with several requests
+
+* **Behavior:** the dry run of a method which uploads a file and then writes an item reports every request. The url of the binary is the one of the platform with the placeholder id `{binaryId}` (before: `{host}/inventory/binaries/{id}`, and an empty url for software and firmware versions and patches). The link of the binary is reported with the id `{id}` for a new item (before: not reported).
+* **Behavior:** the dry run of `Microservices.Deploy` and `Applications.DeployHosted` also reports the upload, the subscription and the activation. The result is still the one of the lookup or of the create.
+* **Fixed:** the dry run of `Applications.DeployHosted` for an existing application returned a value without data.
+
 ### Create or update a managed object
 
 * **New:** `ManagedObjects.Upsert` and the `Upsert` of `Devices`, `Agents`, `DeviceGroups` and `SmartGroups` update the object which a reference names, or create it. An external id is bound in the same request as the create. An object which already has the wanted values is not updated (`op.StatusSkipped`). `KeepExisting` only creates a missing object, and `CreateFragments` are not sent with an update. An id or a query only updates, as a created object would not match it.

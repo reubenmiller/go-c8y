@@ -12,8 +12,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core/artifact" //nolint:misspell
@@ -122,7 +124,8 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 // The result is the microservice. Its Status is StatusCreated for a new
 // microservice and StatusUpdated for an existing one. In a dry run the lookup
 // is still sent, so the result shows whether the microservice would be
-// created, and the later steps are skipped.
+// created. The create, the upload and the subscription are only reported; the
+// id of a new microservice is the placeholder {id} in the later requests.
 func (s *Service) Deploy(ctx context.Context, key string, name string, opt DeployOptions) op.Result[jsonmodels.Microservice] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Microservice]{}, func(execCtx context.Context) op.Result[jsonmodels.Microservice] {
 		return s.deploy(execCtx, key, name, opt)
@@ -142,15 +145,19 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 	}
 
 	app, created := s.findOrCreate(ctx, details, opt.Owner)
-	if app.Err != nil || ctxhelpers.IsDryRun(ctx) {
+	if app.Err != nil {
 		return app
 	}
-	id := app.Data.ID()
+	id, self := app.Data.ID(), app.Data.Self()
+	if app.DryRun {
+		id = ctxhelpers.DryRunID
+		self = ctxhelpers.DryRunURL(app.Request, id)
+	}
 
 	result := app
 	if !opt.SkipUpload && strings.HasSuffix(opt.File, ".zip") {
 		s.svc.Log().Info("uploading microservice binary", "id", id)
-		upload := s.Upload(ctx, id, UploadOptions{FilePath: opt.File})
+		upload := httpcore.Execute(ctx, s.uploadB(id, core.UploadFileOptions{FilePath: opt.File}), jsonmodels.NewMicroserviceBinary)
 		if upload.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to upload file. path=%s. %w", opt.File, upload.Err), false)
 		}
@@ -158,10 +165,10 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 		s.svc.Log().Info("updating microservice roles", "id", id,
 			"requiredRoles", strings.Join(details.Manifest.RequiredRoles, ","),
 			"roles", strings.Join(details.Manifest.Roles, ","))
-		result = s.Update(ctx, id, UpdateOptions{Body: &model.Microservice{
+		result = httpcore.Execute(ctx, s.updateB(id, &model.Microservice{
 			RequiredRoles: details.Manifest.RequiredRoles,
 			Roles:         details.Manifest.Roles,
-		}})
+		}), jsonmodels.NewMicroservice)
 		if result.Err != nil {
 			return result
 		}
@@ -169,11 +176,14 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 
 	if !opt.SkipSubscription {
 		s.svc.Log().Info("subscribing to microservice", "id", id)
-		if sub := s.Subscribe(ctx, opt.Tenant, app.Data.Self()).IgnoreConflict(); sub.Err != nil {
+		if sub := s.Subscribe(ctx, opt.Tenant, self).IgnoreConflict(); sub.Err != nil {
 			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to subscribe to the microservice. %w", sub.Err), false)
 		}
 	}
 
+	if ctxhelpers.IsDryRun(ctx) {
+		return app
+	}
 	if created {
 		result.Status = op.StatusCreated
 	} else {

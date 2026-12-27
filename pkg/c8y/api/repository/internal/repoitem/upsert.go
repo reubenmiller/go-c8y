@@ -147,9 +147,9 @@ func (u ItemUpsert[T]) Run(ctx context.Context) op.Result[T] {
 			}
 			res := create(ctx)
 			switch {
-			case res.Err == nil && res.Status == op.StatusCreated:
+			case res.Err == nil && (res.DryRun || res.Status == op.StatusCreated):
 				return LinkCreated(ctx, u.MO, res, binaryID)
-			case res.Err == nil && !res.DryRun && !u.KeepExisting && u.Kind.Is(jsonmodels.NewManagedObject(res.Data.Bytes())):
+			case res.Err == nil && !u.KeepExisting && u.Kind.Is(jsonmodels.NewManagedObject(res.Data.Bytes())):
 				// the update uses the uploaded binary: a reader cannot be read twice
 				uploadedURL, _ = document["url"].(string)
 				uploadedID = binaryID

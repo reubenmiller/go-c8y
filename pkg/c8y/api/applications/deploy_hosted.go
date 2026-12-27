@@ -17,6 +17,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	ctxhelpers "github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
@@ -94,7 +95,9 @@ type DeployHostedOptions struct {
 // set, "deletedBinaries" (the ids of the binaries removed by the rotation).
 //
 // In dry-run mode the lookup is still sent so the result shows whether the
-// application would be created, but the upload and activation are skipped.
+// application would be created. The create, the upload and the activation are
+// only reported; the ids of what they would create are the placeholders {id}
+// and {binaryId}. Old binaries are not looked up.
 //
 // The name of the application defaults to the name in the manifest
 // (cumulocity.json), then to the file or folder name without any version
@@ -125,13 +128,14 @@ func (s *Service) deployHosted(ctx context.Context, key string, name string, opt
 
 	// Find or create the application
 	appResult, created := s.findOrCreateHosted(ctx, details, opt.Owner)
-	if appResult.Err != nil || ctxhelpers.IsDryRun(ctx) {
+	if appResult.Err != nil || skipUpload {
 		return withDeployMeta(appResult, created, "", false)
 	}
-	app := appResult.Data
 
-	if skipUpload {
-		return withDeployMeta(appResult, created, "", false)
+	app := appResult.Data
+	appID := app.ID()
+	if appResult.DryRun {
+		appID = ctxhelpers.DryRunID
 	}
 
 	// Upload binary
@@ -141,16 +145,19 @@ func (s *Service) deployHosted(ctx context.Context, key string, name string, opt
 	}
 	defer cleanup()
 
-	uploadResult := s.Upload(ctx, app.ID(), UploadOptions{
+	uploadResult := httpcore.Execute(ctx, s.uploadB(appID, core.UploadFileOptions{
 		FilePath:    zipFile,
 		Name:        filepath.Base(zipFile),
 		ContentType: "application/zip",
-	})
+	}), jsonmodels.NewApplication)
 	if uploadResult.Err != nil {
 		uploadResult.Err = fmt.Errorf("failed to upload web application binary. path=%s. %w", zipFile, uploadResult.Err)
 		return withDeployMeta(uploadResult, created, "", false)
 	}
 	binaryID := uploadResult.Data.ID()
+	if uploadResult.DryRun {
+		binaryID = ctxhelpers.DryRunBinaryID
+	}
 
 	result := appResult
 	if !opt.SkipActivation {
@@ -158,7 +165,7 @@ func (s *Service) deployHosted(ctx context.Context, key string, name string, opt
 			return withDeployMeta(op.Failed[jsonmodels.Application](errors.New("failed to activate the new application version because the binary id is empty"), false), created, "", false)
 		}
 		// An already active version (409) is not an error of the deploy
-		result = s.Update(ctx, app.ID(), UpdateOptions{Body: &model.Application{ActiveVersionID: binaryID}}).IgnoreConflict()
+		result = httpcore.Execute(ctx, s.updateB(appID, &model.Application{ActiveVersionID: binaryID}), jsonmodels.NewApplication).IgnoreConflict()
 		if result.Err != nil {
 			result.Err = fmt.Errorf("failed to activate application binary. binaryId=%s. %w", binaryID, result.Err)
 			return withDeployMeta(result, created, binaryID, false)
@@ -169,6 +176,9 @@ func (s *Service) deployHosted(ctx context.Context, key string, name string, opt
 		}
 	}
 
+	if ctxhelpers.IsDryRun(ctx) {
+		return withDeployMeta(appResult, created, "", false)
+	}
 	if created {
 		result.Status = op.StatusCreated
 	} else {
@@ -231,7 +241,7 @@ func (s *Service) findOrCreateHosted(ctx context.Context, details *model.Applica
 		if owner != "" && app.Get("owner.tenant.id").String() != owner {
 			continue
 		}
-		return s.Get(ctx, app.ID(), GetOptions{}), false
+		return s.Get(lookupCtx, app.ID(), GetOptions{}), false
 	}
 
 	created := s.Create(ctx, CreateOptions{Body: details})

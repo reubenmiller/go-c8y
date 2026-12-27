@@ -80,7 +80,15 @@
       "Query": "",
       "Accept": "application/json",
       "Type": "application/json",
-      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"{host}/inventory/binaries/{id}\"}"
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://HOST/inventory/binaries/{binaryId}\"}"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects/{id}/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"{binaryId}\"}}\n"
     }
   ],
   "delete by id with forceCascade true": [
@@ -444,7 +452,15 @@
       "Query": "",
       "Accept": "application/json",
       "Type": "application/json",
-      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"{host}/inventory/binaries/{id}\"}"
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://HOST/inventory/binaries/{binaryId}\"}"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects/101/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"{binaryId}\"}}\n"
     }
   ],
   "update with a file": [
@@ -488,7 +504,15 @@
       "Query": "",
       "Accept": "application/json",
       "Type": "application/json",
-      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"{host}/inventory/binaries/{id}\"}"
+      "Body": "{\"name\":\"my config\",\"type\":\"c8y_ConfigurationDump\",\"c8y_Global\":{},\"configurationType\":\"agent\",\"url\":\"http://HOST/inventory/binaries/{binaryId}\"}"
+    },
+    {
+      "Method": "DRY POST",
+      "Path": "/inventory/managedObjects/12345/childAdditions",
+      "Query": "",
+      "Accept": "",
+      "Type": "application/vnd.com.nsn.cumulocity.managedobjectreference+json",
+      "Body": "{\"managedObject\":{\"id\":\"{binaryId}\"}}\n"
     }
   ]
 }
