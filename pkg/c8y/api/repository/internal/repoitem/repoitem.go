@@ -224,18 +224,18 @@ func SetURL(body any, url string) (any, error) {
 // body, returning the updated body and the uploaded binary's id.
 //
 // In a dry run the upload is reported to the dry-run handler (as
-// POST /inventory/binaries) and not sent. There is no binary then, so the body
-// gets the placeholder url {host}/inventory/binaries/{id} and the id is empty,
-// which makes LinkBinary do nothing. Outside a dry run the upload is sent
-// without the request approver (like a name to id resolution), so a
-// confirmation is asked once, for the write.
+// POST /inventory/binaries) and not sent. There is no binary then, so the url
+// and the id have the placeholder ctxhelpers.DryRunBinaryID. Outside a dry run
+// the upload is sent without the request approver (like a name to id
+// resolution), so a confirmation is asked once, for the write.
 func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file core.UploadFileOptions) (any, string, error) {
 	if ctxhelpers.IsDryRun(ctx) {
-		if res := bins.Create(ctx, binaries.CreateOptions(file)); res.Err != nil {
+		res := bins.Create(ctx, binaries.CreateOptions(file))
+		if res.Err != nil {
 			return body, "", fmt.Errorf("failed to upload binary: %w", res.Err)
 		}
-		out, err := SetURL(body, ctxhelpers.DryRunBinaryURL)
-		return out, "", err
+		out, err := SetURL(body, ctxhelpers.DryRunURL(res.Request, ctxhelpers.DryRunBinaryID))
+		return out, ctxhelpers.DryRunBinaryID, err
 	}
 	res := bins.Create(ctxhelpers.ResolutionContext(ctx), binaries.CreateOptions(file))
 	if res.Err != nil {
@@ -249,9 +249,12 @@ func UploadAndSetURL(ctx context.Context, bins *binaries.Service, body any, file
 }
 
 // LinkBinary links an uploaded binary to the item as a child addition. It does
-// nothing without an id (a dry run), and a binary which is linked already is
-// not an error.
+// nothing without an id, and a binary which is linked already is not an error.
+// In a dry run the link is reported, with a placeholder for a new item.
 func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID string) op.Result[core.NoContent] {
+	if ctxhelpers.IsDryRun(ctx) && (moID == "" || moID == core.DryRunID) {
+		moID = ctxhelpers.DryRunID
+	}
 	if moID == "" || binaryID == "" {
 		return op.Result[core.NoContent]{}
 	}
@@ -262,7 +265,7 @@ func LinkBinary(ctx context.Context, mo *managedobjects.Service, moID, binaryID 
 
 // UploadBinary uploads the file of a version unless url is given or there is no
 // file. It returns the url of the binary and, for an uploaded file, the id of
-// the binary (empty in a dry run, as there is no binary then).
+// the binary (placeholders in a dry run, as there is no binary then).
 func UploadBinary(ctx context.Context, bins *binaries.Service, url string, file core.UploadFileOptions) (string, string, error) {
 	// An empty UploadFileOptions would be sent as a multipart upload of an
 	// empty file, which panics the HTTP client under --dry and creates a bogus
@@ -274,11 +277,10 @@ func UploadBinary(ctx context.Context, bins *binaries.Service, url string, file 
 	if res.Err != nil {
 		return "", "", fmt.Errorf("failed to upload binary: %w", res.Err)
 	}
-	id := res.Data.ID()
 	if ctxhelpers.IsDryRun(ctx) {
-		id = ""
+		return ctxhelpers.DryRunURL(res.Request, ctxhelpers.DryRunBinaryID), ctxhelpers.DryRunBinaryID, nil
 	}
-	return res.Data.Self(), id, nil
+	return res.Data.Self(), res.Data.ID(), nil
 }
 
 // ReplaceFile is the new binary of an update of an item: it uploads the file

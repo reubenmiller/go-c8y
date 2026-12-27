@@ -139,8 +139,8 @@ func (s *Service) createWithBinary(execCtx context.Context, opt CreateWithBinary
 
 // uploadBinary uploads opt.File and, when requested, sets the URL of the binary
 // in opt.Body. It returns the id of the binary. In a dry run (with or without
-// mock responses) the upload is only reported, so the URL is the placeholder
-// ctxhelpers.DryRunBinaryURL and the id is empty, which skips the link.
+// mock responses) the upload is only reported, so the URL and the id have the
+// placeholder ctxhelpers.DryRunBinaryID.
 func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOptions) (string, error) {
 	binaryResult := s.binariesService.Create(execCtx, binaries.CreateOptions(opt.File))
 	if binaryResult.Err != nil {
@@ -148,7 +148,7 @@ func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOpti
 	}
 	url, id := binaryResult.Data.Self(), binaryResult.Data.ID()
 	if ctxhelpers.IsDryRun(execCtx) {
-		url, id = ctxhelpers.DryRunBinaryURL, ""
+		url, id = ctxhelpers.DryRunURL(binaryResult.Request, ctxhelpers.DryRunBinaryID), ctxhelpers.DryRunBinaryID
 	}
 
 	// Set URL in body if requested
@@ -166,7 +166,11 @@ func (s *Service) uploadBinary(execCtx context.Context, opt CreateWithBinaryOpti
 // addition. When that fails it either records the error in the meta of the
 // result or, with FailOnChildAdditionError, removes what was created.
 func (s *Service) linkBinary(execCtx context.Context, opt CreateWithBinaryOptions, createResult op.Result[jsonmodels.ManagedObject], binaryID string) op.Result[jsonmodels.ManagedObject] {
-	additionResult := s.ChildAdditions.Assign(execCtx, createResult.Data.ID(), childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
+	objectID := createResult.Data.ID()
+	if createResult.DryRun && (objectID == "" || objectID == core.DryRunID) {
+		objectID = ctxhelpers.DryRunID
+	}
+	additionResult := s.ChildAdditions.Assign(execCtx, objectID, childadditions.AssignOptions{ChildID: binaryID}).IgnoreConflict()
 	switch {
 	case additionResult.Err == nil:
 		createResult.Meta["binaryID"] = binaryID

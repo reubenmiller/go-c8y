@@ -74,7 +74,7 @@ type CreateOptions struct {
 	// File is an optional binary file. It is uploaded as an inventory binary,
 	// its url is written into the body and the binary is linked to the new item
 	// as a child addition. In a dry run the upload is reported and not sent, the
-	// url is the placeholder {host}/inventory/binaries/{id} and nothing is linked.
+	// url and the link have the placeholder id {binaryId}.
 	File UploadFileOptions
 
 	// Fragments are custom top-level fields merged into the body before the standard
@@ -479,8 +479,8 @@ type UpdateOptions struct {
 	// File is an optional binary file. It is uploaded as an inventory binary
 	// first, its url is written onto the body and the binary is linked to the
 	// configuration as a child addition. In a dry run the upload is reported
-	// (POST /inventory/binaries) and not sent, the url is the placeholder
-	// {host}/inventory/binaries/{id} and nothing is linked.
+	// (POST /inventory/binaries) and not sent, and the url and the link have the
+	// placeholder id {binaryId}.
 	File UploadFileOptions
 }
 

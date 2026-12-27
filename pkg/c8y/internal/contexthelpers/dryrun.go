@@ -3,6 +3,7 @@ package contexthelpers
 import (
 	"context"
 	"net/http"
+	"strings"
 )
 
 // Use a unique unexported key type to avoid collisions with other packages
@@ -58,7 +59,23 @@ func IsMockResponses(ctx context.Context) bool {
 	return false
 }
 
-// DryRunBinaryURL is the url which an upload-then-write method writes into the
-// body of the item in a dry run, where the upload is reported and not sent, so
-// there is no binary and no id.
-const DryRunBinaryURL = "{host}/inventory/binaries/{id}"
+// The ids which the later requests of a method use in a dry run for what an
+// earlier request would have created. They only appear in the requests which are
+// reported: nothing is sent, so there is no id.
+const (
+	// DryRunID is the id of the object which the method creates
+	DryRunID = "{id}"
+	// DryRunBinaryID is the id of the file which the method uploads
+	DryRunBinaryID = "{binaryId}"
+)
+
+// DryRunURL is the url of what a create request would have created: the url of
+// the request with the id.
+func DryRunURL(create *http.Request, id string) string {
+	if create == nil || create.URL == nil {
+		return id
+	}
+	u := *create.URL
+	u.RawQuery, u.Fragment, u.User = "", "", nil
+	return strings.TrimRight(u.String(), "/") + "/" + id
+}

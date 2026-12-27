@@ -5,26 +5,31 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/applications"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/microservices"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/configuration"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwarepatches"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareversions"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/software/softwareversions"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // A dry run of a method which uploads a file and then writes an item reports
-// the upload and the write, sends neither, writes the placeholder url and links
-// nothing (change query-filter-residue, D6). A real run uploads once and
-// writes the url of the uploaded binary.
-
-const dryRunPlaceholderURL = "{host}/inventory/binaries/{id}"
+// the upload, the write and the link, and sends nothing. The ids of what would
+// be created are placeholders. A real run uploads once and writes the url of the
+// uploaded binary.
 
 type reportedRequest struct {
 	Method, Path, Body string
@@ -100,6 +105,27 @@ func TestDryRunUpload_ReportsTheUploadAndSendsNothing(t *testing.T) {
 			},
 			wantPath: "/inventory/managedObjects", method: http.MethodPost,
 		},
+		"softwareversions.Create": {
+			run: func(ctx context.Context, c *api.Client) (bool, error) {
+				r := c.Repository.Software.Versions.Create(ctx, "1", softwareversions.CreateOptions{Version: "1.0.0", File: uploadFile()})
+				return r.DryRun, r.Err
+			},
+			wantPath: "/inventory/managedObjects/1/childAdditions", method: http.MethodPost,
+		},
+		"firmwareversions.Create": {
+			run: func(ctx context.Context, c *api.Client) (bool, error) {
+				r := c.Repository.Firmware.Versions.Create(ctx, "1", firmwareversions.CreateOptions{Version: "1.0.0", File: uploadFile()})
+				return r.DryRun, r.Err
+			},
+			wantPath: "/inventory/managedObjects/1/childAdditions", method: http.MethodPost,
+		},
+		"firmwarepatches.Create": {
+			run: func(ctx context.Context, c *api.Client) (bool, error) {
+				r := c.Repository.Firmware.Patches.Create(ctx, "1", firmwarepatches.CreateOptions{Version: "1.0.1", DependencyVersion: "1.0.0", File: uploadFile()})
+				return r.DryRun, r.Err
+			},
+			wantPath: "/inventory/managedObjects/1/childAdditions", method: http.MethodPost,
+		},
 	}
 	for name, tc := range cases {
 		for _, mocks := range []bool{false, true} {
@@ -114,14 +140,73 @@ func TestDryRunUpload_ReportsTheUploadAndSendsNothing(t *testing.T) {
 
 				assert.Empty(t, srv.Requests(), "a dry run sends nothing")
 				got := reported()
-				require.Len(t, got, 2, "the upload and the write are reported, and no link: %+v", got)
+				require.Len(t, got, 3, "the upload, the write and the link are reported: %+v", got)
 				assert.Equal(t, reportedRequest{Method: http.MethodPost, Path: "/inventory/binaries"}, got[0])
 				assert.Equal(t, tc.method, got[1].Method)
 				assert.Equal(t, tc.wantPath, got[1].Path)
-				assert.Contains(t, got[1].Body, dryRunPlaceholderURL, "the body gets the placeholder url")
+				assert.Contains(t, got[1].Body, srv.URL()+"/inventory/binaries/{binaryId}", "the body gets the placeholder url")
+				assert.Equal(t, http.MethodPost, got[2].Method)
+				if tc.method == http.MethodPut {
+					assert.Equal(t, tc.wantPath+"/childAdditions", got[2].Path)
+				} else if !mocks { // a mock response has an id
+					assert.Equal(t, "/inventory/managedObjects/{id}/childAdditions", got[2].Path)
+				}
+				assert.JSONEq(t, `{"managedObject":{"id":"{binaryId}"}}`, got[2].Body)
 			})
 		}
 	}
+}
+
+// The dry run of a deploy reports each request, with the id of the application
+// when it exists
+func TestDryRunDeploy_ReportsEachRequest(t *testing.T) {
+	testcore.SkipLive(t) // the fake server counts the requests which reach it
+	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	web := writeWebApp(t, filepath.Join(t.TempDir(), "build"), "")
+	manifest := filepath.Join(t.TempDir(), "cumulocity.json")
+	require.NoError(t, os.WriteFile(manifest, []byte(`{"name":"svc1","requiredRoles":["ROLE_A"]}`), 0o600))
+
+	hosted := func(ctx context.Context) (string, error) {
+		r := client.Applications.DeployHosted(ctx, "", "web1", applications.DeployHostedOptions{Path: web})
+		return r.Data.ID(), r.Err
+	}
+	service := func(ctx context.Context) (string, error) {
+		r := client.Microservices.Deploy(ctx, "", "svc1", microservices.DeployOptions{File: manifest})
+		return r.Data.ID(), r.Err
+	}
+	check := func(run func(context.Context) (string, error), want ...string) {
+		t.Helper()
+		srv.ResetRequests()
+		ctx, reported := reportDryRun(t, false)
+		_, err := run(ctx)
+		require.NoError(t, err)
+		got := []string{}
+		for _, r := range reported() {
+			if r.Method != http.MethodGet {
+				got = append(got, r.Method+" "+r.Path+" "+r.Body)
+			}
+		}
+		require.Len(t, got, len(want), "%v", got)
+		for i := range want {
+			assert.Contains(t, got[i], want[i])
+		}
+		for _, r := range srv.Requests() {
+			if r.Path != "/tenant/oauth/token" { // the login of the lookup
+				assert.Equal(t, http.MethodGet, r.Method, "a dry run changes nothing: %s", r.Path)
+			}
+		}
+	}
+
+	check(hosted, "POST /application/applications ", "POST /application/applications/{id}/binaries",
+		`PUT /application/applications/{id} {"activeVersionId":"{binaryId}"}`)
+	check(service, "POST /application/applications ", "PUT /application/applications/{id} ", "/applications/{id}\"")
+
+	webID, err := hosted(context.Background())
+	require.NoError(t, err)
+	serviceID, err := service(context.Background())
+	require.NoError(t, err)
+	check(hosted, "POST /application/applications/"+webID+"/binaries", "PUT /application/applications/"+webID+` {"activeVersionId":"{binaryId}"}`)
+	check(service, "PUT /application/applications/"+serviceID, "/applications/"+serviceID+"\"")
 }
 
 func TestRealUploadAndWrite_UploadsOnceWithoutApprovingTheUpload(t *testing.T) {
