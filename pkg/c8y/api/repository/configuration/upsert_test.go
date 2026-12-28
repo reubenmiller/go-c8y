@@ -56,3 +56,35 @@ func TestUpsertLinksUploadedBinaryAsChildAddition(t *testing.T) {
 	assert.True(t, strings.Contains(additionBody, `"id":"77"`), "childAdditions body %q references the binary id", additionBody)
 	assert.False(t, slices.Contains(calls, "POST /inventory/managedObjects"), "no managed object is created from the binary id: %v", calls)
 }
+
+// TestUpdateReportsAFailedLink verifies that an update whose binary could not be
+// linked is not a success.
+func TestUpdateReportsAFailedLink(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "config.toml")
+	require.NoError(t, os.WriteFile(file, []byte("a=1"), 0o600))
+	for _, status := range []int{http.StatusCreated, http.StatusConflict, http.StatusForbidden} {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/inventory/binaries":
+				w.WriteHeader(http.StatusCreated)
+				_, _ = w.Write([]byte(`{"id":"77","self":"https://example.com/inventory/binaries/77"}`))
+			case r.URL.Path == "/inventory/managedObjects/10/childAdditions":
+				w.WriteHeader(status)
+				_, _ = w.Write([]byte(`{"error":"x","message":"m"}`))
+			default:
+				_, _ = w.Write([]byte(`{"id":"10","type":"c8y_ConfigurationDump","name":"agent"}`))
+			}
+		}))
+		svc := newService(&httpcore.Service{Client: resty.New().SetBaseURL(ts.URL)})
+		res := svc.Update(context.Background(), "10", UpdateOptions{Body: map[string]any{"a": 1}, File: UploadFileOptions{FilePath: file}})
+		ts.Close()
+		assert.Equal(t, "10", res.Data.ID(), "the configuration was written")
+		if status == http.StatusForbidden {
+			require.Error(t, res.Err)
+			assert.Equal(t, status, res.HTTPStatus)
+		} else {
+			require.NoError(t, res.Err, "a binary which is linked already is no error")
+		}
+	}
+}

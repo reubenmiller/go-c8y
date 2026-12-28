@@ -95,14 +95,23 @@ func (b *InventoryQuery) AddFilterEqStr(k string, v any) *InventoryQuery {
 	return b.AddFilterOp(k, "eq", v)
 }
 
+// EscapeFilterValue returns the text of a value inside the single quotes of a
+// query. The platform wants a quote written twice, and answers 422 otherwise.
+// Every other character stays as it is, also a backslash. The "*" is a wildcard
+// and has no escape.
+func EscapeFilterValue(value string) string {
+	return strings.ReplaceAll(value, "'", "''")
+}
+
 // AddFilterOp appends a "(key <op> 'value')" comparison filter, where op is a
 // Cumulocity query operator such as eq, ne, le, lt, ge, gt. String values are
-// quoted; other types are rendered unquoted. Empty values are skipped.
+// quoted (see [EscapeFilterValue]); other types are rendered unquoted. Empty
+// values are skipped.
 func (b *InventoryQuery) AddFilterOp(key, op string, v any) *InventoryQuery {
 	switch value := v.(type) {
 	case string:
 		if value != "" {
-			b.Filter = append(b.Filter, fmt.Sprintf("(%s %s '%v')", key, op, value))
+			b.Filter = append(b.Filter, fmt.Sprintf("(%s %s '%s')", key, op, EscapeFilterValue(value)))
 		}
 	default:
 		strValue := fmt.Sprintf("%v", value)

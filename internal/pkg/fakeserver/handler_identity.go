@@ -94,6 +94,12 @@ func (fs *FakeServer) handleIdentity(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
+			fs.bindMu.Lock()
+			defer fs.bindMu.Unlock()
+			if fs.externalIDBound(externalIDRef{Type: extType, ExternalID: extID}) {
+				writeError(w, http.StatusConflict, "identity/Duplicate", "External ID "+extType+"/"+extID+" is already bound to a managed object")
+				return
+			}
 			writeJSON(w, http.StatusCreated, fs.storeExternalID(moID, extType, extID))
 
 		default:
