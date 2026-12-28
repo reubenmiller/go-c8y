@@ -2,8 +2,10 @@ package fakeserver
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/tidwall/gjson"
 )
 
 // newToken returns a token signed with the key of the server (HS256), whose
@@ -619,8 +622,12 @@ func (fs *FakeServer) handleRemoteAccess(w http.ResponseWriter, r *http.Request)
 		// /service/remoteaccess/devices/{moId}/configurations
 		switch r.Method {
 		case http.MethodGet:
-			// Return all configs for this device (just return all — simple)
-			items := fs.RemoteAccessConfigs.List()
+			items := []json.RawMessage{}
+			for _, doc := range fs.RemoteAccessConfigs.List() {
+				if device, _ := fs.remoteAccessDevices.Load(gjson.GetBytes(doc, "id").String()); device == segments[0] {
+					items = append(items, doc)
+				}
+			}
 			writeJSON(w, http.StatusOK, marshalJSON(items))
 		case http.MethodPost:
 			body, err := readBody(r)
@@ -628,7 +635,12 @@ func (fs *FakeServer) handleRemoteAccess(w http.ResponseWriter, r *http.Request)
 				writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
 				return
 			}
-			_, doc := fs.RemoteAccessConfigs.Create(body, fs.URL()+r.URL.Path)
+			if body, err = remoteAccessDocument(body); err != nil {
+				writeError(w, http.StatusUnprocessableEntity, "CloudRemoteAccess/Error", err.Error())
+				return
+			}
+			id, doc := fs.RemoteAccessConfigs.Create(body, fs.URL()+r.URL.Path)
+			fs.remoteAccessDevices.Store(id, segments[0])
 			writeJSON(w, http.StatusCreated, doc)
 		default:
 			writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
@@ -652,6 +664,10 @@ func (fs *FakeServer) handleRemoteAccess(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
 			return
 		}
+		if body, err = remoteAccessDocument(body); err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "CloudRemoteAccess/Error", err.Error())
+			return
+		}
 		doc, ok := fs.RemoteAccessConfigs.Update(configID, body)
 		if !ok {
 			writeNotFound(w, "remoteaccess/configuration")
@@ -667,6 +683,40 @@ func (fs *FakeServer) handleRemoteAccess(w http.ResponseWriter, r *http.Request)
 	default:
 		writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
 	}
+}
+
+// remoteAccessDocument returns the configuration of a request as the platform
+// stores it: the credentials are nested, and their secrets are encrypted.
+func remoteAccessDocument(body json.RawMessage) (json.RawMessage, error) {
+	var doc map[string]any
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return nil, err
+	}
+	credentials, ok := doc["credentials"].(map[string]any)
+	if !ok {
+		credentials = map[string]any{}
+	}
+	for key, nested := range map[string]string{
+		"credentialsType": "type", "username": "username", "password": "password",
+		"publicKey": "publicKey", "privateKey": "privateKey", "hostKey": "hostKey",
+	} {
+		if value, ok := doc[key]; ok {
+			credentials[nested] = value
+			delete(doc, key)
+		}
+	}
+	if password, _ := credentials["password"].(string); credentials["type"] == "USER_PASS" && password == "" {
+		return nil, errors.New("password must be provided in USER_PASS credentials")
+	}
+	for _, key := range []string{"password", "privateKey"} {
+		if value, _ := credentials[key].(string); value != "" {
+			credentials[key] = fmt.Sprintf("{cipher}%x", sha256.Sum256([]byte(value)))
+		}
+	}
+	if len(credentials) > 0 {
+		doc["credentials"] = credentials
+	}
+	return json.Marshal(doc)
 }
 
 // handleRemoteAccessClient serves the remote access websocket

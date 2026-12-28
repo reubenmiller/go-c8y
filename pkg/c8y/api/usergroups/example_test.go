@@ -41,3 +41,23 @@ func Example() {
 		fmt.Println("listed:", g.Name())
 	}
 }
+
+// Upsert creates a user group, and the second call sends nothing.
+func ExampleService_Upsert() {
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+	ctx := context.Background()
+
+	for range 2 {
+		result := client.UserGroups.Upsert(ctx, usergroups.ByName("viewers"), usergroups.UpsertOptions{
+			Body: map[string]any{"description": "Can look around"},
+		})
+		if result.Err != nil {
+			log.Fatal(result.Err)
+		}
+		fmt.Println(result.Status)
+	}
+}

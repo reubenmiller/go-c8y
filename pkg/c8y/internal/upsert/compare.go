@@ -41,7 +41,7 @@ func DecodeObject(raw []byte) (map[string]any, error) {
 	decoder.UseNumber()
 	var out map[string]any
 	if err := decoder.Decode(&out); err != nil {
-		return nil, fmt.Errorf("the body of a managed object has to be a JSON object: %w", err)
+		return nil, fmt.Errorf("the body has to be a JSON object: %w", err)
 	}
 	return out, nil
 }

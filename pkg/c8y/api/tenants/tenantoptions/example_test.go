@@ -40,3 +40,23 @@ func Example() {
 	deleted := client.Tenants.Options.Delete(ctx, "example", "greeting", tenantoptions.DeleteOptions{})
 	fmt.Println("deleted:", deleted.HTTPStatus, deleted.Err)
 }
+
+// Upsert creates a tenant option, and the second call sends nothing.
+func ExampleService_Upsert() {
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+	ctx := context.Background()
+
+	for range 2 {
+		result := client.Tenants.Options.Upsert(ctx, "example", "retries", tenantoptions.UpsertOptions{
+			Body: map[string]any{"value": "3"},
+		})
+		if result.Err != nil {
+			log.Fatal(result.Err)
+		}
+		fmt.Println(result.Status)
+	}
+}

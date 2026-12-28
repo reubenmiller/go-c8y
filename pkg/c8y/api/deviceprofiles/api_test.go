@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/httpcore"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
 )
 
@@ -142,5 +144,51 @@ func TestCreatePreservesExistingFragments(t *testing.T) {
 	filter, ok := body[FragmentFilter].(map[string]any)
 	if !ok || filter["type"] != "myType" {
 		t.Errorf("c8y_Filter = %v, want preserved {type: myType}", body[FragmentFilter])
+	}
+}
+
+func TestUpsert(t *testing.T) {
+	const existing = `{"id":"1","name":"p","type":"c8y_Profile","c8y_Filter":{"type":"a"}}`
+	tests := map[string]struct {
+		found string // the profiles of the lookup
+		opt   UpsertOptions
+		want  op.Status // empty for an error
+		sent  string
+	}{
+		"create":        {"", UpsertOptions{}, op.StatusCreated, "POST"},
+		"unchanged":     {existing, UpsertOptions{Body: map[string]any{"c8y_Filter": map[string]any{"type": "a"}}}, op.StatusSkipped, ""},
+		"update":        {existing, UpsertOptions{Body: map[string]any{"c8y_Filter": map[string]any{"type": "b"}}}, op.StatusUpdated, "PUT"},
+		"keep existing": {existing, UpsertOptions{Body: map[string]any{"a": 1}, KeepExisting: true}, op.StatusSkipped, ""},
+		"another type":  {"", UpsertOptions{Body: map[string]any{"type": "x"}}, "", ""},
+		"create type":   {"", UpsertOptions{CreateFragments: []model.Fragment{model.Frag("type", "x")}}, "", ""},
+		"no object":     {"", UpsertOptions{Body: []int{1}}, "", ""},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			sent := ""
+			svc, closeFn := testService(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case r.Method != http.MethodGet:
+					sent += r.Method
+					if r.Method == http.MethodPost {
+						w.WriteHeader(http.StatusCreated)
+					}
+					_, _ = w.Write([]byte(existing))
+				case r.URL.Path == "/inventory/managedObjects":
+					_, _ = w.Write([]byte(`{"managedObjects":[` + tt.found + `]}`))
+				default:
+					_, _ = w.Write([]byte(existing))
+				}
+			})
+			defer closeFn()
+			res := svc.Upsert(context.Background(), ByName("p"), tt.opt)
+			if (res.Err != nil) != (tt.want == "") {
+				t.Fatalf("err = %v", res.Err)
+			}
+			if res.Err == nil && res.Status != tt.want || sent != tt.sent {
+				t.Errorf("status = %q, sent %q", res.Status, sent)
+			}
+		})
 	}
 }

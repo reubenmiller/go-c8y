@@ -19,3 +19,11 @@ found: example-app <nil>
 deleted: 204 <nil>
 `, got)
 }
+
+func TestExampleUpsert(t *testing.T) {
+	examplesetup.Env(t)
+	got := examplesetup.CaptureStdout(t, ExampleService_Upsert)
+	assert.Equal(t, `Created
+Skipped
+`, got)
+}

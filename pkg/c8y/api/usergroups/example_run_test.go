@@ -22,3 +22,11 @@ listed: devices
 listed: operators
 `, got)
 }
+
+func TestExampleUpsert(t *testing.T) {
+	examplesetup.Env(t)
+	got := examplesetup.CaptureStdout(t, ExampleService_Upsert)
+	assert.Equal(t, `Created
+Skipped
+`, got)
+}
