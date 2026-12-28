@@ -58,7 +58,7 @@ func Test_UsersUpsert(t *testing.T) {
 	require.NoError(t, got.Err)
 	assert.False(t, got.Data.Enabled(), "a value which is not given is kept")
 	assert.Equal(t, "1", got.Data.Get("customProperties.ci").String())
-	assert.True(t, strings.EqualFold("CI.Upsert@Example.com", got.Data.Email()), got.Data.Email())
+	assert.Equal(t, "CI.Upsert@Example.com", got.Data.Email())
 
 	require.NoError(t, client.Users.Delete(ctx, created.Data.ID(), users.DeleteOptions{}).Err)
 }

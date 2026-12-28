@@ -425,6 +425,19 @@ func TestKeyedUpsertSecrets(t *testing.T) {
 	}
 }
 
+// The platform adds a property to the customProperties of each user.
+func TestUserUpsertIgnoresUserOrigin(t *testing.T) {
+	for want, properties := range map[op.Status]map[string]any{
+		op.StatusSkipped: {"a": "1"},
+		op.StatusUpdated: {"b": "1"},
+	} {
+		p := &platform{found: []string{`{"id":"u","userName":"u","customProperties":{"a":"1","userOrigin":"BASIC"}}`}}
+		res := newClient(t, p).Users.Upsert(t.Context(), "u", users.UpsertOptions{Body: map[string]any{"customProperties": properties}})
+		require.NoError(t, res.Err)
+		assert.Equal(t, want, res.Status)
+	}
+}
+
 // The platform does not accept an update without the password or key.
 func TestRemoteAccessUpsertNeedsTheSecret(t *testing.T) {
 	cases := map[string]struct {

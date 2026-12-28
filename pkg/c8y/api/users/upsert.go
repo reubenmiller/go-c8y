@@ -3,7 +3,6 @@ package users
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
@@ -57,16 +56,18 @@ func (s *Service) Upsert(ctx context.Context, userName string, opt UpsertOptions
 	if err := upsert.CheckGiven(values, "userName", userName); err != nil {
 		return fail(err)
 	}
-	email, _ := values["email"].(string)
+	customProperties, _ := values["customProperties"].(map[string]any)
 	return upsert.Keyed[jsonmodels.User]{
 		Resource:     "user",
 		Key:          userName,
 		KeepExisting: opt.KeepExisting,
 		Wanted:       upsert.Without(values, append(createOnlyFields, "userName")...),
-		// the platform can store an email in another case
+		// the platform adds customProperties.userOrigin, and keeps it in an update
 		Normalize: func(current map[string]any) map[string]any {
-			if stored, _ := current["email"].(string); email != "" && strings.EqualFold(stored, email) {
-				current["email"] = email
+			if stored, ok := current["customProperties"].(map[string]any); ok {
+				if _, given := customProperties["userOrigin"]; !given {
+					delete(stored, "userOrigin")
+				}
 			}
 			return current
 		},
