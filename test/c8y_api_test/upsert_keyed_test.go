@@ -10,10 +10,13 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/deviceprofiles"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwareitems"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/repository/firmware/firmwarepatches"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/retentionrules"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/tenants/tenantoptions"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/usergroups"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/users"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"github.com/reubenmiller/go-c8y/v2/test/c8y_api_test/testcore"
 	"github.com/stretchr/testify/assert"
@@ -32,9 +35,11 @@ func Test_UsersUpsert(t *testing.T) {
 	client := testcore.CreateTestClient(t)
 	ctx := t.Context()
 	userName := "ci_upsert_" + strings.ToLower(testingutils.RandomString(12))
-	// disabled and without a password, so no email is sent
+	// a new user needs an email and a password; it is disabled and no email is sent
 	opt := users.UpsertOptions{Body: map[string]any{
 		"enabled":          false,
+		"email":            "CI.Upsert@Example.com",
+		"password":         "Aa1!" + testingutils.RandomString(16),
 		"firstName":        "Ada",
 		"customProperties": map[string]any{"ci": "1"},
 	}}
@@ -53,13 +58,7 @@ func Test_UsersUpsert(t *testing.T) {
 	require.NoError(t, got.Err)
 	assert.False(t, got.Data.Enabled(), "a value which is not given is kept")
 	assert.Equal(t, "1", got.Data.Get("customProperties.ci").String())
-
-	// does the platform find a user by its name in another case?
-	other := client.Users.GetByUsername(ctx, strings.ToUpper(userName), users.GetByUsernameOptions{})
-	t.Logf("userByName in upper case: status=%d userName=%q err=%v", other.HTTPStatus, other.Data.Username(), other.Err)
-	if other.Err == nil {
-		assert.Error(t, client.Users.Upsert(ctx, strings.ToUpper(userName), opt).Err)
-	}
+	assert.Equal(t, "CI.Upsert@Example.com", got.Data.Email())
 
 	require.NoError(t, client.Users.Delete(ctx, created.Data.ID(), users.DeleteOptions{}).Err)
 }
@@ -69,7 +68,10 @@ func Test_UserGroupsUpsert(t *testing.T) {
 	ctx := t.Context()
 	name := "ci_upsert_" + testingutils.RandomString(12)
 	ref := usergroups.ByName(name)
-	opt := usergroups.UpsertOptions{Body: map[string]any{"description": "first"}}
+	opt := usergroups.UpsertOptions{Body: map[string]any{
+		"description":      "first",
+		"customProperties": map[string]any{"ci": "1"},
+	}}
 
 	created := requireUpsert(t, op.StatusCreated, client.UserGroups.Upsert(ctx, ref, opt))
 	t.Cleanup(func() {
@@ -83,11 +85,9 @@ func Test_UserGroupsUpsert(t *testing.T) {
 	}))
 	got := client.UserGroups.Get(ctx, created.Data.ID(), usergroups.GetOptions{})
 	require.NoError(t, got.Err)
-	assert.Equal(t, name, got.Data.Name(), "an update without the name keeps it")
+	assert.Equal(t, name, got.Data.Name())
+	assert.Equal(t, "1", got.Data.Get("customProperties.ci").String(), "a value which is not given is kept")
 	assert.Equal(t, "second", got.Data.Get("description").String())
-
-	other := client.UserGroups.GetByName(ctx, strings.ToUpper(name), usergroups.GetByNameOptions{})
-	t.Logf("groupByName in upper case: status=%d name=%q err=%v", other.HTTPStatus, other.Data.Name(), other.Err)
 
 	require.NoError(t, client.UserGroups.Delete(ctx, created.Data.ID(), usergroups.DeleteOptions{}).Err)
 }
@@ -114,10 +114,6 @@ func Test_TenantOptionsUpsert(t *testing.T) {
 	require.NoError(t, got.Err)
 	assert.Equal(t, "2", got.Data.Value())
 
-	// does a second create overwrite, or is it a conflict?
-	again := client.Tenants.Options.Create(ctx, tenantoptions.CreateOptions{Body: map[string]any{"category": category, "key": key, "value": "3"}})
-	t.Logf("create of an existing option: status=%d err=%v", again.HTTPStatus, again.Err)
-
 	require.NoError(t, client.Tenants.Options.Delete(ctx, category, key, tenantoptions.DeleteOptions{}).Err)
 
 	secret := "credentials." + key
@@ -125,8 +121,6 @@ func Test_TenantOptionsUpsert(t *testing.T) {
 	t.Cleanup(func() {
 		client.Tenants.Options.Delete(context.Background(), category, secret, tenantoptions.DeleteOptions{})
 	})
-	read := client.Tenants.Options.Get(ctx, category, secret, tenantoptions.GetOptions{})
-	t.Logf("read of an encrypted option: status=%d value=%q", read.HTTPStatus, read.Data.Value())
 	requireUpsert(t, op.StatusUpdated, client.Tenants.Options.Upsert(ctx, category, secret, value("s1")))
 	require.NoError(t, client.Tenants.Options.Delete(ctx, category, secret, tenantoptions.DeleteOptions{}).Err)
 }
@@ -148,7 +142,6 @@ func Test_RetentionRulesUpsert(t *testing.T) {
 	t.Cleanup(func() {
 		client.RetentionRules.Delete(context.Background(), created.Data.ID(), retentionrules.DeleteOptions{})
 	})
-	t.Logf("created rule: %s", created.Data.Bytes())
 
 	same := requireUpsert(t, op.StatusSkipped, client.RetentionRules.Upsert(ctx, rule(30)))
 	assert.Equal(t, created.Data.ID(), same.Data.ID())
@@ -216,7 +209,7 @@ func Test_RemoteAccessConfigurationsUpsert(t *testing.T) {
 	assert.Equal(t, 2222, got.Data.Port())
 	assert.Equal(t, "127.0.0.1", got.Data.Hostname())
 
-	// the platform does not return the password, so an update needs it again
+	// the platform returns the password encrypted, and an update needs it again
 	withPassword, password := name+"-password", testingutils.RandomString(16)
 	stored := requireUpsert(t, op.StatusCreated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword,
 		opt(map[string]any{"port": 22, "credentialsType": "USER_PASS", "username": "ci", "password": password})))
@@ -229,7 +222,8 @@ func Test_RemoteAccessConfigurationsUpsert(t *testing.T) {
 	after := client.RemoteAccess.Configurations.Get(ctx, device, stored.Data.ID(), configurations.GetOptions{})
 	require.NoError(t, after.Err)
 	assert.Equal(t, 23, after.Data.Port())
-	assert.Empty(t, after.Data.Get("password").String())
+	assert.Equal(t, "ci", after.Data.Credentials().Username(), "a value which is not given is kept")
+	assert.NotContains(t, string(after.Data.Bytes()), password)
 
 	require.NoError(t, client.RemoteAccess.Configurations.Delete(ctx, device, created.Data.ID(), configurations.DeleteOptions{}).Err)
 }
@@ -255,4 +249,28 @@ func Test_DeviceProfilesUpsert(t *testing.T) {
 	assert.Equal(t, "ci_Other", updated.Data.Get("c8y_Filter.type").String())
 
 	require.NoError(t, client.DeviceProfiles.Delete(ctx, created.Data.ID(), deviceprofiles.DeleteOptions{}).Err)
+}
+
+// A url and a dependency which are not given stay.
+func Test_FirmwarePatchesUpsertKeepsValues(t *testing.T) {
+	client := testcore.CreateTestClient(t)
+	ctx := t.Context()
+	items, patches := client.Repository.Firmware.Items, client.Repository.Firmware.Patches
+	firmware := items.Create(ctx, firmwareitems.CreateOptions{Name: "ci_upsert_" + testingutils.RandomString(12)})
+	require.NoError(t, firmware.Err)
+	id := firmware.Data.ID()
+	t.Cleanup(func() { items.Delete(context.Background(), id, firmwareitems.DeleteOptions{ForceCascade: new(true)}) })
+
+	ref := firmwarepatches.ByVersion("1.0.1", id)
+	upsert := func(dependency, url string) op.Result[jsonmodels.FirmwarePatch] {
+		return patches.Upsert(ctx, ref, firmwarepatches.CreatePatchOptions{FirmwareID: id, Version: "1.0.1", DependencyVersion: dependency, URL: url})
+	}
+	requireUpsert(t, op.StatusCreated, upsert("1.0.0", "https://example.com/a"))
+	requireUpsert(t, op.StatusSkipped, upsert("1.0.0", "https://example.com/a"))
+	requireUpsert(t, op.StatusSkipped, upsert("", ""))
+	requireUpsert(t, op.StatusUpdated, upsert("1.0.2", ""))
+	updated := requireUpsert(t, op.StatusUpdated, upsert("", "https://example.com/b"))
+	assert.Equal(t, "https://example.com/b", updated.Data.URL())
+	assert.Equal(t, "1.0.2", updated.Data.Get("c8y_Patch.dependency").String())
+	assert.Equal(t, "1.0.1", updated.Data.Get("c8y_Firmware.version").String())
 }

@@ -41,6 +41,10 @@ type Keyed[T interface{ Bytes() []byte }] struct {
 	// another JSON type, e.g. the number 5 as the text "5".
 	Scalars []string
 
+	// Normalize returns the current resource with the keys of a request, for one
+	// which the platform returns in another shape. Optional.
+	Normalize func(current map[string]any) map[string]any
+
 	// UpdateBody returns the body of the update from the current resource. The
 	// default is Wanted. With an error nothing is sent.
 	UpdateBody func(current map[string]any) (any, error)
@@ -106,6 +110,9 @@ func (r Keyed[T]) update(ctx context.Context, existing op.Result[T]) op.Result[T
 	current, err := DecodeObject(existing.Data.Bytes())
 	if err != nil {
 		return op.Failed[T](r.wrap(err), false)
+	}
+	if r.Normalize != nil {
+		current = r.Normalize(current)
 	}
 	reason := ""
 	switch {

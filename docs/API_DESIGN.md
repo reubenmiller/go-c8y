@@ -666,13 +666,13 @@ result := client.Operations.List(ctx, operations.ListOptions{
 | Resource | Found by | Not part of an update |
 |---|---|---|
 | `Users.Upsert(ctx, userName, opt)` | the user name | `userName`, `password`, `sendPasswordResetEmail`, `shouldResetPassword` |
-| `UserGroups.Upsert(ctx, name, opt)` | the name | `name` |
+| `UserGroups.Upsert(ctx, name, opt)` | the name | (the name is sent, as the platform needs it) |
 | `Tenants.Options.Upsert(ctx, category, key, opt)` | category and key | `category`, `key` |
 | `RetentionRules.Upsert(ctx, opt)` | `dataType`, `fragmentType`, `type` and `source` of the body | (sent as they are, from the current rule) |
 | `Applications.Upsert(ctx, ref, opt)` | name, type and owner | `name`, `type`, `owner` |
 | `RemoteAccess.Configurations.Upsert(ctx, device, name, opt)` | name and protocol of a device | (the whole current configuration is sent) |
 
-The result is `op.StatusCreated`, `op.StatusUpdated` or `op.StatusSkipped` (nothing would change, or `KeepExisting`), and `Meta["found"]` says whether it existed. A lookup which fails, matches more than one resource or returns another one ends the call with nothing sent. A create which answers 409 looks the resource up once more. A value which the platform does not return (`resourcesPassword`, `password`, `privateKey`, an encrypted tenant option) is sent each time it is given. A remote access configuration with a password or private key is only updated when it is given again, as an update without it could remove the stored one. `CreateFragments` are merged over the body of a create, as for `ManagedObjects.Upsert`.
+The result is `op.StatusCreated`, `op.StatusUpdated` or `op.StatusSkipped` (nothing would change, or `KeepExisting`), and `Meta["found"]` says whether it existed. A lookup which fails, matches more than one resource or returns another one ends the call with nothing sent. A create which answers 409 looks the resource up once more. A value which the platform hides or encrypts (`resourcesPassword`, `password`, `privateKey`, an encrypted tenant option) is sent each time it is given. A remote access configuration with a password or private key is only updated when it is given again, as the platform does not accept the update without it. `CreateFragments` are merged over the body of a create, as for `ManagedObjects.Upsert`.
 
 ### GetOrCreate Pattern
 

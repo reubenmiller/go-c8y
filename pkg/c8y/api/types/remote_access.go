@@ -19,6 +19,7 @@ type RemoteAccessCredentialsType string
 const (
 	RemoteAccessCredentialsTypeNone         RemoteAccessCredentialsType = "NONE"
 	RemoteAccessCredentialsTypeUserPassword RemoteAccessCredentialsType = "USER_PASS"
+	RemoteAccessCredentialsTypePassword     RemoteAccessCredentialsType = "PASS_ONLY"
 	RemoteAccessCredentialsTypeKeyPair      RemoteAccessCredentialsType = "KEY_PAIR"
 	RemoteAccessCredentialsTypeCertificate  RemoteAccessCredentialsType = "CERTIFICATE"
 )

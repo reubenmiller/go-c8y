@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"slices"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
@@ -15,7 +14,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 )
 
-// secretFields are not returned by the platform.
+// secretFields are returned encrypted, so they cannot be compared or sent back.
 var secretFields = []string{"password", "privateKey"}
 
 // UpsertOptions are the options of [Service.Upsert].
@@ -44,10 +43,10 @@ type UpsertOptions struct {
 //
 // The name must match exactly, a "*" is an error, and more than one match is an
 // error ([core.ErrAmbiguous]). An update sends the current configuration with
-// the given values. The platform does not return password and privateKey, so
-// they are sent each time they are given. A configuration which has one of them
-// is not changed without it, as the update could remove the stored value: this
-// is an error, and nothing is sent.
+// the given values. The platform returns password and privateKey encrypted, so
+// they are sent each time they are given. It does not accept an update without
+// the secret of the credentials type, so a change of such a configuration
+// without it is an error, and nothing is sent.
 //
 // The lookups are sent also in a dry run, the create and the update are not. A
 // create which fails with a conflict looks the configuration up once more.
@@ -74,6 +73,7 @@ func (s *Service) Upsert(ctx context.Context, device, name string, opt UpsertOpt
 	if err != nil {
 		return fail(err)
 	}
+	values = flatCredentials(values)
 	if err := upsert.CheckGiven(values, "name", configName); err != nil {
 		return fail(err)
 	}
@@ -95,15 +95,12 @@ func (s *Service) Upsert(ctx context.Context, device, name string, opt UpsertOpt
 			Wanted:       wanted,
 			Always:       hasSecret(wanted),
 			Scalars:      []string{"port"},
+			Normalize:    flatCredentials,
 			UpdateBody: func(current map[string]any) (any, error) {
-				body := upsert.Without(current)
-				// an empty secret would remove the stored one
-				maps.DeleteFunc(body, func(key string, value any) bool {
-					return isSecret(key) && (value == nil || value == "")
-				})
+				body := upsert.Without(current, secretFields...)
 				maps.Copy(body, wanted)
 				if needsSecret(body) && !hasSecret(body) {
-					return nil, errors.New("the configuration has a password or private key, which the platform does not return, and an update without it could remove it: set it again")
+					return nil, errors.New("the configuration has a password or private key, and the platform does not accept a change without it: set it again")
 				}
 				return body, nil
 			},
@@ -139,22 +136,38 @@ func (s *Service) Upsert(ctx context.Context, device, name string, opt UpsertOpt
 func needsSecret(values map[string]any) bool {
 	typ, _ := values["credentialsType"].(string)
 	switch types.RemoteAccessCredentialsType(strings.ToUpper(typ)) {
-	case types.RemoteAccessCredentialsTypeUserPassword, types.RemoteAccessCredentialsTypeKeyPair:
+	case types.RemoteAccessCredentialsTypeUserPassword, types.RemoteAccessCredentialsTypePassword, types.RemoteAccessCredentialsTypeKeyPair:
 		return true
 	}
 	return false
 }
 
-func isSecret(key string) bool { return slices.Contains(secretFields, key) }
+// flatCredentials returns the configuration with its credentials as a request
+// has them: the platform returns {"credentials":{"type":"NONE"}} for
+// {"credentialsType":"NONE"}.
+func flatCredentials(values map[string]any) map[string]any {
+	credentials, ok := values["credentials"].(map[string]any)
+	if !ok {
+		return values
+	}
+	flat := maps.Clone(values)
+	delete(flat, "credentials")
+	for key, value := range credentials {
+		if key == "type" {
+			key = "credentialsType"
+		}
+		if _, given := flat[key]; !given && value != nil {
+			flat[key] = value
+		}
+	}
+	return flat
+}
 
-// hasSecret reports whether the values hold a secret, also in "credentials".
+// hasSecret reports whether the values hold a secret.
 func hasSecret(values map[string]any) bool {
-	credentials, _ := values["credentials"].(map[string]any)
 	for _, key := range secretFields {
-		for _, value := range []any{values[key], credentials[key]} {
-			if value != nil && value != "" {
-				return true
-			}
+		if value := values[key]; value != nil && value != "" {
+			return true
 		}
 	}
 	return false

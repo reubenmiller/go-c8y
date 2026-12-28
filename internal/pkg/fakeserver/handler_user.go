@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/tidwall/gjson"
 )
 
 // handleUsers routes /user/ requests.
@@ -325,6 +327,10 @@ func (fs *FakeServer) handleUserGroups(w http.ResponseWriter, r *http.Request, s
 			body, err := readBody(r)
 			if err != nil {
 				writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
+				return
+			}
+			if gjson.GetBytes(body, "name").String() == "" {
+				writeError(w, http.StatusUnprocessableEntity, "usermangement/Invalid Data", "A Groupname has to be provided when updating the group.")
 				return
 			}
 			doc, ok := fs.UserGroups.Update(groupID, body)

@@ -34,7 +34,7 @@ type UpsertOptions struct {
 // and Meta["found"] is a bool (false when the group was created).
 //
 // A group whose name differs only in the case is an error, and so is a "*". An
-// update sends the values of the body without the name.
+// update sends the values of the body with the name, which the platform needs.
 //
 // The lookup is sent also in a dry run, the create and the update are not. A
 // create which fails with a conflict looks the group up once more.
@@ -61,6 +61,11 @@ func (s *Service) Upsert(ctx context.Context, name string, opt UpsertOptions) op
 		Key:          groupName,
 		KeepExisting: opt.KeepExisting,
 		Wanted:       upsert.Without(values, "name"),
+		UpdateBody: func(map[string]any) (any, error) {
+			body := upsert.Without(values)
+			body["name"] = groupName
+			return body, nil
+		},
 		Find: func(ctx context.Context) (op.Result[jsonmodels.UserGroup], bool) {
 			res, found := upsert.Get(s.GetByName(ctx, groupName, GetByNameOptions{Tenant: opt.Tenant}))
 			if found && !contexthelpers.IsMockResponses(ctx) && (res.Data.Name() != groupName || res.Data.ID() == "") {

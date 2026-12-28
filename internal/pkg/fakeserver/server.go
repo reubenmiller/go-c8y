@@ -54,6 +54,7 @@ type FakeServer struct {
 	DeviceRequests             *Store
 	Notification2Subscriptions *Store
 	RemoteAccessConfigs        *Store
+	remoteAccessDevices        sync.Map // id of a configuration to the id of its device
 	SystemOptions              *Store
 	DatabrokerConnectors       *Store
 	// InventoryAssignments are the inventory role assignments of the users
