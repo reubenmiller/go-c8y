@@ -383,9 +383,14 @@ func TestSubscriptionUpsert(t *testing.T) {
 	}
 
 	p = &subscriptions{items: []string{existingSubscription}}
-	dry := newClient(t, p).Notification2.Upsert(api.WithDryRun(t.Context(), true), replace)
+	shown := []string{}
+	ctx := api.WithDryRunHandler(api.WithDryRun(t.Context(), true), func(r *http.Request) {
+		shown = append(shown, r.Method+" "+r.URL.Path)
+	})
+	dry := newClient(t, p).Notification2.Upsert(ctx, replace)
 	require.NoError(t, dry.Err)
 	assert.True(t, dry.DryRun)
+	assert.Equal(t, []string{"DELETE /notification2/subscriptions/1", "POST /notification2/subscriptions"}, shown)
 	assert.Empty(t, p.sent)
 	res = newClient(t, p).Notification2.Upsert(api.WithDeferredExecution(t.Context(), true), replace)
 	require.NoError(t, res.Err)
