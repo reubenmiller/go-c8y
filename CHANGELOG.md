@@ -13,6 +13,12 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 * **New:** `Applications.Upsert` only uses an application of the current tenant (or `UpsertOptions.Owner`).
 * **Fixed:** the `Upsert` of a new device group, agent or smart group with a nil map as `Body` panicked.
 
+### Small fixes
+
+* **Fixed:** `Configuration.Update` with a `File` returned success when the uploaded binary could not be linked to the configuration. It now returns the error of the link, with the updated configuration as `Data`, as `Create` and `Upsert` do.
+* Godoc: assigning a role to a user twice is a 201 of the platform and not a 409.
+* Fake server: a duplicate external id is a 409, and the supported series and measurements of an object are those of its stored measurements.
+
 ### Dry run of a method with several requests
 
 * **Behavior:** the dry run of a method which uploads a file and then writes an item reports every request. The url of the binary is the one of the platform with the placeholder id `{binaryId}` (before: `{host}/inventory/binaries/{id}`, and an empty url for software and firmware versions and patches). The link of the binary is reported with the id `{id}` for a new item (before: not reported).
