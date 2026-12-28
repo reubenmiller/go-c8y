@@ -706,7 +706,7 @@ func remoteAccessDocument(body json.RawMessage) (json.RawMessage, error) {
 		}
 	}
 	if password, _ := credentials["password"].(string); credentials["type"] == "USER_PASS" && password == "" {
-		return nil, errors.New("Password must be provided in USER_PASS credentials")
+		return nil, errors.New("password must be provided in USER_PASS credentials")
 	}
 	for _, key := range []string{"password", "privateKey"} {
 		if value, _ := credentials[key].(string); value != "" {

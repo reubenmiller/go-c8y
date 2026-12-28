@@ -3,6 +3,7 @@ package users
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
@@ -56,11 +57,19 @@ func (s *Service) Upsert(ctx context.Context, userName string, opt UpsertOptions
 	if err := upsert.CheckGiven(values, "userName", userName); err != nil {
 		return fail(err)
 	}
+	email, _ := values["email"].(string)
 	return upsert.Keyed[jsonmodels.User]{
 		Resource:     "user",
 		Key:          userName,
 		KeepExisting: opt.KeepExisting,
 		Wanted:       upsert.Without(values, append(createOnlyFields, "userName")...),
+		// the platform can store an email in another case
+		Normalize: func(current map[string]any) map[string]any {
+			if stored, _ := current["email"].(string); email != "" && strings.EqualFold(stored, email) {
+				current["email"] = email
+			}
+			return current
+		},
 		Find: func(ctx context.Context) (op.Result[jsonmodels.User], bool) {
 			res, found := upsert.Get(s.GetByUsername(ctx, userName, GetByUsernameOptions{Tenant: opt.Tenant}))
 			if found && !contexthelpers.IsMockResponses(ctx) && (res.Data.Username() != userName || res.Data.ID() == "") {

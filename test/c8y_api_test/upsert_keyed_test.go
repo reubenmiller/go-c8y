@@ -24,10 +24,10 @@ import (
 )
 
 // requireUpsert fails when the upsert did not end with the status.
-func requireUpsert[T any](t *testing.T, want op.Status, result op.Result[T]) op.Result[T] {
+func requireUpsert[T interface{ Bytes() []byte }](t *testing.T, want op.Status, result op.Result[T]) op.Result[T] {
 	t.Helper()
 	require.NoError(t, result.Err)
-	require.Equal(t, want, result.Status)
+	require.Equal(t, want, result.Status, "%s", result.Data.Bytes())
 	return result
 }
 
@@ -58,7 +58,7 @@ func Test_UsersUpsert(t *testing.T) {
 	require.NoError(t, got.Err)
 	assert.False(t, got.Data.Enabled(), "a value which is not given is kept")
 	assert.Equal(t, "1", got.Data.Get("customProperties.ci").String())
-	assert.Equal(t, "CI.Upsert@Example.com", got.Data.Email())
+	assert.True(t, strings.EqualFold("CI.Upsert@Example.com", got.Data.Email()), got.Data.Email())
 
 	require.NoError(t, client.Users.Delete(ctx, created.Data.ID(), users.DeleteOptions{}).Err)
 }
@@ -191,7 +191,9 @@ func Test_RemoteAccessConfigurationsUpsert(t *testing.T) {
 	device := testcore.CreateDevice(t, client).Data.ID()
 	name := "ci-upsert-" + testingutils.RandomString(12)
 	opt := func(body map[string]any) configurations.UpsertOptions {
-		body["protocol"] = "PASSTHROUGH"
+		if body["protocol"] == nil {
+			body["protocol"] = "PASSTHROUGH"
+		}
 		return configurations.UpsertOptions{Body: body, CreateFragments: []model.Fragment{
 			model.Frag("hostname", "127.0.0.1"),
 		}}
@@ -212,13 +214,13 @@ func Test_RemoteAccessConfigurationsUpsert(t *testing.T) {
 	// the platform returns the password encrypted, and an update needs it again
 	withPassword, password := name+"-password", testingutils.RandomString(16)
 	stored := requireUpsert(t, op.StatusCreated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword,
-		opt(map[string]any{"port": 22, "credentialsType": "USER_PASS", "username": "ci", "password": password})))
+		opt(map[string]any{"protocol": "SSH", "port": 22, "credentialsType": "USER_PASS", "username": "ci", "password": password})))
 	t.Cleanup(func() {
 		client.RemoteAccess.Configurations.Delete(context.Background(), device, stored.Data.ID(), configurations.DeleteOptions{})
 	})
-	requireUpsert(t, op.StatusSkipped, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 22})))
-	require.Error(t, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 23})).Err)
-	requireUpsert(t, op.StatusUpdated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 23, "password": password})))
+	requireUpsert(t, op.StatusSkipped, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"protocol": "SSH", "port": 22})))
+	require.Error(t, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"protocol": "SSH", "port": 23})).Err)
+	requireUpsert(t, op.StatusUpdated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"protocol": "SSH", "port": 23, "password": password})))
 	after := client.RemoteAccess.Configurations.Get(ctx, device, stored.Data.ID(), configurations.GetOptions{})
 	require.NoError(t, after.Err)
 	assert.Equal(t, 23, after.Data.Port())
@@ -247,6 +249,16 @@ func Test_DeviceProfilesUpsert(t *testing.T) {
 	}))
 	assert.Equal(t, created.Data.ID(), updated.Data.ID())
 	assert.Equal(t, "ci_Other", updated.Data.Get("c8y_Filter.type").String())
+
+	// a profile with another type would not be found again
+	for _, opt := range []deviceprofiles.UpsertOptions{
+		{Body: map[string]any{"type": "ci_Other"}},
+		{Body: []int{1}},
+	} {
+		require.Error(t, client.DeviceProfiles.Upsert(ctx, ref, opt).Err)
+	}
+	otherType := []model.Fragment{model.Frag("type", "ci_Other")}
+	require.Error(t, client.DeviceProfiles.Upsert(ctx, ref+"_new", deviceprofiles.UpsertOptions{CreateFragments: otherType}).Err)
 
 	require.NoError(t, client.DeviceProfiles.Delete(ctx, created.Data.ID(), deviceprofiles.DeleteOptions{}).Err)
 }
