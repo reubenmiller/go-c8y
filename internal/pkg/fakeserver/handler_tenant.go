@@ -545,7 +545,7 @@ func (fs *FakeServer) handleTrustedCertificates(w http.ResponseWriter, r *http.R
 				fingerprint = getJSONString(body, "fingerprint")
 			}
 			if fingerprint == "" {
-				fingerprint = fmt.Sprintf("%x", sha1.Sum([]byte(getJSONString(body, "certInPemFormat"))))
+				fingerprint = fmt.Sprintf("%x", sha1.Sum([]byte(getJSONString(body, "certInPemFormat")))) // NOSONAR: the Cumulocity fingerprint is the SHA-1 thumbprint, not a security hash
 			}
 			if _, ok := fs.TrustedCerts.Get(fingerprint); ok {
 				writeError(w, http.StatusConflict, "security/duplicateCertificate", "The certificate is trusted already")
@@ -811,5 +811,5 @@ func certificateFingerprint(text string) string {
 	if _, err := x509.ParseCertificate(der); err != nil {
 		return ""
 	}
-	return fmt.Sprintf("%x", sha1.Sum(der))
+	return fmt.Sprintf("%x", sha1.Sum(der)) // NOSONAR: the Cumulocity fingerprint is the SHA-1 thumbprint, not a security hash
 }

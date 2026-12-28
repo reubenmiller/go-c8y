@@ -58,7 +58,7 @@ func Fingerprint(certificate string) (string, error) {
 	if _, err := x509.ParseCertificate(der); err != nil {
 		return "", fmt.Errorf("invalid certificate: %w", err)
 	}
-	return fmt.Sprintf("%x", sha1.Sum(der)), nil
+	return fmt.Sprintf("%x", sha1.Sum(der)), nil // NOSONAR: the Cumulocity fingerprint is the SHA-1 thumbprint, not a security hash
 }
 
 // UpsertOptions are the options of [Service.Upsert].
