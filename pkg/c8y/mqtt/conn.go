@@ -271,25 +271,37 @@ func (c *Conn) unlockOp() { <-c.op }
 // the broker does not read, so the request has its own goroutine. It ends at the
 // latest with the network connection, or after writeTimeout.
 func call(ctx context.Context, s *session, request func(context.Context) error) error {
+	_, err := startCall(ctx, s, request)
+	return err
+}
+
+// startCall is call for a caller which sends another request that must not
+// overtake this one: when it returns early, the request may not be sent yet.
+// The channel is closed when the request ended, and nothing of it is sent later.
+func startCall(ctx context.Context, s *session, request func(context.Context) error) (<-chan struct{}, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	result := make(chan error, 1)
-	go func() { result <- request(ctx) }()
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		result <- request(ctx)
+	}()
 	select {
 	case err := <-result:
-		return err
+		return ended, err
 	case <-ctx.Done():
 	case <-s.gone:
 	}
 	select {
 	case err := <-result: // an answer wins
-		return err
+		return ended, err
 	default:
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return ended, err
 	}
-	return cmp.Or(s.err, io.ErrUnexpectedEOF)
+	return ended, cmp.Or(s.err, io.ErrUnexpectedEOF)
 }
 
 func (c *Conn) emit(state stream.State, err error) {
@@ -819,7 +831,7 @@ func (c *Conn) subscribe(ctx context.Context, topics []string) (*subscription, e
 		return sub, nil
 	}
 
-	err = call(sctx, s, func(ctx context.Context) error { return s.transport.subscribe(ctx, missing) })
+	ended, err := startCall(sctx, s, func(ctx context.Context) error { return s.transport.subscribe(ctx, missing) })
 
 	c.mu.Lock()
 	if err == nil {
@@ -849,6 +861,12 @@ func (c *Conn) subscribe(ctx context.Context, topics []string) (*subscription, e
 	// over c.op, so that no other stream counts on them.
 	unlock = !c.goLocked(func() {
 		defer c.unlockOp()
+		select { // an UNSUBSCRIBE before the SUBSCRIBE would leave the topics
+		case <-ended:
+		case <-s.gone:
+		case <-c.ctx.Done():
+		case <-time.After(releaseTimeout): // the broker does not read
+		}
 		c.releaseLocked(missing)
 	})
 	c.mu.Unlock()

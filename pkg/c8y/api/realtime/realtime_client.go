@@ -1478,18 +1478,20 @@ func (c *Client) subscribe(ctx context.Context, pattern string, out chan<- *Mess
 	go func() {
 		select {
 		case err, ok := <-pending:
+			rejected := errors.Is(err, ErrSubscriptionRejected)
+			if rejected {
+				// The platform will reject it again: do not send it again
+				// after a reconnect. It is removed before the caller knows.
+				c.hub.remove(sub)
+			}
 			if ok {
 				ack <- err
 			}
 			close(ack)
 			if !ok || err != nil {
-				// Subscription failed or channel closed with error
-				if errors.Is(err, ErrSubscriptionRejected) {
-					// The caller gets the error, it is not logged as a warning.
-					// The platform will reject it again: do not send it again
-					// after a reconnect.
-					c.hub.remove(sub)
-				} else if err != nil {
+				// Subscription failed or channel closed with error. The caller
+				// gets a rejection, it is not logged as a warning.
+				if err != nil && !rejected {
 					c.log().Warn("Subscription failed", "pattern", pattern, "err", err)
 				}
 				return

@@ -42,7 +42,7 @@ func (c *lossConn) Write(p []byte) (int, error) {
 // Read implements the method of the interface.
 func (c *lossConn) Read(p []byte) (int, error) {
 	n, err := c.Conn.Read(p)
-	if err != io.EOF {
+	if !errors.Is(err, io.EOF) {
 		return n, err
 	}
 	// The write which met the failure may not have returned yet. One which
