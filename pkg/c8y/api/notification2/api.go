@@ -311,31 +311,36 @@ func (s *Service) listB(opt ListOptions) *httpcore.TryRequest {
 // resolved to the device id first. opt.Source is resolved the same way and wins
 // over the "source" of Body.
 func (s *Service) Create(ctx context.Context, opt CreateOptions) op.Result[jsonmodels.Notification2Subscription] {
-	var body any = opt
-	if opt.Body != nil || opt.Source != "" {
-		values := []bodydoc.Value{
-			{Path: "context", Value: opt.Context},
-			{Path: "fragmentsToCopy", Value: opt.FragmentsToCopy},
-			{Path: "subscription", Value: opt.Subscription},
-			{Path: "subscriptionFilter", Value: opt.SubscriptionFilter},
-		}
-		if opt.Source != "" {
-			id, err := s.resolveSource(ctx, opt.Source)
-			if err != nil {
-				return httpcore.FailedBefore[jsonmodels.Notification2Subscription](err)
-			}
-			values = append(values, bodydoc.Value{Path: "source", Value: map[string]any{"id": id}})
-		}
-		var err error
-		body, err = bodydoc.Apply(opt.Body, values, nil)
-		if err == nil && opt.Source == "" {
-			body, err = s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
-		}
-		if err != nil {
-			return httpcore.FailedBefore[jsonmodels.Notification2Subscription](err)
-		}
+	body, err := s.createBody(ctx, opt)
+	if err != nil {
+		return httpcore.FailedBefore[jsonmodels.Notification2Subscription](err)
 	}
 	return httpcore.Execute(ctx, s.createB(body), jsonmodels.NewNotification2Subscription)
+}
+
+// createBody returns the request body of Create, with the source resolved.
+func (s *Service) createBody(ctx context.Context, opt CreateOptions) (any, error) {
+	if opt.Body == nil && opt.Source == "" {
+		return opt, nil
+	}
+	values := []bodydoc.Value{
+		{Path: "context", Value: opt.Context},
+		{Path: "fragmentsToCopy", Value: opt.FragmentsToCopy},
+		{Path: "subscription", Value: opt.Subscription},
+		{Path: "subscriptionFilter", Value: opt.SubscriptionFilter},
+	}
+	if opt.Source != "" {
+		id, err := s.resolveSource(ctx, opt.Source)
+		if err != nil {
+			return nil, err
+		}
+		values = append(values, bodydoc.Value{Path: "source", Value: map[string]any{"id": id}})
+	}
+	body, err := bodydoc.Apply(opt.Body, values, nil)
+	if err == nil && opt.Source == "" {
+		body, err = s.deviceResolver.ResolveBodyRefs(ctx, body, "source.id")
+	}
+	return body, err
 }
 
 func (s *Service) createB(body any) *httpcore.TryRequest {
