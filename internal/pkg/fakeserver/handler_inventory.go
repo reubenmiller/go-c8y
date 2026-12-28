@@ -17,6 +17,10 @@ func (fs *FakeServer) handleManagedObjects(w http.ResponseWriter, r *http.Reques
 	segments := extractPathSegments(path, "/inventory/managedObjects")
 
 	// /inventory/managedObjects (collection)
+	if r.Method == http.MethodGet && refuseOpenQuote(w, r) {
+		return
+	}
+
 	if len(segments) == 0 {
 		fs.handleManagedObjectCollection(w, r)
 		return
@@ -577,14 +581,14 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 	if strings.HasPrefix(query, "$filter=") {
 		query = strings.TrimPrefix(query, "$filter=")
 		// Strip $orderby
-		if idx := strings.Index(query, " $orderby="); idx >= 0 {
+		if idx := strings.Index(maskQuoted(query), " $orderby="); idx >= 0 {
 			query = strings.TrimSpace(query[:idx])
 		}
 		return filterCQL(members, items, stripWrappingParens(strings.TrimSpace(query)))
 	}
 
 	// Strip "order by ..." suffix (case-insensitive)
-	if idx := strings.Index(strings.ToLower(query), " order by "); idx >= 0 {
+	if idx := strings.Index(strings.ToLower(maskQuoted(query)), " order by "); idx >= 0 {
 		query = strings.TrimSpace(query[:idx])
 	}
 	if query == "" {
@@ -651,19 +655,16 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 
 	// Handle "field eq 'value'" – supports "*" wildcards anywhere in the value
 	// (e.g. name eq 'foo*', name eq '*foo*'), like the platform
-	if strings.Contains(query, " eq ") {
-		parts := strings.SplitN(query, " eq ", 2)
-		if len(parts) == 2 {
-			field := strings.TrimSpace(parts[0])
-			value := strings.Trim(strings.TrimSpace(parts[1]), "'\"")
-			var filtered []json.RawMessage
-			for _, item := range items {
-				if matchWildcard(value, getJSONPath(item, field)) {
-					filtered = append(filtered, item)
-				}
+	if name, text, ok := strings.Cut(query, " eq "); ok {
+		field := strings.TrimSpace(name)
+		value := queryValue(text)
+		var filtered []json.RawMessage
+		for _, item := range items {
+			if matchWildcard(value, getJSONPath(item, field)) {
+				filtered = append(filtered, item)
 			}
-			return filtered
 		}
+		return filtered
 	}
 
 	// Handle comparison operators: "field gt 'value'" (also lt/ge/le/ne). This is
@@ -672,12 +673,12 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 	// fields compare numerically when both sides parse as numbers, lexically
 	// otherwise (so creationTime.date comparisons work on RFC3339 values).
 	for _, op := range []string{" ge ", " le ", " gt ", " lt ", " ne "} {
-		idx := strings.Index(query, op)
+		idx := strings.Index(maskQuoted(query), op)
 		if idx < 0 {
 			continue
 		}
 		field := strings.TrimSpace(query[:idx])
-		value := strings.Trim(strings.TrimSpace(query[idx+len(op):]), "'\"")
+		value := queryValue(query[idx+len(op):])
 		path := field
 		if field == "_id" {
 			path = "id"
@@ -694,6 +695,46 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 
 	// Fallback: no filtering
 	return items
+}
+
+// maskQuoted returns s with every byte inside single quotes replaced, so that
+// an operator or a parenthesis of a value is not taken for one of the query. The
+// result has the length of s. A quote which is written twice closes the value
+// and opens it again, so it needs no extra care.
+func maskQuoted(s string) string {
+	masked := []byte(s)
+	quoted := false
+	for i, b := range masked {
+		if b == '\'' {
+			quoted = !quoted
+		} else if quoted {
+			masked[i] = 'x'
+		}
+	}
+	return string(masked)
+}
+
+// queryValue returns the value of a comparison: a quote inside single quotes is
+// written twice (test TestNamesWithQuotes).
+func queryValue(text string) string {
+	text = strings.TrimSpace(text)
+	if len(text) > 1 && text[0] == '\'' && text[len(text)-1] == '\'' {
+		return strings.ReplaceAll(text[1:len(text)-1], "''", "'")
+	}
+	return strings.Trim(text, "'\"")
+}
+
+// refuseOpenQuote answers 422 to a query with a quote which is not closed, as
+// the platform does, and reports whether it did.
+func refuseOpenQuote(w http.ResponseWriter, r *http.Request) bool {
+	params := r.URL.Query()
+	for _, name := range []string{"query", "q"} {
+		if strings.Count(params.Get(name), "'")%2 != 0 {
+			writeError(w, http.StatusUnprocessableEntity, "inventory/Invalid Data", "The query cannot be parsed: a quote is not closed")
+			return true
+		}
+	}
+	return false
 }
 
 // matchWildcard reports whether actual matches pattern, where each "*" in the
@@ -733,7 +774,7 @@ func stripWrappingParens(q string) string {
 // character.
 func parensCloseAtEnd(q string) bool {
 	depth := 0
-	for i, r := range q {
+	for i, r := range []byte(maskQuoted(q)) {
 		switch r {
 		case '(':
 			depth++
@@ -750,7 +791,7 @@ func parensCloseAtEnd(q string) bool {
 // topLevelIndex finds the first occurrence of substr in s (case-insensitive)
 // at parenthesis depth 0, or -1.
 func topLevelIndex(s, substr string) int {
-	lower := strings.ToLower(s)
+	lower := strings.ToLower(maskQuoted(s))
 	sub := strings.ToLower(substr)
 	depth := 0
 	for i := 0; i+len(sub) <= len(lower); i++ {

@@ -16,6 +16,10 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 ### Small fixes
 
 * **Fixed:** `Configuration.Update` with a `File` returned success when the uploaded binary could not be linked to the configuration. It now returns the error of the link, with the updated configuration as `Data`, as `Create` and `Upsert` do.
+* **Fixed:** a name or version with a single quote (`it's`) was refused by the platform with a 422 in every lookup, list filter, `GetOrCreate` and `Upsert`. `InventoryQuery.AddFilterOp` and `AddFilterEqStr` now write the quote twice, as the platform wants it. Do not escape the value yourself.
+* **New:** `model.EscapeFilterValue` does the same for a query which you write yourself.
+* **Fixed:** a name or version with a single quote (`it's`) was refused by the platform with a 422 in every lookup, list filter, `GetOrCreate` and `Upsert`. `InventoryQuery.AddFilterOp` and `AddFilterEqStr` now write the quote twice, as the platform wants it. Do not escape the value yourself.
+* **New:** `model.EscapeFilterValue` does the same for a query which you write yourself.
 * Godoc: assigning a role to a user twice is a 201 of the platform and not a 409.
 * Fake server: a duplicate external id is a 409, and the supported series and measurements of an object are those of its stored measurements.
 

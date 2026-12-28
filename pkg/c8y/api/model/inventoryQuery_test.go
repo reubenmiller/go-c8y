@@ -25,3 +25,14 @@ func TestAndFilter(t *testing.T) {
 	assert.Equal(t, "$filter=has(a)", AndFilter("$filter=has(a)", ""))
 	assert.Equal(t, "$filter=has(b) $orderby=name", AndFilter("$orderby=name", "has(b)"))
 }
+
+func TestAddFilterOpEscapesQuotes(t *testing.T) {
+	for value, want := range map[string]string{
+		"it's":    "$filter=(name eq 'it''s')",
+		"a''b":    "$filter=(name eq 'a''''b')",
+		`a\b "c"`: `$filter=(name eq 'a\b "c"')`,
+		"a*":      "$filter=(name eq 'a*')",
+	} {
+		assert.Equal(t, want, NewInventoryQuery().AddFilterEqStr("name", value).Build())
+	}
+}
