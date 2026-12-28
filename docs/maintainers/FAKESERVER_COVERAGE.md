@@ -463,6 +463,7 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 
 * Notification 2.0: `fragmentsToCopy`, shared subscriptions (every subscriber gets every message), and a message for an item changed by a bulk request (alarm bulk update or delete, measurement delete by filter).
 * The exclusive consumer of the platform: while one consumer of a subscription is connected, a second upgrade answers 409 (`Exclusive consumer is already connected`). The fake replaces the first connection instead.
+* Wildcards of a query: the platform finds nothing for a pattern with a `*` in the middle and a second one (checked by a live test). The fake finds the match.
 * The platform's message format: the identifier is a base64 string (the fake counts up in decimal), and the payload of a `DELETE` is a Java object string (the fake sends the JSON of the item). Clients must not parse the payload of a `DELETE`.
 * `withSourceChildren` and `withSourceAdditions`.
 

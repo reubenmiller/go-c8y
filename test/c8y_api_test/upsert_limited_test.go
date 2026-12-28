@@ -116,6 +116,18 @@ func Test_SubscriptionsUpsert(t *testing.T) {
 	assert.NotEqual(t, created.Data.ID(), replaced.Data.ID())
 	assert.Equal(t, []string{"measurements"}, replaced.Data.SubscriptionFilterAPIs())
 	requireUpsert(t, op.StatusSkipped, client.Notification2.Upsert(ctx, opt))
+
+	// the platform has to return each value as it was sent, else a repeated call
+	// would replace the subscription again
+	opt.Subscription += "b"
+	opt.SubscriptionFilter = notification2.SubscriptionFilter{APIs: []string{"events"}, TypeFilter: "'c8y_B' or 'c8y_A'"}
+	opt.FragmentsToCopy = []string{"c8y_Two", "c8y_One"}
+	opt.Body = map[string]any{"nonPersistent": true}
+	full := requireUpsert(t, op.StatusCreated, client.Notification2.Upsert(ctx, opt))
+	again := client.Notification2.Upsert(ctx, opt)
+	require.NoError(t, again.Err)
+	assert.Equal(t, op.StatusSkipped, again.Status, "stored as %s", again.Data.Bytes())
+	assert.Equal(t, full.Data.ID(), again.Data.ID())
 }
 
 func Test_GroupUsersUpsert(t *testing.T) {
