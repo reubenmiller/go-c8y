@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ func Test_QuoteProbe(t *testing.T) {
 		res := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Body: map[string]any{"name": n, "ciQuote": map[string]any{}}})
 		require.NoError(t, res.Err)
 		id := res.Data.ID()
-		t.Cleanup(func() { client.ManagedObjects.Delete(t.Context(), id, managedobjects.DeleteOptions{}) })
+		t.Cleanup(func() { client.ManagedObjects.Delete(context.Background(), id, managedobjects.DeleteOptions{}) })
 	}
 	variants := map[string]func(string) string{
 		"raw":            func(s string) string { return s },
