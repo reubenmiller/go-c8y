@@ -506,8 +506,7 @@ func (s *Service) Update(ctx context.Context, ref string, opt UpdateOptions) op.
 		if res.Err != nil {
 			return res
 		}
-		repoitem.LinkBinary(execCtx, s.managedObjects, id, binaryID)
-		return res
+		return repoitem.WithLink(res, repoitem.LinkBinary(execCtx, s.managedObjects, id, binaryID))
 	}), "operation", "update"))
 }
 

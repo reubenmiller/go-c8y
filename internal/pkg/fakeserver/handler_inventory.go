@@ -423,16 +423,37 @@ func (fs *FakeServer) handleChildRelationship(w http.ResponseWriter, r *http.Req
 	}
 }
 
-func (fs *FakeServer) handleSupportedMeasurements(w http.ResponseWriter, r *http.Request, _ string) {
+// supportedSeries returns the series of the stored measurements of an object.
+func (fs *FakeServer) supportedSeries(moID string) []seriesID {
+	var items []json.RawMessage
+	for _, item := range fs.Measurements.List() {
+		if getJSONPath(item, "source.id") == moID {
+			items = append(items, item)
+		}
+	}
+	return seriesOrder(collectSeriesSamples(items), nil)
+}
+
+func (fs *FakeServer) handleSupportedMeasurements(w http.ResponseWriter, _ *http.Request, moID string) {
+	types := []string{}
+	for _, s := range fs.supportedSeries(moID) {
+		if !slices.Contains(types, s.Type) {
+			types = append(types, s.Type)
+		}
+	}
 	resp := marshalJSON(map[string]any{
-		"c8y_SupportedMeasurements": []string{},
+		"c8y_SupportedMeasurements": types,
 	})
 	writeJSON(w, http.StatusOK, resp)
 }
 
-func (fs *FakeServer) handleSupportedSeries(w http.ResponseWriter, r *http.Request, _ string) {
+func (fs *FakeServer) handleSupportedSeries(w http.ResponseWriter, _ *http.Request, moID string) {
+	series := []string{}
+	for _, s := range fs.supportedSeries(moID) {
+		series = append(series, s.Type+"."+s.Name)
+	}
 	resp := marshalJSON(map[string]any{
-		"c8y_SupportedSeries": []string{},
+		"c8y_SupportedSeries": series,
 	})
 	writeJSON(w, http.StatusOK, resp)
 }

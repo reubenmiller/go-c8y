@@ -103,7 +103,7 @@ type AssignRoleOptions struct {
 // wildcards. The SDK sends { "role": { "self": "<self link>" } } over opt.Body.
 // A self link is sent unchanged, an id is turned into the self link of the role
 // without a request. An empty role sends opt.Body as it is.
-// Assigning a role twice is a 409 error of the user; .IgnoreConflict() accepts it as a duplicate.
+// Assigning a role twice is not an error: the platform answers 201 with the existing reference.
 func (s *Service) AssignRole(ctx context.Context, user, role string, opt AssignRoleOptions) op.Result[jsonmodels.RoleReference] {
 	user, err := s.resolvers.ResolveUser(ctx, opt.Tenant, user)
 	if err != nil {
