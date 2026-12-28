@@ -69,10 +69,10 @@ func (s *Service) Upsert(ctx context.Context, opt UpsertOptions) op.Result[jsonm
 		KeepExisting: opt.KeepExisting,
 		Wanted:       wanted,
 		Scalars:      []string{"maximumAge", "editable"},
-		UpdateBody: func(current map[string]any) any {
+		UpdateBody: func(current map[string]any) (any, error) {
 			body := upsert.Without(current)
 			maps.Copy(body, wanted)
-			return body
+			return body, nil
 		},
 		Find: func(ctx context.Context) (op.Result[jsonmodels.RetentionRule], bool) {
 			rules := s.ListAll(ctx, ListOptions{PaginationOptions: pagination.PaginationOptions{PageSize: 2000}})

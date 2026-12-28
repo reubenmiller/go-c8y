@@ -42,8 +42,8 @@ type Keyed[T interface{ Bytes() []byte }] struct {
 	Scalars []string
 
 	// UpdateBody returns the body of the update from the current resource. The
-	// default is Wanted.
-	UpdateBody func(current map[string]any) any
+	// default is Wanted. With an error nothing is sent.
+	UpdateBody func(current map[string]any) (any, error)
 
 	// Find returns the resource of the key. found false with a result without an
 	// error means that there is none, any other failure is a result with an error.
@@ -124,7 +124,9 @@ func (r Keyed[T]) update(ctx context.Context, existing op.Result[T]) op.Result[T
 	}
 	var body any = r.Wanted
 	if r.UpdateBody != nil {
-		body = r.UpdateBody(current)
+		if body, err = r.UpdateBody(current); err != nil {
+			return op.Failed[T](r.wrap(err), false)
+		}
 	}
 	updated := r.Update(ctx, existing.Data, body)
 	updated.Meta = withFound(updated.Meta, true)

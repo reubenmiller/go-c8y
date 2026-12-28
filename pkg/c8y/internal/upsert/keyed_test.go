@@ -425,6 +425,38 @@ func TestKeyedUpsertSecrets(t *testing.T) {
 	}
 }
 
+// An update without the password or key could remove the stored one.
+func TestRemoteAccessUpsertNeedsTheSecret(t *testing.T) {
+	cases := map[string]struct {
+		current string // the credentials of the existing configuration
+		body    map[string]any
+		want    op.Status // empty for an error
+	}{
+		"password missing":      {`"credentialsType":"USER_PASS"`, map[string]any{"port": 23}, ""},
+		"password empty":        {`"credentialsType":"USER_PASS"`, map[string]any{"port": 23, "password": ""}, ""},
+		"key missing":           {`"credentialsType":"KEY_PAIR"`, map[string]any{"port": 23}, ""},
+		"new type, no password": {`"credentialsType":"NONE"`, map[string]any{"credentialsType": "USER_PASS"}, ""},
+		"password given":        {`"credentialsType":"USER_PASS"`, map[string]any{"port": 23, "password": "s"}, op.StatusUpdated},
+		"no change":             {`"credentialsType":"USER_PASS"`, map[string]any{"port": 22}, op.StatusSkipped},
+		"secret not needed":     {`"credentialsType":"NONE"`, map[string]any{"port": 23}, op.StatusUpdated},
+		"secret not needed now": {`"credentialsType":"USER_PASS"`, map[string]any{"credentialsType": "NONE"}, op.StatusUpdated},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			p := &platform{found: []string{`{"id":"2","name":"n","protocol":"SSH","port":22,"password":"",` + tc.current + `}`}}
+			tc.body["protocol"] = "SSH"
+			res := newClient(t, p).RemoteAccess.Configurations.Upsert(t.Context(), "9", "n", configurations.UpsertOptions{Body: tc.body})
+			if tc.want == "" {
+				require.Error(t, res.Err)
+				assert.Empty(t, p.sent)
+				return
+			}
+			require.NoError(t, res.Err)
+			assert.Equal(t, tc.want, res.Status)
+		})
+	}
+}
+
 // The rules and applications are read page by page.
 func TestKeyedUpsertPages(t *testing.T) {
 	var sent []string

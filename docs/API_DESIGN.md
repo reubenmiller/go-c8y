@@ -672,7 +672,7 @@ result := client.Operations.List(ctx, operations.ListOptions{
 | `Applications.Upsert(ctx, ref, opt)` | name, type and owner | `name`, `type`, `owner` |
 | `RemoteAccess.Configurations.Upsert(ctx, device, name, opt)` | name and protocol of a device | (the whole current configuration is sent) |
 
-The result is `op.StatusCreated`, `op.StatusUpdated` or `op.StatusSkipped` (nothing would change, or `KeepExisting`), and `Meta["found"]` says whether it existed. A lookup which fails, matches more than one resource or returns another one ends the call with nothing sent. A create which answers 409 looks the resource up once more. A value which the platform does not return (`resourcesPassword`, `password`, `privateKey`, an encrypted tenant option) is sent each time it is given. `CreateFragments` are merged over the body of a create, as for `ManagedObjects.Upsert`.
+The result is `op.StatusCreated`, `op.StatusUpdated` or `op.StatusSkipped` (nothing would change, or `KeepExisting`), and `Meta["found"]` says whether it existed. A lookup which fails, matches more than one resource or returns another one ends the call with nothing sent. A create which answers 409 looks the resource up once more. A value which the platform does not return (`resourcesPassword`, `password`, `privateKey`, an encrypted tenant option) is sent each time it is given. A remote access configuration with a password or private key is only updated when it is given again, as an update without it could remove the stored one. `CreateFragments` are merged over the body of a create, as for `ManagedObjects.Upsert`.
 
 ### GetOrCreate Pattern
 

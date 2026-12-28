@@ -216,18 +216,20 @@ func Test_RemoteAccessConfigurationsUpsert(t *testing.T) {
 	assert.Equal(t, 2222, got.Data.Port())
 	assert.Equal(t, "127.0.0.1", got.Data.Hostname())
 
-	// is a stored password kept by an update which does not have it?
-	withPassword := name + "-password"
+	// the platform does not return the password, so an update needs it again
+	withPassword, password := name+"-password", testingutils.RandomString(16)
 	stored := requireUpsert(t, op.StatusCreated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword,
-		opt(map[string]any{"port": 22, "credentialsType": "USER_PASS", "username": "ci", "password": testingutils.RandomString(16)})))
+		opt(map[string]any{"port": 22, "credentialsType": "USER_PASS", "username": "ci", "password": password})))
 	t.Cleanup(func() {
 		client.RemoteAccess.Configurations.Delete(context.Background(), device, stored.Data.ID(), configurations.DeleteOptions{})
 	})
-	requireUpsert(t, op.StatusUpdated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 23})))
+	requireUpsert(t, op.StatusSkipped, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 22})))
+	require.Error(t, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 23})).Err)
+	requireUpsert(t, op.StatusUpdated, client.RemoteAccess.Configurations.Upsert(ctx, device, withPassword, opt(map[string]any{"port": 23, "password": password})))
 	after := client.RemoteAccess.Configurations.Get(ctx, device, stored.Data.ID(), configurations.GetOptions{})
 	require.NoError(t, after.Err)
-	// the response holds no secret
-	t.Logf("configuration after an update without the password: %s", after.Data.Bytes())
+	assert.Equal(t, 23, after.Data.Port())
+	assert.Empty(t, after.Data.Get("password").String())
 
 	require.NoError(t, client.RemoteAccess.Configurations.Delete(ctx, device, created.Data.ID(), configurations.DeleteOptions{}).Err)
 }

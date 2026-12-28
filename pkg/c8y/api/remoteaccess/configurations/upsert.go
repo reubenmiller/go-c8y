@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/types"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
@@ -44,7 +45,9 @@ type UpsertOptions struct {
 // The name must match exactly, a "*" is an error, and more than one match is an
 // error ([core.ErrAmbiguous]). An update sends the current configuration with
 // the given values. The platform does not return password and privateKey, so
-// they are sent each time they are given.
+// they are sent each time they are given. A configuration which has one of them
+// is not changed without it, as the update could remove the stored value: this
+// is an error, and nothing is sent.
 //
 // The lookups are sent also in a dry run, the create and the update are not. A
 // create which fails with a conflict looks the configuration up once more.
@@ -92,14 +95,17 @@ func (s *Service) Upsert(ctx context.Context, device, name string, opt UpsertOpt
 			Wanted:       wanted,
 			Always:       hasSecret(wanted),
 			Scalars:      []string{"port"},
-			UpdateBody: func(current map[string]any) any {
+			UpdateBody: func(current map[string]any) (any, error) {
 				body := upsert.Without(current)
 				// an empty secret would remove the stored one
 				maps.DeleteFunc(body, func(key string, value any) bool {
 					return isSecret(key) && (value == nil || value == "")
 				})
 				maps.Copy(body, wanted)
-				return body
+				if needsSecret(body) && !hasSecret(body) {
+					return nil, errors.New("the configuration has a password or private key, which the platform does not return, and an update without it could remove it: set it again")
+				}
+				return body, nil
 			},
 			Find: func(ctx context.Context) (op.Result[jsonmodels.RemoteAccessConfiguration], bool) {
 				list := s.List(ctx, id, ListOptions{})
@@ -129,14 +135,26 @@ func (s *Service) Upsert(ctx context.Context, device, name string, opt UpsertOpt
 	})
 }
 
+// needsSecret reports whether the credentials of a configuration have a secret.
+func needsSecret(values map[string]any) bool {
+	typ, _ := values["credentialsType"].(string)
+	switch types.RemoteAccessCredentialsType(strings.ToUpper(typ)) {
+	case types.RemoteAccessCredentialsTypeUserPassword, types.RemoteAccessCredentialsTypeKeyPair:
+		return true
+	}
+	return false
+}
+
 func isSecret(key string) bool { return slices.Contains(secretFields, key) }
 
 // hasSecret reports whether the values hold a secret, also in "credentials".
 func hasSecret(values map[string]any) bool {
 	credentials, _ := values["credentials"].(map[string]any)
 	for _, key := range secretFields {
-		if values[key] != nil || credentials[key] != nil {
-			return true
+		for _, value := range []any{values[key], credentials[key]} {
+			if value != nil && value != "" {
+				return true
+			}
 		}
 	}
 	return false
