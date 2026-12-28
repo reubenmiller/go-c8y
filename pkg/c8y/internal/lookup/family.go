@@ -147,6 +147,9 @@ func (f Family) Upsert(ctx context.Context, ref string, opt managedobjects.Upser
 			if err != nil {
 				return nil, err
 			}
+			if document == nil { // a nil map as Body
+				document = map[string]any{}
+			}
 			if name != "" {
 				document["name"] = name
 			}

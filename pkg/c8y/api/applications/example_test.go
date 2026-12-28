@@ -35,3 +35,24 @@ func Example() {
 	deleted := client.Applications.Delete(ctx, created.Data.ID(), applications.DeleteOptions{})
 	fmt.Println("deleted:", deleted.HTTPStatus, deleted.Err)
 }
+
+// Upsert creates an application of the current tenant, and the second call
+// sends nothing.
+func ExampleService_Upsert() {
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+	ctx := context.Background()
+
+	for range 2 {
+		result := client.Applications.Upsert(ctx, client.Applications.ByName("example-docs", "EXTERNAL"), applications.UpsertOptions{
+			Body: map[string]any{"key": "example-docs-key", "externalUrl": "https://example.com"},
+		})
+		if result.Err != nil {
+			log.Fatal(result.Err)
+		}
+		fmt.Println(result.Status)
+	}
+}

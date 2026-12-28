@@ -7,6 +7,7 @@ import (
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/inventory/managedobjects"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/remoteaccess/configurations"
 )
 
@@ -42,5 +43,32 @@ func Example() {
 			log.Fatal(err)
 		}
 		fmt.Println("listed:", config.Name())
+	}
+}
+
+// Upsert creates a configuration of a device. The port of CreateFragments is
+// only used for a new one.
+func ExampleService_Upsert() {
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+	ctx := context.Background()
+
+	device := client.ManagedObjects.Create(ctx, managedobjects.CreateOptions{Name: "gateway-02", Type: "example_Gateway"})
+	if device.Err != nil {
+		log.Fatal(device.Err)
+	}
+
+	for range 2 {
+		result := client.RemoteAccess.Configurations.Upsert(ctx, device.Data.ID(), "webssh", configurations.UpsertOptions{
+			Body:            map[string]any{"protocol": "SSH", "hostname": "127.0.0.1"},
+			CreateFragments: []model.Fragment{model.Frag("port", 22)},
+		})
+		if result.Err != nil {
+			log.Fatal(result.Err)
+		}
+		fmt.Println(result.Status)
 	}
 }

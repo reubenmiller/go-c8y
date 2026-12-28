@@ -3,6 +3,7 @@ package firmwarepatches
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/binaries"
@@ -19,6 +20,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/namelookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refpart"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -432,8 +434,11 @@ type CreatePatchOptions struct {
 	FirmwareID        string
 	Version           string
 	DependencyVersion string
-	URL               string
-	File              core.UploadFileOptions
+	// Dependency is sent as c8y_Patch.dependency instead of DependencyVersion
+	// when it is set, with the JSON type it has.
+	Dependency any
+	URL        string
+	File       core.UploadFileOptions
 }
 
 // CreatePatch creates a firmware patch with automatic firmware resolution
@@ -460,6 +465,7 @@ func (s *Service) CreatePatch(ctx context.Context, opt CreatePatchOptions) op.Re
 		createOpt := CreateOptions{
 			Version:           opt.Version,
 			DependencyVersion: opt.DependencyVersion,
+			Dependency:        opt.Dependency,
 			URL:               opt.URL,
 			File:              opt.File,
 		}
@@ -498,8 +504,9 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreatePatchOp
 // Upsert updates the firmware patch which ref names with opt and creates it
 // when there is none (see GetOrCreate for the ref).
 //
-// An existing patch is always written again (version and dependency), so this
-// call never skips. A File in opt is uploaded as a new binary each time, also
+// A patch which has the values of opt already is not written
+// ([op.StatusSkipped]), and a dependency or url which is not given stays. A File
+// in opt is uploaded as a new binary each time, also
 // for identical bytes, and the new url is stored; a URL in opt wins over a
 // File, which is then not uploaded.
 //
@@ -519,22 +526,27 @@ func (s *Service) Upsert(ctx context.Context, ref string, opt CreatePatchOptions
 // updater updates an existing firmware patch to the desired state of opt.
 func (s *Service) updater(opt CreatePatchOptions) func(context.Context, op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
 	return func(ctx context.Context, existing op.Result[jsonmodels.FirmwarePatch]) op.Result[jsonmodels.FirmwarePatch] {
+		current, err := upsert.DecodeObject(existing.Data.Bytes())
+		if err != nil {
+			return op.Failed[jsonmodels.FirmwarePatch](err, false)
+		}
+		if opt.File.IsZero() {
+			wanted, err := upsert.Values(opt.updateBody(current, opt.URL))
+			if err != nil {
+				return op.Failed[jsonmodels.FirmwarePatch](err, false)
+			}
+			if !upsert.Changes(wanted, current) {
+				result := op.Skipped(existing.Data, "no changes detected")
+				result.HTTPStatus = existing.HTTPStatus
+				return result
+			}
+		}
+
 		url, binaryID, err := repoitem.UploadBinary(ctx, s.binaries, opt.URL, opt.File)
 		if err != nil {
 			return httpcore.FailedBefore[jsonmodels.FirmwarePatch](err)
 		}
-
-		updateBody := map[string]any{
-			"c8y_Firmware": map[string]any{
-				"version": opt.Version,
-			},
-			"c8y_Patch": map[string]any{
-				"dependency": opt.DependencyVersion,
-			},
-		}
-		if url != "" {
-			updateBody["c8y_Firmware"].(map[string]any)["url"] = url
-		}
+		updateBody := opt.updateBody(current, url)
 
 		updateResult := s.Update(ctx, existing.Data.ID(), UpdateOptions{Body: updateBody})
 		if updateResult.Err != nil {
@@ -600,3 +612,29 @@ func (s *Service) deleteB(ID string, opt DeleteOptions) *httpcore.TryRequest {
 }
 
 func init() { servicefactory.Register(newService) }
+
+// updateBody returns the body of the update of the current patch. An update
+// replaces a whole fragment, so the values which are not given are sent too.
+func (opt CreatePatchOptions) updateBody(current map[string]any, url string) map[string]any {
+	fragment := func(name string) map[string]any {
+		values, _ := current[name].(map[string]any)
+		out := map[string]any{}
+		maps.Copy(out, values)
+		return out
+	}
+	firmware := fragment("c8y_Firmware")
+	firmware["version"] = opt.Version
+	if url != "" {
+		firmware["url"] = url
+	}
+	body := map[string]any{"c8y_Firmware": firmware}
+	if opt.Dependency != nil || opt.DependencyVersion != "" {
+		patch := fragment("c8y_Patch")
+		patch["dependency"] = opt.Dependency
+		if opt.Dependency == nil {
+			patch["dependency"] = opt.DependencyVersion
+		}
+		body["c8y_Patch"] = patch
+	}
+	return body
+}

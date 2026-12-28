@@ -4,6 +4,15 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Create or update other resources
+
+* **New:** `Upsert` of users, user groups, tenant options, retention rules, applications, remote access configurations and device profiles. A missing resource is created, one with other values is updated with the given values, and nothing is sent when it has them already (`op.StatusSkipped`). `KeepExisting` only creates a missing one. A key which is empty, has a `*` or matches more than one resource is an error, and nothing is sent after a lookup which failed. A remote access configuration with a password or private key is only updated when the password or key is given again, because the platform does not accept the update without it.
+* **Fixed:** `Firmware.Patches.Upsert` removed the url of an existing patch when no `URL` and no `File` was given, and the dependency when none was given. Both stay now, and a patch which has the values already is not written (`op.StatusSkipped`).
+* **New:** `firmwarepatches.CreatePatchOptions.Dependency` and `types.RemoteAccessCredentialsTypePassword` (`PASS_ONLY`).
+* **New:** `password`, `sendPasswordResetEmail` and `shouldResetPassword` of a user are only sent with the create of `Users.Upsert`.
+* **New:** `Applications.Upsert` only uses an application of the current tenant (or `UpsertOptions.Owner`).
+* **Fixed:** the `Upsert` of a new device group, agent or smart group with a nil map as `Body` panicked.
+
 ### Dry run of a method with several requests
 
 * **Behavior:** the dry run of a method which uploads a file and then writes an item reports every request. The url of the binary is the one of the platform with the placeholder id `{binaryId}` (before: `{host}/inventory/binaries/{id}`, and an empty url for software and firmware versions and patches). The link of the binary is reported with the id `{id}` for a new item (before: not reported).
