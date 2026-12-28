@@ -1,0 +1,143 @@
+package configurations
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/model"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
+)
+
+// secretFields are not returned by the platform.
+var secretFields = []string{"password", "privateKey"}
+
+// UpsertOptions are the options of [Service.Upsert].
+type UpsertOptions struct {
+	// Body holds the wanted values, with the keys of [Service.Create]. It needs
+	// the protocol.
+	Body any
+
+	// CreateFragments are only sent when the configuration is created, e.g. a
+	// default hostname or port which an update must not reset.
+	CreateFragments []model.Fragment
+
+	// KeepExisting returns a configuration which exists as it is, and only
+	// creates a missing one.
+	KeepExisting bool
+}
+
+// Upsert updates the configuration of a device with the name and the protocol of
+// the body, and creates it when there is none. Calling it again with the same
+// options changes nothing. device is the id of the device, or a resolver form
+// (name:, ext:, query:); name is the name or a "name:<name>" reference.
+//
+// The result has Status [op.StatusCreated], [op.StatusUpdated] or
+// [op.StatusSkipped] (the configuration has the values already, or KeepExisting
+// is set), and Meta["found"] is a bool (false when it was created).
+//
+// The name must match exactly, a "*" is an error, and more than one match is an
+// error ([core.ErrAmbiguous]). An update sends the current configuration with
+// the given values. The platform does not return password and privateKey, so
+// they are sent each time they are given.
+//
+// The lookups are sent also in a dry run, the create and the update are not. A
+// create which fails with a conflict looks the configuration up once more.
+func (s *Service) Upsert(ctx context.Context, device, name string, opt UpsertOptions) op.Result[jsonmodels.RemoteAccessConfiguration] {
+	fail := func(err error) op.Result[jsonmodels.RemoteAccessConfiguration] {
+		return op.Failed[jsonmodels.RemoteAccessConfiguration](fmt.Errorf("upsert remote access configuration %q: %w", name, err), false)
+	}
+	if strings.TrimSpace(device) == "" {
+		return fail(errors.New("a device is required"))
+	}
+	if deviceName, ok := strings.CutPrefix(device, "name:"); ok {
+		if err := upsert.CheckName("device name", deviceName); err != nil {
+			return fail(err)
+		}
+	}
+	if strings.HasPrefix(name, "id:") {
+		return fail(errors.New("an id cannot be used, as a new configuration would not have it"))
+	}
+	configName := strings.TrimPrefix(name, "name:")
+	if err := upsert.CheckName("configuration name", configName); err != nil {
+		return fail(err)
+	}
+	values, err := upsert.Values(opt.Body)
+	if err != nil {
+		return fail(err)
+	}
+	if err := upsert.CheckGiven(values, "name", configName); err != nil {
+		return fail(err)
+	}
+	protocol, _ := values["protocol"].(string)
+	if err := upsert.CheckName("protocol", protocol); err != nil {
+		return fail(err)
+	}
+	wanted := upsert.Without(values, "name", "protocol")
+
+	return upsert.Defer(ctx, func(ctx context.Context) op.Result[jsonmodels.RemoteAccessConfiguration] {
+		id, err := s.resolveDevice(ctx, device)
+		if err != nil {
+			return fail(err)
+		}
+		return upsert.Keyed[jsonmodels.RemoteAccessConfiguration]{
+			Resource:     "remote access configuration",
+			Key:          configName,
+			KeepExisting: opt.KeepExisting,
+			Wanted:       wanted,
+			Always:       hasSecret(wanted),
+			Scalars:      []string{"port"},
+			UpdateBody: func(current map[string]any) any {
+				body := upsert.Without(current)
+				// an empty secret would remove the stored one
+				maps.DeleteFunc(body, func(key string, value any) bool {
+					return isSecret(key) && (value == nil || value == "")
+				})
+				maps.Copy(body, wanted)
+				return body
+			},
+			Find: func(ctx context.Context) (op.Result[jsonmodels.RemoteAccessConfiguration], bool) {
+				list := s.List(ctx, id, ListOptions{})
+				if list.Err != nil {
+					return list, false
+				}
+				res, found := upsert.Only("remote access configuration", configName, list.Items(), func(c jsonmodels.RemoteAccessConfiguration) bool {
+					return c.Name() == configName && strings.EqualFold(c.Protocol(), protocol)
+				})
+				if !found {
+					return res, false
+				}
+				current := s.Get(ctx, id, res.Data.ID(), GetOptions{})
+				return current, current.Err == nil
+			},
+			Create: func(ctx context.Context) op.Result[jsonmodels.RemoteAccessConfiguration] {
+				body, err := upsert.CreateValues(values, opt.CreateFragments, map[string]any{"name": configName, "protocol": protocol})
+				if err != nil {
+					return op.Failed[jsonmodels.RemoteAccessConfiguration](err, false)
+				}
+				return s.Create(ctx, id, CreateOptions{Body: body})
+			},
+			Update: func(ctx context.Context, current jsonmodels.RemoteAccessConfiguration, body any) op.Result[jsonmodels.RemoteAccessConfiguration] {
+				return s.Update(ctx, id, current.ID(), UpdateOptions{Body: body})
+			},
+		}.Exec(ctx)
+	})
+}
+
+func isSecret(key string) bool { return slices.Contains(secretFields, key) }
+
+// hasSecret reports whether the values hold a secret, also in "credentials".
+func hasSecret(values map[string]any) bool {
+	credentials, _ := values["credentials"].(map[string]any)
+	for _, key := range secretFields {
+		if values[key] != nil || credentials[key] != nil {
+			return true
+		}
+	}
+	return false
+}

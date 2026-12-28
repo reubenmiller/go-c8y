@@ -34,3 +34,23 @@ func Example() {
 	fmt.Println(err != nil)
 
 }
+
+// Upsert creates a user, and the second call sends nothing.
+func ExampleService_Upsert() {
+	client, err := api.NewClientFromEnvironment(api.ClientOptions{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+	ctx := context.Background()
+
+	for range 2 {
+		result := client.Users.Upsert(ctx, "jdoe", users.UpsertOptions{Body: map[string]any{
+			"firstName": "John", "enabled": false,
+		}})
+		if result.Err != nil {
+			log.Fatal(result.Err)
+		}
+		fmt.Println(result.Status)
+	}
+}

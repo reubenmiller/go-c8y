@@ -25,6 +25,7 @@ import (
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/lookup"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/refkind"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/servicefactory"
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/op"
 	"resty.dev/v3"
@@ -48,8 +49,14 @@ type CreateOptions = managedobjects.CreateOptions
 // UpdateOptions are the options to update a device profile (see managedobjects.UpdateOptions).
 type UpdateOptions = managedobjects.UpdateOptions
 
+// UpsertOptions are the options to create or update a device profile (see managedobjects.UpsertOptions).
+type UpsertOptions = managedobjects.UpsertOptions
+
 // DeleteOptions are the options to delete a device profile (see managedobjects.DeleteOptions).
 type DeleteOptions = managedobjects.DeleteOptions
+
+// kind is a managed object which is a device profile.
+var kind = refkind.HasType("device profile", TypeProfile)
 
 // Service interacts with device profiles.
 type Service struct {
@@ -165,6 +172,42 @@ func (s *Service) GetOrCreate(ctx context.Context, ref string, opt CreateOptions
 	return s.profiles().GetOrCreate(ctx, ref, opt, s.createDefaults)
 }
 
+// Upsert updates the device profile which ref names, and creates it when there is none.
+// It works like managedobjects.Service.Upsert (see there for the references and
+// the states of the result), with these differences: the reference only matches
+// a device profile, and a new one gets the defaults of [Service.Create], which an update
+// does not send. An external id of another kind of object is an error
+// ([core.ErrWrongKind]), and so is a type other than c8y_Profile, as the profile
+// would not be found again.
+func (s *Service) Upsert(ctx context.Context, ref string, opt UpsertOptions) op.Result[jsonmodels.ManagedObject] {
+	if err := checkProfileType(opt); err != nil {
+		return op.Failed[jsonmodels.ManagedObject](fmt.Errorf("upsert %q: %w", ref, err), false)
+	}
+	return s.profiles().Upsert(ctx, ref, opt, kind, func(m map[string]any) error {
+		s.createDefaults(m)
+		if m["type"] != TypeProfile {
+			return fmt.Errorf("the type of a device profile is %s", TypeProfile)
+		}
+		return nil
+	})
+}
+
+// checkProfileType returns an error when the wanted state has another type.
+func checkProfileType(opt UpsertOptions) error {
+	body, err := opt.Document()
+	if err != nil {
+		return err
+	}
+	values, err := upsert.Values(body)
+	if err != nil {
+		return err
+	}
+	if typ, ok := values["type"]; ok && typ != TypeProfile {
+		return fmt.Errorf("the type of a device profile is %s, not %v", TypeProfile, typ)
+	}
+	return nil
+}
+
 // createDefaults adds the keys of a device profile which a created document does not set.
 func (s *Service) createDefaults(m map[string]any) {
 	lookup.SetDefault(m, "type", TypeProfile)
@@ -188,7 +231,7 @@ func (s *Service) lookup() lookup.Scoped[jsonmodels.ManagedObject] {
 	return lookup.Scoped[jsonmodels.ManagedObject]{
 		NameLookup: s.svc.NameLookup,
 		MO:         s.managedObjects,
-		Is:         refkind.HasType("device profile", TypeProfile).Is,
+		Is:         kind.Is,
 		Resource:   "device profile",
 		NameQuery: func(name string) string {
 			return model.NewInventoryQuery().
