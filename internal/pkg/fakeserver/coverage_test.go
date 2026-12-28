@@ -691,6 +691,12 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 * The test hooks: ` + "`PushMessage`" + `, ` + "`FailUpgrades`" + ` (JSON body), ` + "`FailUpgradesWithMessage`" + ` (a message and a JSON or HTML body), ` + "`FailTokens`" + `, ` + "`SetTokenLifetime`" + ` and ` + "`DropConnections(subscription)`" + `. The realtime state has ` + "`DropConnections`" + `, ` + "`FailUpgrades`" + ` and ` + "`FailUpgradesWithMessage`" + `.
 * A separate process drives the same hooks with ` + "`POST`" + ` requests under ` + "`/_fake/`" + ` (no credentials, no flag): ` + "`realtime/drop`" + `, ` + "`realtime/rejectUpgrades`" + `, ` + "`notification2/drop`" + `, ` + "`notification2/rejectUpgrades`" + ` and ` + "`notification2/failTokens`" + `. See docs/OFFLINE_TESTING.md.
 
+**Tenants, trusted certificates and subscriptions**
+
+* A trusted certificate gets the SHA-1 of the DER of ` + "`certInPemFormat`" + ` as its fingerprint, and a second upload of it answers 409.
+* The subscription list filters by ` + "`context`" + `, ` + "`source`" + ` and ` + "`subscription`" + `.
+* Not verified on the platform and therefore guessed: the ` + "`domain`" + ` filter of the tenant list matches the whole domain with its case, and a second tenant with the domain or the id of another one answers 409.
+
 **Firmware and software versions and patches**
 
 * A version or a patch created through ` + "`POST /inventory/managedObjects/{id}/childAdditions`" + ` is stored as sent and is a child addition of the item. A patch is a ` + "`c8y_FirmwareBinary`" + ` with the same ` + "`c8y_Firmware`" + ` fragment as a version plus ` + "`c8y_Patch: {dependency}`" + `; the fragment ` + "`c8y_Patch`" + ` is the only marker. Under ` + "`bygroupid(<item>)`" + ` the queries ` + "`type eq`" + `, ` + "`not(has(c8y_Patch))`" + `, ` + "`has(c8y_Patch)`" + `, ` + "`c8y_Patch.dependency eq`" + ` and ` + "`c8y_Firmware.version eq`" + ` give the sets of the live probe (go-c8y PR #336, run [50333381792](https://github.com/reubenmiller/go-c8y/actions/runs/50333381792), 2026-12-18). The offline test is ` + "`Test_Repository_FakeServer_StoresPatchesAsThePlatformDoes`" + ` in test/c8y_api_test; the platform side is ` + "`TestLive_RepositoryVersionsWithoutPatches`" + `.
@@ -720,6 +726,7 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 
 * Notification 2.0: ` + "`fragmentsToCopy`" + `, shared subscriptions (every subscriber gets every message), and a message for an item changed by a bulk request (alarm bulk update or delete, measurement delete by filter).
 * The exclusive consumer of the platform: while one consumer of a subscription is connected, a second upgrade answers 409 (` + "`Exclusive consumer is already connected`" + `). The fake replaces the first connection instead.
+* Wildcards of a query: the platform finds nothing for a pattern with a ` + "`*`" + ` in the middle and a second one (checked by a live test). The fake finds the match.
 * The platform's message format: the identifier is a base64 string (the fake counts up in decimal), and the payload of a ` + "`DELETE`" + ` is a Java object string (the fake sends the JSON of the item). Clients must not parse the payload of a ` + "`DELETE`" + `.
 * ` + "`withSourceChildren`" + ` and ` + "`withSourceAdditions`" + `.
 `

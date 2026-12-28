@@ -35,6 +35,8 @@ type platform struct {
 	// conflict is the status 409 for a create, after which raced exists.
 	conflict bool
 	raced    []string
+	// response is the answer of a create.
+	response string
 
 	mu      sync.Mutex
 	sent    []string
@@ -61,6 +63,10 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			w.WriteHeader(http.StatusCreated)
+			if p.response != "" {
+				_, _ = w.Write([]byte(p.response))
+				return
+			}
 		}
 		_, _ = w.Write([]byte(`{"id":"1"}`))
 		return
@@ -77,6 +83,10 @@ func (p *platform) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"retentionRules":` + list + `}`))
 	case path == "/application/applications":
 		_, _ = w.Write([]byte(`{"applications":` + list + `}`))
+	case path == "/tenant/tenants":
+		_, _ = w.Write([]byte(`{"tenants":` + list + `}`))
+	case strings.HasSuffix(path, "/trusted-certificates"):
+		_, _ = w.Write([]byte(`{"certificates":` + list + `}`))
 	case path == "/inventory/managedObjects":
 		_, _ = w.Write([]byte(`{"managedObjects":` + list + `}`))
 	case strings.HasSuffix(path, "/configurations"):
@@ -103,6 +113,8 @@ type kase struct {
 	updated string
 	// conflicting is a body which contradicts the key
 	conflicting map[string]any
+	// response is the answer of the create
+	response string
 }
 
 func done[T any](r op.Result[T]) (op.Status, map[string]any, bool, error) {
@@ -199,7 +211,7 @@ var kases = []kase{
 	},
 }
 
-func newClient(t *testing.T, p *platform) *api.Client {
+func newClient(t *testing.T, p http.Handler) *api.Client {
 	t.Helper()
 	server := httptest.NewServer(p)
 	t.Cleanup(server.Close)
@@ -216,7 +228,7 @@ func TestKeyedUpsert(t *testing.T) {
 				return k.call(t.Context(), newClient(t, p), keep, values)
 			}
 			t.Run("create", func(t *testing.T) {
-				p := &platform{}
+				p := &platform{response: k.response}
 				status, meta, _, err := run(t, p, false, k.change)
 				require.NoError(t, err)
 				assert.Equal(t, op.StatusCreated, status)
@@ -307,7 +319,7 @@ func TestKeyedUpsert(t *testing.T) {
 
 func TestKeyedUpsertAmbiguous(t *testing.T) {
 	for _, k := range kases {
-		if k.name != "retentionrules" && k.name != "applications" && k.name != "remoteaccess" {
+		if k.name != "retentionrules" && k.name != "applications" && k.name != "remoteaccess" && k.name != "tenants" {
 			continue // the platform finds one by its name
 		}
 		t.Run(k.name, func(t *testing.T) {

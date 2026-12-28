@@ -674,6 +674,17 @@ result := client.Operations.List(ctx, operations.ListOptions{
 
 The result is `op.StatusCreated`, `op.StatusUpdated` or `op.StatusSkipped` (nothing would change, or `KeepExisting`), and `Meta["found"]` says whether it existed. A lookup which fails, matches more than one resource or returns another one ends the call with nothing sent. A create which answers 409 looks the resource up once more. A value which the platform hides or encrypts (`resourcesPassword`, `password`, `privateKey`, an encrypted tenant option) is sent each time it is given. A remote access configuration with a password or private key is only updated when it is given again, as the platform does not accept the update without it. `CreateFragments` are merged over the body of a create, as for `ManagedObjects.Upsert`.
 
+Some resources have limits of their own:
+
+| Method | Key | An existing one with other values |
+|---|---|---|
+| `Identity.Upsert(ctx, id, opt)` | external id type and value | `api.ErrConflict` when it is bound to another managed object. It is never moved |
+| `TrustedCertificates.CertificateAuthority.Upsert(ctx, opt)` | the tenant has at most one | updates the settings which are set |
+| `TrustedCertificates.Upsert(ctx, opt)` | fingerprint of `certInPemFormat` (`trustedcertificates.Fingerprint`) | updates `name`, `status` and `autoRegistrationEnabled` |
+| `Notification2.Upsert(ctx, opt)` | name, context and source | `notification2.ErrSubscriptionDiffers`, or with `Replace` delete and create (the old one is created again when the create fails) |
+| `Tenants.Upsert(ctx, domain, opt)` | domain | updates what is given, never `domain`, `id`, `adminName`, `adminPass`, `sendPasswordResetEmail` or a read-only property |
+| `UserGroups.Users.Upsert(ctx, group, user, opt)` | group and user | none: a member is `op.StatusSkipped` |
+
 ### GetOrCreate Pattern
 
 Idempotent operations that create if not exists:

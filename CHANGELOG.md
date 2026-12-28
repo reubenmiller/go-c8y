@@ -4,6 +4,15 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Create or update: identities, certificates, subscriptions, tenants and group members
+
+* **New:** `Identity.Upsert(ctx, id, opt)` binds an external id to a managed object unless it is bound to it already. It never moves one: an external id of another managed object is a conflict (`api.ErrConflict`) which names both.
+* **New:** `TrustedCertificates.Upsert` finds a certificate by the fingerprint of `certInPemFormat`, and only updates the name, status and autoRegistrationEnabled. `trustedcertificates.Fingerprint` computes the fingerprint.
+* **New:** `TrustedCertificates.CertificateAuthority.Upsert` creates the certificate authority of the tenant, or changes its status and autoRegistrationEnabled.
+* **New:** `Tenants.Upsert(ctx, domain, opt)` updates the tenant with the domain or creates it. The domain, id, administrator and password are only sent with a new tenant.
+* **New:** `Notification2.Upsert` creates a subscription unless there is one with the name, context and source. The platform cannot update one, so one with other values is `notification2.ErrSubscriptionDiffers`, and `UpsertOptions.Replace` deletes and creates it again. Its consumers get nothing more and are not told.
+* **New:** `UserGroups.Users.Upsert(ctx, group, user, opt)` adds a user to a group, and returns `op.StatusSkipped` for a member.
+
 ### Create or update other resources
 
 * **New:** `Upsert` of users, user groups, tenant options, retention rules, applications, remote access configurations and device profiles. A missing resource is created, one with other values is updated with the given values, and nothing is sent when it has them already (`op.StatusSkipped`). `KeepExisting` only creates a missing one. A key which is empty, has a `*` or matches more than one resource is an error, and nothing is sent after a lookup which failed. A remote access configuration with a password or private key is only updated when the password or key is given again, because the platform does not accept the update without it.
