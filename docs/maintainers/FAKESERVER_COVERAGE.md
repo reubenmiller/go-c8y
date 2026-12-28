@@ -10,7 +10,7 @@ something other than its default 404 page or a 405. The gaps are an allowlist
 (`internal/pkg/fakeserver/testdata/fakeserver_coverage_gaps.txt`) that may only shrink: the test fails
 for a new SDK endpoint that is neither handled nor listed.
 
-**250 of 324 distinct endpoints (method and path) are handled.**
+**251 of 325 distinct endpoints (method and path) are handled.**
 
 | Service | Method | Path | Handled |
 |---|---|---|---|
@@ -362,6 +362,7 @@ for a new SDK endpoint that is neither handled nor listed.
 | usergroups/groupusers | GET | `/user/{tenantId}/groups/{groupId}/users` | yes |
 | usergroups/groupusers | POST | `/user/{tenantId}/groups/{groupId}/users` | yes |
 | usergroups/groupusers | DELETE | `/user/{tenantId}/groups/{groupId}/users/{userId}` | yes |
+| usergroups/groupusers | GET | `/user/{tenantId}/users/{userId}/groups` | yes |
 | userroles | GET | `/user/roles` | yes |
 | userroles | GET | `/user/roles/{name}` | yes |
 | userroles/inventoryroles | GET | `/user/inventoryroles` | yes |
@@ -426,6 +427,12 @@ What the fake server does like the platform, so that offline tests of the SDK, t
 * A second subscription with the same name, context and source answers 409. One name may have a subscription per source; a token of that name gets the messages of all of them.
 * The test hooks: `PushMessage`, `FailUpgrades` (JSON body), `FailUpgradesWithMessage` (a message and a JSON or HTML body), `FailTokens`, `SetTokenLifetime` and `DropConnections(subscription)`. The realtime state has `DropConnections`, `FailUpgrades` and `FailUpgradesWithMessage`.
 * A separate process drives the same hooks with `POST` requests under `/_fake/` (no credentials, no flag): `realtime/drop`, `realtime/rejectUpgrades`, `notification2/drop`, `notification2/rejectUpgrades` and `notification2/failTokens`. See docs/OFFLINE_TESTING.md.
+
+**Tenants, trusted certificates and subscriptions**
+
+* A trusted certificate gets the SHA-1 of the DER of `certInPemFormat` as its fingerprint, and a second upload of it answers 409.
+* The subscription list filters by `context`, `source` and `subscription`.
+* Not verified on the platform and therefore guessed: the `domain` filter of the tenant list matches the whole domain with its case, and a second tenant with the domain or the id of another one answers 409.
 
 **Firmware and software versions and patches**
 

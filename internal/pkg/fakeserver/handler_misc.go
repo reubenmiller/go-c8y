@@ -288,7 +288,14 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 
 	switch r.Method {
 	case http.MethodGet:
-		items := fs.Notification2Subscriptions.List()
+		items := FilterItems(r, fs.Notification2Subscriptions.List())
+		for _, field := range []string{"context", "subscription"} {
+			if want := r.URL.Query().Get(field); want != "" {
+				items = slices.DeleteFunc(items, func(item json.RawMessage) bool {
+					return getJSONString(item, field) != want
+				})
+			}
+		}
 		page := Paginate(r, items)
 		writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "subscriptions", page))
 

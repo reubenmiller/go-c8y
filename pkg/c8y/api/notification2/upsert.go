@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/core"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/api/pagination"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/upsert"
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/jsonmodels"
@@ -313,6 +315,10 @@ func (s *Service) replace(ctx context.Context, current jsonmodels.Notification2S
 	restoreCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), restoreTimeout)
 	defer cancel()
 	restored := s.Create(restoreCtx, CreateOptions{Body: subscriptionBody(existing, nil)})
+	if core.ErrHasStatus(restored.Err, http.StatusConflict) {
+		return failed(fmt.Errorf("the subscription %s was deleted and the new one could not be created (%w). The old one was not created again, as another subscription with this name, context and source exists now: check it",
+			current.ID(), created.Err), created.HTTPStatus)
+	}
 	if restored.Err != nil {
 		return failed(fmt.Errorf("the subscription %s was deleted, the new one could not be created (%w) and the old one could not be created again (%w): check the subscriptions, it may be gone",
 			current.ID(), created.Err, restored.Err), created.HTTPStatus)

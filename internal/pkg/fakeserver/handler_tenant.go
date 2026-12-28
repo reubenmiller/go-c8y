@@ -9,9 +9,11 @@ import (
 	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -85,6 +87,11 @@ func (fs *FakeServer) handleTenantsCRUD(w http.ResponseWriter, r *http.Request) 
 		switch r.Method {
 		case http.MethodGet:
 			items := fs.Tenants.List()
+			if domain := r.URL.Query().Get("domain"); domain != "" {
+				items = slices.DeleteFunc(items, func(item json.RawMessage) bool {
+					return getJSONString(item, "domain") != domain
+				})
+			}
 			page := Paginate(r, items)
 			writeJSON(w, http.StatusOK, BuildCollectionResponse(r, fs.URL(), "tenants", page))
 
@@ -92,6 +99,20 @@ func (fs *FakeServer) handleTenantsCRUD(w http.ResponseWriter, r *http.Request) 
 			body, err := readBody(r)
 			if err != nil {
 				writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
+				return
+			}
+			// a second tenant with the domain or the id is a conflict
+			id, domain := getJSONString(body, "id"), getJSONString(body, "domain")
+			for _, item := range fs.Tenants.List() {
+				if (domain != "" && getJSONString(item, "domain") == domain) || (id != "" && getJSONString(item, "id") == id) {
+					writeError(w, http.StatusConflict, "tenant/conflict", "The tenant exists already")
+					return
+				}
+			}
+			if id != "" {
+				doc := mergeFields(body, map[string]any{"self": fs.URL() + "/tenant/tenants/" + id})
+				fs.Tenants.CreateWithID(id, doc)
+				writeJSON(w, http.StatusCreated, doc)
 				return
 			}
 			_, doc := fs.Tenants.Create(body, fs.URL()+"/tenant/tenants")
@@ -517,15 +538,20 @@ func (fs *FakeServer) handleTrustedCertificates(w http.ResponseWriter, r *http.R
 				writeError(w, http.StatusBadRequest, "general/badRequest", err.Error())
 				return
 			}
-			fingerprint := getJSONString(body, "fingerprint")
+			// The fingerprint is the SHA-1 of the DER of the certificate. A body
+			// without a readable certificate gets a stable one from its text.
+			fingerprint := certificateFingerprint(getJSONString(body, "certInPemFormat"))
 			if fingerprint == "" {
-				// The real platform computes the certificate's SHA-1 fingerprint;
-				// derive a stable one from the uploaded PEM so by-name resolution
-				// (name -> fingerprint -> /trusted-certificates/{fingerprint})
-				// works against the fake too.
-				fingerprint = fmt.Sprintf("%x", sha1.Sum([]byte(getJSONString(body, "certInPemFormat"))))
-				body = mergeFields(body, map[string]any{"fingerprint": fingerprint})
+				fingerprint = getJSONString(body, "fingerprint")
 			}
+			if fingerprint == "" {
+				fingerprint = fmt.Sprintf("%x", sha1.Sum([]byte(getJSONString(body, "certInPemFormat"))))
+			}
+			if _, ok := fs.TrustedCerts.Get(fingerprint); ok {
+				writeError(w, http.StatusConflict, "security/duplicateCertificate", "The certificate is trusted already")
+				return
+			}
+			body = mergeFields(body, map[string]any{"fingerprint": fingerprint})
 			// Use fingerprint as the ID
 			body = mergeFields(body, map[string]any{
 				"self": fs.URL() + "/tenant/tenants/" + tenantID + "/trusted-certificates/" + fingerprint,
@@ -771,4 +797,19 @@ func (fs *FakeServer) handleCertificateAuthority(w http.ResponseWriter, r *http.
 	})
 	fs.TrustedCerts.CreateWithID(fingerprint, doc)
 	writeJSON(w, http.StatusCreated, doc)
+}
+
+// certificateFingerprint returns the fingerprint of a certificate given as PEM
+// or base64 DER, and "" when it is neither.
+func certificateFingerprint(text string) string {
+	var der []byte
+	if block, _ := pem.Decode([]byte(text)); block != nil {
+		der = block.Bytes
+	} else {
+		der, _ = base64.StdEncoding.DecodeString(strings.Join(strings.Fields(text), ""))
+	}
+	if _, err := x509.ParseCertificate(der); err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha1.Sum(der))
 }
