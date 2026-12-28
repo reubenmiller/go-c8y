@@ -169,6 +169,7 @@ func Connect(ctx context.Context, client *api.Client, opts Options) (*Conn, erro
 		if err != nil {
 			return nil, err
 		}
+		conn = newLossConn(conn)
 		var t transport = &coreTransport{events: ev, log: log}
 		if opts.Endpoint == Service {
 			t = &serviceTransport{events: ev, log: log}
