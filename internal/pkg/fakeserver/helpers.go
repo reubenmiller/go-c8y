@@ -55,6 +55,16 @@ func writeUnrouted(w http.ResponseWriter, resource string) {
 	writeNotFound(w, resource)
 }
 
+// writeUnroutedSubPath answers a path below {prefix}/{id} which no route
+// handles, so that it does not reach the object itself, and reports whether it did.
+func writeUnroutedSubPath(w http.ResponseWriter, path, prefix, resource string) bool {
+	if len(extractPathSegments(path, prefix)) < 2 {
+		return false
+	}
+	writeUnrouted(w, resource)
+	return true
+}
+
 // writeError writes a Cumulocity-style error response.
 func writeError(w http.ResponseWriter, status int, errorType, message string) {
 	body, _ := json.Marshal(map[string]string{

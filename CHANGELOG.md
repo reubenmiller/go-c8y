@@ -31,6 +31,8 @@ v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaki
 * **New:** `model.EscapeFilterValue` does the same for a query which you write yourself.
 * Godoc: assigning a role to a user twice is a 201 of the platform and not a 409.
 * Fake server: a duplicate external id is a 409, and the supported series and measurements of an object are those of its stored measurements.
+* Fake server: an unknown sub-path of an object (e.g. `DELETE .../users/{id}/totpSecret/revoke`) no longer changes or deletes the object itself.
+* Fake server: inventory queries and `$orderby` work with whole numbers (before: they matched nothing).
 
 ### Dry run of a method with several requests
 

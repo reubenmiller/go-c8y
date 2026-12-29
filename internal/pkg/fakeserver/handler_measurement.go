@@ -17,6 +17,9 @@ func (fs *FakeServer) handleMeasurements(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if writeUnroutedSubPath(w, path, "/measurement/measurements", "measurement") {
+		return
+	}
 	// /measurement/measurements/{id}
 	id := extractID(path, "/measurement/measurements")
 	if id != "" {

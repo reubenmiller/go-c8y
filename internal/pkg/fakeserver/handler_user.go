@@ -223,11 +223,21 @@ func (fs *FakeServer) handleTenantUsers(w http.ResponseWriter, r *http.Request, 
 		}
 
 		// /user/{tenant}/users/{id}/tfa
-		if len(segments) >= 4 && segments[3] == "tfa" {
-			if r.Method == http.MethodDelete {
-				writeNoContent(w)
-				return
-			}
+		if len(segments) == 4 && segments[3] == "tfa" {
+			fs.handleUserTFA(w, r, userID)
+			return
+		}
+
+		// /user/{tenant}/users/{id}/totpSecret/revoke
+		if len(segments) == 5 && segments[3] == "totpSecret" && segments[4] == "revoke" {
+			fs.handleRevokeTOTPSecret(w, r, userID)
+			return
+		}
+
+		// any other sub-path must not reach the user itself
+		if len(segments) > 3 {
+			writeUnrouted(w, "user")
+			return
 		}
 
 		// /user/{tenant}/users/{id}
@@ -310,6 +320,12 @@ func (fs *FakeServer) handleUserGroups(w http.ResponseWriter, r *http.Request, s
 		if len(segments) >= 4 && segments[3] == "roles" {
 			_, exists := fs.UserGroups.Get(groupID)
 			fs.handleRoleReferences(w, r, groupID, fs.memberships.groupRoles, exists)
+			return
+		}
+
+		// any other sub-path must not reach the group itself
+		if len(segments) > 3 {
+			writeUnrouted(w, "user/group")
 			return
 		}
 
@@ -409,6 +425,9 @@ func (fs *FakeServer) handleUserRolesGlobal(w http.ResponseWriter, r *http.Reque
 }
 
 func (fs *FakeServer) handleInventoryRoles(w http.ResponseWriter, r *http.Request) {
+	if writeUnroutedSubPath(w, r.URL.Path, "/user/inventoryroles", "user/inventoryRole") {
+		return
+	}
 	id := extractID(r.URL.Path, "/user/inventoryroles")
 	if id != "" {
 		switch r.Method {
@@ -574,6 +593,40 @@ func (fs *FakeServer) handleDevicePermissions(w http.ResponseWriter, r *http.Req
 	default:
 		writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
 	}
+}
+
+// handleUserTFA serves .../users/{id}/tfa. The fake keeps no TFA settings, so
+// TFA is off for every user.
+func (fs *FakeServer) handleUserTFA(w http.ResponseWriter, r *http.Request, userID string) {
+	switch r.Method {
+	case http.MethodGet:
+		if _, ok := fs.Users.Get(userID); !ok {
+			writeNotFound(w, "user")
+			return
+		}
+		writeJSON(w, http.StatusOK, marshalJSON(map[string]any{
+			"tfaEnabled":  false,
+			"tfaEnforced": false,
+		}))
+
+	case http.MethodDelete:
+		writeNoContent(w)
+
+	default:
+		writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
+	}
+}
+
+func (fs *FakeServer) handleRevokeTOTPSecret(w http.ResponseWriter, r *http.Request, userID string) {
+	if r.Method != http.MethodDelete {
+		writeError(w, http.StatusMethodNotAllowed, "general/methodNotAllowed", "Method not allowed")
+		return
+	}
+	if _, ok := fs.Users.Get(userID); !ok {
+		writeNotFound(w, "user")
+		return
+	}
+	writeNoContent(w)
 }
 
 // userSelfSegment escapes a user name for the self link of the user. Like

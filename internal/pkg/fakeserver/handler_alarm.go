@@ -57,6 +57,9 @@ func (fs *FakeServer) handleAlarms(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if writeUnroutedSubPath(w, path, "/alarm/alarms", "alarm") {
+		return
+	}
 	// /alarm/alarms/{id}
 	id := extractID(path, "/alarm/alarms")
 	if id != "" {

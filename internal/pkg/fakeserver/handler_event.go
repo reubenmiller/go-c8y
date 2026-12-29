@@ -18,6 +18,9 @@ func (fs *FakeServer) handleEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if writeUnroutedSubPath(w, path, "/event/events", "event") {
+		return
+	}
 	// /event/events/{id}
 	id := extractID(path, "/event/events")
 	if id != "" {

@@ -184,6 +184,12 @@ func (fs *FakeServer) handleTenantsCRUD(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// any other sub-path must not reach the tenant itself
+	if len(segments) >= 2 {
+		writeUnrouted(w, "tenant")
+		return
+	}
+
 	// /tenant/tenants/{id}
 	switch r.Method {
 	case http.MethodGet:
@@ -297,6 +303,12 @@ func (fs *FakeServer) handleTenantOptions(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// .../{key}/editable is the only sub-path of an option
+	if len(segments) > 2 && !(len(segments) == 3 && segments[2] == "editable" && r.Method == http.MethodPut) {
+		writeUnrouted(w, "option")
+		return
+	}
+
 	// /tenant/options/{category}/{key}
 	compID := segments[0] + "/" + segments[1]
 
@@ -396,6 +408,9 @@ func (fs *FakeServer) handleLoginOptions(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	if writeUnroutedSubPath(w, r.URL.Path, "/tenant/loginOptions", "loginOption") {
+		return
+	}
 	id := extractID(r.URL.Path, "/tenant/loginOptions")
 
 	if id != "" {

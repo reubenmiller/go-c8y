@@ -13,6 +13,9 @@ import (
 func (fs *FakeServer) handleBinaries(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 
+	if writeUnroutedSubPath(w, path, "/inventory/binaries", "inventory/binary") {
+		return
+	}
 	id := extractID(path, "/inventory/binaries")
 	if id != "" {
 		switch r.Method {

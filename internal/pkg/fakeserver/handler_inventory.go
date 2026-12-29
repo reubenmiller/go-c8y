@@ -2,6 +2,7 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"slices"
 	"sort"
@@ -57,6 +58,9 @@ func (fs *FakeServer) handleManagedObjects(w http.ResponseWriter, r *http.Reques
 			return
 		case "user":
 			fs.handleMOUser(w, r, moID)
+			return
+		default:
+			writeUnrouted(w, "inventory/managedObject")
 			return
 		}
 	}
@@ -660,7 +664,7 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 		value := queryValue(text)
 		var filtered []json.RawMessage
 		for _, item := range items {
-			if matchWildcard(value, getJSONPath(item, field)) {
+			if matchesEquals(item, field, value) {
 				filtered = append(filtered, item)
 			}
 		}
@@ -686,6 +690,10 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 		opName := strings.TrimSpace(op)
 		var filtered []json.RawMessage
 		for _, item := range items {
+			// a missing field is not greater or less than anything
+			if opName != "ne" && getJSONValue(item, path) == nil {
+				continue
+			}
 			if matchesComparison(getJSONPath(item, path), opName, value) {
 				filtered = append(filtered, item)
 			}
@@ -735,6 +743,17 @@ func refuseOpenQuote(w http.ResponseWriter, r *http.Request) bool {
 		}
 	}
 	return false
+}
+
+// matchesEquals evaluates "field eq 'value'". A number field equals every way
+// of writing the number (1.50 is 1.5), any other field is matched as text.
+func matchesEquals(doc json.RawMessage, path, value string) bool {
+	if n, ok := getJSONValue(doc, path).(json.Number); ok {
+		if f, err := strconv.ParseFloat(value, 64); err == nil && !math.IsNaN(f) {
+			return compareValues(numberText(n), value) == 0
+		}
+	}
+	return matchWildcard(value, getJSONPath(doc, path))
 }
 
 // matchWildcard reports whether actual matches pattern, where each "*" in the

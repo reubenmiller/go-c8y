@@ -102,6 +102,9 @@ func (fs *FakeServer) handleAuditRecords(w http.ResponseWriter, r *http.Request)
 
 // handleRetentionRules routes /retention/retentions requests.
 func (fs *FakeServer) handleRetentionRules(w http.ResponseWriter, r *http.Request) {
+	if writeUnroutedSubPath(w, r.URL.Path, "/retention/retentions", "retentionRule") {
+		return
+	}
 	id := extractID(r.URL.Path, "/retention/retentions")
 
 	if id != "" {
@@ -163,6 +166,23 @@ func (fs *FakeServer) handleRetentionRules(w http.ResponseWriter, r *http.Reques
 // handleFeatures routes /features requests.
 func (fs *FakeServer) handleFeatures(w http.ResponseWriter, r *http.Request) {
 	id := extractID(r.URL.Path, "/features")
+
+	// /features/{key}/by-tenant and /features/{key}/by-tenant/{tenantId}
+	if segments := extractPathSegments(r.URL.Path, "/features"); len(segments) >= 2 {
+		if segments[1] != "by-tenant" || len(segments) > 3 {
+			writeUnrouted(w, "feature")
+			return
+		}
+		// removing the value of a tenant keeps the feature
+		if r.Method == http.MethodDelete {
+			if _, ok := fs.Features.Get(id); !ok {
+				writeNotFound(w, "feature")
+				return
+			}
+			writeNoContent(w)
+			return
+		}
+	}
 
 	if id != "" {
 		switch r.Method {
@@ -262,6 +282,9 @@ func (fs *FakeServer) handleNotification2(w http.ResponseWriter, r *http.Request
 		}
 	}
 
+	if writeUnroutedSubPath(w, r.URL.Path, "/notification2/subscriptions", "subscription") {
+		return
+	}
 	// /notification2/subscriptions
 	if id != "" {
 		switch r.Method {
@@ -357,6 +380,9 @@ func getNestedString(doc json.RawMessage, outer, inner string) string {
 
 // handleDeviceRequests routes /devicecontrol/newDeviceRequests.
 func (fs *FakeServer) handleDeviceRequests(w http.ResponseWriter, r *http.Request) {
+	if writeUnroutedSubPath(w, r.URL.Path, "/devicecontrol/newDeviceRequests", "newDeviceRequest") {
+		return
+	}
 	id := extractID(r.URL.Path, "/devicecontrol/newDeviceRequests")
 
 	if id != "" {
