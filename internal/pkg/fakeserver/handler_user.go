@@ -333,11 +333,23 @@ func (fs *FakeServer) handleUserGroups(w http.ResponseWriter, r *http.Request, s
 				writeError(w, http.StatusUnprocessableEntity, "usermangement/Invalid Data", "A Groupname has to be provided when updating the group.")
 				return
 			}
-			doc, ok := fs.UserGroups.Update(groupID, body)
-			if !ok {
+			if _, ok := fs.UserGroups.Get(groupID); !ok {
 				writeNotFound(w, "user/group")
 				return
 			}
+			applications, unknown, ok := fs.groupApplications(body)
+			if !ok {
+				writeError(w, http.StatusInternalServerError, "general/internalError", "Unsupported application type null")
+				return
+			}
+			if unknown != "" {
+				// the platform refuses the request, but has changed the list already
+				fs.UserGroups.Update(groupID, marshalJSON(map[string]any{"applications": applications}))
+				writeError(w, http.StatusUnprocessableEntity, "users/Invalid Data",
+					"Error adding application "+unknown+" to group "+groupID+"! : Could not find application by ID "+unknown)
+				return
+			}
+			doc, _ := fs.UserGroups.Update(groupID, mergeFields(body, map[string]any{"applications": applications}))
 			writeJSON(w, http.StatusOK, doc)
 
 		case http.MethodDelete:
@@ -582,9 +594,35 @@ func userSelfSegment(userName string) string {
 	return strings.ReplaceAll(url.PathEscape(userName), "@", "%40")
 }
 
+// groupApplications returns the applications of the body of a user group as the
+// platform returns them: complete, and an empty list when the body has none. ok
+// is false for an application without a type. unknown is the first application
+// which does not exist; the list has the ones before it then.
+func (fs *FakeServer) groupApplications(body json.RawMessage) (applications []json.RawMessage, unknown string, ok bool) {
+	applications = []json.RawMessage{}
+	given := gjson.GetBytes(body, "applications").Array()
+	for _, application := range given {
+		if application.Get("type").String() == "" {
+			return nil, "", false
+		}
+	}
+	for _, application := range given {
+		id := application.Get("id").String()
+		doc, exists := fs.Applications.Get(id)
+		if !exists {
+			return applications, id, true
+		}
+		applications = append(applications, doc)
+	}
+	return applications, "", true
+}
+
 // createUserGroup stores a new user group. Unlike other objects, Cumulocity
 // identifies user groups by a number, so the id is a JSON number.
 func (fs *FakeServer) createUserGroup(body json.RawMessage, tenant string) json.RawMessage {
+	if !gjson.GetBytes(body, "applications").Exists() {
+		body = mergeFields(body, map[string]any{"applications": []json.RawMessage{}})
+	}
 	id, doc := fs.UserGroups.Create(body, fs.URL()+"/user/"+tenant+"/groups")
 	if n, err := strconv.ParseInt(id, 10, 64); err == nil {
 		doc, _ = fs.UserGroups.Update(id, marshalJSON(map[string]any{"id": n}))

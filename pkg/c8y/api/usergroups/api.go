@@ -238,7 +238,9 @@ type UpdateOptions struct {
 // Update a user group. id may be a plain group id or a "name:<name>"
 // reference, which is resolved via the groupByName endpoint. The body of the
 // request is opt.Body, with the keys of [Service.Create] (name and
-// description). Only the keys you send change.
+// description). The name is required. Only the keys you send change, except for
+// the applications: a body without them removes all applications of the group.
+// Send [ApplicationReferences] of the group to keep them.
 func (s *Service) Update(ctx context.Context, id string, opt UpdateOptions) op.Result[jsonmodels.UserGroup] {
 	id, err := s.resolveID(ctx, opt.Tenant, id, nil)
 	if err != nil {

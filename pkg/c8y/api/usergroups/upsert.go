@@ -1,8 +1,10 @@
 package usergroups
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/reubenmiller/go-c8y/v2/pkg/c8y/internal/contexthelpers"
@@ -35,6 +37,9 @@ type UpsertOptions struct {
 //
 // A group whose name differs only in the case is an error, and so is a "*". An
 // update sends the values of the body with the name, which the platform needs.
+// It also sends the applications of the group when the body has none, as the
+// platform removes all of them otherwise. Given applications need an "id" and a
+// "type"; they are compared by their ids.
 //
 // The lookup is sent also in a dry run, the create and the update are not. A
 // create which fails with a conflict looks the group up once more.
@@ -60,7 +65,8 @@ func (s *Service) Upsert(ctx context.Context, name string, opt UpsertOptions) op
 		Resource:     "user group",
 		Key:          groupName,
 		KeepExisting: opt.KeepExisting,
-		Wanted:       upsert.Without(values, "name"),
+		Wanted:       withApplicationIDs(upsert.Without(values, "name")),
+		Normalize:    withApplicationIDs,
 		UpdateBody: func(map[string]any) (any, error) {
 			body := upsert.Without(values)
 			body["name"] = groupName
@@ -81,7 +87,72 @@ func (s *Service) Upsert(ctx context.Context, name string, opt UpsertOptions) op
 			return s.Create(ctx, CreateOptions{Tenant: opt.Tenant, Body: body})
 		},
 		Update: func(ctx context.Context, current jsonmodels.UserGroup, body any) op.Result[jsonmodels.UserGroup] {
+			if body, ok := body.(map[string]any); ok {
+				keepApplications(body, current)
+			}
 			return s.Update(ctx, current.ID(), UpdateOptions{Tenant: opt.Tenant, Body: body})
 		},
 	}.Run(ctx)
+}
+
+const propertyApplications = "applications"
+
+// keepApplications adds the applications of the current group to the body of an
+// update, unless the body has some.
+func keepApplications(body map[string]any, current jsonmodels.UserGroup) {
+	if _, given := body[propertyApplications]; given {
+		return
+	}
+	if references := ApplicationReferences(current); len(references) > 0 {
+		body[propertyApplications] = references
+	}
+}
+
+// ApplicationReference is an application in the body of a user group.
+type ApplicationReference struct {
+	ID string `json:"id"`
+
+	// Type is the type of the application, e.g. HOSTED. The platform refuses a
+	// reference without it.
+	Type string `json:"type,omitempty"`
+}
+
+// ApplicationReferences returns the applications of a group in the form of a
+// request. The platform returns the complete applications, and an update of the
+// group which does not send them removes all of them.
+func ApplicationReferences(group jsonmodels.UserGroup) []ApplicationReference {
+	applications := group.Get(propertyApplications).Array()
+	references := make([]ApplicationReference, 0, len(applications))
+	for _, application := range applications {
+		if id := application.Get("id").String(); id != "" {
+			references = append(references, ApplicationReference{ID: id, Type: application.Get("type").String()})
+		}
+	}
+	return references
+}
+
+// withApplicationIDs returns the values with the sorted ids of the applications
+// in place of the applications, for a comparison: the platform returns complete
+// applications, in any order. Values which are not a list of applications stay.
+func withApplicationIDs(values map[string]any) map[string]any {
+	value, given := values[propertyApplications]
+	applications, isList := value.([]any)
+	if !given || !isList && value != nil {
+		return values
+	}
+	ids := make([]any, 0, len(applications))
+	for _, item := range applications {
+		application, _ := item.(map[string]any)
+		id, ok := upsert.ScalarText(application["id"])
+		if !ok {
+			return values
+		}
+		if !slices.Contains(ids, any(id)) {
+			ids = append(ids, id)
+		}
+	}
+	slices.SortFunc(ids, func(a, b any) int { return cmp.Compare(a.(string), b.(string)) })
+	out := upsert.Without(values)
+	out[propertyApplications] = ids
+	return out
 }
