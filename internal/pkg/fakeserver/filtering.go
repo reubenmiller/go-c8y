@@ -1,7 +1,10 @@
 package fakeserver
 
 import (
+	"bytes"
+	"cmp"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/url"
 	"sort"
@@ -294,6 +297,12 @@ func itemIDNum(doc json.RawMessage) int64 {
 // numbers and lexically otherwise (RFC3339 timestamps order correctly either
 // way). Returns -1, 0 or 1.
 func compareValues(a, b string) int {
+	// whole numbers are compared as integers, so that large ones stay exact
+	if ai, aerr := strconv.ParseInt(a, 10, 64); aerr == nil {
+		if bi, berr := strconv.ParseInt(b, 10, 64); berr == nil {
+			return cmp.Compare(ai, bi)
+		}
+	}
 	if af, aerr := strconv.ParseFloat(a, 64); aerr == nil {
 		if bf, berr := strconv.ParseFloat(b, 64); berr == nil {
 			switch {
@@ -312,35 +321,51 @@ func compareValues(a, b string) int {
 // getJSONPath extracts a dotted path value from raw JSON.
 // Supports simple paths like "source.id" (max depth 3).
 func getJSONPath(doc json.RawMessage, path string) string {
-	parts := strings.Split(path, ".")
-	var current any
-	if err := json.Unmarshal(doc, &current); err != nil {
+	switch v := getJSONValue(doc, path).(type) {
+	case nil:
 		return ""
+	case string:
+		return v
+	case json.Number:
+		return numberText(v)
+	default:
+		b, _ := json.Marshal(v)
+		return strings.Trim(string(b), `"`)
 	}
-	for _, part := range parts {
+}
+
+// getJSONValue returns the value at a dotted path, with numbers as json.Number,
+// or nil when there is none.
+func getJSONValue(doc json.RawMessage, path string) any {
+	var current any
+	dec := json.NewDecoder(bytes.NewReader(doc))
+	dec.UseNumber()
+	if err := dec.Decode(&current); err != nil {
+		return nil
+	}
+	for _, part := range strings.Split(path, ".") {
 		m, ok := current.(map[string]any)
 		if !ok {
-			return ""
+			return nil
 		}
 		current = m[part]
 	}
-	switch v := current.(type) {
-	case string:
-		return v
-	case float64:
-		if v == float64(int64(v)) {
-			return strings.TrimRight(strings.TrimRight(json.Number(strings.Replace(
-				strings.Replace(json.Number("").String(), "", "", 1), "", "", 1)).String(), "0"), ".")
-		}
-		b, _ := json.Marshal(v)
-		return string(b)
-	case json.Number:
-		return v.String()
-	default:
-		if current == nil {
-			return ""
-		}
-		b, _ := json.Marshal(current)
-		return strings.Trim(string(b), `"`)
+	return current
+}
+
+// numberText writes whole numbers as plain digits (1.0 and 1e3 are 1 and 1000).
+// An integer literal is returned as is, so that large ones keep all digits.
+func numberText(n json.Number) string {
+	if !strings.ContainsAny(n.String(), ".eE") {
+		return n.String()
 	}
+	f, err := n.Float64()
+	if err != nil {
+		return n.String()
+	}
+	if f == math.Trunc(f) && math.Abs(f) < 1e21 {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	b, _ := json.Marshal(f)
+	return string(b)
 }

@@ -2,6 +2,7 @@ package fakeserver
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"slices"
 	"sort"
@@ -660,7 +661,7 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 		value := queryValue(text)
 		var filtered []json.RawMessage
 		for _, item := range items {
-			if matchWildcard(value, getJSONPath(item, field)) {
+			if matchesEquals(item, field, value) {
 				filtered = append(filtered, item)
 			}
 		}
@@ -686,7 +687,7 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 		opName := strings.TrimSpace(op)
 		var filtered []json.RawMessage
 		for _, item := range items {
-			if matchesComparison(getJSONPath(item, path), opName, value) {
+			if matchesFieldComparison(item, path, opName, value) {
 				filtered = append(filtered, item)
 			}
 		}
@@ -735,6 +736,26 @@ func refuseOpenQuote(w http.ResponseWriter, r *http.Request) bool {
 		}
 	}
 	return false
+}
+
+// matchesEquals evaluates "field eq 'value'". A number field equals every way
+// of writing the number (1.50 is 1.5), any other field is matched as text.
+func matchesEquals(doc json.RawMessage, path, value string) bool {
+	if n, ok := getJSONValue(doc, path).(json.Number); ok {
+		if f, err := strconv.ParseFloat(value, 64); err == nil && !math.IsNaN(f) {
+			return compareValues(numberText(n), value) == 0
+		}
+	}
+	return matchWildcard(value, getJSONPath(doc, path))
+}
+
+// matchesFieldComparison evaluates "field gt value" and the like. A missing
+// field is not greater or less than anything.
+func matchesFieldComparison(doc json.RawMessage, path, op, value string) bool {
+	if op != "ne" && getJSONValue(doc, path) == nil {
+		return false
+	}
+	return matchesComparison(getJSONPath(doc, path), op, value)
 }
 
 // matchWildcard reports whether actual matches pattern, where each "*" in the
