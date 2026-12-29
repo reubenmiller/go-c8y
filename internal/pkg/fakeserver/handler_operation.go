@@ -8,9 +8,6 @@ import (
 func (fs *FakeServer) handleOperations(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 
-	if writeUnroutedSubPath(w, path, "/devicecontrol/operations", "devicecontrol/operation") {
-		return
-	}
 	// /devicecontrol/operations/{id}
 	id := extractID(path, "/devicecontrol/operations")
 	if id != "" {
@@ -87,9 +84,6 @@ func (fs *FakeServer) handleOperations(w http.ResponseWriter, r *http.Request) {
 func (fs *FakeServer) handleBulkOperations(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 
-	if writeUnroutedSubPath(w, path, "/devicecontrol/bulkoperations", "devicecontrol/bulkOperation") {
-		return
-	}
 	id := extractID(path, "/devicecontrol/bulkoperations")
 	if id != "" {
 		switch r.Method {

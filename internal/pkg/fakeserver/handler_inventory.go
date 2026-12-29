@@ -59,9 +59,6 @@ func (fs *FakeServer) handleManagedObjects(w http.ResponseWriter, r *http.Reques
 		case "user":
 			fs.handleMOUser(w, r, moID)
 			return
-		default:
-			writeUnrouted(w, "inventory/managedObject")
-			return
 		}
 	}
 
@@ -690,11 +687,7 @@ func filterCQL(members func(id string) map[string]bool, items []json.RawMessage,
 		opName := strings.TrimSpace(op)
 		var filtered []json.RawMessage
 		for _, item := range items {
-			// a missing field is not greater or less than anything
-			if opName != "ne" && getJSONValue(item, path) == nil {
-				continue
-			}
-			if matchesComparison(getJSONPath(item, path), opName, value) {
+			if matchesFieldComparison(item, path, opName, value) {
 				filtered = append(filtered, item)
 			}
 		}
@@ -754,6 +747,15 @@ func matchesEquals(doc json.RawMessage, path, value string) bool {
 		}
 	}
 	return matchWildcard(value, getJSONPath(doc, path))
+}
+
+// matchesFieldComparison evaluates "field gt value" and the like. A missing
+// field is not greater or less than anything.
+func matchesFieldComparison(doc json.RawMessage, path, op, value string) bool {
+	if op != "ne" && getJSONValue(doc, path) == nil {
+		return false
+	}
+	return matchesComparison(getJSONPath(doc, path), op, value)
 }
 
 // matchWildcard reports whether actual matches pattern, where each "*" in the

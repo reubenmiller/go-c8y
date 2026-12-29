@@ -297,6 +297,7 @@ func newUnstarted() *FakeServer {
 // handler builds the routed, auth-wrapped http.Handler for this server.
 func (fs *FakeServer) handler() http.Handler {
 	mux := http.NewServeMux()
+	fs.registerSubPathRoutes(mux)
 	fs.registerRoutes(mux)
 
 	// Wrap with basic auth check – returns 401 when no credentials are supplied.
@@ -406,7 +407,7 @@ func (fs *FakeServer) registerRoutes(mux *http.ServeMux) {
 	// We use a catch-all handler and route based on path prefix,
 	// since Go 1.22+ ServeMux supports method+path patterns but we need
 	// flexible sub-path matching for IDs.
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/", refuseUnknownSubPaths(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 
 		switch {
@@ -511,7 +512,7 @@ func (fs *FakeServer) registerRoutes(mux *http.ServeMux) {
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte("<html>\n<head><title>404 Not Found</title></head>\n<body>\n<h1>404 Not Found</h1>\n</body>\n</html>\n"))
 		}
-	})
+	}))
 }
 
 // seedDefaults creates baseline data that Cumulocity tenants always have.

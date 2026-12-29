@@ -15,7 +15,7 @@ func TestSubPathKeepsTheUser(t *testing.T) {
 	postJSON(t, fs, users, `{"userName":"alice"}`)
 	mustStatus(t, fs, http.MethodDelete, users+"/alice/totpSecret/revoke", "", http.StatusNoContent)
 	mustStatus(t, fs, http.MethodDelete, users+"/nobody/totpSecret/revoke", "", http.StatusNotFound)
-	mustStatus(t, fs, http.MethodPut, users+"/alice/tfa", `{"firstName":"x"}`, http.StatusMethodNotAllowed)
+	mustStatus(t, fs, http.MethodPut, users+"/alice/tfa", `{"firstName":"x"}`, http.StatusNotFound)
 	tfa := mustStatus(t, fs, http.MethodGet, users+"/alice/tfa", "", http.StatusOK)
 	if got := jsonField(t, tfa, "tfaEnabled"); got != "false" {
 		t.Errorf("tfaEnabled = %q, body %s", got, tfa)
@@ -26,7 +26,6 @@ func TestSubPathKeepsTheUser(t *testing.T) {
 	if got := jsonField(t, alice, "firstName"); got != "" {
 		t.Errorf("firstName = %q, want the user unchanged", got)
 	}
-
 }
 
 // Deleting an unknown sub-path of an object must not delete the object itself.

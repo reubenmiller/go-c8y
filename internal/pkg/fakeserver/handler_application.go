@@ -214,12 +214,6 @@ func (fs *FakeServer) handleApplications(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// PUT .../authType updates the application, any other sub-path must not reach it
-	if len(segments) >= 2 && !(len(segments) == 2 && segments[1] == "authType" && r.Method == http.MethodPut) {
-		writeUnrouted(w, "application")
-		return
-	}
-
 	// /application/applications/{id}
 	switch r.Method {
 	case http.MethodGet:
