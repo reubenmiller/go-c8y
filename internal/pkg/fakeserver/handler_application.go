@@ -476,12 +476,22 @@ func readApplicationVersionUpload(r *http.Request) (json.RawMessage, []byte) {
 // manifestVersion returns the version in the cumulocity.json manifest of a
 // zipped web application, or "" when there is none.
 func manifestVersion(zipData []byte) string {
-	if len(zipData) == 0 {
+	manifest := zipManifest(zipData)
+	if manifest == nil {
 		return ""
+	}
+	return getJSONString(manifest, "version")
+}
+
+// zipManifest returns the cumulocity.json manifest of a zipped application, or
+// nil when there is none.
+func zipManifest(zipData []byte) json.RawMessage {
+	if len(zipData) == 0 {
+		return nil
 	}
 	zr, err := zip.NewReader(bytes.NewReader(zipData), int64(len(zipData)))
 	if err != nil {
-		return ""
+		return nil
 	}
 	for _, f := range zr.File {
 		if f.Name != "cumulocity.json" && !strings.HasSuffix(f.Name, "/cumulocity.json") {
@@ -489,13 +499,37 @@ func manifestVersion(zipData []byte) string {
 		}
 		rc, err := f.Open()
 		if err != nil {
-			return ""
+			return nil
 		}
 		data, _ := io.ReadAll(rc)
 		rc.Close()
-		return getJSONString(data, "version")
+		return data
 	}
-	return ""
+	return nil
+}
+
+// useUploadedManifest sets the manifest and the roles of a microservice from
+// the cumulocity.json of its uploaded zip file, as the platform does. Other
+// application types and a file without a valid manifest change nothing.
+func (fs *FakeServer) useUploadedManifest(appID string, zipData []byte) {
+	app, ok := fs.Applications.Get(appID)
+	if !ok || getJSONString(app, "type") != "MICROSERVICE" {
+		return
+	}
+	var manifest map[string]any
+	if err := json.Unmarshal(zipManifest(zipData), &manifest); err != nil || manifest == nil {
+		return
+	}
+	for _, key := range []string{"roles", "requiredRoles"} {
+		if manifest[key] == nil {
+			manifest[key] = []string{}
+		}
+	}
+	fs.Applications.Update(appID, marshalJSON(map[string]any{
+		"manifest":      manifest,
+		"roles":         manifest["roles"],
+		"requiredRoles": manifest["requiredRoles"],
+	}))
 }
 
 // getJSONStrings returns the string array stored under key, or nil.
@@ -621,6 +655,7 @@ func (fs *FakeServer) handleAppBinaries(w http.ResponseWriter, r *http.Request, 
 		fs.binaryMu.Lock()
 		fs.BinaryData[id] = data
 		fs.binaryMu.Unlock()
+		fs.useUploadedManifest(appID, data)
 		writeJSON(w, http.StatusCreated, doc)
 
 	default:

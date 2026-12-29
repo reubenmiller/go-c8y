@@ -36,9 +36,28 @@ type DeployOptions struct {
 	Owner            string
 	SkipSubscription bool
 	SkipUpload       bool
+
+	// ManifestPatch changes the manifest (cumulocity.json) of File, e.g. to use
+	// other limits for each environment. It is a JSON merge patch, see
+	// [PatchManifest]:
+	//
+	//	ManifestPatch: map[string]any{
+	//		"resources": microservices.Resources{CPU: "0.5", Memory: "1Gi"},
+	//	},
+	//
+	// File itself is not changed: a copy with the new manifest is uploaded from
+	// the temporary folder, which needs as much free space as the zip file has.
+	// A manifest which is missing or invalid is an error then, and nothing is
+	// sent. Without an upload only the roles of the changed manifest are used.
+	//
+	// The platform applies the new values to a microservice which is running,
+	// also when the version stays the same: it replaces the instances.
+	ManifestPatch any
 }
 
-func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions) (*model.Microservice, error) {
+// getApplicationDetails returns the application which Deploy creates. The
+// manifest is the changed one, or nil to read it from the file.
+func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions, manifest []byte) (*model.Microservice, error) {
 	// Manifest is a pointer: always allocate it so a missing/invalid manifest does not panic
 	app := model.Microservice{Manifest: &model.MicroserviceManifest{}}
 
@@ -48,7 +67,11 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 
 	// Set application properties
 
-	if strings.HasSuffix(opt.File, ".zip") {
+	if manifest != nil {
+		if err := json.Unmarshal(manifest, app.Manifest); err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidManifest, err)
+		}
+	} else if strings.HasSuffix(opt.File, ".zip") {
 		// Try loading manifest file directly from the zip (without unzipping it)
 		log.Info("Trying to detect manifest from a zip file", "path", opt.File)
 		if err := GetManifestContents(opt.File, app.Manifest); err != nil {
@@ -117,6 +140,7 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 //  2. For a zip file, upload it as the microservice's binary. For any other
 //     file the microservice is hosted outside of the platform, so only the
 //     roles from the manifest are updated.
+//     ManifestPatch changes the manifest for this deployment only.
 //  3. Subscribe the tenant (opt.Tenant, default the client's tenant)
 //     unless SkipSubscription is set. An existing subscription is not an
 //     error.
@@ -125,7 +149,9 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 // microservice and StatusUpdated for an existing one. In a dry run the lookup
 // is still sent, so the result shows whether the microservice would be
 // created. The create, the upload and the subscription are only reported; the
-// id of a new microservice is the placeholder {id} in the later requests.
+// id of a new microservice is the placeholder {id} in the later requests. The
+// reported upload is File as it is, also with a ManifestPatch; use
+// [ReadManifest] and [PatchManifest] to see the changed manifest.
 func (s *Service) Deploy(ctx context.Context, key string, name string, opt DeployOptions) op.Result[jsonmodels.Microservice] {
 	return op.ExecuteOrDefer(ctx, op.WithMeta(op.WithExecutor(op.Result[jsonmodels.Microservice]{}, func(execCtx context.Context) op.Result[jsonmodels.Microservice] {
 		return s.deploy(execCtx, key, name, opt)
@@ -136,12 +162,35 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 	if _, err := os.Stat(opt.File); err != nil {
 		return op.Failed[jsonmodels.Microservice](fmt.Errorf("could not read manifest file. path=%s. %w", opt.File, err), false)
 	}
-	details, err := getApplicationDetails(s.svc.Log(), key, name, opt)
+	var manifest []byte
+	if opt.ManifestPatch != nil {
+		original, err := ReadManifest(opt.File)
+		if err != nil {
+			return op.Failed[jsonmodels.Microservice](err, false)
+		}
+		if manifest, err = PatchManifest(original, opt.ManifestPatch); err != nil {
+			return op.Failed[jsonmodels.Microservice](err, false)
+		}
+	}
+	details, err := getApplicationDetails(s.svc.Log(), key, name, opt, manifest)
 	if err != nil {
 		return op.Failed[jsonmodels.Microservice](err, false)
 	}
 	if details == nil || details.Name == "" {
 		return op.Failed[jsonmodels.Microservice](errors.New("could not detect the microservice name. Set the name explicitly"), false)
+	}
+
+	upload := !opt.SkipUpload && strings.HasSuffix(opt.File, ".zip")
+	uploadFile := opt.File
+	// before the first request, so that a full disk does not leave a new
+	// microservice without a binary
+	if upload && manifest != nil && !ctxhelpers.IsDryRun(ctx) {
+		copied, remove, err := repackWithManifest(opt.File, manifest)
+		if err != nil {
+			return op.Failed[jsonmodels.Microservice](err, false)
+		}
+		defer remove()
+		uploadFile = copied
 	}
 
 	app, created := s.findOrCreate(ctx, details, opt.Owner)
@@ -155,11 +204,11 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 	}
 
 	result := app
-	if !opt.SkipUpload && strings.HasSuffix(opt.File, ".zip") {
+	if upload {
 		s.svc.Log().Info("uploading microservice binary", "id", id)
-		upload := httpcore.Execute(ctx, s.uploadB(id, core.UploadFileOptions{FilePath: opt.File}), jsonmodels.NewMicroserviceBinary)
-		if upload.Err != nil {
-			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to upload file. path=%s. %w", opt.File, upload.Err), false)
+		binary := httpcore.Execute(ctx, s.uploadB(id, core.UploadFileOptions{FilePath: uploadFile}), jsonmodels.NewMicroserviceBinary)
+		if binary.Err != nil {
+			return op.Failed[jsonmodels.Microservice](fmt.Errorf("failed to upload file. path=%s. %w", opt.File, binary.Err), false)
 		}
 	} else {
 		s.svc.Log().Info("updating microservice roles", "id", id,

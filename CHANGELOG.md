@@ -4,6 +4,12 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### Change the manifest of a microservice when it is deployed
+
+* **New:** `microservices.DeployOptions.ManifestPatch` changes the manifest (`cumulocity.json`) of the zip file for one deployment, e.g. other CPU and memory limits for each environment. It is a JSON merge patch (RFC 7396). A copy of the zip file with the new manifest is uploaded; the original file stays as it is, and the docker image is not packed again. The platform uses the new values also for the same version, and replaces the running instances. It does not accept another `isolation` for an existing microservice (422).
+* **New:** `microservices.ReadManifest` and `microservices.PatchManifest`, and `microservices.ErrInvalidManifest` for a manifest which is missing or invalid.
+* Fake server: the upload of a microservice sets its `manifest`, `roles` and `requiredRoles` from the `cumulocity.json` of the zip file.
+
 ### Create or update: identities, certificates, subscriptions, tenants and group members
 
 * **New:** `Identity.Upsert(ctx, id, opt)` binds an external id to a managed object unless it is bound to it already. It never moves one: an external id of another managed object is a conflict (`api.ErrConflict`) which names both.
