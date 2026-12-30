@@ -3,6 +3,7 @@ package api_test
 import (
 	"archive/zip"
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -98,4 +99,56 @@ func Test_Microservices_Deploy_ManifestPatch_Offline(t *testing.T) {
 	assert.Equal(t, int64(2), app.Data.Get("manifest.replicas").Int())
 	assert.Equal(t, "1.0.0", app.Data.Get("manifest.version").String())
 	assert.JSONEq(t, `["ROLE_INVENTORY_READ"]`, app.Data.Get("requiredRoles").Raw)
+}
+
+// The result of a deploy with a zip file has the version of the zip file, and
+// a dry run does not read the microservice again.
+func Test_Microservices_Deploy_ReturnsTheNewVersion_Offline(t *testing.T) {
+	testcore.SkipLive(t)
+	client, srv := testcore.CreateTestClientWithFakeServer(t)
+	ctx := context.Background()
+
+	name := "svc" + testingutils.RandomString(6)
+	zipFile := func(version string) string {
+		t.Helper()
+		file := filepath.Join(t.TempDir(), name+".zip")
+		out, err := os.Create(file)
+		require.NoError(t, err)
+		archive := zip.NewWriter(out)
+		w, err := archive.Create("cumulocity.json")
+		require.NoError(t, err)
+		_, err = w.Write([]byte(`{"name":"` + name + `","version":"` + version + `"}`))
+		require.NoError(t, err)
+		require.NoError(t, archive.Close())
+		require.NoError(t, out.Close())
+		return file
+	}
+
+	created := client.Microservices.Deploy(ctx, "", "", microservices.DeployOptions{File: zipFile("1.0.0"), SkipSubscription: true})
+	require.NoError(t, created.Err)
+	id := created.Data.ID()
+	t.Cleanup(func() {
+		client.Microservices.Delete(ctx, id, microservices.DeleteOptions{Force: true})
+	})
+	assert.Equal(t, op.StatusCreated, created.Status)
+	assert.Equal(t, "1.0.0", created.Data.Get("manifest.version").String())
+
+	file := zipFile("1.1.0")
+	srv.ResetRequests()
+	dry := client.Microservices.Deploy(c8yapi.WithDryRun(ctx, true), "", "", microservices.DeployOptions{File: file, SkipSubscription: true})
+	require.NoError(t, dry.Err)
+	assert.Equal(t, "1.0.0", dry.Data.Get("manifest.version").String())
+	reads := 0
+	for _, r := range srv.Requests() {
+		if r.Method == http.MethodGet && r.Path == "/application/applications/"+id {
+			reads++
+		}
+	}
+	assert.Equal(t, 1, reads, "a dry run only reads the microservice in the lookup")
+
+	updated := client.Microservices.Deploy(ctx, "", "", microservices.DeployOptions{File: file, SkipSubscription: true})
+	require.NoError(t, updated.Err)
+	assert.Equal(t, op.StatusUpdated, updated.Status)
+	assert.Equal(t, id, updated.Data.ID())
+	assert.Equal(t, "1.1.0", updated.Data.Get("manifest.version").String())
 }

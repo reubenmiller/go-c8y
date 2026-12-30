@@ -311,6 +311,8 @@ func TestDeploy(t *testing.T) {
 					_, _ = w.Write([]byte(tc.listBody))
 				case r.Method == http.MethodGet && r.URL.Path == "/application/applications/5":
 					_, _ = w.Write([]byte(`{"id":"5","name":"my-svc","key":"my-svc"}`))
+				case r.Method == http.MethodGet && r.URL.Path == "/application/applications/77":
+					_, _ = w.Write([]byte(`{"id":"77","name":"my-svc","key":"my-svc"}`))
 				case r.Method == http.MethodPost && r.URL.Path == "/application/applications":
 					_ = json.NewDecoder(r.Body).Decode(&created)
 					w.WriteHeader(http.StatusCreated)
