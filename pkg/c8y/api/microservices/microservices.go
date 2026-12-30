@@ -145,8 +145,11 @@ func getApplicationDetails(log *slog.Logger, key, name string, opt DeployOptions
 //     unless SkipSubscription is set. An existing subscription is not an
 //     error.
 //
-// The result is the microservice. Its Status is StatusCreated for a new
-// microservice and StatusUpdated for an existing one. In a dry run the lookup
+// The result is the microservice; after an upload it is read again, so that it
+// has the new version. If that fails, the deployment still succeeded: a warning
+// is logged and the result is the microservice from before the upload. Its
+// Status is StatusCreated for a new microservice and StatusUpdated for an
+// existing one. In a dry run the lookup
 // is still sent, so the result shows whether the microservice would be
 // created. The create, the upload and the subscription are only reported; the
 // id of a new microservice is the placeholder {id} in the later requests. The
@@ -233,12 +236,27 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 	if ctxhelpers.IsDryRun(ctx) {
 		return app
 	}
+	if upload {
+		result.Data = s.readUploaded(ctx, id, app.Data)
+	}
 	if created {
 		result.Status = op.StatusCreated
 	} else {
 		result.Status = op.StatusUpdated
 	}
 	return result
+}
+
+// readUploaded returns the microservice as it is after an upload, which sets the
+// version, the manifest and the roles. Everything is deployed by then, so when
+// it cannot be read this is only a warning, and before is returned.
+func (s *Service) readUploaded(ctx context.Context, id string, before jsonmodels.Microservice) jsonmodels.Microservice {
+	current := s.Get(ctxhelpers.ResolutionContext(ctx), id, GetOptions{})
+	if current.Err != nil {
+		s.svc.Log().Warn("could not get the microservice after the upload", "id", id, "err", current.Err)
+		return before
+	}
+	return current.Data
 }
 
 // findOrCreate returns the microservice with the name which owner (default the

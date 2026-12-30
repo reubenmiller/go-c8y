@@ -4,6 +4,10 @@
 
 v2 is a new module, `github.com/reubenmiller/go-c8y/v2`. Entries marked **Breaking** change behavior or remove API compared with earlier v2 pre-releases; each one says what to use instead.
 
+### The result of a microservice deployment has the new version
+
+* **Fixed:** `Microservices.Deploy` with a zip file returned the microservice from before the upload, so `manifest.version` and `activeVersionId` were those of the previous version. It is read again after the upload now. When that fails, a warning is logged and the result is the microservice from before the upload, as the deployment itself succeeded (#365).
+
 ### Change the manifest of a microservice when it is deployed
 
 * **New:** `microservices.DeployOptions.ManifestPatch` changes the manifest (`cumulocity.json`) of the zip file for one deployment, e.g. other CPU and memory limits for each environment. It is a JSON merge patch (RFC 7396). A copy of the zip file with the new manifest is uploaded; the original file stays as it is, and the docker image is not packed again. The platform uses the new values also for the same version, and replaces the running instances. It does not accept another `isolation` for an existing microservice (422).
