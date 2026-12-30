@@ -237,15 +237,7 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 		return app
 	}
 	if upload {
-		// the upload sets the version, the manifest and the roles, so the
-		// microservice from before it is out of date
-		current := s.Get(ctxhelpers.ResolutionContext(ctx), id, GetOptions{})
-		if current.Err != nil {
-			// everything is deployed already, so this is not an error of the deploy
-			s.svc.Log().Warn("could not get the microservice after the upload", "id", id, "err", current.Err)
-		} else {
-			result.Data = current.Data
-		}
+		result.Data = s.readUploaded(ctx, id, app.Data)
 	}
 	if created {
 		result.Status = op.StatusCreated
@@ -253,6 +245,18 @@ func (s *Service) deploy(ctx context.Context, key, name string, opt DeployOption
 		result.Status = op.StatusUpdated
 	}
 	return result
+}
+
+// readUploaded returns the microservice as it is after an upload, which sets the
+// version, the manifest and the roles. Everything is deployed by then, so when
+// it cannot be read this is only a warning, and before is returned.
+func (s *Service) readUploaded(ctx context.Context, id string, before jsonmodels.Microservice) jsonmodels.Microservice {
+	current := s.Get(ctxhelpers.ResolutionContext(ctx), id, GetOptions{})
+	if current.Err != nil {
+		s.svc.Log().Warn("could not get the microservice after the upload", "id", id, "err", current.Err)
+		return before
+	}
+	return current.Data
 }
 
 // findOrCreate returns the microservice with the name which owner (default the
